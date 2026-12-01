@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v1.4 — 2026-12-01 — Listings scope (ROLE_AND_PERMISSION_MATRIX §6, gap analysis)
+
+- **FBG‑049** `properties/` scopes by `User.role`, not the route org (verified in source and on a local backend). Matrix v1.3 §6 row added; the frontend hides `listings.*` for accounts other than developer/agent. **FBG‑050** agent filter (enhancement). Record only; no backend change (owner decision).
+
 ## v1.3 — 2026-12-01 — Gaps found in the live backend check (FRONTEND_BACKEND_GAP_ANALYSIS)
 
 - **FBG‑047** WhatsApp config readable by any developer‑account member, and `GET` creates a row. **FBG‑048** platform admin listing create → 500 for any payload (no ownership set for `User.role == admin`). Owner decision: record as gaps only; no backend change.

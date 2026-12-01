@@ -6,7 +6,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 19 suites, 238/238 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
+| Unit/component tests | `npx jest` | ✔ 20 suites, 253/253 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
 | Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s5) |
 | Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 5 | 2026‑12‑01 (s5) |
 | Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
@@ -38,6 +38,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 | `workspace-nav.test.ts` | 12 | Sidebar items vs matrix §5.1 for 8 columns, gaps, helpers |
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
+| `listings-page.test.tsx` | 16 | URL ↔ query ↔ API params (all filters, invalid values dropped, price range), FBG‑049 capability narrowing, rendered rows (v2 size, status, price on request) + axe, tab/sort/page/search/more‑filters → URL, empty per tab vs filtered, error retry, grid, subtitle by scope, hidden accounts make no request |
 | `ui-batch3.test.tsx` | 18 | Popover focus/Esc; Avatar initials + fallback; StatTile sr delta/tone/loading; Stepper states + axe; Combobox field label, filter, keyboard, disabled, multiple, remote search, axe; DataTable sort (client/server, aria‑sort), selection + bulk bar, pruning, column toggle, states, cards |
 | `csp.test.ts` | 9 | Policy per environment, connect origins, nonce uniqueness, proxy forwards the same nonce, no policy on redirects, report‑only switch |
 | `login-response.test.ts` | 4 | Sign‑in response shapes: bare user (password), `{user}` (OTP), MFA challenge/enrolment, unexpected |
@@ -81,3 +82,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 
 ### Visual review FE‑FOUND‑021 (session 5)
 - `/dev/ui` "Stats, avatars, stepper, combobox, table" in `next dev`, Chrome: desktop 1280 (combobox open, row selected), RTL, 375 px. No console errors besides the offline backend (tenant theme fetch). Fixed during review: RTL reordering of Latin values, avatar SSR image failure, mobile Columns menu.
+
+### Live check FE‑PROP‑002 (session 5)
+- Local isolated backend again (same recipe), seeded 6 listings in the test org (draft, pending review, published ×3, sold) and 1 in another org. Owner: all 6 shown, other org's absent; Draft tab → 1 row; sort by price → `ordering=-price`, order correct; search "warehouse" → 1 row. Agent: 3 live listings (backend rule). Screens: desktop, grid, 375 px cards, Urdu RTL. Only console errors: the known `agents/me/` 404 (KI‑FE‑034). Stack removed afterwards.
+

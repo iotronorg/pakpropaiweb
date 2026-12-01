@@ -511,5 +511,113 @@
       "no_show": "لم يحضر",
       "rescheduled": "أعيدت جدولتها"
     }
+  },
+  "listings": {
+    "title": "العقارات المدرجة",
+    "subtitleOrg": "كل العقارات المدرجة في مؤسستك، بأي حالة.",
+    "subtitleOwn": "العقارات النشطة في مؤسستك، بالإضافة إلى ما تديره بأي حالة.",
+    "tabsLabel": "حالة الإدراج",
+    "tabs": {
+      "all": "الكل",
+      "draft": "مسودة",
+      "pending_review": "بانتظار المراجعة",
+      "published": "منشور",
+      "under_offer": "قيد العرض",
+      "closed": "مباع / مؤجر",
+      "expired": "منتهي",
+      "suspended": "موقوف"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "بانتظار المراجعة",
+      "published": "منشور",
+      "under_offer": "قيد العرض",
+      "sold": "مباع",
+      "let": "مؤجر",
+      "expired": "منتهي",
+      "archived": "مؤرشف",
+      "suspended": "موقوف"
+    },
+    "purpose": {
+      "sale": "للبيع",
+      "rent_long": "للإيجار",
+      "rent_short": "إقامة قصيرة",
+      "lease_commercial": "إيجار تجاري"
+    },
+    "category": {
+      "residential": "سكني",
+      "commercial": "تجاري",
+      "industrial": "صناعي",
+      "land": "أرض / قطعة",
+      "hospitality": "ضيافة"
+    },
+    "filters": {
+      "search": "البحث في العقارات",
+      "searchPlaceholder": "ابحث بالعنوان أو المنطقة أو الرقم المرجعي",
+      "purpose": "الغرض",
+      "anyPurpose": "أي غرض",
+      "category": "الفئة",
+      "anyCategory": "أي فئة",
+      "more": "عوامل تصفية إضافية",
+      "moreCount": "عوامل تصفية إضافية ({count})",
+      "city": "المدينة",
+      "cityPlaceholder": "مثال: لاهور",
+      "minPrice": "أدنى سعر",
+      "maxPrice": "أعلى سعر",
+      "minBedrooms": "غرف النوم (على الأقل)",
+      "apply": "تطبيق",
+      "clear": "مسح عوامل التصفية",
+      "priceRangeError": "لا يمكن أن يكون أدنى سعر أكبر من أعلى سعر.",
+      "verification": "التحقق",
+      "anyVerification": "أي حالة"
+    },
+    "view": {
+      "label": "العرض",
+      "table": "عرض الجدول",
+      "grid": "عرض الصور"
+    },
+    "columns": "الأعمدة",
+    "tableCaption": "العقارات المدرجة",
+    "col": {
+      "listing": "العقار",
+      "status": "الحالة",
+      "type": "النوع",
+      "size": "المساحة",
+      "price": "السعر",
+      "score": "تقييم الذكاء الاصطناعي",
+      "added": "تاريخ الإضافة"
+    },
+    "priceOnRequest": "السعر عند الطلب",
+    "empty": {
+      "body": "تظهر هنا العقارات المضافة عبر الويب أو واتساب.",
+      "filteredTitle": "لا توجد عقارات تطابق عوامل التصفية",
+      "filteredBody": "جرّب بحثًا آخر أو امسح عوامل التصفية.",
+      "tab": {
+        "all": "لا توجد عقارات بعد",
+        "draft": "لا توجد مسودات",
+        "pending_review": "لا شيء بانتظار المراجعة",
+        "published": "لا توجد عقارات منشورة",
+        "under_offer": "لا توجد عقارات قيد العرض",
+        "closed": "لا توجد عقارات مباعة أو مؤجرة",
+        "expired": "لا توجد عقارات منتهية",
+        "suspended": "لا توجد عقارات موقوفة"
+      }
+    },
+    "pager": {
+      "label": "الصفحات",
+      "summary": "{from}–{to} من {total}",
+      "previous": "السابق",
+      "next": "التالي"
+    },
+    "noAccess": {
+      "title": "العقارات غير متاحة لحسابك بعد",
+      "body": "لا يزال بإمكان مالك مؤسستك عرض العقارات وإدارتها. سيتغير ذلك عندما يمكن ربط حسابك بهذه المؤسسة."
+    },
+    "verification": {
+      "verified": "موثّق",
+      "pending": "التحقق قيد الانتظار",
+      "unverified": "غير موثّق",
+      "disputed": "متنازع عليه"
+    }
   }
 }

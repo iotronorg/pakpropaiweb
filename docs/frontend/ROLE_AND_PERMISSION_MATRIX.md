@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.2 · 2026-12-01 (§6: pipeline, appointments and AI‑stats scope gaps found while building Home) |
+| **Version** | 1.3 · 2026-12-01 (§6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
 | **Backend sources** | `apps/users/models.py` (`User.Role`, `User.PlatformRole`), `apps/organizations/models.py` (`OrganizationMembership.Role`), `apps/core/permissions.py`, `apps/leads/{pipeline,follow_ups,offers,assignment}.py`, `apps/properties/lifecycle.py: can_manage`, `apps/moderation/{models,services}.py`, `apps/organizations/membership.py`, `apps/security/permission_matrix.py` |
 | **Related** | [FRONTEND_MASTER_SPECIFICATION §4](FRONTEND_MASTER_SPECIFICATION.md#4-roles-and-workspaces) · [FRONTEND_ARCHITECTURE §5](FRONTEND_ARCHITECTURE.md#5-permission-system) |
 
@@ -219,6 +219,7 @@ These views still decide scope by the legacy account type, so the product rule "
 | `organizations/me/dashboard/` | owner/org_admin | STAFF + VWR | FBG‑009 |
 | `organizations/me/ai-stats/`, `ai/token-budget/` | owner/org_admin (`get_admin_org`; ai-stats also needs `User.role ∈ (admin, developer)`) | owner/org_admin + VWR (`ai.usage_view`) | FBG‑009 — frontend removes `ai.usage_view` for viewers |
 | `organizations/me/members/` read | owner/org_admin | All org members can see the team roster (names, roles) | FBG‑037 |
+| `GET properties/` (PropertyViewSet list) | `X-Organization-ID` ignored. `developer`/`agent` → `get_user_org` (one org); `admin` → every org; others → the public market. Statuses other than published/under offer only for listings the user manages (owner, listing agent, org owner/admin) | Route org; STAFF see every status, AGENTS live + own | FBG‑049 — frontend removes `listings.*` for accounts other than developer/agent |
 | Platform views with `IsAdminUser` | any `role=admin` | Sub‑role specific | FBG‑038 |
 
 ## 7. Tenant boundaries (frontend obligations)

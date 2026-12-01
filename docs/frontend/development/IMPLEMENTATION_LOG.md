@@ -120,3 +120,10 @@ Meaningful implementation changes, newest last.
 - Review fixes: Combobox search input had the same accessible name as the trigger and the popup had none; picking an option didn't reset a remote search; `<bdi>` for user/Latin text in RTL; Avatar fallback for photos failing before hydration; Columns menu hidden with mobile cards.
 - **Verification:** 18 tests incl. axe; visual review desktop/RTL/375; tsc, eslint baseline 52, build ✔.
 
+### 2026‑12‑01 · FE‑PROP‑002 completed — Listings list (session 5)
+- `src/features/listings/{query,api,ListingsPage,index}.ts(x)`, route `src/app/w/[orgId]/listings/page.tsx`, nav `listings` ready, `listings` messages (en/ur/ar).
+- `capabilities.ts`: FBG‑049 removes `listings.*` for accounts other than developer/agent.
+- DataTable fixes found here: error/empty rendered once (not per view); sortable columns need an accessor even for server sorting (documented in the page).
+- Status tabs wrap the results in the active `TabsContent` (axe: tabs' `aria-controls` must point at a panel).
+- Live check found the agent subtitle overstated scope → subtitle follows `listings.manage_org`.
+

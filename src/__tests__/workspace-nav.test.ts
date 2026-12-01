@@ -87,7 +87,7 @@ describe("nav helpers", () => {
 
   it("hides planned screens unless requested", () => {
     const caps = capabilitiesFor(makeSession({ role: "owner" }), { orgId: TEST_ORG_ID, openGaps: new Set() });
-    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home"]);
+    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "listings"]);
   });
 
   it("builds hrefs and active state", () => {

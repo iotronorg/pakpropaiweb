@@ -28,8 +28,8 @@ import {
  * Backend gaps that still change what the server allows (FRONTEND_BACKEND_GAP_ANALYSIS).
  * Remove an ID when the backend ships the fix and the matrix tests confirm it.
  */
-export type GapId = "FBG-002" | "FBG-005" | "FBG-009" | "FBG-037";
-export const OPEN_BACKEND_GAPS: ReadonlySet<GapId> = new Set<GapId>(["FBG-002", "FBG-005", "FBG-009", "FBG-037"]);
+export type GapId = "FBG-002" | "FBG-005" | "FBG-009" | "FBG-037" | "FBG-049";
+export const OPEN_BACKEND_GAPS: ReadonlySet<GapId> = new Set<GapId>(["FBG-002", "FBG-005", "FBG-009", "FBG-037", "FBG-049"]);
 
 export type CapabilityContext = {
   /** Route org: UUID in /w/[orgId], "me" for personal mode, null outside WS-ORG. */
@@ -132,6 +132,16 @@ function applyBackendGaps(caps: Set<Capability>, session: Session, column: OrgCo
     caps.delete("reports.view_org");
     // organizations/me/ai-stats/ and ai/token-budget/ resolve the org via get_admin_org.
     caps.delete("ai.usage_view");
+  }
+  // FBG-049: properties/ scopes developer/agent accounts to their (single) org and
+  // shows everyone else the public market (admins: every org). In /w that would be
+  // another org's inventory presented as this org's, so the screen is hidden.
+  if (gaps.has("FBG-049") && account !== "developer" && account !== "agent") {
+    caps.delete("listings.view_org");
+    caps.delete("listings.manage_org");
+    caps.delete("listings.manage_own");
+    caps.delete("listings.request_verification");
+    caps.delete("listings.ai_assist");
   }
   // FBG-037: member roster readable by owner/org_admin only.
   if (gaps.has("FBG-037") && column !== "owner" && column !== "org_admin") {

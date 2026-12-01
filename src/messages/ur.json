@@ -511,5 +511,113 @@
       "no_show": "حاضر نہیں ہوئے",
       "rescheduled": "دوبارہ طے شدہ"
     }
+  },
+  "listings": {
+    "title": "لسٹنگز",
+    "subtitleOrg": "آپ کی تنظیم کی تمام لسٹنگز، ہر حالت میں۔",
+    "subtitleOwn": "آپ کی تنظیم کی فعال لسٹنگز، اور وہ لسٹنگز جو آپ سنبھالتے ہیں ہر حالت میں۔",
+    "tabsLabel": "لسٹنگ کی حالت",
+    "tabs": {
+      "all": "تمام",
+      "draft": "مسودہ",
+      "pending_review": "جائزے کے منتظر",
+      "published": "شائع شدہ",
+      "under_offer": "آفر زیرِ غور",
+      "closed": "فروخت / کرائے پر",
+      "expired": "میعاد ختم",
+      "suspended": "معطل"
+    },
+    "status": {
+      "draft": "مسودہ",
+      "pending_review": "جائزے کی منتظر",
+      "published": "شائع شدہ",
+      "under_offer": "آفر زیرِ غور",
+      "sold": "فروخت شدہ",
+      "let": "کرائے پر",
+      "expired": "میعاد ختم",
+      "archived": "محفوظ شدہ",
+      "suspended": "معطل"
+    },
+    "purpose": {
+      "sale": "برائے فروخت",
+      "rent_long": "برائے کرایہ",
+      "rent_short": "مختصر قیام",
+      "lease_commercial": "کمرشل لیز"
+    },
+    "category": {
+      "residential": "رہائشی",
+      "commercial": "کمرشل",
+      "industrial": "صنعتی",
+      "land": "زمین / پلاٹ",
+      "hospitality": "مہمان نوازی"
+    },
+    "filters": {
+      "search": "لسٹنگز تلاش کریں",
+      "searchPlaceholder": "عنوان، علاقہ یا حوالہ نمبر تلاش کریں",
+      "purpose": "مقصد",
+      "anyPurpose": "کوئی بھی مقصد",
+      "category": "قسم",
+      "anyCategory": "کوئی بھی قسم",
+      "more": "مزید فلٹر",
+      "moreCount": "مزید فلٹر ({count})",
+      "city": "شہر",
+      "cityPlaceholder": "مثلاً لاہور",
+      "minPrice": "کم از کم قیمت",
+      "maxPrice": "زیادہ سے زیادہ قیمت",
+      "minBedrooms": "بیڈروم (کم از کم)",
+      "apply": "لاگو کریں",
+      "clear": "فلٹر صاف کریں",
+      "priceRangeError": "کم از کم قیمت زیادہ سے زیادہ قیمت سے بڑی نہیں ہو سکتی۔",
+      "verification": "تصدیق",
+      "anyVerification": "کوئی بھی"
+    },
+    "view": {
+      "label": "منظر",
+      "table": "جدول منظر",
+      "grid": "تصاویر کا منظر"
+    },
+    "columns": "کالم",
+    "tableCaption": "لسٹنگز",
+    "col": {
+      "listing": "لسٹنگ",
+      "status": "حالت",
+      "type": "قسم",
+      "size": "رقبہ",
+      "price": "قیمت",
+      "score": "AI اسکور",
+      "added": "شامل کی گئی"
+    },
+    "priceOnRequest": "قیمت درخواست پر",
+    "empty": {
+      "body": "ویب یا واٹس ایپ سے شامل کی گئی لسٹنگز یہاں نظر آئیں گی۔",
+      "filteredTitle": "ان فلٹرز سے کوئی لسٹنگ نہیں ملی",
+      "filteredBody": "کوئی اور تلاش آزمائیں یا فلٹر صاف کریں۔",
+      "tab": {
+        "all": "ابھی کوئی لسٹنگ نہیں",
+        "draft": "کوئی مسودہ نہیں",
+        "pending_review": "جائزے کے لیے کچھ نہیں",
+        "published": "کوئی شائع شدہ لسٹنگ نہیں",
+        "under_offer": "کوئی لسٹنگ آفر کے تحت نہیں",
+        "closed": "کوئی فروخت شدہ یا کرائے کی لسٹنگ نہیں",
+        "expired": "کوئی میعاد ختم لسٹنگ نہیں",
+        "suspended": "کوئی معطل لسٹنگ نہیں"
+      }
+    },
+    "pager": {
+      "label": "صفحات",
+      "summary": "{total} میں سے {from}–{to}",
+      "previous": "پچھلا",
+      "next": "اگلا"
+    },
+    "noAccess": {
+      "title": "آپ کے اکاؤنٹ کے لیے لسٹنگز ابھی دستیاب نہیں",
+      "body": "آپ کی تنظیم کے مالک لسٹنگز دیکھ اور سنبھال سکتے ہیں۔ یہ اس وقت بدلے گا جب آپ کا اکاؤنٹ اس تنظیم تک محدود کیا جا سکے گا۔"
+    },
+    "verification": {
+      "verified": "تصدیق شدہ",
+      "pending": "تصدیق زیرِ التوا",
+      "unverified": "غیر تصدیق شدہ",
+      "disputed": "متنازع"
+    }
   }
 }

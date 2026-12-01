@@ -16,7 +16,7 @@ Last updated: 2026‑12‑01 (session 5).
 |---|---|---|---|---|---|---|
 | M‑FE‑0 Foundation | 0 | 22 | 15 | 0 | 2 | 5 |
 | M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
-| M‑FE‑2 Listing v2 | 2 | 8 | 1 | 0 | 1 | 6 |
+| M‑FE‑2 Listing v2 | 2 | 8 | 2 | 0 | 1 | 5 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 1 | 6 |
@@ -196,7 +196,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | ID | Task | Pri | Status | Depends on |
 |---|---|---|---|---|
 | FE-PROP-001 | Remove listing v1 fields (`area_marla`, `area_unit`, `area_sqm`, `property_type`) — 41 references in 10 files | P0 | **Completed** (session 5) | FE‑FOUND‑004 | Listing screens (admin properties list/form/detail, compare; agent listings card + editor; org inventory table + category filter; lead recommended properties) read/write `category`/`subtype`, `size_value`+`size_unit`, `size_m2` via `src/lib/listings.ts`; `Property` type has no v1 fields. Admin audit page and copilot card keep their own APIs' fields (marked `listing-v1-ok`). Guard: `listing-v2.test.ts`. **Live backend check (local stack):** agent edit via UI → PATCH with v2 fields only → 200, persisted (12 kanal, commercial), card shows "12 kanal"; admin edit via UI → 200 (2 acre), owner preserved; create with the same v2 payload as org owner → 201. Admin create returns 500 for any payload — backend FBG‑048 (KI‑FE‑033), unrelated to the fields. Fixed on the way: KI‑FE‑025, 026, 031. |
-| FE-PROP-002 | Listings list (grid/table, status tabs, filters) | P0 | Pending | FE‑FOUND‑008 |
+| FE-PROP-002 | Listings list (grid/table, status tabs, filters) | P0 | **Completed** (session 5) | FE‑FOUND‑008, ‑021 | `/w/[orgId]/listings` (SCR‑ORG‑060): status tabs (All · Draft · Pending review · Published · Under offer · Sold/let · Expired · Suspended), search (debounced), purpose, category, more filters (city, price range with min ≤ max check, bedrooms, verification), server sort (price, AI score, added) and paging, table / photo grid, cards below md; state in the URL. Nav item ready. `src/features/listings/*`, `src/app/w/[orgId]/listings/page.tsx`. Tests `listings-page.test.tsx` (16). **Verified live** (local backend): owner sees all 6 org listings in every status, another org's listing never appears, tabs/sort/search send the right params; agent sees live + own (subtitle says so); Urdu RTL, 375 px, grid reviewed. Not yet: agent filter (FBG‑050), subtype and location filters (taxonomy/LocationPicker with FBG‑004 work), links to detail and "New listing" (FE‑PROP‑003/007 screens). Scope gap FBG‑049: hidden for accounts other than developer/agent. |
 | FE-PROP-003 | Listing wizard with autosave draft | P0 | Pending | FE‑FOUND‑009 |
 | FE-PROP-004 | Market attributes and licence fields (schema‑driven) | P0 | Blocked (FBG‑004) | FE‑FOUND‑011 |
 | FE-PROP-005 | Media manager (upload, reorder, alt text) | P0 | Pending | dnd‑kit install |

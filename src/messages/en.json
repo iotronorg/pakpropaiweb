@@ -511,5 +511,113 @@
       "no_show": "No-show",
       "rescheduled": "Rescheduled"
     }
+  },
+  "listings": {
+    "title": "Listings",
+    "subtitleOrg": "Every listing in your organization, in any status.",
+    "subtitleOwn": "Live listings in your organization, plus the ones you manage in any status.",
+    "tabsLabel": "Listing status",
+    "tabs": {
+      "all": "All",
+      "draft": "Draft",
+      "pending_review": "Pending review",
+      "published": "Published",
+      "under_offer": "Under offer",
+      "closed": "Sold / let",
+      "expired": "Expired",
+      "suspended": "Suspended"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_review": "Pending review",
+      "published": "Published",
+      "under_offer": "Under offer",
+      "sold": "Sold",
+      "let": "Let",
+      "expired": "Expired",
+      "archived": "Archived",
+      "suspended": "Suspended"
+    },
+    "purpose": {
+      "sale": "For sale",
+      "rent_long": "For rent",
+      "rent_short": "Short stay",
+      "lease_commercial": "Commercial lease"
+    },
+    "category": {
+      "residential": "Residential",
+      "commercial": "Commercial",
+      "industrial": "Industrial",
+      "land": "Land / plot",
+      "hospitality": "Hospitality"
+    },
+    "filters": {
+      "search": "Search listings",
+      "searchPlaceholder": "Search title, area or reference",
+      "purpose": "Purpose",
+      "anyPurpose": "Any purpose",
+      "category": "Category",
+      "anyCategory": "Any category",
+      "more": "More filters",
+      "moreCount": "More filters ({count})",
+      "city": "City",
+      "cityPlaceholder": "e.g. Lahore",
+      "minPrice": "Min price",
+      "maxPrice": "Max price",
+      "minBedrooms": "Bedrooms (at least)",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "priceRangeError": "Min price can't be more than max price.",
+      "verification": "Verification",
+      "anyVerification": "Any"
+    },
+    "view": {
+      "label": "View",
+      "table": "Table view",
+      "grid": "Photo grid view"
+    },
+    "columns": "Columns",
+    "tableCaption": "Listings",
+    "col": {
+      "listing": "Listing",
+      "status": "Status",
+      "type": "Type",
+      "size": "Size",
+      "price": "Price",
+      "score": "AI score",
+      "added": "Added"
+    },
+    "priceOnRequest": "Price on request",
+    "empty": {
+      "body": "Listings added on the web or by WhatsApp show up here.",
+      "filteredTitle": "No listings match these filters",
+      "filteredBody": "Try a different search or clear the filters.",
+      "tab": {
+        "all": "No listings yet",
+        "draft": "No drafts",
+        "pending_review": "Nothing waiting for review",
+        "published": "No published listings",
+        "under_offer": "No listings under offer",
+        "closed": "No sold or let listings",
+        "expired": "No expired listings",
+        "suspended": "No suspended listings"
+      }
+    },
+    "pager": {
+      "label": "Pages",
+      "summary": "{from}–{to} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "noAccess": {
+      "title": "Listings aren't available for your account yet",
+      "body": "Your organization's owner can still see and manage listings. This changes when your account can be scoped to this organization."
+    },
+    "verification": {
+      "verified": "Verified",
+      "pending": "Verification pending",
+      "unverified": "Not verified",
+      "disputed": "Disputed"
+    }
   }
 }

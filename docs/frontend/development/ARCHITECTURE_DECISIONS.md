@@ -115,3 +115,9 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** `Combobox` wraps cmdk in the Radix `Popover` (one overlay stack, same focus rules); remote search turns off cmdk filtering. `DataTable` owns loading/empty/error/selection/cards; column options go in TanStack `meta` (module augmentation in `DataTable.tsx`). Sorting is client‑side unless the screen passes `onSortingChange` (server lists). Strings default to English props; screens pass translations (same as Dialog/ConfirmDialog).
 - **Consequences:** screens never import cmdk or TanStack's rendering directly — only `ColumnDef` types. Virtualisation is not included; add it in `DataTable` if a screen needs > ~200 rows on one page.
 
+## FE‑ADR‑018 · List screens keep filters, sort, page and view in the URL
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** SCR‑ORG‑060 is the first list screen; links to a filtered view, back/forward and reloads should keep the state.
+- **Decision:** a pure module per list (`features/listings/query.ts`) parses URL params (dropping values the backend would reject), writes them back without defaults, and builds API params; the page only calls `router.replace`. Any change except paging resets to page 1. Text search updates after 350 ms. Query keys use the API params under `['org', orgId, …]`.
+- **Consequences:** the next lists (leads, tasks) follow the same shape; state isn't duplicated in component state or stores.
+

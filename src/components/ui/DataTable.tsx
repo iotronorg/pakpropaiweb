@@ -267,12 +267,11 @@ export function DataTable<T>({
           )}
         </table>
         {loading && <SkeletonRows rows={5} />}
-        {body}
       </div>
 
       {renderCard && (
         <div className="md:hidden" aria-busy={loading || undefined}>
-          {loading ? <SkeletonRows rows={4} /> : body ?? (
+          {loading ? <SkeletonRows rows={4} /> : !body && (
             <ul aria-label={caption} className="divide-y divide-default">
               {rows.map((row: Row<T>) => (
                 <li key={row.id} className="flex items-start gap-3 p-4">
@@ -284,6 +283,8 @@ export function DataTable<T>({
           )}
         </div>
       )}
+      {/* Error/empty once, under whichever view is showing (not duplicated per view). */}
+      {body}
     </div>
   );
 }
