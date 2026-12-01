@@ -1,0 +1,172 @@
+/**
+ * lib/api core: error normalisation, pagination adapters, interceptor pipeline.
+ */
+import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
+import { ApiError, applyFieldErrors, errorMessage, toApiError } from "@/lib/api/errors";
+import { adaptCursor, adaptLimitOffset, adaptPageNumber } from "@/lib/api/pagination";
+import { installInterceptors } from "@/lib/api/interceptors";
+import { newIdempotencyKey, setActiveOrganization } from "@/lib/api/request-context";
+
+function axiosError(status: number, data: unknown, headers: Record<string, string> = {}): AxiosError {
+  const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
+  return new AxiosError("fail", "ERR_BAD_REQUEST", config, {}, {
+    status,
+    statusText: "",
+    data,
+    headers,
+    config,
+  });
+}
+
+describe("toApiError", () => {
+  it("reads the ADR-017 envelope with field errors", () => {
+    const e = toApiError(
+      axiosError(400, {
+        phone: ["This field is required."],
+        error_info: { status: 400, code: "validation_error", message: "This field is required.", fields: { phone: ["This field is required."], address: { city: ["Unknown city."] } } },
+        request_id: "abc12345",
+      }),
+    );
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e.status).toBe(400);
+    expect(e.kind).toBe("validation");
+    expect(e.code).toBe("validation_error");
+    expect(e.fieldError("phone")).toBe("This field is required.");
+    expect(e.fields.address).toEqual(["Unknown city."]);
+    expect(e.requestId).toBe("abc12345");
+  });
+
+  it("classifies feature_disabled separately from forbidden", () => {
+    expect(toApiError(axiosError(403, { error_info: { code: "feature_disabled", message: "Off" } })).kind).toBe("feature_disabled");
+    expect(toApiError(axiosError(403, { error_info: { code: "permission_denied", message: "No" } })).kind).toBe("forbidden");
+  });
+
+  it("falls back to legacy detail/error keys and the X-Request-ID header", () => {
+    const e = toApiError(axiosError(409, { error: "Slot taken" }, { "x-request-id": "hdr12345" }));
+    expect(e.kind).toBe("conflict");
+    expect(e.message).toBe("Slot taken");
+    expect(e.code).toBe("http_409");
+    expect(e.requestId).toBe("hdr12345");
+  });
+
+  it("parses Retry-After on 429", () => {
+    const e = toApiError(axiosError(429, { error_info: { code: "throttled", message: "Slow down" } }, { "retry-after": "30" }));
+    expect(e.kind).toBe("throttled");
+    expect(e.retryAfterSeconds).toBe(30);
+  });
+
+  it("treats a missing response as a network error", () => {
+    const err = new AxiosError("Network Error", "ERR_NETWORK", { headers: new AxiosHeaders() } as InternalAxiosRequestConfig);
+    const e = toApiError(err);
+    expect(e.status).toBe(0);
+    expect(e.kind).toBe("network");
+  });
+
+  it("hides server text for 5xx and wraps plain errors", () => {
+    expect(errorMessage(axiosError(500, { error_info: { code: "server_error", message: "Traceback…" } }))).not.toContain("Traceback");
+    expect(toApiError(new Error("boom")).message).toBe("boom");
+  });
+
+  it("applies known field errors to a form and returns the rest", () => {
+    const setError = jest.fn();
+    const rest = applyFieldErrors(
+      axiosError(400, { error_info: { code: "validation_error", message: "x", fields: { phone: ["Bad phone"], other: ["Other problem"] } } }),
+      setError,
+      ["phone", "name"] as const,
+    );
+    expect(setError).toHaveBeenCalledWith("phone", { type: "server", message: "Bad phone" });
+    expect(rest).toEqual(["Other problem"]);
+  });
+});
+
+describe("pagination adapters", () => {
+  it("page-number style", () => {
+    const p = adaptPageNumber({ count: 45, next: "http://api/x/?page=3", previous: null, results: [1, 2] });
+    expect(p).toEqual({ items: [1, 2], total: 45, nextPage: 3, hasMore: true });
+    expect(adaptPageNumber({ count: 2, next: null, results: [1, 2] }).hasMore).toBe(false);
+    expect(adaptPageNumber([1, 2, 3])).toMatchObject({ items: [1, 2, 3], hasMore: false });
+  });
+
+  it("limit/offset style", () => {
+    expect(adaptLimitOffset({ count: 25, results: Array(10).fill(0) }, 10, 10)).toMatchObject({ total: 25, nextOffset: 20, hasMore: true });
+    expect(adaptLimitOffset({ count: 25, results: Array(5).fill(0) }, 10, 20)).toMatchObject({ nextOffset: null, hasMore: false });
+    expect(adaptLimitOffset({ results: Array(10).fill(0) }, 10, 0)).toMatchObject({ hasMore: true, nextOffset: 10 });
+  });
+
+  it("cursor style", () => {
+    expect(adaptCursor({ results: ["a"], total: 9, next_cursor: "c2" })).toEqual({ items: ["a"], total: 9, nextCursor: "c2", hasMore: true });
+    expect(adaptCursor({ results: [], next_cursor: null }).hasMore).toBe(false);
+  });
+});
+
+describe("interceptor pipeline", () => {
+  type Seen = { url?: string; headers: Record<string, unknown> };
+
+  function makeClient(respond: (cfg: InternalAxiosRequestConfig, n: number) => { status: number; data?: unknown }, refresh = jest.fn().mockResolvedValue({})) {
+    const seen: Seen[] = [];
+    let n = 0;
+    const adapter: AxiosAdapter = async (cfg) => {
+      seen.push({ url: cfg.url, headers: AxiosHeaders.from(cfg.headers).toJSON() });
+      const r = respond(cfg, n++);
+      const response = { status: r.status, statusText: "", data: r.data ?? {}, headers: {}, config: cfg };
+      if (r.status >= 400) throw new AxiosError("fail", "ERR_BAD_RESPONSE", cfg, {}, response);
+      return response;
+    };
+    const client = axios.create({ adapter });
+    const onSessionExpired = jest.fn();
+    installInterceptors(client, { baseUrl: "http://api", refresh, onSessionExpired });
+    return { client, seen, refresh, onSessionExpired };
+  }
+
+  afterEach(() => {
+    setActiveOrganization(null);
+    document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+  });
+
+  it("sets a request id, CSRF on mutations, and the active org header", async () => {
+    document.cookie = "csrftoken=tok123";
+    const orgId = "11111111-2222-4333-8444-555555555555";
+    setActiveOrganization(orgId);
+    const { client, seen } = makeClient(() => ({ status: 200 }));
+    await client.get("/leads/");
+    await client.post("/leads/", {});
+    expect(seen[0]!.headers["X-Request-ID"]).toMatch(/^[A-Za-z0-9._-]{8,64}$/);
+    expect(seen[0]!.headers["X-Organization-ID"]).toBe(orgId);
+    expect(seen[0]!.headers["X-CSRFToken"]).toBeUndefined();
+    expect(seen[1]!.headers["X-CSRFToken"]).toBe("tok123");
+  });
+
+  it("sends no org header outside an org workspace and rejects malformed ids", async () => {
+    const { client, seen } = makeClient(() => ({ status: 200 }));
+    await client.get("/auth/me/");
+    expect(seen[0]!.headers["X-Organization-ID"]).toBeUndefined();
+    expect(() => setActiveOrganization("not-a-uuid")).toThrow();
+  });
+
+  it("refreshes once for concurrent 401s and replays each request", async () => {
+    let refreshed = false;
+    const refresh = jest.fn().mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      refreshed = true;
+    });
+    const { client, seen } = makeClient(() => ({ status: refreshed ? 200 : 401 }), refresh);
+    const results = await Promise.all([client.get("/a/"), client.get("/b/"), client.get("/c/")]);
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(6);
+  });
+
+  it("does not refresh for credential endpoints and reports session expiry once refresh fails", async () => {
+    const refresh = jest.fn().mockRejectedValue(new Error("expired"));
+    const { client, onSessionExpired } = makeClient(() => ({ status: 401 }), refresh);
+    await expect(client.post("/auth/login/", {})).rejects.toBeInstanceOf(AxiosError);
+    expect(refresh).not.toHaveBeenCalled();
+    await expect(client.get("/leads/")).rejects.toBeInstanceOf(AxiosError);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates UUID idempotency keys", () => {
+    expect(newIdempotencyKey()).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

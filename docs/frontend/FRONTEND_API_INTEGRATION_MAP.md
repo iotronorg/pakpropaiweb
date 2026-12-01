@@ -1,0 +1,361 @@
+# Frontend ↔ Backend API Integration Map
+
+| | |
+|---|---|
+| **Version** | 1.0 · 2026-12-01 |
+| **Backend** | `pakpropai` @ `0dc22d9`. Routes read from `config/urls.py` and every `apps/*/urls*.py`; ViewSet actions from `@action` decorators; WebSockets from `apps/*/routing.py` |
+| **Related** | [FRONTEND_SCREEN_INVENTORY](FRONTEND_SCREEN_INVENTORY.md) · [FRONTEND_BACKEND_GAP_ANALYSIS](FRONTEND_BACKEND_GAP_ANALYSIS.md) · [FRONTEND_ARCHITECTURE §7](FRONTEND_ARCHITECTURE.md#7-api-integration-strategy) |
+
+**Status values:** `Ready` · `Partial` (exists; change needed, see FBG) · `Missing` (no endpoint; a **PROPOSED** contract is given in §15) · `Frozen` (feature flag off by product decision) · `Legacy` (works, but a newer endpoint replaces it).
+
+**Source of truth for shapes:** the OpenAPI 3.1 schema at `GET /api/v1/schema/` (staff‑only unless `OPENAPI_SCHEMA_PUBLIC`). The backend reports 0 generator errors and 0 warnings (T‑1091), so the frontend generates its types from it (FRONTEND_ARCHITECTURE §7.2). Payload notes below name the important fields only.
+
+---
+
+## 1. Cross‑cutting API conventions
+
+| Topic | Backend behaviour (verified) | Frontend rule |
+|---|---|---|
+| Base URL | `/api/v1/` (+ `/public/…` outside v1, `/ws/…` for WebSockets, `/health/`) | `NEXT_PUBLIC_API_URL` = `https://api.<domain>/api/v1`; derive server root for `/public` and `/ws` |
+| Authentication | `JWTCookieOrHeaderAuthentication`: httpOnly cookies `access_token` (15 min), `refresh_token` (7 d), plus httpOnly `user_role`; `SameSite=Lax`, `Secure` in production | `withCredentials: true`; never read or store tokens in JS |
+| Refresh | `POST auth/token/refresh/` reads the refresh cookie; rotates; 401 `auth.refresh_invalid` clears cookies; refuses sessions that skipped MFA when MFA is required | Single‑flight refresh on 401, then replay once; on failure show session‑expired modal |
+| CSRF | `GET auth/csrf/` sets `csrftoken`; mutations need `X-CSRFToken` (KI‑057 fixed 403 handling) | Fetch on app start and after login; attach on POST/PUT/PATCH/DELETE |
+| Active organization | Header `X-Organization-ID: <uuid>`; foreign org → no membership → 403 + `cross_tenant` security event | Set from `/w/[orgId]`; omitted in personal mode, WS‑ADM, WS‑MOD, WS‑ACC |
+| Error envelope | Every `/api/` JSON error: original DRF body **plus** `error_info {status, code, message, fields}` and `request_id`; `X-Request-ID` header on every response (ADR‑017) | Map `error_info.fields` to form fields; show `code`‑specific copy; show `request_id` in error states ("Reference: …") |
+| Feature flags | Gated endpoints return 403 with code `feature_disabled` | Hide the entry point; treat as "not available", not as an auth error |
+| Idempotency | `Idempotency-Key` header honoured on lead create, appointment create, viewing booking, enquiry create, checkout, SEPA, deal‑lock initiate (ADR‑018) | Generate a UUID per user intent; reuse on retry |
+| Pagination | **Three styles exist:** (a) DRF `PageNumberPagination` (`PAGE_SIZE=20`, `?page=`, body `{count, next, previous, results}`) on ViewSets; (b) `limit/offset` (`?limit=&offset=`, body `{count, results, …}`) on several APIViews (notifications, WhatsApp history, chain verify); (c) signed **cursor** on search (`next_cursor`) | One `Paginated<T>` adapter per style (FRONTEND_ARCHITECTURE §7.5); FBG‑019 asks the backend to converge on cursor for new lists |
+| Filtering/sorting | Per view; validated (`apps/core/query_params.py`: bad params → 400, not 500). Lead list has **no** filters (FBG‑015) | Send only documented params; reflect filters in the URL |
+| Throttling | Defaults `anon 30/min`, `user 120/min`, `api_key 300/min`; per‑feature scopes (listing assistant, knowledge upload, investment, price context, thread messages) → 429 | Show retry time from `Retry-After` when present; disable the AI button until then |
+| Uploads | Multipart; images JPEG/PNG/WebP ≤ 10 MB, ≤ 20 per listing, re‑encoded server‑side; documents via ClamAV (fail closed) | Validate type/size client‑side; show per‑file progress with Axios `onUploadProgress` |
+| Time | UTC ISO‑8601 in API; server knows user/org/market zones | Format with the session time zone; send UTC |
+| Money | Major units + ISO currency on every amount (owner decision: no minor units) | Never convert stored prices; format with `Intl.NumberFormat` + market convention |
+| Sizes | `size_value` + `size_unit` + canonical `size_m2` (Decimal) | Display `size_value size_unit`; sort/filter by m² |
+| PII masking | Middleware masks free text in responses except allow‑listed fields | Never assume a free‑text field is complete; never un‑mask |
+| OpenAPI | `GET schema/` | CI job fetches and regenerates types; diff fails the build when endpoints used by the app change shape |
+
+## 2. Authentication, session, MFA
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| CSRF cookie | app start | `auth/csrf/` | GET | sets `csrftoken` | Ready | — |
+| Password sign‑in | SCR‑AUTH‑001 | `auth/login/` | POST | `{identifier, password}` → `{user}` + cookies, or `{mfa_required, mfa_token, methods}`, or `{mfa_enrollment_required, mfa_token}`; header `X-MFA-Enrollment-Required` | Ready | — |
+| OTP send | SCR‑AUTH‑001/003, SCR‑PUB‑016 | `auth/otp/send/` | POST | `{phone, purpose}` (`otp_login`, `registration_verify`, reset) | Ready | — |
+| OTP verify (sign‑in) | SCR‑AUTH‑001 | `auth/otp/verify/` | POST | `{phone, code}` → as login | Ready | — |
+| MFA status | SCR‑ACC‑002 | `auth/mfa/` | GET | enabled, required, recovery codes left | Ready | — |
+| MFA challenge | SCR‑AUTH‑002 | `auth/mfa/verify/` | POST | `{mfa_token, code}` or recovery code → cookies with `mfa: true` | Ready | — |
+| TOTP setup / confirm / disable | SCR‑ACC‑004, SCR‑AUTH‑006 | `auth/mfa/totp/setup/`, `…/confirm/`, `…/disable/` | POST | setup → secret, otpauth URI, QR PNG; confirm `{code}` → recovery codes | Ready | — |
+| Recovery codes | SCR‑ACC‑005 | `auth/mfa/recovery-codes/` | POST | regenerate | Ready | — |
+| Refresh | interceptor | `auth/token/refresh/` | POST | cookie only | Ready | — |
+| Sign out | profile menu | `auth/logout/` | POST | clears cookies | Ready | — |
+| Current user | bootstrap | `auth/me/` | GET/PATCH | `{id, phone, name, email, role, is_filer, ntn, cnic, last_active, created_at, is_phone_verified}` | **Partial** | FBG‑001: add `platform_role`, `mfa_enabled`, memberships, moderated markets, feature flags (or new `auth/session/`). FBG‑035: locale/time zone |
+| Notification preferences | SCR‑ACC‑006 | `auth/me/notification-preferences/` | GET/PATCH | per event × channel | Ready | — |
+| Password reset | SCR‑AUTH‑003 | `auth/password/reset/request/`, `…/confirm/` | POST | `{phone}`; `{phone, code, new_password}` | Ready | — |
+| Change password | SCR‑ACC‑003 | `auth/password/change/` | POST | `{current_password, new_password}` | Ready | — |
+| Agent registration | SCR‑AUTH‑004 | `agents/register/`, `auth/registration/verify-otp/` | POST | profile fields; `{phone, code}` | Ready | FBG‑011 (personal org) |
+| Org registration | SCR‑AUTH‑005 | `organizations/register/`, `…/register/verify-otp/` | POST | org + owner fields; OTP | Ready | — |
+
+## 3. Organizations, membership, invitations
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| My orgs (switcher) | SCR‑ORG‑000, SCR‑AUTH‑007 | `organizations/` | GET | `admin` all; `developer` owned only | **Partial** | FBG‑001 (all active memberships with role) |
+| Active org profile | SCR‑ORG‑100 | `organizations/me/` | GET/PATCH | name, type, market, logo, contact, `license_number`, operational mode | Ready | — |
+| Org dashboard | SCR‑ORG‑001 | `organizations/me/dashboard/` | GET | org KPIs (owner/org_admin only) | Partial | FBG‑009 |
+| Org AI stats | SCR‑ORG‑083/120 | `organizations/me/ai-stats/` | GET | conversations, hand‑offs, … | Ready | — |
+| Org feature config | SCR‑ORG‑104 | `organizations/me/config/`, `…/{key}/` | GET/PATCH/DELETE | key/value flags; `platform_only_keys` refused (400) | Ready | — |
+| Theme | SCR‑ORG‑101 | `organizations/me/theme/` | GET/PUT | colours, logo; public read `theme/` | Ready | — |
+| Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** | Partial | FBG‑037 (read for non‑admin members) |
+| Member change/remove | SCR‑ORG‑093 | `organizations/me/members/{membership_id}/` | PATCH/DELETE | `{role, employment_type}`; owner never grantable; org_admin owner‑only | Ready | — |
+| Org invites | SCR‑ORG‑090 | `organizations/me/invites/`, `…/{invite_id}/` | GET/DELETE | pending invites; revoke | Ready | — |
+| My invites | SCR‑ACC‑008 | `organizations/invites/`, `…/{id}/accept/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
+| Ownership transfer | SCR‑ORG‑094, SCR‑ADM‑007 | `organizations/me/ownership/transfer/`, `organizations/{id}/ownership/transfer/` | POST | `{new_owner}` (verify field name in schema) | Ready | — |
+| Admin: org detail/suspend/activate/config | SCR‑ADM‑006/007 | `organizations/{id}/`, `…/suspend/`, `…/activate/`, `…/config/`, `…/config/{key}/` | GET/PATCH/POST | — | Ready | — |
+| Agents (team) | SCR‑ORG‑090/085 | `agents/team/`, `agents/team/{agent_id}/` | GET/POST/DELETE | org agents | Ready | — |
+| Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/freelance-profile/` | GET/PATCH/POST | profile, photo (sanitised) | Ready | — |
+| Available agents | SCR‑ORG‑013 | `agents/available/` | GET | agents with load | Ready | — |
+| Agent stats / leaderboard | SCR‑ORG‑085/080 | `agents/{id}/stats/`, `agents/leaderboard/` | GET | — | Ready | — |
+| Admin: agents | SCR‑ADM‑008/009 | `agents/`, `agents/{id}/`, `…/approve/`, `…/reject/`, `agents/verify-companies-house/` | GET/PATCH/DELETE/POST | — | Ready | — |
+
+## 4. Leads, pipeline, tasks, offers, contacts, assignment
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination; **no filter/sort params**; scope by `User.role` | **Partial** | FBG‑002 (membership scope), FBG‑015 (filters, sort, search) |
+| Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
+| Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key | Ready | — |
+| Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` | GET/PATCH | `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |
+| Unified messages | SCR‑ORG‑011/021 | `leads/{id}/messages/` | GET | WhatsApp + web messages from the one log | Ready | FBG‑018 (delivery/read status) |
+| Legacy messages | — | `leads/{id}/conversations/` | GET | — | Legacy | Replace with `messages/` |
+| Send message | SCR‑ORG‑021 | `leads/{id}/send-message/` | POST | `{body}`; within 24 h window | Ready | FBG‑017 (templates outside window) |
+| Summarize | SCR‑ORG‑011/021 | `leads/{id}/summarize/` | POST | → summary text | Ready | — |
+| Suggest replies | SCR‑ORG‑021 | `leads/{id}/suggest-replies/` | POST | → suggestions | Ready | — |
+| Activities | SCR‑ORG‑011 | `leads/{id}/activities/` | GET | timeline | Ready | — |
+| Score history | SCR‑ORG‑011 | `leads/{id}/score-history/` | GET | — | Ready | — |
+| Suggest agents / assign / auto‑assign | SCR‑ORG‑013 | `leads/{id}/suggest-agents/`, `assign/`, `auto-assign/` | GET/POST | `{agent_id}` | Ready | — |
+| Bulk assign | SCR‑ORG‑013 | `leads/bulk-assign/` | POST | `{lead_ids, agent_id}` (verify in schema); refuses agents outside the org | Ready | — |
+| Move stage | SCR‑ORG‑030 | `leads/{id}/move-stage/` | POST | `{stage_id}` | Ready | — |
+| Duplicates / merge | SCR‑ORG‑014 | `leads/duplicates/`, `leads/merge/` | GET/POST | `{primary_id, secondary_id}` | Ready | — |
+| Pipeline stages | SCR‑ORG‑103 | `leads/pipeline/stages/`, `…/reorder/`, `…/{id}/`, `…/{id}/archive/` | GET/POST/PATCH | archive with move target | Ready | — |
+| Pipeline board | SCR‑ORG‑030 | `leads/pipeline/board/` | GET | stages with cards (membership‑scoped) | Ready | — |
+| Assignment rules | SCR‑ORG‑091 | `leads/assignment/rules/` | GET/PUT | strategy, criteria modes, caps, availability | Ready | — |
+| Agent routing | SCR‑ORG‑091/085 | `leads/assignment/team/`, `…/team/{agent_id}/` | GET/PATCH | pause, caps, areas, languages | Ready | — |
+| Contacts | SCR‑ORG‑050/051 | `leads/contacts/`, `…/{user_id}/`, `…/{user_id}/messages/` | GET | — | Partial | FBG‑002 (first gate by `User.role`) |
+| Tasks | SCR‑ORG‑015/016 | `leads/tasks/`, `leads/tasks/{id}/` | GET/POST/PATCH/DELETE | membership visibility; reminders by beat job | Ready | FBG‑015 (verify filters `status`, `assignee`, `lead`, `due_before`) |
+| Offers | SCR‑ORG‑055/056 | `leads/offers/`, `…/{id}/`, `…/{id}/decide/`, `…/summary/` | GET/POST | never edited; counter via new offer with `previous` | Ready | — |
+| Appointments (professional) | SCR‑ORG‑040/042/043 | `leads/appointments/`, `…/{id}/`, `…/{id}/confirm/`, `reschedule/`, `cancel/`, `complete/`, `no-show/`, `feedback/` | GET/POST/PATCH | filters `status`, `lead`, `upcoming` | Partial | FBG‑008 (date range, agent filter, ICS for agents) |
+
+## 5. Inbox, WhatsApp, threads, realtime
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| WhatsApp session list | SCR‑ORG‑020 | `whatsapp/history/` | GET | limit/offset; `phone`, `state` filters; scope by `User.role` | Partial | FBG‑005 (unified inbox list with unread, last message, assignment, hand‑off flag) |
+| Session detail | SCR‑ORG‑021 | `whatsapp/history/{id}/` | GET | — | Ready | — |
+| Take / release control | SCR‑ORG‑021 | `whatsapp/sessions/{session_id}/take-control/`, `…/release-control/` | POST | — | Ready | FBG‑016 (who holds control; expose on lead/session) |
+| Org WhatsApp config | SCR‑ORG‑102 | `whatsapp/config/`, `…/verify/`, `…/test-message/`, `…/sync/` | GET/PATCH/POST | credentials write‑only | Ready | — |
+| Provisioning | SCR‑ORG‑002/102 | `provisioning/status/`, `…/start/`, `…/retry/` | GET/POST | step, last step, error | Ready | — |
+| Threads (responder side) | SCR‑ORG‑020/022 | `threads/`, `threads/{id}/`, `…/messages/`, `…/read/`, `…/sharing/`, `…/close/`, `…/report/`, `…/block/`, `…/attachments/{attachment_id}/` | GET/POST | list returns consumer's own threads or responder threads | Ready | — |
+| Org realtime | SCR‑ORG‑000/021 | `ws/agent/org/{org_id}/` | WS | auth by `access_token` cookie on upgrade (or `?token=`); server → `connected`, `agent_message`, `pong`, `error`; client → `ping`, send | Partial | FBG‑006 (events: inbound message, new lead, assignment, hand‑off, notification) |
+| Copilot stream | SCR‑ORG‑021 | `ws/agent/copilot/session/{session_id}/` | WS | `copilot_update` events | Ready | — |
+| Template send | SCR‑ORG‑023 | — | — | — | **Missing** | FBG‑017 (PROPOSED §15.4) |
+| Templates list | SCR‑ORG‑023/097 | `campaigns/templates/` | GET | approved templates | Ready | — |
+
+## 6. Listings, media, AI assistant, insights
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| List listings | SCR‑ORG‑060, SCR‑ADM‑010 | `properties/` | GET | filters incl. `status`, `purpose`, `category`, `subtype`, `amenities`, `location_id`, `min_price/max_price`, `min_bedrooms`, `min_bathrooms`, `near`+`radius_km`, `bbox`, `ordering` (incl. `distance_km`), `search`, `ref_no`, `type` (legacy), `legal_status`, `min_score` | Ready | FBG‑036 (`expires_before`) |
+| My listings | SCR‑ORG‑060 | `properties/mine/` | GET | owner/listing agent | Ready | — |
+| Create | SCR‑ORG‑061 | `properties/` | POST | v2 fields: `purpose, category, subtype, title, description, location_id, latitude/longitude, location_precision, size_value, size_unit, plot_size_m2, bedrooms, bathrooms, floor, total_floors, year_built, parking_spaces, pets_allowed, furnished_status, construction_status, price, currency, price_type, price_negotiable, price_on_request, deposit, service_charge, amenities[], attributes{}, status (draft/pending_review/published)` | Ready | FBG‑004 (market schema to render `attributes`) |
+| Detail / update / delete | SCR‑ORG‑062/063 | `properties/{id}/` | GET/PATCH/DELETE | full detail incl. `status_changed_at`, `published_at`, `expires_at`, `images[]` | Ready | — |
+| Deprecated aliases | — | `area_marla`, `area_unit`, `area_sqm`, `property_type` | — | still accepted/returned | Legacy | **Frontend must stop using before T‑1070g‑2** |
+| Taxonomy | SCR‑ORG‑061 | `properties/taxonomy/?market=&lang=` | GET | categories → subtypes, amenities (localized labels) | Ready | — |
+| Locations | SCR‑ORG‑061 | `locations/` | GET | `?q=` autocomplete incl. aliases; hierarchy | Ready | — |
+| Lifecycle | SCR‑ORG‑066, SCR‑ADM‑011 | `properties/{id}/transitions/` | GET/POST | GET → allowed targets + history; POST `{to, reason}` → 400 preconditions / 403 role / 409 invalid | Ready | — |
+| Images | SCR‑ORG‑064 | `properties/{id}/upload-images/`, `…/images/reorder/`, `…/images/{image_id}/` | POST/PATCH/DELETE | multipart all‑or‑nothing; `caption`, `alt_text`, width/height, thumbnail | Ready | — |
+| Price history | SCR‑ORG‑062 | `properties/{id}/price-history/` | GET | rows (no actor) | Ready | — |
+| Similar | SCR‑ORG‑062, SCR‑PUB‑011 | `properties/{id}/similar/` | GET | — | Ready | — |
+| Recommended for lead | SCR‑ORG‑011 | `properties/recommended/?lead={id}` | GET | listings with match info | Ready | — |
+| Request verification | SCR‑ORG‑062 | `properties/{id}/request_verification/` | POST | — | Ready | — |
+| Rescore | SCR‑ADM‑011 | `properties/{id}/rescore/`, `properties/rescore-all/` | POST | staff | Ready | — |
+| AI missing info | SCR‑ORG‑065 | `properties/{id}/ai/missing-info/` | POST | → missing fields per market schema | Ready (flag `feature_listing_assistant`) | — |
+| AI describe | SCR‑ORG‑065 | `properties/{id}/ai/describe/` | POST | → title, description, flagged sentences | Ready (flag, throttle) | — |
+| AI extract | SCR‑ORG‑065 | `properties/{id}/ai/extract/` | POST | `{text}` → field suggestions | Ready (flag, throttle) | — |
+| Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | impressions, views, saves, enquiries, conversion | Ready | verify per‑listing filter (FBG‑030) |
+| Price context | SCR‑ORG‑062 | `price-context/` | GET | quartiles, N, spread, confidence, provenance, disclaimer | Ready | — |
+| Investment | SCR‑ORG‑062, SCR‑PUB‑018 | `investment/calculate/`, `investment/commentary/` | POST | figures with formulas and sourced assumptions; commentary flag‑gated | Ready / commentary Frozen‑by‑flag | — |
+| Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | — |
+| Compare narrative | SCR‑ORG‑067 | `compare/narrative/` | GET | sentences with cell citations, unknowns | Ready (flag on, 30/h) | — |
+| Compare (legacy) | — | `properties/compare/` | GET | agent‑only | Legacy | Use `compare/` |
+| NL search | SCR‑ORG‑068 | `search/` | POST | criteria or text → `{results:[{listing, match_score, reasons, tradeoffs, sponsored, also_listed, also_listed_count}], total, next_cursor, sort, facets?}`; 422 `location.ambiguous` with candidates | Ready | — |
+| Market trends | SCR‑ADM‑044 | `properties/market-trends/` | GET | asking‑price trend (label required) | Ready | — |
+| Market config | SCR‑ORG‑061/105, globalization | — | — | — | **Missing** | FBG‑004 (PROPOSED §15.2) |
+
+## 7. Viewings & availability
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| My availability | SCR‑ORG‑041 | `availability/` | GET/PUT | `{rules[], exceptions[]}`; PUT replaces all; needs an `Agent` profile | Ready | — |
+| Agent availability (legacy) | — | `agents/me/availability/`, `agents/{pk}/availability/` | GET/PATCH | — | Legacy | Prefer `availability/` |
+| Slots | SCR‑ORG‑041, SCR‑PUB‑012 | `viewing-slots/` | GET | `?listing=` (required) `&from=YYYY-MM-DD` (default today) `&days=` (default 7) → slot IDs | Ready | — |
+| Consumer viewings | SCR‑PUB‑012 | `viewings/`, `viewings/{id}/` | GET/POST | consumer‑scoped (`lead__user = me`); POST `{slot_id, note, participants}` Idempotency‑Key; 409 slot taken | Ready | — |
+| ICS | SCR‑PUB‑012 | `viewings/{id}/calendar.ics` | GET | consumer‑scoped | Ready | FBG‑008 (agent ICS / feed) |
+| Cancel / reschedule | SCR‑PUB‑012 | `viewings/{id}/cancel/`, `…/reschedule/` | POST | — | Ready | — |
+| Feedback | SCR‑PUB‑013 | `viewings/{id}/feedback/` | POST | rating, notes | Ready | — |
+
+## 8. Consumer preferences, enquiries, link pages
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready | — |
+| Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready | — |
+| Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` | Ready | — |
+| Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready | — |
+| Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready | — |
+| Favourites | — (WhatsApp) | `me/favourites/` (GET list), `…/{listing_id}/` (DELETE); saving happens through the AI tool `save_listing` | GET/DELETE | — | Ready | Not used in MVP web |
+| AI memory / preferences | SCR‑ACC‑009 | `me/preferences/`, `…/consent/`, `…/activity/`, `…/{id}/` | GET/PATCH/DELETE | view/edit/delete remembered facts | Ready | P2 screen |
+| Enquiries (consumer) | SCR‑PUB‑015 | `enquiries/` | GET/POST | Idempotency‑Key | Ready | — |
+| AI conversations (web chat) | — | `conversations/`, `…/{id}/`, `…/{id}/messages/` (JSON or SSE), `…/{id}/state/` | GET/POST/DELETE | consumer‑owned | Ready | Not used (OD‑FE‑2) |
+| Pending AI actions | inbox, link pages | `pending-actions/`, `…/{id}/confirm/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
+| Report listing | SCR‑PUB‑011 | `listing-reports/` | POST | reason | Ready | — |
+| Platform stats | SCR‑PUB‑001 | `/public/platform-stats/` | GET | — | Ready | — |
+| Certificate verify | SCR‑PUB‑003 | `/public/verify/` | GET | redirect/verify | Ready | — |
+| Referral convert | landing | `/public/referral/convert/` | POST | — | Ready | P3 |
+
+## 9. Notifications
+
+| Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
+|---|---|---|---|---|---|---|
+| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at}]}` | **Partial** | FBG‑007: add `event`, `path`, `entity {type, id}`, `organization_id` to the list item |
+| Mark read | bell | `notifications/mark-read/` | POST | ids or all | Ready | — |
+| Push devices | SCR‑ACC‑007 | `notifications/devices/` | GET/POST/DELETE | FCM token, platform `web` | Ready (needs Firebase) | — |
+| Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | Partial | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
+
+## 10. Analytics & reports
+
+| Feature | Screen | Endpoint | Method | Status | Notes |
+|---|---|---|---|---|---|
+| Agent performance (real events) | SCR‑ORG‑080 | `reports/agent-performance/` | GET | Ready | response time, conversions, viewings |
+| My stats | SCR‑ORG‑001/080 | `reports/my-stats/` | GET | Ready | agent personal |
+| Speed leaderboard | SCR‑ORG‑080 | `reports/leaderboard/` | GET | Ready | — |
+| Funnel | SCR‑ORG‑081 | `reports/funnel/` | GET | Ready | — |
+| Listing performance | SCR‑ORG‑082 | `reports/listing-performance/` | GET | Ready | — |
+| Leads / agents / properties / deals / revenue / bot reports | SCR‑ADM‑042, SCR‑ORG‑083 | `reports/leads/`, `agents/`, `properties/`, `deals/`, `revenue/`, `bot/` | GET | Ready | scope mixes `User.role` and membership (FBG‑009) |
+| WhatsApp token usage | SCR‑ORG‑083 | `reports/wa-tokens/` | GET | Ready | — |
+| Monthly reports | SCR‑ORG‑084 | `reports/monthly/` | GET | Ready | — |
+| Generate / mine / status / download | SCR‑ORG‑084 | `reports/generate/`, `reports/mine/`, `reports/{id}/`, `…/download/` | POST/GET | Ready | async; poll status |
+| AI costs | SCR‑ORG‑120, SCR‑ADM‑026 | `ai/costs/` | GET | Ready | per conversation & qualified lead by day |
+| Token usage / budget | SCR‑ORG‑120 | `ai/token-usage/`, `ai/token-budget/` | GET | Ready | — |
+
+## 11. Billing
+
+| Feature | Screen | Endpoint | Method | Status | Backend work |
+|---|---|---|---|---|---|
+| Usage | SCR‑ORG‑110 | `billing/usage/` | GET | Ready | — |
+| Checkout | SCR‑ORG‑110 | `billing/checkout/` | POST | Ready (Idempotency‑Key) | FBG‑010 (plan catalogue as data) |
+| Customer portal | SCR‑ORG‑110 | `billing/portal/` | POST | Ready | — |
+| Invoices | SCR‑ORG‑111 | `billing/invoices/` | GET | Ready | PK manual invoices (`ManualInvoice`) — verify they appear here (FBG‑040) |
+| Org payment gateway settings | SCR‑ORG‑106 | `billing/payment-settings/` | GET/PATCH | Ready | — |
+| Webhooks | — | `billing/webhook/*`, `payments/webhook/*` | POST | n/a | Server‑to‑server only |
+
+## 12. Moderation
+
+| Feature | Screen | Endpoint | Method | Status |
+|---|---|---|---|---|
+| Queue summary | SCR‑MOD‑001 | `moderation/queues/` | GET | Ready |
+| Items | SCR‑MOD‑002/003 | `moderation/items/`, `…/{id}/`, `…/{id}/decision/` | GET/POST | Ready |
+| Appeals | SCR‑MOD‑004 | `moderation/appeals/` | GET/POST | Ready |
+| Duplicate clusters | SCR‑MOD‑005 | `moderation/duplicates/`, `…/{id}/`, `…/{id}/action/` | GET/POST | Ready (global only) |
+| Thread reports | SCR‑MOD‑006 | `moderation/threads/`, `…/{id}/`, `…/{id}/decision/`, `…/{id}/attachments/{attachment_id}/` | GET/POST | Ready (global only) |
+
+## 13. Platform administration
+
+| Feature | Screen | Endpoint | Method | Status | Backend work |
+|---|---|---|---|---|---|
+| Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` | GET/POST/PATCH/DELETE | Partial | FBG‑021 (platform role write verify), FBG‑039 (memberships, MFA reset via API) |
+| Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
+| Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready | — |
+| Fraud | SCR‑ADM‑015…017 | `verification/fraud/stats/`, `alerts/`, `blacklist/`, `blacklist/{id}/`, `users/` | GET/POST/DELETE | Ready | — |
+| AI ops | SCR‑ADM‑020…025 | `ai/ops/overview/`, `prompts/`, `prompts/{name}/`, `models/`, `model-prices/`, `tools/`, `evals/`, `evals/{id}/`, `traces/`, `traces/{id}/` | GET/POST | Ready | — |
+| Kill switches | SCR‑ADM‑027 | `ai/kill-switches/`, `…/{id}/release/` | GET/POST | Ready | — |
+| Compliance | SCR‑ADM‑030…032 | `compliance/screenings/`, `…/{id}/`, `screenings/export/`, `sanctions/`, `sanctions/{id}/`, `pii-detections/summary/`, `privacy-audit/`, `privacy-audit/export/`, `rtbf/{id}/` | GET/POST/DELETE | Ready | — |
+| SLA | SCR‑ADM‑036 | `sla/status/`, `sla/circuits/{service}/reset/` | GET/POST | Ready | — |
+| Observability | SCR‑ADM‑037 | `observability/metrics/`, `traces/`, `health/` | GET | Ready | — |
+| Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Ready | — |
+| Audit | SCR‑ADM‑039/040 | `audit-events/`, `audit-events/verify/`, `audit-log/` | GET | Ready | — |
+| Audit PDFs & benchmarks | SCR‑ADM‑045/046 | `audit/`, `audit/download/{id}/`, `audit/benchmarks/`, `…/{id}/` | GET/POST/PATCH/DELETE | Ready | — |
+| Org knowledge (admin) | SCR‑ORG‑121 | `ai/knowledge/`, `ai/knowledge/{source}/` | GET/POST/DELETE | Ready | — |
+| External API keys | SCR‑ORG‑107 | `external/keys/`, `…/{key_id}/` | GET/POST/DELETE | Ready | — |
+| Inventory integrations | SCR‑ORG‑108 | `inventory/connections/` (+ `{id}/test/`, `sync/`, `logs/`), `inventory/conflicts/` (+ `{id}/resolve/`) | CRUD | Ready | — |
+| Campaigns | SCR‑ORG‑096…098 | `campaigns/`, `…/{id}/`, `send/`, `cancel/`, `schedule/`, `progress/`, `campaigns/templates/` | CRUD | Ready | — |
+| Compliance self‑service | SCR‑ACC‑009/010 | `compliance/consent/`, `export/`, `export/{id}/`, `export/{id}/download/`, `my-data/`, `rtbf/initiate/` | GET/POST/DELETE | Ready | — |
+
+## 14. Frozen modules (do not integrate in MVP)
+
+| Module | Endpoints | Flag |
+|---|---|---|
+| Deal Lock / escrow | `deals/*`, `payments/checkout/{deal_id}/`, `payments/sepa/{deal_id}/` | `feature_deal_lock` (off; org config `true` → 400) |
+| Voice | `voice/*`, `ws/voice/stream/…`, `ws/voice/room/{org_id}/` | `feature_voice_calls` |
+| Syndication marketplace / commission ledger | `marketplace/*` | `feature_syndication` |
+
+The existing frontend calls all three; those screens move behind flags (SCR‑ORG‑900…902, SCR‑ADM‑900).
+
+## 15. PROPOSED contracts for missing functionality
+
+> Everything in this section is **PROPOSED**. None of it exists in the backend today. Field names follow existing backend conventions. Each item maps to a gap in FRONTEND_BACKEND_GAP_ANALYSIS.
+
+### 15.1 Session bootstrap — FBG‑001 (PROPOSED)
+
+Either extend `GET auth/me/` (additive fields) or add `GET auth/session/`. Recommended: additive fields on `auth/me/` so existing callers keep working.
+
+```jsonc
+// GET /api/v1/auth/me/   (PROPOSED additive fields)
+{
+  "id": "uuid", "phone": "+923001234567", "name": "…", "email": "…", "role": "agent",
+  "platform_role": null,                 // or "super_admin" | "ops_admin" | …
+  "mfa_enabled": true, "mfa_required": true,
+  "locale": "en", "time_zone": "Asia/Karachi",          // FBG-035
+  "has_agent_profile": true, "agent_id": 42,
+  "memberships": [
+    { "organization": { "id": "uuid", "name": "Acme Realty", "type": "agency", "market": "PK",
+                        "logo_url": "…", "operational_mode": "live", "is_suspended": false },
+      "role": "team_manager", "employment_type": "internal", "is_primary": true }
+  ],
+  "moderated_markets": ["AE"],          // MarketModerator rows
+  "is_global_moderator": false,
+  "pending_invites": 1,
+  "features": { "feature_listing_assistant": true, "feature_deal_lock": false, … }   // effective platform flags
+}
+```
+
+### 15.2 Market configuration — FBG‑004 (PROPOSED)
+
+```jsonc
+// GET /api/v1/markets/            (public, cacheable 1 h)
+// GET /api/v1/markets/{code}/     (public, cacheable 1 h)
+{
+  "code": "AE", "name": "United Arab Emirates", "status": "beta",
+  "default_currency": "AED", "currencies": ["AED", "USD"],
+  "languages": ["en", "ar"], "default_language": "en",
+  "area_units": ["sqft", "sqm"], "default_area_unit": "sqft",
+  "time_zones": ["Asia/Dubai"],
+  "number_format": { "grouping": "standard" },           // PK: "lakh_crore"
+  "rent_period": "year", "rent_cheques": true,
+  "listing_schema": { /* existing in-house attribute schema from Market.listing_schema */ },
+  "licence": { "required_for_publish": true, "fields": ["permit_number", "brn", "orn"], "formats": { … } },
+  "disclaimers": { "price_context": "…", "investment": "…", "ai": "…" },
+  "phone": { "country_code": "+971", "example": "+971501234567" }
+}
+```
+
+### 15.3 Lead list filters — FBG‑015 (PROPOSED query parameters on `GET leads/`)
+
+`stage` (uuid, repeatable) · `status` · `intent` · `source` · `routing_state` · `assigned_agent` (id or `me` or `none`) · `score_min`/`score_max` · `created_after`/`created_before` · `last_activity_after` · `needs_reply` (bool, from FBG‑016) · `q` (name/phone prefix) · `ordering` (`-created_at`, `-score`, `-last_activity_at`, `stage`) · cursor pagination (`cursor`, `limit` ≤ 100). Response adds `last_activity_at` and `last_message_preview` (masked).
+
+### 15.4 Template send — FBG‑017 (PROPOSED)
+
+```jsonc
+// POST /api/v1/leads/{id}/send-template/        Idempotency-Key required
+{ "template_name": "follow_up_v1", "language": "en", "variables": ["Ahmed", "DHA Phase 6"] }
+// 201 { "message_id": "uuid", "status": "queued" }
+// 409 { "error_info": { "code": "whatsapp.template_not_approved" } }
+```
+
+### 15.5 Unified inbox — FBG‑005 (PROPOSED)
+
+```jsonc
+// GET /api/v1/inbox/?filter=needs_reply|ai|mine|unassigned|threads&q=&cursor=
+{ "results": [ {
+    "kind": "whatsapp" | "thread",
+    "id": "uuid",                      // session id or thread id
+    "lead_id": "uuid", "contact": { "name": "…", "phone": "+92…" | null, "contact_withheld": false },
+    "assigned_agent": { "id": 42, "name": "…" } | null,
+    "controller": "ai" | "agent", "controlled_by": { "id": 42, "name": "…" } | null,
+    "needs_reply": true, "handoff_requested_at": "iso" | null,
+    "last_message": { "direction": "in", "preview": "…", "at": "iso" },
+    "unread_count": 3, "window_expires_at": "iso" | null
+  } ], "next_cursor": "…" }
+```
+
+### 15.6 Realtime events — FBG‑006 (PROPOSED additions on `ws/agent/org/{org_id}/`)
+
+Server → client messages, all with `{type, org_id, at, data}`:
+
+| `type` | `data` | Audience |
+|---|---|---|
+| `message.inbound` | `{lead_id, session_id, preview, needs_reply}` | assigned agent + STAFF |
+| `message.outbound` | `{lead_id, session_id, by: "ai"\|"agent", status}` | same |
+| `lead.created` | `{lead_id, source, score}` | STAFF |
+| `lead.assigned` | `{lead_id, agent_id}` | agent + STAFF |
+| `handoff.requested` | `{lead_id, session_id, reason}` | assigned agent + STAFF |
+| `control.changed` | `{session_id, controller, by}` | same |
+| `notification.created` | `{id, event, title, path}` | recipient only |
+| `viewing.changed` | `{appointment_id, status}` | agent + STAFF |
+
+### 15.7 Appointments range — FBG‑008 (PROPOSED)
+
+`GET leads/appointments/?start=<iso>&end=<iso>&agent=<id|me>&status=` and `GET leads/appointments/{id}/calendar.ics` for the agent; optional `GET agents/me/calendar.ics?token=` feed (signed, revocable).
+
+### 15.8 Notification list item — FBG‑007 (PROPOSED additive fields)
+
+`event` (string), `path` (frontend path already computed server‑side), `entity: {type, id}`, `organization_id`.

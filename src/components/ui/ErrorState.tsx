@@ -1,0 +1,63 @@
+"use client";
+
+/**
+ * ErrorState — plain message, retry, request reference. FRONTEND_DESIGN_SYSTEM §6,
+ * FRONTEND_ARCHITECTURE §5.3. Accepts any thrown value and normalises it.
+ */
+import { AlertCircle, Lock, WifiOff } from "lucide-react";
+import { errorMessage, toApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
+import { Button } from "./Button";
+
+export function ErrorState({
+  error,
+  title,
+  onRetry,
+  variant = "inline",
+  className,
+}: {
+  error: unknown;
+  title?: string;
+  onRetry?: () => void;
+  /** "inline" inside a card/widget; "page" for a whole route. */
+  variant?: "inline" | "page";
+  className?: string;
+}) {
+  const e = toApiError(error);
+  const Icon = e.kind === "network" ? WifiOff : e.kind === "forbidden" || e.kind === "not_found" ? Lock : AlertCircle;
+  const heading =
+    title ??
+    (e.kind === "forbidden"
+      ? "No access"
+      : e.kind === "not_found"
+        ? "Not available"
+        : e.kind === "network"
+          ? "You're offline"
+          : "Couldn't load this");
+  const retryable = onRetry && e.kind !== "forbidden" && e.kind !== "not_found";
+
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex flex-col items-center text-center",
+        variant === "page" ? "px-6 py-24" : "px-4 py-8",
+        className,
+      )}
+    >
+      <Icon aria-hidden className="mb-3 size-6 text-danger-fg" />
+      <p className="text-base font-semibold text-default">{heading}</p>
+      <p className="mt-1 max-w-[52ch] text-sm text-muted">{errorMessage(e)}</p>
+      {e.requestId && (
+        <p className="mt-2 text-xs text-subtle">
+          Reference: <span className="font-mono select-all">{e.requestId}</span>
+        </p>
+      )}
+      {retryable && (
+        <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}

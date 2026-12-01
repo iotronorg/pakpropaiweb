@@ -1,0 +1,105 @@
+/**
+ * Axios request/response pipeline (FRONTEND_ARCHITECTURE §7.3):
+ *   1. X-Request-ID          every request
+ *   2. X-Organization-ID     when a WS-ORG route set the active org (and the call
+ *                            did not set it explicitly)
+ *   3. X-CSRFToken           on POST/PUT/PATCH/DELETE
+ *   4. 401 → one shared token refresh for all concurrent requests, replay once.
+ *      Concurrent refreshes would race the backend's refresh-token rotation, so
+ *      they must be single-flight.
+ *
+ * Rejections stay AxiosErrors so existing screens keep working; new code calls
+ * `toApiError(err)` (lib/api/errors) to read them.
+ */
+import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import { getActiveOrganization, newRequestId } from "./request-context";
+
+const MUTATING = new Set(["post", "put", "patch", "delete"]);
+
+/** Endpoints where a 401 is an answer (wrong password, bad OTP), not an expired session. */
+const NO_REFRESH_PATHS = [
+  "/auth/login/",
+  "/auth/token/refresh/",
+  "/auth/otp/",
+  "/auth/mfa/verify/",
+  "/auth/logout/",
+  "/auth/registration/",
+  "/auth/password/reset/",
+];
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+export function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]!) : null;
+}
+
+function isNoRefreshPath(url: string | undefined): boolean {
+  if (!url) return false;
+  return NO_REFRESH_PATHS.some((p) => url.includes(p));
+}
+
+export type InterceptorOptions = {
+  baseUrl: string;
+  /** Called once when refresh fails; default redirects to /login. */
+  onSessionExpired?: () => void;
+  /** Injected for tests. */
+  refresh?: () => Promise<unknown>;
+};
+
+function defaultSessionExpired(): void {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname.startsWith("/login")) return;
+  const next = window.location.pathname + window.location.search;
+  window.location.href = `/login?next=${encodeURIComponent(next)}`;
+}
+
+export function installInterceptors(instance: AxiosInstance, options: InterceptorOptions): void {
+  const refresh =
+    options.refresh ??
+    (() => axios.post(`${options.baseUrl}/auth/token/refresh/`, {}, { withCredentials: true }));
+  const onSessionExpired = options.onSessionExpired ?? defaultSessionExpired;
+
+  let refreshInFlight: Promise<unknown> | null = null;
+
+  instance.interceptors.request.use((config) => {
+    const headers = config.headers;
+    if (!headers.has("X-Request-ID")) headers.set("X-Request-ID", newRequestId());
+
+    const orgId = getActiveOrganization();
+    if (orgId && !headers.has("X-Organization-ID")) headers.set("X-Organization-ID", orgId);
+
+    if (MUTATING.has((config.method ?? "").toLowerCase())) {
+      const token = readCookie("csrftoken");
+      if (token) headers.set("X-CSRFToken", token);
+    }
+    return config;
+  });
+
+  instance.interceptors.response.use(
+    (res) => res,
+    async (error: AxiosError) => {
+      const original = error.config as RetriableConfig | undefined;
+      if (error.response?.status !== 401 || !original || original._retry || isNoRefreshPath(original.url)) {
+        return Promise.reject(error);
+      }
+      original._retry = true;
+      try {
+        if (!refreshInFlight) {
+          refreshInFlight = refresh().finally(() => {
+            refreshInFlight = null;
+          });
+        }
+        await refreshInFlight;
+      } catch {
+        onSessionExpired();
+        return Promise.reject(error);
+      }
+      // Fresh request id for the replay; same org/CSRF rules apply.
+      original.headers.delete("X-Request-ID");
+      return instance(original);
+    },
+  );
+}

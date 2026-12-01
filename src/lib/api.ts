@@ -1,16 +1,9 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import { installInterceptors } from "./api/interceptors";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 // Server root — used for /public/* endpoints that sit outside /api/v1/
 const SERVER_ROOT = BASE_URL.replace(/\/api\/v1\/?$/, "");
-
-const MUTATING = new Set(["post", "put", "patch", "delete"]);
-
-function getCookie(name: string): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-  return match ? decodeURIComponent(match[1]) : null;
-}
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -18,31 +11,12 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-// Attach CSRF token to every state-mutating request
-api.interceptors.request.use((config) => {
-  if (MUTATING.has((config.method ?? "").toLowerCase())) {
-    const token = getCookie("csrftoken");
-    if (token) config.headers["X-CSRFToken"] = token;
-  }
-  return config;
-});
+// Request id, active-org header, CSRF, single-flight 401 refresh (lib/api/interceptors.ts)
+installInterceptors(api, { baseUrl: BASE_URL });
 
-api.interceptors.response.use(
-  (res) => res,
-  async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true;
-      try {
-        await axios.post(`${BASE_URL}/auth/token/refresh/`, {}, { withCredentials: true });
-        return api(original);
-      } catch {
-        window.location.href = "/login";
-      }
-    }
-    return Promise.reject(error);
-  }
-);
+export { ApiError, toApiError, errorMessage, applyFieldErrors } from "./api/errors";
+export { adaptPageNumber, adaptLimitOffset, adaptCursor, type Page } from "./api/pagination";
+export { setActiveOrganization, getActiveOrganization, newIdempotencyKey } from "./api/request-context";
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const sendOtp = (phone: string, purpose = 'otp_login') =>
@@ -753,13 +727,13 @@ export const submitReferralConversion = (data: {
 import type { OrgProvisioningRecord } from "@/types";
 
 export const getProvisioningStatus = (): Promise<OrgProvisioningRecord> =>
-  api.get("/api/v1/provisioning/status/").then((r) => r.data);
+  api.get("/provisioning/status/").then((r) => r.data);
 
 export const startProvisioning = (): Promise<{ detail: string }> =>
-  api.post("/api/v1/provisioning/start/").then((r) => r.data);
+  api.post("/provisioning/start/").then((r) => r.data);
 
 export const retryProvisioning = (): Promise<{ detail: string }> =>
-  api.post("/api/v1/provisioning/retry/").then((r) => r.data);
+  api.post("/provisioning/retry/").then((r) => r.data);
 
 // Inventory integrations
 import type {
@@ -770,40 +744,40 @@ import type {
 } from "@/types";
 
 export const getConnections = (): Promise<ExternalPlatformConnection[]> =>
-  api.get("/api/v1/inventory/connections/").then((r) => r.data.results ?? r.data);
+  api.get("/inventory/connections/").then((r) => r.data.results ?? r.data);
 
 export const createConnection = (
   data: Partial<ExternalPlatformConnection>
 ): Promise<ExternalPlatformConnection> =>
-  api.post("/api/v1/inventory/connections/", data).then((r) => r.data);
+  api.post("/inventory/connections/", data).then((r) => r.data);
 
 export const updateConnection = (
   id: string,
   data: Partial<ExternalPlatformConnection>
 ): Promise<ExternalPlatformConnection> =>
-  api.patch(`/api/v1/inventory/connections/${id}/`, data).then((r) => r.data);
+  api.patch(`/inventory/connections/${id}/`, data).then((r) => r.data);
 
 export const deleteConnection = (id: string): Promise<void> =>
-  api.delete(`/api/v1/inventory/connections/${id}/`).then((r) => r.data);
+  api.delete(`/inventory/connections/${id}/`).then((r) => r.data);
 
 export const testConnection = (id: string): Promise<ConnectionTestResult> =>
-  api.post(`/api/v1/inventory/connections/${id}/test/`).then((r) => r.data);
+  api.post(`/inventory/connections/${id}/test/`).then((r) => r.data);
 
 export const triggerSync = (id: string): Promise<{ detail: string }> =>
-  api.post(`/api/v1/inventory/connections/${id}/sync/`).then((r) => r.data);
+  api.post(`/inventory/connections/${id}/sync/`).then((r) => r.data);
 
 export const getSyncLogs = (id: string): Promise<WebhookDeliveryRecord[]> =>
-  api.get(`/api/v1/inventory/connections/${id}/logs/`).then((r) => r.data);
+  api.get(`/inventory/connections/${id}/logs/`).then((r) => r.data);
 
 export const getConflicts = (): Promise<SyncConflictAlert[]> =>
-  api.get("/api/v1/inventory/conflicts/").then((r) => r.data.results ?? r.data);
+  api.get("/inventory/conflicts/").then((r) => r.data.results ?? r.data);
 
 export const resolveConflict = (
   id: string,
   resolution: "internal_wins" | "external_wins" | "manual"
 ): Promise<SyncConflictAlert> =>
   api
-    .patch(`/api/v1/inventory/conflicts/${id}/resolve/`, { resolution })
+    .patch(`/inventory/conflicts/${id}/resolve/`, { resolution })
     .then((r) => r.data);
 
 // ── SLA / Resilience ────────────────────────────────────────────────────────
@@ -811,7 +785,7 @@ export const getSlaStatus = () =>
   api.get('/api/v1/sla/status/').then((r) => r.data as import('@/types').SlaStatus)
 
 export const resetCircuit = (service: string) =>
-  api.post(`/api/v1/sla/circuits/${service}/reset/`).then((r) => r.data)
+  api.post(`/sla/circuits/${service}/reset/`).then((r) => r.data)
 
 // ── Organization Theme ──────────────────────────────────────────────────────
 export const getOrgTheme = () =>

@@ -1,0 +1,191 @@
+/**
+ * Market- and locale-aware formatting (FRONTEND_ARCHITECTURE §10,
+ * FRONTEND_DESIGN_SYSTEM §10).
+ *
+ * Rules
+ * - Money is in major units with an ISO currency on every amount; never convert.
+ * - Amounts may arrive as Decimal strings from the API ("12500000.00").
+ * - Workspaces use Latin digits in every locale (Arabic-Indic digits are a P3 setting).
+ * - PK displays lakh/crore grouping (1,25,00,000); other markets standard grouping.
+ * - Dates are shown in the session time zone and always carry the zone in
+ *   calendars/tooltips (`withZone`).
+ *
+ * New code uses this module. `formatCurrency`/`formatArea` in lib/utils.ts are
+ * legacy and are replaced screen by screen.
+ */
+import { groupingForCurrency, type NumberGrouping } from "@/lib/market/fallback";
+
+export type AppLocale = "en" | "ur" | "ar";
+
+const EMPTY = "—";
+
+function toNumber(value: number | string | null | undefined): number | null {
+  if (value == null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Intl locale with Latin digits; lakh/crore grouping comes from the en-IN pattern. */
+function intlLocale(locale: AppLocale, grouping: NumberGrouping = "standard"): string {
+  if (grouping === "lakh_crore") return "en-IN-u-nu-latn";
+  const base = locale === "ur" ? "ur-PK" : locale === "ar" ? "ar-AE" : "en-GB";
+  return `${base}-u-nu-latn`;
+}
+
+export type NumberOptions = {
+  locale?: AppLocale;
+  grouping?: NumberGrouping;
+  maximumFractionDigits?: number;
+};
+
+export function formatNumber(value: number | string | null | undefined, opts: NumberOptions = {}): string {
+  const n = toNumber(value);
+  if (n == null) return EMPTY;
+  return new Intl.NumberFormat(intlLocale(opts.locale ?? "en", opts.grouping), {
+    maximumFractionDigits: opts.maximumFractionDigits ?? 2,
+  }).format(n);
+}
+
+export type MoneyOptions = {
+  locale?: AppLocale;
+  /** Defaults from the currency (PKR → lakh_crore). */
+  grouping?: NumberGrouping;
+  /** Short form for KPIs and cards: "PKR 1.25 crore", "AED 1.2M". */
+  compact?: boolean;
+  /** Rent period suffix. */
+  period?: "month" | "year" | null;
+};
+
+const PERIOD_SUFFIX: Record<"month" | "year", string> = { month: "/month", year: "/year" };
+
+function compactLakhCrore(n: number, currency: string): string {
+  const abs = Math.abs(n);
+  const fmt = (v: number) =>
+    new Intl.NumberFormat("en-IN-u-nu-latn", { maximumFractionDigits: 2 }).format(v);
+  if (abs >= 10_000_000) return `${currency} ${fmt(n / 10_000_000)} crore`;
+  if (abs >= 100_000) return `${currency} ${fmt(n / 100_000)} lakh`;
+  return `${currency} ${fmt(n)}`;
+}
+
+export function formatMoney(
+  amount: number | string | null | undefined,
+  currency: string,
+  opts: MoneyOptions = {},
+): string {
+  const n = toNumber(amount);
+  if (n == null || !currency) return EMPTY;
+  const code = currency.toUpperCase();
+  const grouping = opts.grouping ?? groupingForCurrency(code);
+  const locale = opts.locale ?? "en";
+
+  let text: string;
+  if (opts.compact && grouping === "lakh_crore") {
+    text = compactLakhCrore(n, code);
+  } else {
+    const whole = Number.isInteger(n);
+    // en-GB abbreviates millions as "m"; listings conventionally read "1.3M".
+    const intl = opts.compact && locale === "en" ? "en-US-u-nu-latn" : intlLocale(locale, grouping);
+    text = new Intl.NumberFormat(intl, {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "code",
+      notation: opts.compact ? "compact" : "standard",
+      minimumFractionDigits: opts.compact || whole ? 0 : 2,
+      maximumFractionDigits: opts.compact ? 1 : whole ? 0 : 2,
+    })
+      .format(n)
+      .replace(/ /g, " ");
+  }
+  return opts.period ? `${text}${PERIOD_SUFFIX[opts.period]}` : text;
+}
+
+/** Labels for backend `AreaUnit` values (apps/properties/models.py). */
+export const AREA_UNIT_LABELS: Record<string, string> = {
+  marla: "marla",
+  kanal: "kanal",
+  sqft: "sq ft",
+  sqm: "m²",
+  acre: "acre",
+  guntha: "guntha",
+  cent: "cent",
+};
+
+/** Display a size exactly as listed (`size_value` + `size_unit`); no conversion. */
+export function formatArea(
+  value: number | string | null | undefined,
+  unit: string | null | undefined,
+  opts: { locale?: AppLocale } = {},
+): string {
+  const n = toNumber(value);
+  if (n == null || !unit) return EMPTY;
+  const label = AREA_UNIT_LABELS[unit] ?? unit;
+  return `${formatNumber(n, { locale: opts.locale, maximumFractionDigits: 2 })} ${label}`;
+}
+
+export type DateTimeOptions = {
+  locale?: AppLocale;
+  /** IANA zone: session time zone → org market zone → browser. */
+  timeZone?: string;
+  /** Append the zone abbreviation (calendars, tooltips). */
+  withZone?: boolean;
+  dateOnly?: boolean;
+};
+
+function toDate(value: string | Date | null | undefined): Date | null {
+  if (value == null || value === "") return null;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function formatDateTime(value: string | Date | null | undefined, opts: DateTimeOptions = {}): string {
+  const d = toDate(value);
+  if (!d) return EMPTY;
+  return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
+    timeZone: opts.timeZone,
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    ...(opts.dateOnly ? {} : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const }),
+    ...(opts.withZone && !opts.dateOnly ? { timeZoneName: "short" as const } : {}),
+  }).format(d);
+}
+
+export function formatDate(value: string | Date | null | undefined, opts: Omit<DateTimeOptions, "dateOnly" | "withZone"> = {}): string {
+  return formatDateTime(value, { ...opts, dateOnly: true });
+}
+
+const RELATIVE_STEPS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["second", 60],
+  ["minute", 60],
+  ["hour", 24],
+  ["day", 7],
+];
+
+/**
+ * "2 hours ago", "in 3 days" for < 7 days; absolute date beyond that
+ * (design system §10). Pair with a tooltip showing `formatDateTime(..., {withZone})`.
+ */
+export function formatRelative(
+  value: string | Date | null | undefined,
+  opts: { locale?: AppLocale; timeZone?: string; now?: Date } = {},
+): string {
+  const d = toDate(value);
+  if (!d) return EMPTY;
+  const now = opts.now ?? new Date();
+  let delta = (d.getTime() - now.getTime()) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(opts.locale ?? "en"), { numeric: "auto" });
+  if (Math.abs(delta) < 45) return rtf.format(0, "second"); // "now"
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (Math.abs(delta) < size) return rtf.format(Math.round(delta), unit);
+    delta /= size;
+  }
+  return formatDate(d, { locale: opts.locale, timeZone: opts.timeZone });
+}
+
+/** Light display formatting for E.164 numbers until libphonenumber-js is added. */
+export function formatPhone(e164: string | null | undefined): string {
+  if (!e164) return EMPTY;
+  const m = /^\+(92)(\d{3})(\d{7})$/.exec(e164) ?? /^\+(971)(\d{2})(\d{7})$/.exec(e164);
+  if (m) return `+${m[1]} ${m[2]} ${m[3]}`;
+  return e164;
+}

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/auth";
-import { logout, getNotifications } from "@/lib/api";
+import { getNotifications } from "@/lib/api";
+import { signOut } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, TrendingUp, BarChart3, Settings, MessageSquare,
@@ -184,7 +185,8 @@ export function Sidebar() {
   const tNav     = useTranslations("nav");
   const tRoles   = useTranslations("roles");
   const isRTL    = useIsRTL();
-  const { user, clearAuth } = useAuthStore();
+  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
   const role  = user?.role ?? "admin";
   const defs  = NAV_DEFS[role] ?? [];
   const rc    = ROLE_COLORS[role] ?? ROLE_COLORS.admin;
@@ -202,9 +204,9 @@ export function Sidebar() {
   }
 
   async function handleLogout() {
-    try { await logout(); } catch { /* proceed */ }
-    clearAuth();
+    // Server logout + clear query cache, active org and legacy store (no data leaks to the next user).
     // user_role cookie is HttpOnly and cleared server-side by the logout endpoint.
+    await signOut(queryClient);
     router.replace("/login");
   }
 

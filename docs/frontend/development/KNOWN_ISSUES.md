@@ -1,0 +1,45 @@
+# Frontend Known Issues
+
+Severity: Critical · High · Medium · Low. Backend gaps are tracked in [FRONTEND_BACKEND_GAP_ANALYSIS](../FRONTEND_BACKEND_GAP_ANALYSIS.md); only their frontend impact is listed here.
+
+Last updated: 2026‑12‑01 (session 1).
+
+| ID | Description | Severity | Module | Status | Related task |
+|---|---|---|---|---|---|
+| KI‑FE‑001 | 20 ESLint errors / 32 warnings in legacy files | Medium | various | Open | FE‑QA‑001 |
+| KI‑FE‑002 | Double `/api/v1` prefix → 404 on provisioning, inventory, SLA reset | High | `lib/api.ts` | Fixed (session 1) | FE‑FOUND‑003 |
+| KI‑FE‑003 | Concurrent 401s each refreshed the token (rotation race) | High | `lib/api.ts` | Fixed (session 1) | FE‑FOUND‑003 |
+| KI‑FE‑004 | Market conventions hard‑coded until FBG‑004 | Medium | `lib/market` | Open (accepted temporary) | FE‑FOUND‑011 |
+| KI‑FE‑005 | Session adapter cannot see orgs for non‑owner members | Critical (launch) | `lib/session` | Open — backend FBG‑001 | FE‑AUTH‑001 |
+| KI‑FE‑006 | Wrong password triggered refresh + hard reload of `/login`, losing the error | Medium | `lib/api.ts` | Fixed (session 1) | FE‑FOUND‑003 |
+| KI‑FE‑007 | Listing v1 fields still used (41 references, 10 files) | High (deadline) | listings, admin, types | Open | FE‑PROP‑001 |
+| KI‑FE‑008 | `npm ci` reports unapproved install scripts (sharp, unrs‑resolver, fsevents) | Low | tooling | Open | — |
+| KI‑FE‑009 | Legacy screens use legacy tokens and hand‑built components | Medium | all legacy screens | Open (migrate per screen) | Phases 1–7 |
+| KI‑FE‑010 | Persisted `realtron-auth` store keeps the full user object in localStorage | High (security/privacy) | `store/auth.ts` | Open | FE‑AUTH‑006 |
+| KI‑FE‑011 | Logout did not clear the query cache; the next user in the same tab could see cached API data | High (privacy) | `layout/Sidebar.tsx` | Fixed (session 1) | FE‑AUTH‑001 |
+
+## Details
+
+### KI‑FE‑001 · Pre‑existing lint errors
+- **Rules:** `react-hooks/set-state-in-effect` (9), `@typescript-eslint/no-explicit-any` (5), `react-hooks/immutability` (4), `react/display-name` (1), `react/no-unescaped-entities` (1).
+- **Files:** `admin/setup`, `agent/marketplace`, `organization/{inventory,marketplace,marketplace/browse,settings}`, `components/{campaigns/TemplatePreviewPanel,landing/TrustBar,layout/DashboardLayout,layout/Sidebar,ui/DealLockCard,ui/PricingModal}`, `hooks/{useAgentRoom,useCookieConsent,useCopilotStream,useVoiceRoom}`, `__tests__/components.test.tsx`.
+- **Repro:** `npx eslint`.
+
+### KI‑FE‑002 · Double `/api/v1` prefix (fixed)
+- **Root cause (confirmed):** `api` has `baseURL = …/api/v1`; 13 calls used paths starting `/api/v1/`, producing `/api/v1/api/v1/…`. Backend mounts `provisioning/`, `inventory/`, `sla/` under `/api/v1/`.
+- **Fix:** prefix removed in `src/lib/api.ts`. **Verification gap:** not exercised against a running backend.
+
+### KI‑FE‑003 · Refresh race (fixed)
+- **Root cause:** each 401 response called `auth/token/refresh/` independently; the backend rotates refresh tokens, so parallel refreshes can invalidate each other and log the user out.
+- **Fix:** single‑flight refresh in `lib/api/interceptors.ts`; tested with 3 concurrent 401s → 1 refresh.
+
+### KI‑FE‑005 · Session adapter limitation
+- `organizations/` lists owned orgs only for `developer` accounts; there is no endpoint listing a user's memberships. Team managers, CRM operators, viewers etc. get no org in the adapter. Platform sub‑role is not exposed (admins assumed `super_admin` in the UI; server still enforces).
+- **Resolution:** backend FBG‑001. The adapter must not ship to production for these roles.
+
+### KI‑FE‑006 · Login 401 reload (fixed)
+- **Root cause (confirmed):** `auth/login/` returns 401 "Invalid credentials." (backend `apps/users/views.py`); the old interceptor treated every 401 as an expired session.
+- **Fix:** credential endpoints are excluded from refresh.
+
+### KI‑FE‑007 · Listing v1 fields
+- `area_marla`, `area_unit`, `area_sqm`, `property_type` are read/written in 10 files. The backend drops them in T‑1070g‑2 (one release after g‑1). Coordinate the date with the backend owner.

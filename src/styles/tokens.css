@@ -1,0 +1,164 @@
+/*
+ * RealTron design tokens — FRONTEND_DESIGN_SYSTEM.md §2–§4, §11.
+ *
+ * Layers
+ *   1. Primitive palette  (--cobalt-600 …)   never used by components directly
+ *   2. Semantic tokens    (--ds-bg-surface …) light mode; dark mode = token swap (P2)
+ *   3. Tailwind mapping   (@theme inline)     components use bg-surface, text-muted,
+ *                                             border-default, bg-brand-solid, text-ai-fg …
+ *
+ * Semantic tokens carry a `--ds-` prefix because the legacy screens already use
+ * `--bg-muted`, `--bg-subtle`, `--border-strong`, `--border-focus` with different
+ * values (globals.css). The prefix lets both coexist while screens migrate one by
+ * one (ADR FE-ADR-002). Tailwind utility names follow the design system exactly.
+ *
+ * White-label: organizations may override only the --ds-brand-* tokens.
+ */
+
+:root {
+  /* ── 1. Primitive palette ─────────────────────────────────────────────── */
+  --cobalt-25: #F5F7FF; --cobalt-50: #EDF1FF; --cobalt-100: #DCE3FF; --cobalt-200: #BAC8FF;
+  --cobalt-300: #8FA3FA; --cobalt-400: #6179F0; --cobalt-500: #3F57E3; --cobalt-600: #2E44C8;
+  --cobalt-700: #2536A3; --cobalt-800: #1D2B7E; --cobalt-900: #141E57;
+
+  --slate-25: #FAFBFC; --slate-50: #F4F6F8; --slate-100: #EAEDF1; --slate-200: #D9DEE5;
+  --slate-300: #BCC4CF; --slate-400: #8D97A5; --slate-500: #636D7C; --slate-600: #48515E;
+  --slate-700: #343B45; --slate-800: #20252C; --slate-900: #12161B;
+
+  --green-25: #F2FBF7; --green-50: #E3F6EE; --green-100: #C3EBD9; --green-200: #8FD8B9;
+  --green-300: #52BF92; --green-400: #22A372; --green-500: #12805C; --green-600: #0E6A4C;
+  --green-700: #0B553D; --green-800: #08402E; --green-900: #052B1F;
+
+  --amber-25: #FFFBF2; --amber-50: #FEF4DF; --amber-100: #FCE6B8; --amber-200: #F9CF7E;
+  --amber-300: #F2B343; --amber-400: #E09A1B; --amber-500: #B45309; --amber-600: #934407;
+  --amber-700: #733505; --amber-800: #542704; --amber-900: #3A1B03;
+
+  --red-25: #FFF6F5; --red-50: #FDECEA; --red-100: #FAD3CF; --red-200: #F4A9A1;
+  --red-300: #EB766A; --red-400: #DD4A3C; --red-500: #C62828; --red-600: #A51F1F;
+  --red-700: #841919; --red-800: #631313; --red-900: #430D0D;
+
+  --sky-25: #F3FAFE; --sky-50: #E3F3FC; --sky-100: #C2E5F8; --sky-200: #8CCDF1;
+  --sky-300: #4FB0E6; --sky-400: #1F92D3; --sky-500: #0369A1; --sky-600: #035783;
+  --sky-700: #034566; --sky-800: #02344D; --sky-900: #022335;
+
+  --violet-25: #F8F6FF; --violet-50: #F0ECFF; --violet-100: #E0D8FF; --violet-200: #C3B3FF;
+  --violet-300: #A088FF; --violet-400: #8466FF; --violet-500: #6D4AFF; --violet-600: #5A36E6;
+  --violet-700: #4829BD; --violet-800: #371F91; --violet-900: #261566;
+
+  --brass-25: #FCF8F1; --brass-50: #F7EEDD; --brass-100: #EEDCBA; --brass-200: #E0C189;
+  --brass-300: #CFA358; --brass-400: #B7832F; --brass-500: #966A24; --brass-600: #77541D;
+  --brass-700: #5A3F16; --brass-800: #3E2B0F; --brass-900: #261A09;
+
+  /* ── 2. Semantic tokens (light) ───────────────────────────────────────── */
+  --ds-bg-canvas: var(--slate-50);
+  --ds-bg-surface: #FFFFFF;
+  --ds-bg-subtle: var(--slate-25);
+  --ds-bg-muted: var(--slate-100);
+  --ds-bg-inverse: var(--slate-900);
+
+  --ds-fg-default: var(--slate-900);
+  --ds-fg-muted: var(--slate-600);
+  --ds-fg-subtle: var(--slate-500);
+  --ds-fg-on-brand: #FFFFFF;
+  --ds-fg-inverse: #FFFFFF;
+
+  --ds-border-default: var(--slate-200);
+  --ds-border-strong: var(--slate-300);
+  --ds-border-focus: var(--cobalt-500);
+
+  --ds-brand-solid: var(--cobalt-600);
+  --ds-brand-solid-hover: var(--cobalt-700);
+  --ds-brand-subtle: var(--cobalt-50);
+  --ds-brand-fg: var(--cobalt-700);
+  --ds-brand-border: var(--cobalt-200);
+
+  --ds-success-solid: var(--green-600); --ds-success-subtle: var(--green-50);
+  --ds-success-fg: var(--green-700);    --ds-success-border: var(--green-200);
+  --ds-warning-solid: var(--amber-600); --ds-warning-subtle: var(--amber-50);
+  --ds-warning-fg: var(--amber-700);    --ds-warning-border: var(--amber-200);
+  --ds-danger-solid: var(--red-600);    --ds-danger-subtle: var(--red-50);
+  --ds-danger-fg: var(--red-700);       --ds-danger-border: var(--red-200);
+  --ds-info-solid: var(--sky-600);      --ds-info-subtle: var(--sky-50);
+  --ds-info-fg: var(--sky-700);         --ds-info-border: var(--sky-200);
+
+  /* AI — violet is reserved for AI surfaces only */
+  --ds-ai-solid: var(--violet-600); --ds-ai-subtle: var(--violet-50);
+  --ds-ai-fg: var(--violet-700);    --ds-ai-border: var(--violet-200);
+
+  /* Sponsored / featured labels only */
+  --ds-sponsored-fg: var(--brass-700); --ds-sponsored-subtle: var(--brass-50);
+
+  /* Elevation (§4) — no other shadows */
+  --ds-shadow-e1: 0 1px 2px rgba(18, 22, 27, 0.06);
+  --ds-shadow-e2: 0 8px 24px rgba(18, 22, 27, 0.12);
+}
+
+/* ── 3. Tailwind mapping ─────────────────────────────────────────────────── */
+@theme inline {
+  /* Backgrounds: bg-canvas, bg-surface, bg-subtle, bg-muted, bg-inverse, bg-brand-solid … */
+  --background-color-canvas: var(--ds-bg-canvas);
+  --background-color-surface: var(--ds-bg-surface);
+  --background-color-subtle: var(--ds-bg-subtle);
+  --background-color-muted: var(--ds-bg-muted);
+  --background-color-inverse: var(--ds-bg-inverse);
+
+  /* Text: text-default, text-muted, text-subtle, text-on-brand, text-inverse */
+  --text-color-default: var(--ds-fg-default);
+  --text-color-muted: var(--ds-fg-muted);
+  --text-color-subtle: var(--ds-fg-subtle);
+  --text-color-on-brand: var(--ds-fg-on-brand);
+  --text-color-inverse: var(--ds-fg-inverse);
+
+  /* Borders: border-default, border-strong, border-focus */
+  --border-color-default: var(--ds-border-default);
+  --border-color-strong: var(--ds-border-strong);
+  --border-color-focus: var(--ds-border-focus);
+
+  /* Shared role colours (usable with bg-, text-, border-, ring-, outline-) */
+  --color-focus: var(--ds-border-focus);
+  --color-brand-solid: var(--ds-brand-solid);
+  --color-brand-solid-hover: var(--ds-brand-solid-hover);
+  --color-brand-subtle: var(--ds-brand-subtle);
+  --color-brand-fg: var(--ds-brand-fg);
+  --color-brand-border: var(--ds-brand-border);
+
+  --color-success-solid: var(--ds-success-solid);
+  --color-success-subtle: var(--ds-success-subtle);
+  --color-success-fg: var(--ds-success-fg);
+  --color-success-border: var(--ds-success-border);
+  --color-warning-solid: var(--ds-warning-solid);
+  --color-warning-subtle: var(--ds-warning-subtle);
+  --color-warning-fg: var(--ds-warning-fg);
+  --color-warning-border: var(--ds-warning-border);
+  --color-danger-solid: var(--ds-danger-solid);
+  --color-danger-subtle: var(--ds-danger-subtle);
+  --color-danger-fg: var(--ds-danger-fg);
+  --color-danger-border: var(--ds-danger-border);
+  --color-info-solid: var(--ds-info-solid);
+  --color-info-subtle: var(--ds-info-subtle);
+  --color-info-fg: var(--ds-info-fg);
+  --color-info-border: var(--ds-info-border);
+
+  --color-ai-solid: var(--ds-ai-solid);
+  --color-ai-subtle: var(--ds-ai-subtle);
+  --color-ai-fg: var(--ds-ai-fg);
+  --color-ai-border: var(--ds-ai-border);
+
+  --color-sponsored-fg: var(--ds-sponsored-fg);
+  --color-sponsored-subtle: var(--ds-sponsored-subtle);
+
+  /* Neutral dot / muted marks (status dots for slate states) */
+  --color-neutral-solid: var(--slate-500);
+
+  /* Radii (§4). Semantic names so Tailwind's default rounded-sm/md/lg used by
+     legacy screens keep their values: rounded-badge 4 · rounded-control 6
+     (buttons, inputs) · rounded-card 10 (cards, menus) · rounded-dialog 14 */
+  --radius-badge: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-dialog: 14px;
+
+  /* Elevation: shadow-e1, shadow-e2 */
+  --shadow-e1: var(--ds-shadow-e1);
+  --shadow-e2: var(--ds-shadow-e2);
+}
