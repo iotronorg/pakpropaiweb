@@ -221,5 +221,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Also completed:** FE‑FOUND‑018 (nonce CSP enforced, Sentry user id only) — Phase 0 now 14/22. New KI‑FE‑035 (login shows "invalid credentials" on network errors), KI‑FE‑036 (CSP to watch on staging). Final verification: jest 220/220 (18 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Also completed:** FE‑FOUND‑021 UI primitives batch 3 (cmdk + TanStack Table, approved) — Phase 0 now 15/22. Verification: jest 238/238 (19 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Also completed:** FE‑PROP‑002 Listings list in `/w` — verified live (owner/agent); new gaps FBG‑049 (listing scope ignores route org), FBG‑050 (agent filter). Verification: jest 253/253 (20 suites), tsc clean, eslint 52 (baseline), build ✔.
-- **Next session starts with:** listing detail (SCR‑ORG‑062) + FE‑PROP‑006 lifecycle dialog.
+- **Also completed:** FE‑PROP‑006 status changes and listing detail v1 (FE‑PROP‑008 In Progress) — verified live; new FBG‑051, KI‑FE‑037/038. Verification: jest 261/261 (21 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Also completed:** FE‑PROP‑005 listing photos (dnd‑kit approved) — verified live incl. photos through the real CSP. Verification: jest 270/270 (22 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Next session starts with:** FE‑PROP‑003 listing wizard + edit form.
 

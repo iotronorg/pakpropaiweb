@@ -618,6 +618,167 @@
       "pending": "Verification pending",
       "unverified": "Not verified",
       "disputed": "Disputed"
+    },
+    "detail": {
+      "back": "All listings",
+      "notFoundTitle": "Listing not found",
+      "notFoundBody": "It may have been archived, or it belongs to another organization.",
+      "sections": "Listing sections",
+      "tabs": {
+        "overview": "Overview",
+        "activity": "Activity",
+        "photos": "Photos ({count})"
+      },
+      "pendingTitle": "Waiting for review",
+      "pendingBody": "A moderator checks this listing before clients can see it.",
+      "suspendedTitle": "Suspended by a moderator",
+      "suspendedBody": "Clients can't see this listing. Contact support to ask why.",
+      "description": "Description",
+      "noDescription": "No description yet.",
+      "noPhotos": "No photos yet",
+      "negotiable": "Price negotiable",
+      "keyFacts": "Key facts",
+      "facts": {
+        "type": "Type",
+        "purpose": "Purpose",
+        "size": "Size",
+        "bedrooms": "Bedrooms",
+        "bathrooms": "Bathrooms",
+        "floor": "Floor",
+        "parking": "Parking spaces",
+        "yearBuilt": "Year built",
+        "verification": "Verification",
+        "aiScore": "AI score",
+        "published": "Published",
+        "expires": "Expires",
+        "added": "Added"
+      },
+      "floorOf": "{floor} of {total}",
+      "noActivity": "No status changes yet",
+      "moved": "{from} → {to}",
+      "actor": {
+        "system": "Automatic",
+        "staff": "RealTron moderator",
+        "lister": "Your team"
+      },
+      "created": "Created as {to}"
+    },
+    "lifecycle": {
+      "change": "Change status",
+      "title": "Change listing status",
+      "current": "Now: {status}",
+      "choose": "Choose a new status",
+      "reason": "Note (optional)",
+      "reasonHelp": "Saved in the listing's activity.",
+      "cancel": "Cancel",
+      "actions": {
+        "publish": {
+          "label": "Publish",
+          "help": "Clients can find it on WhatsApp and the web."
+        },
+        "reinstate": {
+          "label": "Reinstate",
+          "help": "Make it visible to clients again."
+        },
+        "back_on_market": {
+          "label": "Back on the market",
+          "help": "The offer fell through; clients can enquire again."
+        },
+        "submit_review": {
+          "label": "Send for review",
+          "help": "A moderator checks it before it goes live."
+        },
+        "under_offer": {
+          "label": "Under offer",
+          "help": "Still visible, marked as under offer."
+        },
+        "sold": {
+          "label": "Mark as sold",
+          "help": "Removed from search; kept in your records."
+        },
+        "let": {
+          "label": "Mark as let",
+          "help": "Removed from search until it's available again."
+        },
+        "to_draft": {
+          "label": "Move to draft",
+          "help": "Hidden from clients while you edit it."
+        },
+        "archive": {
+          "label": "Archive",
+          "help": "Removed from your lists and from clients. You can restore it later."
+        },
+        "suspend": {
+          "label": "Suspend",
+          "help": "Moderators only: hide it from clients."
+        }
+      },
+      "done": {
+        "publish": "Listing published",
+        "reinstate": "Listing reinstated",
+        "back_on_market": "Listing is back on the market",
+        "submit_review": "Sent for review",
+        "under_offer": "Marked as under offer",
+        "sold": "Marked as sold",
+        "let": "Marked as let",
+        "to_draft": "Moved to draft",
+        "archive": "Listing archived",
+        "suspend": "Listing suspended"
+      },
+      "incompleteTitle": "Add these details first",
+      "incompleteHint": "Editing listings in this workspace is coming next; until then use your current listings page.",
+      "fields": {
+        "title": "Title",
+        "purpose": "Purpose",
+        "category": "Category",
+        "price": "Price",
+        "city": "City",
+        "location": "Area",
+        "price_type": "Rent period"
+      },
+      "conflictTitle": "This change isn't possible now",
+      "conflictHint": "The available options have been refreshed.",
+      "failedTitle": "Couldn't change the status"
+    },
+    "photos": {
+      "add": "Add photos",
+      "dropHint": "Drag photos here, or add them from your device.",
+      "rules": "JPEG, PNG or WebP, up to 10 MB each. {count} of {max} used. The first photo is the cover.",
+      "full": "This listing has the maximum of {max} photos.",
+      "uploading": "Uploading photos",
+      "uploaded": "{count, plural, one {# photo added} other {# photos added}}",
+      "someNotAdded": "Some photos weren't added",
+      "badType": "{name}: use JPEG, PNG or WebP.",
+      "tooBig": "{name}: larger than 10 MB.",
+      "overLimit": "{count, plural, one {# photo was} other {# photos were}} left out: a listing can have {max} photos.",
+      "none": "No photos yet. Listings with photos get more enquiries.",
+      "listLabel": "Photos, in the order clients see them",
+      "cover": "Cover",
+      "photoN": "Photo {n}",
+      "drag": "Drag photo {n}",
+      "moveEarlier": "Move photo {n} earlier",
+      "moveLater": "Move photo {n} later",
+      "reorderFailed": "Couldn't save the new order",
+      "noAlt": "No description",
+      "editAlt": "Describe photo {n}",
+      "delete": "Delete photo {n}",
+      "altTitle": "Describe this photo",
+      "altHelp": "Read aloud to people using screen readers, and used when the photo can't load.",
+      "altLabel": "Description",
+      "altPlaceholder": "e.g. Front of the house with garage",
+      "save": "Save",
+      "cancel": "Cancel",
+      "deleteTitle": "Delete this photo?",
+      "deleteBody": "Photo {n} will be removed from the listing. This can't be undone.",
+      "deleteCoverBody": "This is the cover photo. The next photo becomes the cover. This can't be undone.",
+      "deleteConfirm": "Delete photo",
+      "dnd": {
+        "instructions": "Press space or enter to pick up a photo, use the arrow keys to move it, then press space or enter again to drop it. Press escape to cancel.",
+        "start": "Picked up photo {n} of {total}.",
+        "over": "Moving to position {n} of {total}.",
+        "end": "Dropped at position {n} of {total}.",
+        "cancel": "Move cancelled."
+      }
     }
   }
 }

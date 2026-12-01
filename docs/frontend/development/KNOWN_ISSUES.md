@@ -41,7 +41,9 @@ Last updated: 2026‑12‑01 (session 5, incl. live backend check).
 | KI‑FE‑033 | Backend: platform admin "Add Property" returns 500 for any payload (no ownership set for admins → DB constraint) | High (backend) | `admin/properties` create | Open — **FBG‑048**; the form shows the server error with request ID. Admin edit works | FE‑ADMIN‑*, FE‑PROP‑001 |
 | KI‑FE‑034 | Session adapter calls `agents/me/` for every developer account; owners without an agent profile get a 404 in the console | Info | `lib/session/use-session.ts` | By design until FBG‑001 (best‑effort call) | FE‑AUTH‑001 |
 | KI‑FE‑035 | Login shows "Invalid credentials" when the API is unreachable or returns 5xx (the catch doesn't look at the error) | Medium | `app/login` | Open — fix with FE‑AUTH‑002 (login rebuild): distinguish 400/401 from network/5xx | FE‑AUTH‑002 |
-| KI‑FE‑036 | CSP not yet observed with live data (photos from media host, WebSockets) | Low | `lib/security/csp.ts` | Open — watch on first staging deploy; `CSP_REPORT_ONLY=1` to roll out safely | FE‑FOUND‑018 |
+| KI‑FE‑036 | CSP not yet observed with live data (WebSockets; photos from a separate media/object‑storage host) | Low | `lib/security/csp.ts` | Open — photos from the API host verified (session 5); WebSockets and an S3/CDN media host still to watch on the first staging deploy; `CSP_REPORT_ONLY=1` to roll out safely | FE‑FOUND‑018 |
+| KI‑FE‑037 | Read‑only listing viewers get a 403 in the browser console: the page asks `transitions/` to learn whether the user can manage the listing | Info | `features/listings/ListingDetailPage` | Open — backend could expose `can_manage`/`allowed` on the detail (FBG‑051) | FE‑PROP‑008 |
+| KI‑FE‑038 | Publishing an incomplete listing points to the legacy listings page for editing | Low | listing status dialog | Open — goes away with the edit form (FE‑PROP‑003, SCR‑ORG‑063) | FE‑PROP‑003 |
 
 ## Details
 

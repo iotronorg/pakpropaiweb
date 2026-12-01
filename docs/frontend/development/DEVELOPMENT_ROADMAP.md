@@ -10,7 +10,7 @@ Last updated: 2026‑12‑01 (session 5).
 |---|---|---|---|---|---|---|
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (13/22) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (2/15 — app shell, home v1) |
-| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Started** — FE‑PROP‑001, FE‑PROP‑002 Completed (verified live); rest Pending — **must ship before backend T‑1070g‑2** |
+| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Started** — FE‑PROP‑001, ‑002, ‑005, ‑006 Completed (verified live); FE‑PROP‑008 started; rest Pending — **must ship before backend T‑1070g‑2** |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045 | Pending |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
@@ -29,7 +29,7 @@ Last updated: 2026‑12‑01 (session 5).
 
 ## Planned sequence for the next sessions
 
-1. Listing detail + FE‑PROP‑006 lifecycle, then FE‑PROP‑003 wizard. (FE‑FOUND‑018, FE‑FOUND‑021, FE‑PROP‑002 done session 5.)
+1. FE‑PROP‑003 wizard + edit form. (FE‑FOUND‑018, ‑021, FE‑PROP‑002, ‑005, ‑006 done session 5.)
 2. FE‑PROP‑002/003/006 (listings list, wizard, lifecycle) to finish Phase 2 before T‑1070g‑2.
 3. First CRM screens in `/w` (leads list blocked by FBG‑002/015 — Calendar/Tasks are Ready), then FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 4. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).

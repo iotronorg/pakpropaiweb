@@ -5,8 +5,9 @@
  * different org never shows cached rows. Row shape = backend
  * `PropertyListSerializer` (pakpropai@0dc22d9), v2 fields only.
  */
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { toApiError } from "@/lib/api/errors";
 import { adaptPageNumber, type Page } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -41,10 +42,183 @@ export type ListingRow = {
 export function useListings(orgId: WorkspaceOrgId, query: ListingQuery, enabled: boolean) {
   const params = listingApiParams(query);
   return useQuery<Page<ListingRow>>({
-    queryKey: orgKey(orgId, "listings", "list", params),
+    queryKey: [...listingKeys.all(orgId), "list", params],
     queryFn: ({ signal }) => api.get("/properties/", { params, signal }).then((r) => adaptPageNumber<ListingRow>(r.data)),
     enabled: enabled && !invalidPriceRange(query),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
+}
+
+/* ── Detail (SCR-ORG-062) and lifecycle (FE-PROP-006) ─────────────────────── */
+
+export type ListingImage = { id: string; url: string | null; thumbnail_url: string | null; caption: string; alt_text: string; order: number; width?: number | null; height?: number | null };
+
+/** `PropertyDetailSerializer` fields this screen reads (pakpropai@0dc22d9). */
+export type ListingDetail = ListingRow & {
+  description: string;
+  legal_status: "unverified" | "verified" | "disputed" | "pending" | string;
+  price_type: string | null;
+  price_negotiable: boolean | null;
+  deposit: number | string | null;
+  service_charge: number | string | null;
+  floor: number | null;
+  total_floors: number | null;
+  year_built: number | null;
+  parking_spaces: number | null;
+  furnished_status: string | null;
+  construction_status: string | null;
+  amenities: string[];
+  images: ListingImage[];
+  status_changed_at: string | null;
+  published_at: string | null;
+  expires_at: string | null;
+  updated_at: string;
+};
+
+export type ListingTransitionRow = {
+  from_status: string;
+  to_status: string;
+  source: string;
+  reason: string;
+  actor_kind: "system" | "staff" | "lister" | string;
+  created_at: string;
+};
+
+/** GET transitions/: only for people who manage the listing (403 otherwise). */
+export type ListingLifecycle = { status: string; allowed: string[]; history: ListingTransitionRow[] };
+
+export const listingKeys = {
+  all: (orgId: WorkspaceOrgId) => orgKey(orgId, "listings"),
+  detail: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "listings", "detail", id),
+  lifecycle: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "listings", "lifecycle", id),
+};
+
+export function useListing(orgId: WorkspaceOrgId, id: string) {
+  return useQuery<ListingDetail>({
+    queryKey: listingKeys.detail(orgId, id),
+    queryFn: ({ signal }) => api.get<ListingDetail>(`/properties/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+/** null when the user can't manage this listing (403) — the screen is then read-only. */
+export function useListingLifecycle(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<ListingLifecycle | null>({
+    queryKey: listingKeys.lifecycle(orgId, id),
+    queryFn: ({ signal }) =>
+      api
+        .get<ListingLifecycle>(`/properties/${encodeURIComponent(id)}/transitions/`, { signal })
+        .then((r) => r.data)
+        .catch((e: unknown) => {
+          if (toApiError(e).kind === "forbidden") return null;
+          throw e;
+        }),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useTransitionListing(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { to: string; reason: string }) =>
+      api.post<ListingDetail>(`/properties/${encodeURIComponent(id)}/transitions/`, body).then((r) => r.data),
+    onSuccess: (detail) => {
+      qc.setQueryData(listingKeys.detail(orgId, id), detail);
+      // Lists (every tab), counts and the history all change.
+      return qc.invalidateQueries({ queryKey: listingKeys.all(orgId) });
+    },
+    // 409/403: the status or the allowed moves changed elsewhere — reload them.
+    onError: () => qc.invalidateQueries({ queryKey: listingKeys.all(orgId) }),
+  });
+}
+
+/* ── Photos (FE-PROP-005) — backend T-1110 image actions ───────────────── */
+
+/** Backend defaults (`MAX_IMAGES_PER_LISTING`, `IMAGE_MAX_BYTES`); the server still decides. */
+export const MAX_LISTING_PHOTOS = 20;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+function setImages(qc: ReturnType<typeof useQueryClient>, orgId: WorkspaceOrgId, id: string, images: (old: ListingImage[]) => ListingImage[]) {
+  qc.setQueryData<ListingDetail>(listingKeys.detail(orgId, id), (d) => (d ? { ...d, images: images(d.images ?? []) } : d));
+}
+
+export function useUploadListingPhotos(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, onProgress }: { files: File[]; onProgress?: (fraction: number) => void }) => {
+      const form = new FormData();
+      files.forEach((f) => form.append("images", f));
+      return api
+        .post<ListingImage[]>(`/properties/${encodeURIComponent(id)}/upload-images/`, form, {
+          headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0),
+        })
+        .then((r) => r.data);
+    },
+    onSuccess: (created) => {
+      setImages(qc, orgId, id, (old) => [...old, ...created]);
+      return qc.invalidateQueries({ queryKey: listingKeys.all(orgId) }); // list thumbnails, AI score
+    },
+  });
+}
+
+export function useReorderListingPhotos(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      api.post<ListingImage[]>(`/properties/${encodeURIComponent(id)}/images/reorder/`, { ids }).then((r) => r.data),
+    // Optimistic: the photo moves at once; a failure puts the server's order back.
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: listingKeys.detail(orgId, id) });
+      const before = qc.getQueryData<ListingDetail>(listingKeys.detail(orgId, id));
+      setImages(qc, orgId, id, (old) => ids.map((x, order) => ({ ...old.find((i) => i.id === x)!, order })).filter((i) => i.id));
+      return { before };
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.before) qc.setQueryData(listingKeys.detail(orgId, id), ctx.before);
+      return qc.invalidateQueries({ queryKey: listingKeys.detail(orgId, id) });
+    },
+    onSuccess: (fresh) => {
+      setImages(qc, orgId, id, () => fresh);
+      return qc.invalidateQueries({ queryKey: [...listingKeys.all(orgId), "list"] }); // cover photo may change
+    },
+  });
+}
+
+export function useUpdateListingPhoto(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ imageId, alt_text }: { imageId: string; alt_text: string }) =>
+      api
+        .patch<ListingImage>(`/properties/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}/`, { alt_text })
+        .then((r) => r.data),
+    onSuccess: (img) => setImages(qc, orgId, id, (old) => old.map((i) => (i.id === img.id ? { ...i, ...img } : i))),
+  });
+}
+
+export function useDeleteListingPhoto(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (imageId: string) => api.delete(`/properties/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}/`),
+    onSuccess: (_r, imageId) => {
+      setImages(qc, orgId, id, (old) => old.filter((i) => i.id !== imageId));
+      return qc.invalidateQueries({ queryKey: listingKeys.all(orgId) });
+    },
+  });
+}
+
+/** Client-side pre-check so people learn about a bad file before uploading. */
+export function checkPhotoFiles(files: File[], existing: number): { ok: File[]; problems: Array<{ name: string; reason: "type" | "size" }>; overLimit: number } {
+  const problems: Array<{ name: string; reason: "type" | "size" }> = [];
+  const ok: File[] = [];
+  for (const f of files) {
+    if (!(PHOTO_TYPES as readonly string[]).includes(f.type)) problems.push({ name: f.name, reason: "type" });
+    else if (f.size > MAX_PHOTO_BYTES) problems.push({ name: f.name, reason: "size" });
+    else ok.push(f);
+  }
+  const room = Math.max(0, MAX_LISTING_PHOTOS - existing);
+  return { ok: ok.slice(0, room), problems, overLimit: Math.max(0, ok.length - room) };
 }

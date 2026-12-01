@@ -1,0 +1,363 @@
+"use client";
+
+/**
+ * SCR-ORG-062 Listing detail (read-only v1) + FE-PROP-006 status change.
+ *
+ * Shows what the backend returns for `properties/{id}/`. Managing actions
+ * appear only when `GET transitions/` succeeds (owner, listing agent, org
+ * owner/admin, staff); its `allowed` list is the only source of which status
+ * changes are offered. Tabs: Overview, Activity (managers). Insights,
+ * Verification, Similar and editing come with later tasks.
+ */
+import { ArrowLeft, ImageOff, RefreshCw } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import { RadioGroup } from "@/components/ui/Choice";
+import { Dialog, DialogContent } from "@/components/ui/Dialog";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Field } from "@/components/ui/Field";
+import { Textarea } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
+import { Alert, Card } from "@/components/ui/Surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/Toast";
+import { toApiError } from "@/lib/api/errors";
+import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { listingSize } from "@/lib/listings";
+import { useListing, useListingLifecycle, useTransitionListing, type ListingDetail, type ListingTransitionRow } from "./api";
+import { lifecycleOptions, PUBLISH_FIELDS, type LifecycleOption } from "./lifecycle";
+import { ListingPhotos } from "./ListingPhotos";
+import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
+
+type T = ReturnType<typeof useTranslations<"listings">>;
+
+export function ListingDetailPage({ orgId, listingId }: { orgId: string; listingId: string }) {
+  if (!useListingsAllowed()) return <ListingsNoAccess />;
+  return <ListingDetail orgId={orgId} listingId={listingId} />;
+}
+
+function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string }) {
+  const t = useTranslations("listings");
+  const locale = useLocale() as AppLocale;
+  const listing = useListing(orgId, listingId);
+  const lifecycle = useListingLifecycle(orgId, listingId, listing.isSuccess);
+  const [changing, setChanging] = useState(false);
+  const back = (
+    <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+      <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+      {t("detail.back")}
+    </Link>
+  );
+
+  if (listing.isPending) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6" aria-busy>
+        {back}
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="aspect-[16/7] w-full rounded-card" />
+      </div>
+    );
+  }
+  if (listing.error) {
+    const e = toApiError(listing.error);
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
+        {back}
+        {e.kind === "not_found" ? (
+          <EmptyState title={t("detail.notFoundTitle")} description={t("detail.notFoundBody")} />
+        ) : (
+          <ErrorState error={listing.error} onRetry={() => listing.refetch()} variant="page" />
+        )}
+      </div>
+    );
+  }
+
+  const p = listing.data;
+  const manage = lifecycle.data ?? null;
+  const options = manage ? lifecycleOptions(p.status, manage.allowed) : [];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
+      {back}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold text-default"><bdi>{p.title}</bdi></h1>
+            <StatusBadge tone={statusTone("listing", p.status)} label={statusLabel(t, p.status)} />
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            <bdi>{[p.location, p.city].filter(Boolean).join(", ")}</bdi> · <span dir="ltr">{p.ref_no}</span>
+          </p>
+        </div>
+        {options.length > 0 && <Button onClick={() => setChanging(true)}>{t("lifecycle.change")}</Button>}
+      </header>
+
+      {p.status === "pending_review" && <Alert tone="warning" title={t("detail.pendingTitle")}>{t("detail.pendingBody")}</Alert>}
+      {p.status === "suspended" && <Alert tone="danger" title={t("detail.suspendedTitle")}>{t("detail.suspendedBody")}</Alert>}
+
+      <Tabs defaultValue="overview">
+        <TabsList aria-label={t("detail.sections")}>
+          <TabsTrigger value="overview">{t("detail.tabs.overview")}</TabsTrigger>
+          {manage && <TabsTrigger value="photos">{t("detail.tabs.photos", { count: p.images?.length ?? 0 })}</TabsTrigger>}
+          {manage && <TabsTrigger value="activity">{t("detail.tabs.activity")}</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="overview" className="mt-4">
+          <Overview p={p} t={t} locale={locale} />
+        </TabsContent>
+        {manage && (
+          <TabsContent value="photos" className="mt-4">
+            <ListingPhotos orgId={orgId} listingId={listingId} images={p.images ?? []} />
+          </TabsContent>
+        )}
+        {manage && (
+          <TabsContent value="activity" className="mt-4">
+            <Activity rows={manage.history} t={t} locale={locale} />
+          </TabsContent>
+        )}
+      </Tabs>
+
+      {manage && (
+        <StatusDialog
+          open={changing}
+          onOpenChange={setChanging}
+          orgId={orgId}
+          listingId={listingId}
+          from={p.status}
+          options={options}
+        />
+      )}
+    </div>
+  );
+}
+
+function statusLabel(t: T, status: string): string {
+  return t.has(`status.${status}`) ? t(`status.${status}`) : status.replace(/_/g, " ");
+}
+
+/* ── Overview ─────────────────────────────────────────────────────────────── */
+
+function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: AppLocale }) {
+  const facts: Array<[string, ReactNode]> = [];
+  const add = (label: string, value: ReactNode | null | undefined | false) => {
+    if (value != null && value !== false && value !== "") facts.push([label, value]);
+  };
+  add(t("detail.facts.type"), [p.category && (t.has(`category.${p.category}`) ? t(`category.${p.category}`) : p.category), p.subtype?.replace(/_/g, " ")].filter(Boolean).join(" · ") || null);
+  add(t("detail.facts.purpose"), p.purpose ? t(`purpose.${p.purpose}`) : null);
+  add(t("detail.facts.size"), <bdi>{listingSize(p, { locale })}</bdi>);
+  add(t("detail.facts.bedrooms"), p.bedrooms != null ? formatNumber(p.bedrooms, { locale }) : null);
+  add(t("detail.facts.bathrooms"), p.bathrooms != null ? formatNumber(p.bathrooms, { locale }) : null);
+  add(t("detail.facts.floor"), p.floor != null ? (p.total_floors ? t("detail.floorOf", { floor: p.floor, total: p.total_floors }) : String(p.floor)) : null);
+  add(t("detail.facts.parking"), p.parking_spaces != null ? formatNumber(p.parking_spaces, { locale }) : null);
+  add(t("detail.facts.yearBuilt"), p.year_built ? String(p.year_built) : null);
+  add(t("detail.facts.verification"), t.has(`verification.${p.legal_status}`) ? t(`verification.${p.legal_status}`) : p.legal_status);
+  add(t("detail.facts.aiScore"), p.ai_score != null ? formatNumber(p.ai_score, { locale }) : null);
+  add(t("detail.facts.published"), p.published_at ? formatDate(p.published_at, { locale }) : null);
+  add(t("detail.facts.expires"), p.expires_at ? formatDate(p.expires_at, { locale }) : null);
+  add(t("detail.facts.added"), formatDate(p.created_at, { locale }));
+
+  const price = p.price_on_request ? t("priceOnRequest") : p.price == null || p.price === "" ? "—" : formatMoney(p.price, p.currency, { locale });
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="space-y-5">
+        <Gallery p={p} t={t} />
+        <Card className="p-4">
+          <h2 className="mb-2 text-base font-semibold text-default">{t("detail.description")}</h2>
+          {p.description?.trim() ? (
+            // Plain text (FRONTEND_ARCHITECTURE: no HTML from listings); keep the lister's line breaks.
+            <p dir="auto" className="whitespace-pre-line text-sm text-default">{p.description}</p>
+          ) : (
+            <p className="text-sm text-muted">{t("detail.noDescription")}</p>
+          )}
+        </Card>
+      </div>
+      <aside className="space-y-4">
+        <Card className="p-4">
+          <p className="text-sm text-muted">{t("col.price")}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-default"><bdi>{price}</bdi></p>
+          {p.price_negotiable && <p className="mt-1 text-xs text-muted">{t("detail.negotiable")}</p>}
+        </Card>
+        <Card className="p-4">
+          <h2 className="sr-only">{t("detail.keyFacts")}</h2>
+          <dl className="divide-y divide-default text-sm">
+            {facts.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                <dt className="text-muted">{label}</dt>
+                <dd className="text-end text-default">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+function Gallery({ p, t }: { p: ListingDetail; t: T }) {
+  const images = [...(p.images ?? [])].filter((i) => i.url).sort((a, b) => a.order - b.order);
+  if (images.length === 0) {
+    return (
+      <div className="flex aspect-[16/7] flex-col items-center justify-center gap-2 rounded-card border border-default bg-muted text-subtle">
+        <ImageOff aria-hidden className="size-6" />
+        <span className="text-sm">{t("detail.noPhotos")}</span>
+      </div>
+    );
+  }
+  const [first, ...rest] = images;
+  return (
+    <div className="grid gap-2 sm:grid-cols-4">
+      {/* eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage) */}
+      <img src={first.url!} alt={first.alt_text || first.caption || ""} className="aspect-[4/3] w-full rounded-card object-cover sm:col-span-4 lg:col-span-3 lg:row-span-2 lg:aspect-auto lg:h-full" />
+      {rest.slice(0, 4).map((img) => (
+        // eslint-disable-next-line @next/next/no-img-element -- see above
+        <img key={img.id} src={img.thumbnail_url || img.url!} alt={img.alt_text || img.caption || ""} loading="lazy" className="hidden aspect-[4/3] w-full rounded-card object-cover sm:block" />
+      ))}
+    </div>
+  );
+}
+
+/* ── Activity ─────────────────────────────────────────────────────────────── */
+
+function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; locale: AppLocale }) {
+  if (rows.length === 0) return <Card><EmptyState title={t("detail.noActivity")} /></Card>;
+  return (
+    <Card className="p-0">
+      <ol className="divide-y divide-default">
+        {rows.map((r, i) => (
+          <li key={`${r.created_at}-${i}`} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
+            <div className="min-w-0">
+              <p className="text-default">
+                {r.from_status
+                  ? t("detail.moved", { from: statusLabel(t, r.from_status), to: statusLabel(t, r.to_status) })
+                  : t("detail.created", { to: statusLabel(t, r.to_status) })}
+              </p>
+              <p className="text-xs text-muted">
+                {t.has(`detail.actor.${r.actor_kind}`) ? t(`detail.actor.${r.actor_kind}`) : r.actor_kind}
+                {r.reason ? <> · <bdi>{r.reason}</bdi></> : null}
+              </p>
+            </div>
+            <time dateTime={r.created_at} className="shrink-0 text-xs text-muted">{formatDateTime(r.created_at, { locale })}</time>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+/* ── Status change (FE-PROP-006) ──────────────────────────────────────────── */
+
+function StatusDialog({
+  open,
+  onOpenChange,
+  orgId,
+  listingId,
+  from,
+  options,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  orgId: string;
+  listingId: string;
+  from: string;
+  options: LifecycleOption[];
+}) {
+  const t = useTranslations("listings");
+  const toast = useToast();
+  const mutation = useTransitionListing(orgId, listingId);
+  const [to, setTo] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const chosen = options.find((o) => o.to === to) ?? null;
+  const error = mutation.error ? toApiError(mutation.error) : null;
+
+  function reset(next: boolean) {
+    if (!next) {
+      setTo(null);
+      setReason("");
+      mutation.reset();
+    }
+    onOpenChange(next);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!chosen) return;
+    mutation.mutate(
+      { to: chosen.to, reason: reason.trim() },
+      {
+        onSuccess: () => {
+          toast({ tone: "success", title: t(`lifecycle.done.${chosen.action}`) });
+          reset(false);
+        },
+      },
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={reset}>
+      <DialogContent
+        title={t("lifecycle.title")}
+        description={t("lifecycle.current", { status: statusLabel(t, from) })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => reset(false)}>{t("lifecycle.cancel")}</Button>
+            <Button type="submit" form="listing-status-form" variant={chosen?.destructive ? "danger" : "primary"} disabled={!chosen} loading={mutation.isPending}>
+              {chosen ? t(`lifecycle.actions.${chosen.action}.label`) : t("lifecycle.choose")}
+            </Button>
+          </>
+        }
+      >
+        <form id="listing-status-form" onSubmit={submit} className="space-y-4">
+          <Field label={t("lifecycle.choose")} group>
+            <RadioGroup
+              name="to"
+              value={to ?? ""} // always controlled ("" = nothing chosen)
+              onValueChange={(v) => { setTo(v); mutation.reset(); }}
+              options={options.map((o) => ({
+                value: o.to,
+                label: t(`lifecycle.actions.${o.action}.label`),
+                description: t(`lifecycle.actions.${o.action}.help`),
+              }))}
+            />
+          </Field>
+          <Field label={t("lifecycle.reason")} helper={t("lifecycle.reasonHelp")}>
+            <Textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          {error && <TransitionError error={error} t={t} />}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TransitionError({ error, t }: { error: ReturnType<typeof toApiError>; t: T }) {
+  // 400: the listing isn't complete enough to publish — list what's missing.
+  const missing = Object.entries(error.fields);
+  if (error.kind === "validation" && missing.length > 0) {
+    return (
+      <Alert tone="danger" title={t("lifecycle.incompleteTitle")}>
+        <ul className="mt-1 list-disc ps-5">
+          {missing.map(([field, messages]) => (
+            <li key={field}>
+              {(PUBLISH_FIELDS as readonly string[]).includes(field) ? t(`lifecycle.fields.${field as (typeof PUBLISH_FIELDS)[number]}`) : field.replace(/_/g, " ")}
+              {messages[0] ? `: ${messages[0]}` : ""}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2">{t("lifecycle.incompleteHint")}</p>
+      </Alert>
+    );
+  }
+  // 409 (not allowed from here any more, e.g. someone else changed it) / 403: the server's sentence.
+  return (
+    <Alert tone="danger" title={error.kind === "conflict" ? t("lifecycle.conflictTitle") : t("lifecycle.failedTitle")}>
+      {error.message}
+      {error.kind === "conflict" && (
+        <span className="mt-1 flex items-center gap-1 text-xs"><RefreshCw aria-hidden className="size-3" />{t("lifecycle.conflictHint")}</span>
+      )}
+    </Alert>
+  );
+}

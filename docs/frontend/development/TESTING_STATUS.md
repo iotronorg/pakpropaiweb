@@ -6,7 +6,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 20 suites, 253/253 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
+| Unit/component tests | `npx jest` | ✔ 22 suites, 270/270 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
 | Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s5) |
 | Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 5 | 2026‑12‑01 (s5) |
 | Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
@@ -38,7 +38,9 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 | `workspace-nav.test.ts` | 12 | Sidebar items vs matrix §5.1 for 8 columns, gaps, helpers |
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
-| `listings-page.test.tsx` | 16 | URL ↔ query ↔ API params (all filters, invalid values dropped, price range), FBG‑049 capability narrowing, rendered rows (v2 size, status, price on request) + axe, tab/sort/page/search/more‑filters → URL, empty per tab vs filtered, error retry, grid, subtitle by scope, hidden accounts make no request |
+| `listing-photos.test.tsx` | 9 | Client pre‑check (type, size, 20 limit); order + cover + missing alt flagged, axe; multipart `images` upload, local rejections listed; server `images[i]` reasons; Move later → optimistic order + all ids sent; failed reorder rolls back + toast; alt text PATCH; delete cover with warning; no tab when read‑only |
+| `listing-detail.test.tsx` | 8 | Lifecycle option naming/order; detail facts, price, description, gallery placeholder, activity + creation event, axe; read‑only on 403; only allowed moves offered; 400 field list (incl. unknown licence field); success (detail updated, dialog closes, toast); 409 kept open; 404; FBG‑049 no request |
+| `listings-page.test.tsx` | 17 | URL ↔ query ↔ API params (all filters, invalid values dropped, price range), FBG‑049 capability narrowing, rendered rows (v2 size, status, price on request) + axe, tab/sort/page/search/more‑filters → URL, empty per tab vs filtered, error retry, grid, subtitle by scope, hidden accounts make no request |
 | `ui-batch3.test.tsx` | 18 | Popover focus/Esc; Avatar initials + fallback; StatTile sr delta/tone/loading; Stepper states + axe; Combobox field label, filter, keyboard, disabled, multiple, remote search, axe; DataTable sort (client/server, aria‑sort), selection + bulk bar, pruning, column toggle, states, cards |
 | `csp.test.ts` | 9 | Policy per environment, connect origins, nonce uniqueness, proxy forwards the same nonce, no policy on redirects, report‑only switch |
 | `login-response.test.ts` | 4 | Sign‑in response shapes: bare user (password), `{user}` (OTP), MFA challenge/enrolment, unexpected |
@@ -85,4 +87,10 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 
 ### Live check FE‑PROP‑002 (session 5)
 - Local isolated backend again (same recipe), seeded 6 listings in the test org (draft, pending review, published ×3, sold) and 1 in another org. Owner: all 6 shown, other org's absent; Draft tab → 1 row; sort by price → `ordering=-price`, order correct; search "warehouse" → 1 row. Agent: 3 live listings (backend rule). Screens: desktop, grid, 375 px cards, Urdu RTL. Only console errors: the known `agents/me/` 404 (KI‑FE‑034). Stack removed afterwards.
+
+### Live check FE‑PROP‑006 / listing detail (session 5)
+- Local isolated backend (same recipe). Owner: "Incomplete draft" (no price) → Publish → real 400 `fields.price` (a string, normalised by `toApiError`) shown as "Price: Set a price or mark it price on request."; "Corner 5 marla house" draft → published → under offer (200 each, activity log correct); sold listing offers only Archive. Agent: own listing → Change status + Activity; owner's listing → read‑only. Found and fixed: radio group switched uncontrolled → controlled (React warning), creation event shown as "→ Published". Expected console lines: 400 (the publish check) and 403 (`transitions/` for read‑only viewers, KI‑FE‑037). Stack removed.
+
+### Live check FE‑PROP‑005 photos (session 5)
+- Same local stack; the web container got a separate writable scratch folder on `/app/media` (backend source stays read‑only — the first try returned 500 "Read‑only file system", which the UI showed with the request id). Real JPEG/PNG/WebP upload 201 ("3 photos added"); a fake `.jpg` passed the client check and the server's "Unsupported file type…" was shown; reorder by Move button, keyboard drag (Space/Arrow/Space) and pointer drag → three `images/reorder/` 200s, order survived reload; alt text PATCH 200; delete 204, tab count updated. Local backend has DEBUG off so `/media/` 404s; the test browser served those files itself, so the photos were checked through the real CSP: list grid, detail gallery and Photos tab rendered at 1440 px and 390 px with **no CSP violations** (KI‑FE‑036 photos part closed). Stack and media folder removed.
 

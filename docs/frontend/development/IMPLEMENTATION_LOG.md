@@ -127,3 +127,15 @@ Meaningful implementation changes, newest last.
 - Status tabs wrap the results in the active `TabsContent` (axe: tabs' `aria-controls` must point at a panel).
 - Live check found the agent subtitle overstated scope → subtitle follows `listings.manage_org`.
 
+### 2026‑12‑01 · FE‑PROP‑006 completed, FE‑PROP‑008 v1 — listing detail and status changes (session 5)
+- New `features/listings/{ListingDetailPage.tsx,lifecycle.ts}`, route `src/app/w/[orgId]/listings/[id]/page.tsx`; `api.ts` gains `useListing`, `useListingLifecycle` (403 → null = read‑only), `useTransitionListing` (setQueryData + invalidate all listing queries; invalidate on error too), `listingKeys`.
+- List: titles link to the detail (table, cards; grid card is fully clickable). `useListingsAllowed`/`ListingsNoAccess` shared so the detail URL is gated by FBG‑049 too.
+- Messages `listings.detail.*`, `listings.lifecycle.*` (en/ur/ar).
+- **Verification:** 8 new tests + list link test; live checks (see TESTING_STATUS).
+
+### 2026‑12‑01 · FE‑PROP‑005 completed — listing photos (session 5)
+- Owner approved `dnd-kit`; installed `@dnd-kit/core@6.3.1`, `@dnd-kit/sortable@10.0.0`, `@dnd-kit/utilities@3.2.2`.
+- New `features/listings/ListingPhotos.tsx` (Photos tab on the detail, managers only); `api.ts`: `useUploadListingPhotos` (multipart, progress), `useReorderListingPhotos` (optimistic + rollback), `useUpdateListingPhoto`, `useDeleteListingPhoto`, `checkPhotoFiles`, limits `MAX_LISTING_PHOTOS`/`MAX_PHOTO_BYTES` (backend defaults).
+- Messages `listings.photos.*` incl. drag‑and‑drop screen‑reader instructions and announcements (en/ur/ar), `detail.tabs.photos`.
+- **Verification:** 9 new tests; live check (see TESTING_STATUS).
+

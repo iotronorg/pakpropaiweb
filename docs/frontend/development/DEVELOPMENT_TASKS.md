@@ -16,7 +16,7 @@ Last updated: 2026‑12‑01 (session 5).
 |---|---|---|---|---|---|---|
 | M‑FE‑0 Foundation | 0 | 22 | 15 | 0 | 2 | 5 |
 | M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
-| M‑FE‑2 Listing v2 | 2 | 8 | 2 | 0 | 1 | 5 |
+| M‑FE‑2 Listing v2 | 2 | 8 | 4 | 1 | 1 | 2 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 1 | 6 |
@@ -199,10 +199,10 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | FE-PROP-002 | Listings list (grid/table, status tabs, filters) | P0 | **Completed** (session 5) | FE‑FOUND‑008, ‑021 | `/w/[orgId]/listings` (SCR‑ORG‑060): status tabs (All · Draft · Pending review · Published · Under offer · Sold/let · Expired · Suspended), search (debounced), purpose, category, more filters (city, price range with min ≤ max check, bedrooms, verification), server sort (price, AI score, added) and paging, table / photo grid, cards below md; state in the URL. Nav item ready. `src/features/listings/*`, `src/app/w/[orgId]/listings/page.tsx`. Tests `listings-page.test.tsx` (16). **Verified live** (local backend): owner sees all 6 org listings in every status, another org's listing never appears, tabs/sort/search send the right params; agent sees live + own (subtitle says so); Urdu RTL, 375 px, grid reviewed. Not yet: agent filter (FBG‑050), subtype and location filters (taxonomy/LocationPicker with FBG‑004 work), links to detail and "New listing" (FE‑PROP‑003/007 screens). Scope gap FBG‑049: hidden for accounts other than developer/agent. |
 | FE-PROP-003 | Listing wizard with autosave draft | P0 | Pending | FE‑FOUND‑009 |
 | FE-PROP-004 | Market attributes and licence fields (schema‑driven) | P0 | Blocked (FBG‑004) | FE‑FOUND‑011 |
-| FE-PROP-005 | Media manager (upload, reorder, alt text) | P0 | Pending | dnd‑kit install |
-| FE-PROP-006 | Lifecycle dialog (allowed transitions, precondition errors) | P0 | Pending | FE‑FOUND‑008 |
+| FE-PROP-005 | Media manager (upload, reorder, alt text) | P0 | **Completed** (session 5) | dnd‑kit (approved 2026‑12‑01) | **Photos** tab on the listing detail (managers only): pick or drop JPEG/PNG/WebP (client pre‑check ≤10 MB, ≤20 photos; server decides), upload progress, per‑file server reasons (`images[i]`), reorder by drag (pointer + keyboard with announcements, dnd‑kit) or Move buttons (optimistic, rolls back on failure), alt text dialog (PATCH), delete with confirmation (cover warning). First photo = cover. `ListingPhotos.tsx`, hooks in `api.ts`; tests `listing-photos.test.tsx` (9). Verified live. |
+| FE-PROP-006 | Lifecycle dialog (allowed transitions, precondition errors) | P0 | **Completed** (session 5) | FE‑FOUND‑008 | "Change status" on the listing detail; options = backend `GET transitions/` `allowed` only (`features/listings/lifecycle.ts` names/orders them; archive/suspend destructive), optional note → `POST {to, reason}`; 400 lists missing publish fields, 409/403 show the server sentence and reload options; success updates detail, invalidates lists, toast. Read‑only (no button) when `transitions/` is 403. Verified live: incomplete draft → "Price: Set a price…"; draft → published; published → under offer; sold → only Archive; agent manages own listing, read‑only on others. |
 | FE-PROP-007 | AI listing assistant panel (explicit Accept + Save) | P1 | Pending | FE‑PROP‑003 |
-| FE-PROP-008 | Listing detail: insights, verification, similar, activity | P1 | Pending | FE‑PROP‑002 |
+| FE-PROP-008 | Listing detail: insights, verification, similar, activity | P1 | **In Progress** | FE‑PROP‑002 | Done (session 5): `/w/[orgId]/listings/[id]` read‑only v1 — header (status, ref), review/suspended notices, gallery or "No photos", description as plain text, price card, key facts, **Activity** tab (transition history; managers only; creation event shown as "Created as …"). List/cards/grid link here. Not yet: Insights, Verification, Similar, Edit (FE‑PROP‑003 form). Tests `listing-detail.test.tsx` (8). |
 
 ## Phase 3 — CRM & WhatsApp operations (M‑FE‑3)
 

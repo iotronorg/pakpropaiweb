@@ -131,6 +131,7 @@ describe("ListingsPage", () => {
     expect(rows[0]).toHaveTextContent("10 marla");
     expect(rows[1]).toHaveTextContent("Price on request");
     expect(rows[1]).toHaveTextContent("Draft");
+    expect(within(rows[0]).getByRole("link", { name: "10 marla house" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings/p1`);
     expect(params!.get("status")).toBe("draft,pending_review,published,under_offer,sold,let,expired,suspended");
     expect(params!.get("ordering")).toBe("-created_at");
     expect(await axe(container)).toHaveNoViolations();

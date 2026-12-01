@@ -10,9 +10,9 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
 | **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
-| **MVP progress** | 19 of 75 tracked MVP tasks Completed (25 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑PROP‑002 Listings list in `/w` (verified against a local backend) |
-| **Current task** | none open — next: FE‑PROP‑006 lifecycle dialog / listing detail |
+| **MVP progress** | 21 of 75 tracked MVP tasks Completed (28 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑PROP‑005 listing photos (upload, reorder, alt text, delete; verified against a local backend) |
+| **Current task** | FE‑PROP‑008 listing detail (v1 done; insights/verification/similar later) — next: FE‑PROP‑003 wizard |
 | **Current module** | Phase 1 home / Phase 2 listing v2 |
 
 ## Completed features (verified)
@@ -62,7 +62,8 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Current known state
 
-- Typecheck clean; 253/253 Jest tests pass (20 suites); production build passes.
+- Typecheck clean; 270/270 Jest tests pass (22 suites); production build passes.
+- Listing detail and status changes checked live (owner, agent; session 5).
 - Listings list in `/w` checked live for owner and agent (session 5).
 - Nonce CSP enforced on every page; no violations in production or dev (session 5).
 - Checked against a running backend (local isolated stack, session 5): login, Home (owner + agent), listing edit (agent, admin), listing create payload.
@@ -74,8 +75,8 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Exact next action
 
-1. Listing detail (SCR‑ORG‑062, read‑only first) + FE‑PROP‑006 lifecycle dialog (`transitions/`), so list rows can link somewhere; then FE‑PROP‑003 wizard.
-2. FE‑PROP‑003 wizard (Stepper + Combobox ready) to finish Phase 2 before T‑1070g‑2.
+1. FE‑PROP‑003 listing wizard (Stepper, Combobox, autosave draft) + edit form (SCR‑ORG‑063) — this also removes the "use your current listings page" hint in the incomplete‑publish message.
+2. FE‑PROP‑004 market attributes (blocked by FBG‑004) / FE‑PROP‑008 insights, verification, similar.
 3. When the first CRM screen lands in `/w`: FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 
 Local backend recipe (session 5): isolated Docker network with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, a seed script, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only.

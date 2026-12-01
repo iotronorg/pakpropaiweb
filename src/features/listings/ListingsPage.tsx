@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -76,10 +77,23 @@ const CATEGORIES = [
 ] as const;
 const ANY = "__any";
 
-export function ListingsPage({ orgId }: { orgId: string }) {
+/** Listings screens need a listings capability (FBG-049 removes them where the API would show another org's data). */
+export function useListingsAllowed(): boolean {
   const caps = useCapabilities();
-  const allowed =
-    caps.has("listings.view_org") || caps.has("listings.manage_own");
+  return caps.has("listings.view_org") || caps.has("listings.manage_own");
+}
+
+export function ListingsNoAccess() {
+  const t = useTranslations("listings");
+  return (
+    <div className="mx-auto max-w-5xl p-4 md:p-6">
+      <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+    </div>
+  );
+}
+
+export function ListingsPage({ orgId }: { orgId: string }) {
+  const allowed = useListingsAllowed();
   const t = useTranslations("listings");
   if (!allowed) {
     return (
@@ -129,7 +143,8 @@ function ListingsScreen({ orgId }: { orgId: string }) {
   const filters = activeFilterCount(query);
   const priceError = invalidPriceRange(query);
 
-  const columns = useMemo(() => listingColumns(t, locale), [t, locale]);
+  const hrefOf = useCallback((id: string) => `/w/${orgId}/listings/${encodeURIComponent(id)}`, [orgId]);
+  const columns = useMemo(() => listingColumns(t, locale, hrefOf), [t, locale, hrefOf]);
   const sorting: SortingState = [
     { id: query.sort.field, desc: query.sort.desc },
   ];
@@ -215,6 +230,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
               onRetry={() => listings.refetch()}
               empty={empty}
               locale={locale}
+              hrefOf={hrefOf}
             />
           ) : (
             <DataTable
@@ -238,7 +254,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
                       : { field: "created_at", desc: true },
                 });
               }}
-              renderCard={(r) => <ListingCardBody row={r} locale={locale} />}
+              renderCard={(r) => <ListingCardBody row={r} locale={locale} href={hrefOf(r.id)} />}
               labels={{ columns: t("columns") }}
               className={cn(
                 listings.isFetching &&
@@ -551,7 +567,7 @@ function categoryText(r: ListingRow, t: T): string {
 }
 
 /** Sortable columns need an accessor (TanStack); sorting itself is done by the server. */
-function listingColumns(t: T, locale: AppLocale): ColumnDef<ListingRow>[] {
+function listingColumns(t: T, locale: AppLocale, hrefOf: (id: string) => string): ColumnDef<ListingRow>[] {
   return [
     {
       id: "title",
@@ -561,7 +577,7 @@ function listingColumns(t: T, locale: AppLocale): ColumnDef<ListingRow>[] {
       meta: { label: t("col.listing") },
       cell: ({ row: { original: r } }) => (
         <div className="min-w-[14rem]">
-          <bdi className="block font-medium text-default">{r.title}</bdi>
+          <Link href={hrefOf(r.id)} className="block font-medium text-default hover:underline focus-visible:outline-2 focus-visible:outline-focus"><bdi>{r.title}</bdi></Link>
           <span className="block text-xs text-muted">
             <bdi>{[r.location, r.city].filter(Boolean).join(", ")}</bdi> ·{" "}
             <span dir="ltr">{r.ref_no}</span>
@@ -643,15 +659,20 @@ function listingColumns(t: T, locale: AppLocale): ColumnDef<ListingRow>[] {
 function ListingCardBody({
   row: r,
   locale,
+  href,
+  stretch = false,
 }: {
   row: ListingRow;
   locale: AppLocale;
+  href: string;
+  /** Make the whole (relative) card clickable through the title link. */
+  stretch?: boolean;
 }) {
   const t = useTranslations("listings");
   return (
     <div className="space-y-1">
       <div className="flex items-start justify-between gap-2">
-        <bdi className="font-medium text-default">{r.title}</bdi>
+        <Link href={href} className={cn("font-medium text-default hover:underline focus-visible:outline-2 focus-visible:outline-focus", stretch && "after:absolute after:inset-0")}><bdi>{r.title}</bdi></Link>
         <StatusCell status={r.status} />
       </div>
       <p className="text-sm text-muted">
@@ -675,6 +696,7 @@ function ListingGrid({
   onRetry,
   empty,
   locale,
+  hrefOf,
 }: {
   rows: ListingRow[];
   loading: boolean;
@@ -682,6 +704,7 @@ function ListingGrid({
   onRetry: () => void;
   empty: React.ReactNode;
   locale: AppLocale;
+  hrefOf: (id: string) => string;
 }) {
   const t = useTranslations("listings");
   if (error)
@@ -710,7 +733,7 @@ function ListingGrid({
     >
       {rows.map((r) => (
         <li key={r.id}>
-          <Card className="overflow-hidden p-0">
+          <Card className="relative overflow-hidden p-0">
             <div className="flex aspect-[4/3] items-center justify-center bg-muted text-subtle">
               {r.primary_image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage)
@@ -725,7 +748,7 @@ function ListingGrid({
               )}
             </div>
             <div className="p-3">
-              <ListingCardBody row={r} locale={locale} />
+              <ListingCardBody row={r} locale={locale} href={hrefOf(r.id)} stretch />
             </div>
           </Card>
         </li>
