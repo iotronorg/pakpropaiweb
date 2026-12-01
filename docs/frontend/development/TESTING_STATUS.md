@@ -1,22 +1,23 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑01 (session 2). Only commands actually executed are recorded.
+Last updated: 2026‑12‑01 (session 3). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 10 suites, 144/144 passed | 2026‑12‑01 (s2) |
-| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s2) |
-| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001), unchanged | 2026‑12‑01 (s2) |
+| Unit/component tests | `npx jest` | ✔ 11 suites, 165/165 passed | 2026‑12‑01 (s3) |
+| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s3) |
+| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); identical finding list before/after the Next upgrade | 2026‑12‑01 (s3) |
 | Lint (new/changed files) | `npx eslint src/lib src/components/ui src/features src/app/w …` | ✔ 0 new problems | 2026‑12‑01 (s2) |
-| Production build | `npx next build` | ✔ success (`/w/[orgId]`, `/403`, `/dev/ui` routes present) | 2026‑12‑01 (s2) |
-| Accessibility (axe, jsdom) | in Jest | ✔ batch 1 + 2 primitives, AccessDenied | 2026‑12‑01 (s2) |
+| Production build | `npx next build` (Next 16.4.6) | ✔ success | 2026‑12‑01 (s3) |
+| Accessibility (axe, jsdom) | in Jest | ✔ batch 1 + 2 primitives, inputs (default/invalid/disabled/server error), AccessDenied | 2026‑12‑01 (s3) |
 | Visual (Playwright screenshots, `next dev`) | ad‑hoc script | ✔ reviewed — see Manual verification | 2026‑12‑01 (s2) |
 | Production routing (`next start` + curl) | ad‑hoc | ✔ see Manual verification | 2026‑12‑01 (s2) |
 | E2E (Playwright suites) | — | Not run (3 legacy specs; browsers for Playwright 1.60 not downloaded) | — |
 | Integration against a real backend | — | Not run (backend not running) | — |
-| Dependency audit | `npm audit` | ✘ 39 (1 low, 21 moderate, 13 high, 4 critical) in existing deps — KI‑FE‑014 | 2026‑12‑01 (s2) |
+| Dependency audit | `npm audit` | 5 moderate (build‑time, Sentry plugin) — KI‑FE‑014 | 2026‑12‑01 (s3) |
+| Font rendering per script | Chromium `CSS.getPlatformFontsForNode` | ✔ en/ar → IBM Plex Sans Arabic, ur → Noto Naskh Arabic, Latin → Inter | 2026‑12‑01 (s3) |
 
 ## Test inventory
 
@@ -31,6 +32,7 @@ Last updated: 2026‑12‑01 (session 2). Only commands actually executed are re
 | `ui-primitives.test.tsx` | 10 | Batch 1 primitives + axe |
 | `ui-overlays.test.tsx` | 11 | Dialog (Esc, focus return, axe), ConfirmDialog, Sheet, DropdownMenu, Tabs, Select, Toast, Tooltip/IconButton/Card/Alert (axe) |
 | `workspace-guard.test.tsx` | 7 | Guard with MSW: org header on child requests, no‑access (axe), invalid id, suspended, signed‑out redirect with next, error + retry; WorkspacePreview |
+| `ui-inputs.test.tsx` | 21 | Phone helpers, parseDecimal, Field wiring, Checkbox/Radio/Switch naming, PhoneInput, MoneyInput, AreaInput, RHF+Zod timing, error summary links, server error mapping, axe |
 | `proxy.test.ts` | 4 | Legacy role routing unchanged; workspace paths need only a cookie; signed‑out next; exact matching |
 
 ## Manual verification (session 2)
@@ -39,10 +41,16 @@ Last updated: 2026‑12‑01 (session 2). Only commands actually executed are re
 - `next start`: `/w/me` → 200 (signed‑in cookie), 307 `/login?next=%2Fw%2Fme` (signed‑out); `/dev/ui` → 307 for both (never served in production).
 - Compiled CSS check from session 1 still applies.
 
+## Manual verification (session 3)
+
+- After the Next 16.4.6 upgrade, `next start` + curl: `/w/me` 200 / 307 → login?next; `/dev/ui` 307; agent → `/admin` redirected to `/agent`; signed‑out `/agent` → `/login`.
+- Form demo screenshots: empty, 6 client errors with linked summary and focus on first field, server field + non‑field error, RTL, 375 px.
+
 ## Known untested areas
 
 - Real backend integration (session bootstrap against `auth/me/`, fixed provisioning/inventory/SLA paths).
 - `useTabParam` (`?tab=` sync) — no page uses it yet.
 - Screen‑reader passes; keyboard walkthrough in a real browser (only jsdom keyboard tests).
-- Urdu/Arabic copy quality (native review pending).
+- Urdu/Arabic copy quality (native review pending); login page not translated (KI‑FE‑018).
+- Native `<select>` rendering inside Phone/Area inputs on iOS/Android (only desktop Chromium checked).
 - Legacy screens (minimal coverage).

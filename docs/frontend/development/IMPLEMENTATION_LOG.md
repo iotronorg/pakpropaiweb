@@ -67,3 +67,12 @@ Meaningful implementation changes, newest last.
 
 ### 2026‑12‑01 · Fix · client‑error classification (session 2)
 - `toApiError(new Error(...))` now has kind `unknown` (was `network`), so user‑visible messages are correct. Test added in `api-core.test.ts`.
+
+### 2026‑12‑01 · Security · dependency upgrade (session 3)
+- axios 1.21.1; Next/eslint‑config‑next 16.4.6; `npm audit fix`. Audit 39 → 5 moderate. Proxy behaviour re‑verified on `next start`.
+
+### 2026‑12‑01 · FE‑FOUND‑015 · Typography (session 3)
+- Inter + IBM Plex Sans Arabic + Noto Naskh Arabic via next/font; per‑script stack ordering (FE‑ADR‑009). Verified with Chromium platform fonts.
+
+### 2026‑12‑01 · FE‑FOUND‑009 · Inputs and form wiring (session 3)
+- Field context, Input/Textarea, native Checkbox/RadioGroup/Switch (FE‑ADR‑010), PhoneInput/MoneyInput/AreaInput, `useZodForm`, `applyServerErrors`, `FormErrorSummary`; Select joined Field context. 21 tests incl. axe; gallery demo reviewed in LTR/RTL/mobile.

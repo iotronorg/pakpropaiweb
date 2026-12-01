@@ -8,6 +8,7 @@ import * as RS from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
+import { useFieldControl } from "./Field";
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 
@@ -28,21 +29,22 @@ export type SelectProps = {
 };
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
-  { options, value, defaultValue, onValueChange, placeholder = "Select…", disabled, invalid, name, id, size = "md", className, ...aria },
+  { options, value, defaultValue, onValueChange, placeholder = "Select…", disabled, invalid, name, id, size = "md", className, "aria-describedby": describedBy, ...aria },
   ref,
 ) {
+  const field = useFieldControl({ id, describedBy, invalid });
   return (
     <RS.Root value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} name={name}>
       <RS.Trigger
         ref={ref}
-        id={id}
-        aria-invalid={invalid || undefined}
+        id={field.id}
+        {...field.aria}
         {...aria}
         className={cn(
           "inline-flex w-full items-center justify-between gap-2 rounded-control border bg-surface px-3 text-start text-sm text-default",
           "hover:border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
           "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 data-[placeholder]:text-subtle",
-          invalid ? "border-[var(--ds-danger-solid)]" : "border-default",
+          field.invalid ? "border-[var(--ds-danger-solid)]" : "border-default",
           size === "lg" ? "h-11" : "h-9",
           className,
         )}

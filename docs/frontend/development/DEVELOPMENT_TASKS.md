@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑01 (session 2).
+Last updated: 2026‑12‑01 (session 3).
 
 ---
 
@@ -14,7 +14,7 @@ Last updated: 2026‑12‑01 (session 2).
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 11 | 0 | 2 | 9 |
+| M‑FE‑0 Foundation | 0 | 22 | 13 | 0 | 2 | 7 |
 | M‑FE‑1 Workspace usable | 1 | 14 | 0 | 1 | 1 | 12 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 0 | 0 | 1 | 7 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
@@ -91,8 +91,13 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Tests:** `src/__tests__/ui-overlays.test.tsx` (11 tests) ✔. `useTabParam` not unit‑tested (needs router mock) — covered when the first page uses it.
 
 ### FE-FOUND-009 · Input family and form wiring
-- **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑FOUND‑008
-- **Description:** Field (label/helper/error with `aria-describedby`), Input, Textarea, Checkbox/Radio/Switch, PhoneInput (E.164), MoneyInput, AreaInput; RHF + Zod integration using `applyFieldErrors`.
+- **Status:** Completed (session 3) · **Priority:** P0 · **Depends on:** FE‑FOUND‑008
+- **Description:** `Field` (label above, helper below, error replaces helper; id/`aria-describedby`/`aria-invalid`/`aria-required` provided to the control via context; `group` → fieldset + legend), `Input` (md/lg, adornments, invalid/disabled/read‑only), `Textarea`, `Checkbox` (description, indeterminate), `RadioGroup`, `Switch` (RTL‑mirroring thumb), `PhoneInput` (country select, E.164 out, formatted on blur, pasting "+971…" switches country), `MoneyInput` (major units, lakh/crore grouping for PKR, amount in words, no decimals for PKR), `AreaInput` (value + unit; units = backend `AreaUnit`). Existing `Select` now reads Field context. Forms: `useZodForm` (Zod resolver, `mode: onTouched` + `reValidateMode: onChange` = validate on blur, re‑validate on change), `applyServerErrors` (API field errors → fields + focus first; other errors → `root.server`), `FormErrorSummary` (server error always; linked list when > 3 field errors).
+- **Notes:** Native inputs instead of Radix Checkbox/Radio/Switch — no new packages (FE‑ADR‑010). Phone national lengths/grouping are frontend conventions (backend stores a free CharField); dial codes mirror backend `apps/markets/phone.py`. No per‑market area‑unit list exists in the backend (FBG‑004) — `AreaInput` takes `units`, default all. Component default strings ("Country code", "Unit", "Please fix the following") are English — KI‑FE‑019. Gallery has a live demo form.
+- **Acceptance:** Unit + interaction tests ✔; axe on all inputs incl. invalid/disabled and on a server‑error state ✔; visual review desktop, RTL, 375 px ✔.
+- **Defects found and fixed during the task:** choice descriptions were read as part of the control's name (fixed with `aria-labelledby`); read‑only grey background matched any box containing a `<select>`/`<span>` (selector narrowed to `input:read-only`).
+- **Files:** `src/components/ui/{Field,Input,Choice,MarketInputs}.tsx`, `src/components/ui/Select.tsx`, `src/lib/forms/index.tsx`, `src/lib/format/phone.ts`, `src/features/dev/FormDemo.tsx`
+- **Tests:** `src/__tests__/ui-inputs.test.tsx` (21 tests) ✔.
 
 ### FE-FOUND-010 · Test harness: jest‑axe, MSW, test utils
 - **Status:** Completed (session 2) · **Priority:** P0
@@ -122,8 +127,11 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Tests:** `workspace-guard.test.tsx` (7, MSW + axe) ✔, `proxy.test.ts` (4) ✔.
 
 ### FE-FOUND-015 · Typography (Inter, IBM Plex Sans Arabic, Noto Naskh Arabic)
-- **Status:** Pending — **needs owner approval** (changes every existing screen's font) · **Priority:** P1
-- **Description:** Replace Geist with the design‑system families via `next/font`; tabular numerals.
+- **Status:** Completed (session 3, owner‑approved) · **Priority:** P1
+- **Description:** Geist replaced by Inter (variable, `opsz`, latin + latin‑ext, preloaded) via `next/font`; IBM Plex Sans Arabic (ar and default Arabic‑script fallback) and Noto Naskh Arabic (Urdu, via `:root:lang(ur)`) loaded with `preload: false` so they download only when Arabic‑script glyphs appear. Stack lives in `tokens.css` (`--ds-font-sans`); Tailwind `font-sans`/`font-mono` mapped. `--font-mono` was pointing to an undefined Geist Mono variable — now a system monospace stack.
+- **Notes:** next/font's "Inter Fallback" (local Arial) contains Arabic glyphs and captured Arabic/Urdu text; `adjustFontFallback: false` is ignored by Turbopack (KI‑FE‑017). Layout splits `inter.style.fontFamily` so the stack is Inter → script family → Inter's metric fallback (FE‑ADR‑009).
+- **Verification:** Chromium platform‑font report on injected Arabic/Urdu text: en/ar → IBM Plex Sans Arabic, ur → Noto Naskh Arabic, Latin digits → Inter; en/ar pages without Arabic text download only 2 Inter files. Login page screenshot reviewed.
+- **Files:** `src/app/layout.tsx`, `src/app/globals.css`, `src/styles/tokens.css`
 
 ### FE-FOUND-016 · i18n namespaces and RTL rules
 - **Status:** Pending · **Priority:** P1

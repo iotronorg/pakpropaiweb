@@ -16,6 +16,13 @@
  */
 
 :root {
+  /* Typography (§3). Inter has no Arabic glyphs, so Arabic-script text falls
+     through to the script family; Latin digits stay in Inter. --ds-font-latin*
+     are set on <html> by app/layout.tsx (Inter face / its metric fallback). */
+  --ds-font-sans: var(--ds-font-latin, "Inter"), var(--font-plex-arabic), "Noto Sans Arabic",
+    var(--ds-font-latin-fallback, system-ui), system-ui, sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   /* ── 1. Primitive palette ─────────────────────────────────────────────── */
   --cobalt-25: #F5F7FF; --cobalt-50: #EDF1FF; --cobalt-100: #DCE3FF; --cobalt-200: #BAC8FF;
   --cobalt-300: #8FA3FA; --cobalt-400: #6179F0; --cobalt-500: #3F57E3; --cobalt-600: #2E44C8;
@@ -176,4 +183,10 @@
   --animate-ds-slide-in-end: ds-slide-in-end 200ms ease-out;
   --animate-ds-slide-in-start: ds-slide-in-start 200ms ease-out;
   --animate-ds-slide-in-bottom: ds-slide-in-bottom 200ms ease-out;
+}
+
+/* Urdu UI uses Noto Naskh Arabic (Nastaliq is too tall for dense UI — §3). */
+:root:lang(ur) {
+  --ds-font-sans: var(--ds-font-latin, "Inter"), var(--font-naskh-arabic), "Noto Sans Arabic",
+    var(--ds-font-latin-fallback, system-ui), system-ui, sans-serif;
 }

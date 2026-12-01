@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Inter, Noto_Naskh_Arabic } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -7,7 +7,29 @@ import { defaultLocale, isRTL, LOCALE_COOKIE, locales, type Locale } from "@/i18
 import { fetchTenantTheme, buildCssVars } from "@/lib/theme";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Typography — FRONTEND_DESIGN_SYSTEM §3. Inter for Latin (preloaded); the
+// Arabic-script families are not preloaded and only download when Arabic or
+// Urdu glyphs are on the page (unicode-range). Stacks are set in tokens.css.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"], axes: ["opsz"], display: "swap" });
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  preload: false,
+});
+const naskhArabic = Noto_Naskh_Arabic({ variable: "--font-naskh-arabic", subsets: ["arabic"], display: "swap", preload: false });
+
+// next/font's metric fallback for Inter ("Inter Fallback") is local Arial, which
+// has Arabic glyphs: left in second place it captures Arabic/Urdu text before
+// the script families (verified with Chromium's platform-font report;
+// Turbopack ignores `adjustFontFallback: false`). Split Inter into its face and
+// its fallback so tokens.css can order them: Inter → script family → fallback.
+const [interFace, ...interFallback] = inter.style.fontFamily.split(",").map((f) => f.trim());
+const fontVars = {
+  "--ds-font-latin": interFace,
+  "--ds-font-latin-fallback": interFallback.join(", ") || "system-ui",
+} as React.CSSProperties;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://realtron.ai"),
@@ -33,8 +55,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={locale}
       dir={dir}
-      className={`${geistSans.variable} h-full antialiased`}
+      className={`${inter.variable} ${plexArabic.variable} ${naskhArabic.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
+      style={fontVars}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: `:root{${css}}` }} />

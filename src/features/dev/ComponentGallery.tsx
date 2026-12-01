@@ -22,6 +22,7 @@ import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { Tooltip, TooltipProvider } from "@/components/ui/Tooltip";
 import { ApiError } from "@/lib/api/errors";
 import { formatArea, formatDateTime, formatMoney, formatRelative } from "@/lib/format";
+import { FormDemo } from "./FormDemo";
 
 const STATUSES: Record<StatusDomain, string[]> = {
   listing: ["draft", "pending_review", "published", "under_offer", "sold", "expired", "suspended"],
@@ -170,6 +171,12 @@ export function ComponentGallery() {
                   <p className="text-muted">{formatRelative("2026-12-03T08:00:00Z", { now: new Date("2026-12-03T10:00:00Z") })}</p>
                 </Card>
               </div>
+            </Section>
+
+            <Section title="Form inputs">
+              <Card className="p-4 md:p-6">
+                <FormDemo />
+              </Card>
             </Section>
 
             <Section title="Tabs, select">

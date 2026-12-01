@@ -59,3 +59,15 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Context:** `homePathFor` sends users to `/w/{orgId}`, which today only has an interim page.
 - **Decision:** Keep `roleHomePath` at login until FE‑SHELL‑001 and FE‑ORG‑001 are done; `/w` is reachable by URL for development and review.
 - **Consequences:** FE‑AUTH‑001 stays In Progress; no user is moved to an incomplete workspace.
+
+## FE‑ADR‑009 · Font stack ordered per script, not left to next/font's fallback
+- **Date:** 2026‑12‑01 (session 3)
+- **Context:** next/font adds a metric‑matched "Inter Fallback" (local Arial) right after Inter. Arial has Arabic glyphs, so Arabic/Urdu text rendered in Arial and never reached IBM Plex Sans Arabic / Noto Naskh Arabic (Chromium platform‑font report). `adjustFontFallback: false` is ignored by Turbopack.
+- **Decision:** `layout.tsx` splits `inter.style.fontFamily` into the face and its fallback and exposes them as `--ds-font-latin` / `--ds-font-latin-fallback` on `<html>`; `tokens.css` orders `Inter → script family → Inter fallback → system`. Urdu swaps the script family via `:root:lang(ur)`. Arabic‑script families use `preload: false` (unicode‑range keeps them off pages without Arabic text).
+- **Consequences:** Works for hashed (webpack) and plain (Turbopack) family names. Latin keeps its CLS fallback.
+
+## FE‑ADR‑010 · Native form controls for checkbox, radio and switch
+- **Date:** 2026‑12‑01 (session 3)
+- **Context:** The design system allows Radix primitives; checkbox/radio/switch packages weren't installed.
+- **Decision:** Native `<input type=checkbox|radio>` styled with `accent-color`, and a `<button role="switch">`. Native keyboard behaviour (Space, arrow keys in radio groups), form submission and RHF `register` work without adapters; no new packages.
+- **Consequences:** Visual customisation is limited to `accent-color` for checkbox/radio; revisit if design needs custom glyphs.

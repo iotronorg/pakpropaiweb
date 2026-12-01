@@ -53,6 +53,9 @@ function defaultSessionExpired(): void {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
   const next = window.location.pathname + window.location.search;
+  // Intentional hard navigation: runs outside React (no router), and a full
+  // reload drops every in-memory cache from the expired session.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
   window.location.href = `/login?next=${encodeURIComponent(next)}`;
 }
 
