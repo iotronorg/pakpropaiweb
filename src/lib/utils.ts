@@ -83,7 +83,7 @@ export function formatArea(
   }
 }
 
-/** @deprecated Use formatArea(area_sqm, org.measurement_system) instead. */
+/** @deprecated Use `formatArea(size_value, size_unit)` from "@/lib/format" (listing v2). */
 export function formatAreaUnit(value: number, country: string = 'PK'): string {
   switch (country.toUpperCase()) {
     case 'PK':

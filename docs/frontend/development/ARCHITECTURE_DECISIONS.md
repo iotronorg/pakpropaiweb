@@ -82,3 +82,30 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Date:** 2026‑12‑01 (session 4)
 - **Decision:** `lib/telemetry/scrub.ts` (no Sentry runtime import) + `sentry-options.ts`; browser, server and edge configs spread the shared options. `request_id` tag taken from `ApiError` in `beforeSend` instead of instrumenting the HTTP client.
 - **Consequences:** Unit‑testable privacy rules; adding a runtime can't forget scrubbing.
+
+## FE‑ADR‑013 · Home widgets are chosen from capabilities; a refused widget disappears
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** Master spec §5.1.3 defines widgets per role, but several sources still scope by the legacy account type (FBG‑002, FBG‑009), so a role‑name table would request data the server refuses or silently returns empty.
+- **Decision:** `homeLayout(caps, {hasAgentProfile})` maps capabilities (already narrowed by open backend gaps) to widgets and an org/mine scope. A 403/404 on a widget hides it; other errors show `ErrorState` with retry and request ID. No layout space is reserved for widgets that aren't shown.
+- **Alternatives:** role‑keyed layouts (rejected — breaks the "components never check roles" rule); show "No access" cards (rejected — noise on the first screen).
+- **Consequences:** Closing a backend gap automatically adds widgets for more roles once `OPEN_BACKEND_GAPS` is updated. New gap narrowing must be mirrored in matrix §6.
+
+## FE‑ADR‑014 · Listing v1 aliases guarded by a source‑scan test with explicit exemptions
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** Backend T‑1070g‑2 removes `area_marla`/`area_unit`/`area_sqm`/`property_type` from listings; other APIs (PropertyAudit, copilot card) legitimately use some of the same names. The full lint rollout (FE‑FOUND‑013) is not done.
+- **Decision:** `listing-v2.test.ts` fails on any line in `src/` containing those names unless the line carries `listing-v1-ok: <reason>`. Listing display goes through `lib/listings.ts`; sizes are shown as listed (`size_value` + `size_unit`), never converted.
+- **Alternatives:** ESLint `no-restricted-syntax` (deferred to FE‑FOUND‑013; same exemption marker can be reused); grep in CI only (not run locally).
+- **Consequences:** Runs with `npm test`; exemptions are visible in code review.
+
+## FE‑ADR‑015 · Tests fail on missing translation messages
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** next‑intl only logs a missing key and renders the key path; a removed key still in use passed every test (KI‑FE‑024).
+- **Decision:** the test provider's `onError` throws.
+- **Consequences:** Every rendered string in tests must exist in `en.json`; use `t.has()` for optional keys (e.g. backend enum values without a label).
+
+## FE‑ADR‑016 · Nonce + strict‑dynamic for scripts; inline styles still allowed
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** Next 16 stamps its scripts with the nonce it finds in the request's CSP header; every page is already dynamic (root layout reads cookies/headers), so a per‑request nonce costs nothing extra. React `style` attributes, Radix positioning, next/font and the tenant‑theme `<style>` need inline styles, which a style nonce can't cover.
+- **Decision:** the proxy sets the policy per request; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no `unsafe-inline`, `unsafe-eval` only in dev); `style-src 'self' 'unsafe-inline'`; `img-src` allows `https:` (photo hosts vary; images can't execute); `connect-src` is built from `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL`/Sentry DSN. Report‑only via `CSP_REPORT_ONLY=1`. The static `frame-ancestors 'none'` in `next.config.ts` stays for paths the proxy skips.
+- **Consequences:** a new third‑party origin (e.g. Google Maps) must be added in `csp.ts` with a test; `next/script` third‑party tags work through `strict-dynamic` or need the `x-nonce` request header.
+

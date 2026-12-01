@@ -154,6 +154,26 @@ export function formatDate(value: string | Date | null | undefined, opts: Omit<D
   return formatDateTime(value, { ...opts, dateOnly: true });
 }
 
+/** 24-hour time only ("14:30"), for lists already grouped by day. */
+export function formatTime(value: string | Date | null | undefined, opts: Omit<DateTimeOptions, "dateOnly"> = {}): string {
+  const d = toDate(value);
+  if (!d) return EMPTY;
+  return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
+    timeZone: opts.timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    ...(opts.withZone ? { timeZoneName: "short" as const } : {}),
+  }).format(d);
+}
+
+/** Calendar day key ("2026-12-01") of an instant in a time zone; for "is it today?" checks. */
+export function dayKey(value: string | Date, timeZone?: string): string {
+  const d = value instanceof Date ? value : new Date(value);
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
 const RELATIVE_STEPS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["second", 60],
   ["minute", 60],

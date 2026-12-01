@@ -2,7 +2,7 @@
 
 Severity: Critical · High · Medium · Low. Backend gaps are tracked in [FRONTEND_BACKEND_GAP_ANALYSIS](../FRONTEND_BACKEND_GAP_ANALYSIS.md); only their frontend impact is listed here.
 
-Last updated: 2026‑12‑01 (session 4).
+Last updated: 2026‑12‑01 (session 5, incl. live backend check).
 
 | ID | Description | Severity | Module | Status | Related task |
 |---|---|---|---|---|---|
@@ -12,23 +12,36 @@ Last updated: 2026‑12‑01 (session 4).
 | KI‑FE‑004 | Market conventions hard‑coded until FBG‑004 | Medium | `lib/market` | Open (accepted temporary) | FE‑FOUND‑011 |
 | KI‑FE‑005 | Session adapter cannot see orgs for non‑owner members | Critical (launch) | `lib/session` | Open — backend FBG‑001 | FE‑AUTH‑001 |
 | KI‑FE‑006 | Wrong password triggered refresh + hard reload of `/login`, losing the error | Medium | `lib/api.ts` | Fixed (session 1) | FE‑FOUND‑003 |
-| KI‑FE‑007 | Listing v1 fields still used (41 references, 10 files) | High (deadline) | listings, admin, types | Open | FE‑PROP‑001 |
+| KI‑FE‑007 | Listing v1 fields still used (41 references, 10 files) | High (deadline) | listings, admin, types | **Fixed (session 5)** — v2 fields only; guard test; verified against a running backend (agent edit, admin edit via UI; org create via API) | FE‑PROP‑001 |
 | KI‑FE‑008 | `npm ci` reports unapproved install scripts (sharp, unrs‑resolver, fsevents) | Low | tooling | Open | — |
 | KI‑FE‑009 | Legacy screens use legacy tokens and hand‑built components | Medium | all legacy screens | Open (migrate per screen) | Phases 1–7 |
 | KI‑FE‑010 | Persisted `realtron-auth` store keeps the full user object in localStorage | High (security/privacy) | `store/auth.ts` | Open | FE‑AUTH‑006 |
 | KI‑FE‑011 | Logout did not clear the query cache; the next user in the same tab could see cached API data | High (privacy) | `layout/Sidebar.tsx` | Fixed (session 1) | FE‑AUTH‑001 |
 | KI‑FE‑012 | Client‑side `Error` classified as network failure → wrong user message | Medium | `lib/api/errors.ts` | Fixed (session 2) | FE‑FOUND‑003 |
-| KI‑FE‑013 | Urdu/Arabic strings for the `workspace` namespace are machine‑authored | Medium | i18n | Open — needs native review | FE‑FOUND‑016 |
+| KI‑FE‑013 | Urdu/Arabic strings for the `workspace` and `home` namespaces are machine‑authored | Medium | i18n | Open — needs native review | FE‑FOUND‑016 |
 | KI‑FE‑014 | `npm audit`: was 39 (4 critical, 13 high) | — | dependencies | **Fixed** (sessions 3–4): 0 vulnerabilities after `@sentry/nextjs` 11 | FE‑QA‑004 |
 | KI‑FE‑015 | Playwright 1.60 expects a browser build that isn't downloaded; legacy E2E specs can't run as configured | Low | tooling | Open (`npx playwright install chromium`) | FE‑FOUND‑020 |
 | KI‑FE‑016 | Toast swipe direction is fixed to "right" (should follow RTL) | Low | `components/ui/Toast.tsx` | Open | FE‑FOUND‑016 |
 | KI‑FE‑017 | Turbopack ignores `adjustFontFallback: false` for `next/font/google`; worked around by ordering the stack in layout/tokens | Low | `app/layout.tsx` | Worked around (session 3) | FE‑FOUND‑015 |
 | KI‑FE‑018 | Login page text is hard‑coded English (no translation keys) — ar/ur users see English | Medium | `app/login` (legacy) | Open (pre‑existing) | FE‑AUTH‑002 |
 | KI‑FE‑019 | Design‑system components have English default strings (Close, Country code, Unit, Please fix the following…) | Medium | `components/ui/*`, `lib/forms` | Open — move to a `ui` message namespace | FE‑FOUND‑016 |
-| KI‑FE‑021 | Matrix doc conflict: §4.1 grants `team.view` to CRM operator and viewer; §5.1 hides the Team nav item for them. Nav follows capabilities; no runtime effect while FBG‑037 is open | Medium (product) | `ROLE_AND_PERMISSION_MATRIX.md` | Open — owner/product decision; parity test lists it as the only exception | FE‑SHELL‑001 |
+| KI‑FE‑021 | Matrix doc conflict on Team access (§4.1 vs §5.1) | Medium (product) | `ROLE_AND_PERMISSION_MATRIX.md` | **Fixed** — decided v1.1 (CRM operator read‑only, viewer —); code applied session 5 (`matrix.ts`), parity tests have no exceptions | FE‑SHELL‑001 |
 | KI‑FE‑022 | Sentry never initialised in any runtime: root `instrumentation.ts` exported `registerHooks` (not `register`) outside `src/`; `sentry.client.config.ts` not loaded under Turbopack | High (observability) | Sentry setup | Fixed (session 4) | FE‑FOUND‑018 |
 | KI‑FE‑023 | Security headers only in `vercel.json`; Docker/standalone deployments sent none | Medium (security) | `next.config.ts` | Fixed (session 4) | FE‑FOUND‑018 |
 | KI‑FE‑020 | New Next lint rule flagged the session‑expiry hard redirect; kept intentionally with a scoped disable + reason | Info | `lib/api/interceptors.ts` | By design | FE‑FOUND‑003 |
+| KI‑FE‑024 | Shell profile menu used `workspace.preview.openDashboard`, removed with the interim preview → raw key shown and console error | Medium | `AppShell.tsx` | Fixed (session 5, same session it was introduced): key moved to `workspace.shell.openDashboard`; test provider now throws on missing messages so Jest catches this class | FE‑ORG‑001 |
+| KI‑FE‑025 | Agent listing editor offered types `apartment`/`house` the backend never accepted → save failed with 400 | High | `agent/listings` | Fixed (session 5) — category select from backend `Property.Category` | FE‑PROP‑001 |
+| KI‑FE‑026 | Admin audit list read `area_marla` and `estimated_value_pkr`, which `GET audit/` never returns (it sends `area_size`/`area_unit`, `estimated_value`/`currency`) → size never shown, value always "—" | Medium | `admin/audit` | Fixed (session 5) | FE‑PROP‑001 |
+| KI‑FE‑027 | Home "Today's viewings" lists only viewings still to come (`upcoming=true`, first page of 20); earlier ones today aren't shown | Low | `features/home` | Accepted until FBG‑008 (date range) | FE‑ORG‑001 |
+| KI‑FE‑028 | Backend: `GET whatsapp/config/` creates a config row on read and any developer‑account member (any membership role) can read the settings (secrets masked) | Medium (backend) | WhatsApp settings | Open — recorded as **FBG‑047** (owner decision s5: gap only, no backend change); frontend only calls it with `whatsapp.configure` | FE‑ORG‑001, FE‑ORG‑003 |
+| KI‑FE‑029 | Cookie consent banner is English in ar/ur and covers widgets on first visit (legacy component) | Low | `CookieConsentBanner` | Open (pre‑existing; observed in session‑5 screenshots) | FE‑FOUND‑016 |
+| KI‑FE‑030 | **Password sign‑in failed for every user**: `POST auth/login/` returns the user object itself, the login page read `res.data.user` → TypeError → "Invalid credentials". MFA challenges were also shown as wrong credentials | Critical | `app/login` | Fixed (session 5): `parseLoginResponse` accepts both shapes and recognises MFA challenges (honest message until FE‑AUTH‑002); 4 tests; verified live | FE‑AUTH‑001 |
+| KI‑FE‑031 | Agent "My Listings" always empty: `properties/mine/` returns a bare array, page read `data.results` | High | `agent/listings` | Fixed (session 5) with `adaptPageNumber`; verified live | FE‑PROP‑001 |
+| KI‑FE‑032 | Legacy sidebar showed raw keys for Marketplace and Voice (`nav.marketplace`, `nav.voice` never existed) | Low | `layout/Sidebar.tsx`, messages | Fixed (session 5) — keys added in en/ur/ar | FE‑FOUND‑016 |
+| KI‑FE‑033 | Backend: platform admin "Add Property" returns 500 for any payload (no ownership set for admins → DB constraint) | High (backend) | `admin/properties` create | Open — **FBG‑048**; the form shows the server error with request ID. Admin edit works | FE‑ADMIN‑*, FE‑PROP‑001 |
+| KI‑FE‑034 | Session adapter calls `agents/me/` for every developer account; owners without an agent profile get a 404 in the console | Info | `lib/session/use-session.ts` | By design until FBG‑001 (best‑effort call) | FE‑AUTH‑001 |
+| KI‑FE‑035 | Login shows "Invalid credentials" when the API is unreachable or returns 5xx (the catch doesn't look at the error) | Medium | `app/login` | Open — fix with FE‑AUTH‑002 (login rebuild): distinguish 400/401 from network/5xx | FE‑AUTH‑002 |
+| KI‑FE‑036 | CSP not yet observed with live data (photos from media host, WebSockets) | Low | `lib/security/csp.ts` | Open — watch on first staging deploy; `CSP_REPORT_ONLY=1` to roll out safely | FE‑FOUND‑018 |
 
 ## Details
 

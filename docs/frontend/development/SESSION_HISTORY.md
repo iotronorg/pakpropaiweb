@@ -175,3 +175,49 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** All work verified; uncommitted (owner commits).
 
 **Next session starts with:** FE‑ORG‑001 home dashboard v1 (Ready widgets only) → FE‑AUTH‑001 login switch → FE‑SHELL‑002 redirects; FE‑FOUND‑018 nonce CSP.
+
+### Session 4 addendum — Team access decision
+- Owner accepted the recommendation for KI‑FE‑021; asked for the document change only, code next session.
+- Updated `ROLE_AND_PERMISSION_MATRIX.md` to v1.1 (§4.1, §5.1, §8) and `FRONTEND_DOCUMENTATION_CHANGELOG.md`.
+- `npx jest` after the doc change: 190/192 — the 2 failures are the doc‑parity checks (`permissions.test.tsx` team.view row, `workspace-nav.test.ts` crm_operator) and clear once code is updated next session.
+
+## Session 5 — 2026‑12‑01
+
+**Objective:** Apply matrix v1.1 in code; build the Home dashboard (FE‑ORG‑001); start the deadline‑bound listing v1 field removal (FE‑PROP‑001).
+
+**Starting state:** `development` @ `c9b9be4` (sessions 1–4 committed by the owner) + uncommitted session‑4 addendum docs (matrix v1.1). Doc‑parity tests failing by design (doc ahead of code). Verified before starting: 2 expected failures only; tracker claims for sessions 1–4 matched the code.
+
+**Tasks worked on:** matrix v1.1 in code; FE‑ORG‑001 (Completed); FE‑PROP‑001 (In Progress — code complete); FE‑AUTH‑001 (decision requested, no code change).
+
+**Files created:** `src/features/home/{api.ts,layout.ts,widgets.tsx,HomeDashboard.tsx,index.ts}`, `src/lib/listings.ts`, `src/__tests__/home-dashboard.test.tsx`, `src/__tests__/listing-v2.test.ts`.
+
+**Files modified:** `src/lib/permissions/{matrix,capabilities}.ts`, `src/lib/format/index.ts`, `src/app/w/[orgId]/page.tsx`, `src/features/workspace/index.ts`, `src/components/layout/workspace/AppShell.tsx`, `src/test/render.tsx`, `src/types/index.ts`, `src/lib/utils.ts` (comment), `src/messages/{en,ur,ar}.json`, `src/app/admin/{properties,properties/compare,audit}/page.tsx`, `src/app/agent/listings/page.tsx`, `src/app/organization/{inventory,inventory/analytics,leads/[id]}/page.tsx`, `src/components/agent/CopilotSuggestionPanel.tsx` (exemption markers), tests `workspace-nav.test.ts`, `workspace-guard.test.tsx`; docs `ROLE_AND_PERMISSION_MATRIX.md` (v1.2 §6), `FRONTEND_DOCUMENTATION_CHANGELOG.md`, all trackers.
+
+**Files deleted:** `src/features/workspace/WorkspacePreview.tsx` (interim placeholder for FE‑ORG‑001).
+
+**Bugs fixed:** KI‑FE‑025 (agent listing editor sent invalid types → 400), KI‑FE‑026 (admin audit list read non‑existent fields), KI‑FE‑024 (introduced and fixed this session), RTL bidi reordering of user text on Home.
+
+**Tests executed:** `npx jest` 206/206 (16 suites); `npx tsc --noEmit` clean; `npx eslint` 52 (baseline, pre‑existing); `npm run build` ✔; client bundle grep for v1 names; Playwright screenshots (5 views, stubbed API, no console errors).
+
+**Decisions:** FE‑ADR‑013, 014, 015. Home v1 limited to Ready widgets; the rest split to FE‑ORG‑005. Login switch held for the owner (see blockers).
+
+**Problems encountered:** no running backend (no live verification); Playwright's bundled browser missing — used system Chrome (`channel: "chrome"`).
+
+**Blockers / decisions needed:** (1) FE‑AUTH‑001: switch login to `/w/{org}` now, or after the first CRM screens exist in `/w`? Recommendation: after FE‑CRM leads list (blocked by FBG‑002/015) or at least after Calendar/Tasks screens, so users aren't sent to a workspace with only Home. (2) KI‑FE‑028 for the backend owner (WhatsApp config read scope).
+
+**Stopped at:** all session‑5 work verified as listed; uncommitted (owner commits).
+
+**Next session starts with:** owner decision on FE‑AUTH‑001; FE‑PROP‑001 live create/edit check against a local backend; FE‑FOUND‑018 nonce CSP; FE‑FOUND‑021 primitives batch 3.
+
+### Session 5 addendum — owner decisions and live backend check
+- **Owner decisions:** (1) keep legacy login destinations until the first CRM screens exist in `/w` (FE‑AUTH‑001/FE‑SHELL‑002 wait); (2) WhatsApp config scope recorded as backend gap FBG‑047 only; (3) run the backend locally for verification.
+- **Live check:** isolated local stack (own containers/network, backend mounted read‑only, test data only), then removed.
+- **Bugs found and fixed:** KI‑FE‑030 password sign‑in failed for everyone (response shape), KI‑FE‑031 agent listings always empty (bare array), KI‑FE‑032 legacy sidebar raw keys.
+- **Backend issues recorded:** FBG‑048 admin listing create → 500 for any payload (KI‑FE‑033).
+- **Completed:** FE‑PROP‑001 (agent/admin edit via UI, create payload via API, all 2xx with v2 fields).
+- **Files:** new `src/lib/session/login-response.ts`, `src/__tests__/login-response.test.ts`; modified `src/app/login/page.tsx`, `src/app/agent/listings/page.tsx`, `src/messages/{en,ur,ar}.json` (`nav.marketplace`, `nav.voice`); docs `FRONTEND_BACKEND_GAP_ANALYSIS.md` (FBG‑047, FBG‑048), trackers.
+- **Verification:** jest 210/210 (17 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Next session starts with:** FE‑FOUND‑018 nonce CSP → FE‑FOUND‑021 primitives batch 3 → FE‑PROP‑002.
+- **Also completed:** FE‑FOUND‑018 (nonce CSP enforced, Sentry user id only) — Phase 0 now 14/22. New KI‑FE‑035 (login shows "invalid credentials" on network errors), KI‑FE‑036 (CSP to watch on staging). Final verification: jest 220/220 (18 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Next session starts with:** FE‑FOUND‑021 primitives batch 3 → FE‑PROP‑002.
+

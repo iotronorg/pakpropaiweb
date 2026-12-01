@@ -26,8 +26,8 @@ function InventoryCardSlot({ card }: { card: CopilotInventoryCard }) {
         {card.bedrooms != null && (
           <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-700">{card.bedrooms} bed</span>
         )}
-        {card.area_sqm != null && (
-          <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{card.area_sqm} m²</span>
+        {card.area_sqm != null && ( // listing-v1-ok: copilot card payload field
+          <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{card.area_sqm /* listing-v1-ok: copilot payload */} m²</span>
         )}
         {card.price != null && (
           <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-700">

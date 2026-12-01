@@ -5,8 +5,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Security headers for every deployment (Docker/standalone as well as Vercel,
-// where vercel.json sets the same values). A nonce-based CSP for scripts is a
-// separate step (FE-FOUND-018); only framing is restricted here.
+// where vercel.json sets the same values). The nonce-based script CSP is a
+// per-request header set in src/proxy.ts (FE-FOUND-018); this static one keeps
+// framing blocked on paths the proxy skips (static files).
 const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Frame-Options", value: "DENY" },

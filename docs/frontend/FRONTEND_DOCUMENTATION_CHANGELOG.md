@@ -9,6 +9,22 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v1.3 — 2026-12-01 — Gaps found in the live backend check (FRONTEND_BACKEND_GAP_ANALYSIS)
+
+- **FBG‑047** WhatsApp config readable by any developer‑account member, and `GET` creates a row. **FBG‑048** platform admin listing create → 500 for any payload (no ownership set for `User.role == admin`). Owner decision: record as gaps only; no backend change.
+
+## v1.2 — 2026-12-01 — Backend scope gaps for Home widgets (ROLE_AND_PERMISSION_MATRIX §6)
+
+- Found while building FE‑ORG‑001 (session 5), verified in backend source @ `0dc22d9`: the pipeline board/stage counts and `leads/appointments/` scope by `User.role` like `leads/` (FBG‑002); `organizations/me/ai-stats/` and `ai/token-budget/` are owner/org_admin only (FBG‑009). Rows added to §6; the frontend narrows `pipeline.*`, `calendar.view_*` and `ai.usage_view` accordingly (`capabilities.ts`). No product rule changed.
+- Matrix v1.1 is now applied in code (`matrix.ts` viewer `team.view` → —; parity tests have no exceptions).
+
+## v1.1 — 2026-12-01 — Team page access (ROLE_AND_PERMISSION_MATRIX)
+
+- Resolves KI‑FE‑021 (§4.1 and §5.1 disagreed). Owner decision: **CRM operators see the Team page read‑only; viewers don't.**
+- §4.1 `team.view`: viewer ✔ → —. §5.1 Team: CRM operator — → ✔ (read) ⚠.
+- §8: team member phone/email visible only with `team.manage`; read‑only roster shows name, role, availability, workload. Backend ask added to FBG‑037: omit contact fields for non‑managers.
+- Code (`lib/permissions/matrix.ts`, parity tests) to follow next session.
+
 ## v1.0 — 2026-12-01 — Initial frontend specification set
 
 **Baselines:** frontend `pakpropaiweb` @ `dc17bb8` (last commit 2026-06-06); backend `pakpropai` @ `0dc22d9` (session 88, 2026-12-01; 3010 tests passing); PRD v1.0 (2026-11-21).

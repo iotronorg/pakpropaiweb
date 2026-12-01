@@ -82,3 +82,35 @@ Meaningful implementation changes, newest last.
 
 ### 2026‑12‑01 · FE‑SHELL‑001 · App shell (session 4)
 - `AppShell` (sidebar/icon rail/bottom bar, workspace switcher, profile menu), `nav.ts` (capability‑driven, `ready` flag), `useShellStore` (per‑user collapse). Parity test with matrix §5.1.
+
+### 2026‑12‑01 · Matrix v1.1 in code (session 5)
+- `matrix.ts`: viewer `team.view` → N; `workspace-nav.test.ts` exception list removed. Parity tests green with no exceptions. **Verification:** `permissions.test.tsx`, `workspace-nav.test.ts`.
+
+### 2026‑12‑01 · FE‑ORG‑001 · Home dashboard v1 (session 5)
+- **Feature:** SCR‑ORG‑001 at `/w/[orgId]` (`features/home`): `api.ts` (typed hooks, `orgKey` query keys, shapes verified in backend source), `layout.ts` (pure capability → widget selection with org/mine scope), `widgets.tsx` (WhatsApp banner, KPI strip, Needs attention, Today's viewings, My tasks, Pipeline snapshot, AI assistant with token‑budget meter), `HomeDashboard.tsx` (12‑col grid lg, single column below; no space reserved for hidden widgets; empty explanation).
+- **Architecture:** FE‑ADR‑013 (widgets from capabilities; 403 hides a widget). Capability gap narrowing extended (pipeline/calendar under FBG‑002, `ai.usage_view` under FBG‑009) and documented in matrix §6 v1.2.
+- **API:** `leads/stats/`, `leads/tasks/?due=&mine=`, `leads/appointments/?upcoming=&status=`, `leads/pipeline/board/?per_stage=1`, `organizations/me/ai-stats/`, `ai/token-budget/`, `whatsapp/config/`.
+- **UI:** design‑system Card/StatusBadge/Skeleton/ErrorState/EmptyState/Alert; `<bdi>` around user text for RTL; `formatTime`/`dayKey` added to `lib/format`. `home` i18n namespace (en; ur/ar need native review). Interim `WorkspacePreview` removed (it existed only until this task).
+- **Verification:** 11 tests (MSW + axe), Playwright screenshots with stubbed API (5 views), tsc, lint, build.
+
+### 2026‑12‑01 · FE‑PROP‑001 · Listing v1 field removal (session 5)
+- **Change:** `Property` type → `size_value`/`size_unit`/`size_m2`, `category`/`subtype`/`purpose`; `lib/listings.ts` (categories, size units, `categoryLabel`, `listingSize` "as listed", `defaultSizeUnit`). Migrated `admin/properties` (list badge, detail, form + payload with size unit select), `admin/properties/compare` (rows render from the whole listing), `agent/listings` (card + editor), `organization/inventory` (table, category filter; dropped the org‑profile query used only for unit conversion), `organization/leads/[id]` (recommended listings), inventory analytics type. Audit page fixed to the audit API's real fields.
+- **Guard:** `listing-v2.test.ts` scans `src/` for the four names; non‑listing contracts marked `listing-v1-ok` (FE‑ADR‑014).
+- **Verification:** tsc, 4 tests, full suite, build; bundle grep. **Not verified:** writes against a running backend.
+
+### 2026‑12‑01 · Test harness · fail on missing messages (session 5)
+- `test/render.tsx` passes `onError` that throws, so a missing/invalid next‑intl key fails the test (FE‑ADR‑015). Caught KI‑FE‑024 when run against the pre‑fix code.
+
+### 2026‑12‑01 · Fixes from the live backend check (session 5)
+- `lib/session/login-response.ts` + login page: password login reads the bare user object; MFA challenges explained instead of "invalid credentials" (KI‑FE‑030). Shared `completeSignIn` for password and OTP.
+- `agent/listings`: `properties/mine/` bare array via `adaptPageNumber` (KI‑FE‑031).
+- Messages: `nav.marketplace`, `nav.voice` (KI‑FE‑032).
+- **Verification:** 4 unit tests; live login/listing flows against the local backend.
+
+### 2026‑12‑01 · FE‑FOUND‑018 completed — nonce CSP and Sentry user id (session 5)
+- New `src/lib/security/csp.ts` (`buildCsp`, `createNonce`, `originOf`); `src/proxy.ts` continues every page through `next(req)` with the policy on request + response.
+- New `src/lib/telemetry/user.ts`; `src/store/auth.ts` sets/clears the Sentry user id.
+- `jest.config` maps `@sentry/nextjs` → `src/test/sentry-stub.ts` (the real package doesn't resolve under jsdom; importing it from the store broke 5 suites until mapped).
+- `next.config.ts` comment updated. Tests: `csp.test.ts` (9), `telemetry.test.ts` +1.
+- **Verification:** see TESTING_STATUS "CSP check".
+

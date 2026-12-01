@@ -105,8 +105,18 @@ function applyBackendGaps(caps: Set<Capability>, session: Session, column: OrgCo
     }
   }
   // FBG-002: contacts first gate is User.role ∈ (admin, agent, developer).
+  // The pipeline board reads through LeadViewSet's queryset, so it is empty for
+  // anyone else; appointments use the same legacy split (developer → org,
+  // agent → own, others → refused).
   if (gaps.has("FBG-002") && account !== "admin" && account !== "agent" && account !== "developer") {
     caps.delete("contacts.view");
+    caps.delete("pipeline.view");
+    caps.delete("pipeline.move");
+    caps.delete("calendar.view_all");
+    caps.delete("calendar.view_own");
+  }
+  if (gaps.has("FBG-002") && isStaffColumn && account === "agent" && caps.delete("calendar.view_all")) {
+    caps.add("calendar.view_own");
   }
   // FBG-005: WhatsApp history & take-control scope by User.role.
   if (gaps.has("FBG-005") && isStaffColumn && account !== "developer" && account !== "admin") {
@@ -120,6 +130,8 @@ function applyBackendGaps(caps: Set<Capability>, session: Session, column: OrgCo
   if (gaps.has("FBG-009") && column !== "owner" && column !== "org_admin") {
     caps.delete("dashboard.org");
     caps.delete("reports.view_org");
+    // organizations/me/ai-stats/ and ai/token-budget/ resolve the org via get_admin_org.
+    caps.delete("ai.usage_view");
   }
   // FBG-037: member roster readable by owner/org_admin only.
   if (gaps.has("FBG-037") && column !== "owner" && column !== "org_admin") {

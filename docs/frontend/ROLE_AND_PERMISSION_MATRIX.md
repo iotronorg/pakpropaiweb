@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 · 2026-12-01 |
+| **Version** | 1.2 · 2026-12-01 (§6: pipeline, appointments and AI‑stats scope gaps found while building Home) |
 | **Backend sources** | `apps/users/models.py` (`User.Role`, `User.PlatformRole`), `apps/organizations/models.py` (`OrganizationMembership.Role`), `apps/core/permissions.py`, `apps/leads/{pipeline,follow_ups,offers,assignment}.py`, `apps/properties/lifecycle.py: can_manage`, `apps/moderation/{models,services}.py`, `apps/organizations/membership.py`, `apps/security/permission_matrix.py` |
 | **Related** | [FRONTEND_MASTER_SPECIFICATION §4](FRONTEND_MASTER_SPECIFICATION.md#4-roles-and-workspaces) · [FRONTEND_ARCHITECTURE §5](FRONTEND_ARCHITECTURE.md#5-permission-system) |
 
@@ -111,7 +111,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `reports.view_self` | — | — | — | — | — | ✔ | — | ✔ | `reports/my-stats/` |
 | `reports.view_org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | — | — | ✔ ⚠ | — | `reports/*` mix `User.role` and membership checks; verify per endpoint (FBG‑009) |
 | `reports.generate` | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | — | `reports/generate/`, `mine/`, `download/` (any signed‑in person; KI‑085 decision) |
-| `team.view` | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | — | `organizations/me/members/` read: `IsAdminOrOrgAdmin` ⚠ (non‑admins cannot list members; FBG‑037) |
+| `team.view` (read‑only roster) | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `organizations/me/members/` read: `IsAdminOrOrgAdmin` ⚠ (non‑admins cannot list members; FBG‑037). CRM operators need it to assign leads; viewers see team performance in Analytics/reports instead (owner decision v1.1) |
 | `team.manage` | ✔ | ✔ | — | — | — | — | — | — | `IsAdminOrOrgAdmin`; org_admin grant/revoke owner‑only; owner never grantable |
 | `team.transfer_ownership` | ✔ | — | — | — | — | — | — | — | `me/ownership/transfer/` owner only |
 | `campaigns.manage` | ✔ | ✔ | — | — | — | — | — | — | `campaigns/` (verify scope; P2) |
@@ -181,7 +181,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | Analytics | ✔ | ✔ | ✔ | ✔ | — | own | ✔ | own |
 | Reports (P2) | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | — |
 | Campaigns (P2) | ✔ | ✔ | — | — | — | — | — | — |
-| Team | ✔ | ✔ | ✔ (read) ⚠ | ✔ (read) ⚠ | — | — | — | — |
+| Team | ✔ | ✔ | ✔ (read) ⚠ | ✔ (read) ⚠ | ✔ (read) ⚠ | — | — | — |
 | Routing | ✔ | ✔ | ✔ | ✔ (read) | ✔ (read) | — | — | — |
 | AI assistant | ✔ | ✔ | — | — | — | — | ✔ (usage) | — |
 | Settings | ✔ | ✔ | — | — | — | — | — | profile only |
@@ -211,10 +211,13 @@ These views still decide scope by the legacy account type, so the product rule "
 |---|---|---|---|
 | `GET leads/`, `leads/{id}/…` (LeadViewSet) | `admin` all · `developer` → active org · `agent` → assigned only · others none | STAFF → org; AGENTS → assigned | FBG‑002 (blocking for manager/CRM roles) |
 | `leads/contacts/*` | First gate `User.role ∈ (admin, agent, developer)` | Membership | FBG‑002 |
+| `leads/pipeline/board/`, `leads/pipeline/stages/` (counts) | Read through LeadViewSet's queryset → same split as `leads/` (empty for non‑admin/agent/developer accounts) | Membership | FBG‑002 — frontend removes `pipeline.view`/`.move` for those accounts |
+| `leads/appointments/` (AppointmentViewSet) | `IsDashboardUser` (User.role) · `developer` → org · `agent` → own | STAFF → org; AGENTS → own | FBG‑002 — frontend narrows `calendar.view_all` → `view_own` for staff on agent accounts, removes both for other accounts |
 | `whatsapp/history/` (session list) | `admin` all · `agent` → assigned · `developer` → org | Membership | FBG‑005 |
 | `whatsapp/sessions/*/take-control/` | `_IsDashboard` (User.role) | Membership + lead visibility | FBG‑005 |
 | `organizations/` list | `admin` all · `developer` → owned orgs | Every active membership | FBG‑001 |
 | `organizations/me/dashboard/` | owner/org_admin | STAFF + VWR | FBG‑009 |
+| `organizations/me/ai-stats/`, `ai/token-budget/` | owner/org_admin (`get_admin_org`; ai-stats also needs `User.role ∈ (admin, developer)`) | owner/org_admin + VWR (`ai.usage_view`) | FBG‑009 — frontend removes `ai.usage_view` for viewers |
 | `organizations/me/members/` read | owner/org_admin | All org members can see the team roster (names, roles) | FBG‑037 |
 | Platform views with `IsAdminUser` | any `role=admin` | Sub‑role specific | FBG‑038 |
 
@@ -239,4 +242,5 @@ These views still decide scope by the legacy account type, so the product rule "
 | AI traces | No message text exists; show route/model/tokens/cost/tool names | ADR‑031 |
 | Thread attachments | Download via authenticated endpoint only; never public URLs | `threads/{id}/attachments/{id}/` |
 | Audit events | Redacted fields shown as `[REDACTED]` | `core/audit.py` |
+| Team member phone / email | Only for `team.manage`; read‑only roster (`team.view` without `team.manage`) shows name, role, availability and workload. Invite, role change and removal hidden without `team.manage` | `organizations/me/members/` — backend should omit contact fields for non‑managers when FBG‑037 opens the list to them |
 | Free text in API bodies | Treat as possibly masked by PII middleware (`***`); never "fix" it client‑side | `PRIVACY_MASK_FIELD_ALLOWLIST` |

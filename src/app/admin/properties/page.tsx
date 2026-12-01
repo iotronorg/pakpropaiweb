@@ -11,17 +11,11 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Pagination } from "@/components/ui/Pagination";
-import { formatCurrency, formatDate, formatArea } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { LISTING_CATEGORIES, SIZE_UNITS, categoryLabel, listingSize } from "@/lib/listings";
 import { Property, User } from "@/types";
 
 // ── Option maps ───────────────────────────────────────────────────────────────
-
-const PROPERTY_TYPES = [
-  { value: "residential", label: "Residential" },
-  { value: "commercial",  label: "Commercial"  },
-  { value: "plot",        label: "Plot"        },
-  { value: "industrial",  label: "Industrial"  },
-];
 
 const LEGAL_STATUSES = [
   { value: "unverified", label: "Unverified" },
@@ -51,9 +45,10 @@ const BLANK_FORM = {
   description: "",
   city: "",
   location: "",
-  area_marla: "",
+  size_value: "",
+  size_unit: "marla",
   price: "",
-  property_type: "residential",
+  category: "residential",
   furnished_status: "",
   construction_status: "",
   legal_status: "unverified",
@@ -248,9 +243,10 @@ export default function PropertiesPage() {
       description:         p.description ?? "",
       city:                p.city ?? "",
       location:            p.location ?? "",
-      area_marla:          p.area_marla != null ? String(p.area_marla) : "",
+      size_value:          p.size_value != null ? String(p.size_value) : "",
+      size_unit:           p.size_unit ?? "marla",
       price:           p.price  != null ? String(p.price)  : "",
-      property_type:       p.property_type ?? "residential",
+      category:            p.category ?? "residential",
       furnished_status:    p.furnished_status    ?? "",
       construction_status: p.construction_status ?? "",
       legal_status:        p.legal_status ?? "unverified",
@@ -340,7 +336,7 @@ export default function PropertiesPage() {
                   <td className="px-5 py-3 text-[var(--text-muted)]">{p.city}</td>
                   <td className="px-5 py-3 text-[var(--text-muted)]">{p.price ? formatCurrency(p.price, p.currency) : "—"}</td>
                   <td className="px-5 py-3">
-                    <Badge label={p.property_type} />
+                    <Badge label={categoryLabel(p.category, p.subtype)} />
                   </td>
                   <td className="px-5 py-3 text-[var(--text-muted)]">
                     {p.ai_score != null ? `${p.ai_score}/100` : "—"}
@@ -458,8 +454,8 @@ export default function PropertiesPage() {
             <DetailRow label="Description" value={detailProp.description} />
             <DetailRow label="City"        value={detailProp.city} />
             <DetailRow label="Location"    value={detailProp.location} />
-            <DetailRow label="Type"        value={detailProp.property_type} />
-            <DetailRow label="Area"        value={detailProp.area_sqm != null ? formatArea(detailProp.area_sqm) : undefined} />
+            <DetailRow label="Category"    value={categoryLabel(detailProp.category, detailProp.subtype)} />
+            <DetailRow label="Size"        value={listingSize(detailProp)} />
             <DetailRow label="Price"       value={detailProp.price ? formatCurrency(detailProp.price, detailProp.currency) : undefined} />
             <DetailRow label="Furnished"   value={detailProp.furnished_status ?? undefined} />
             <DetailRow label="Construction" value={detailProp.construction_status ?? undefined} />
@@ -550,9 +546,9 @@ function PropertyForm({
             className={inputCls}
           />
         </Field>
-        <Field label="Property Type" required>
-          <select value={form.property_type} onChange={set("property_type")} className={inputCls}>
-            {PROPERTY_TYPES.map((o) => (
+        <Field label="Category" required>
+          <select value={form.category} onChange={set("category")} className={inputCls}>
+            {LISTING_CATEGORIES.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
@@ -589,13 +585,21 @@ function PropertyForm({
       {/* Size & Price */}
       <Section label="Size & Price">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Area (Marla / sqm)">
-            <input
-              type="number" min="0" step="0.5"
-              value={form.area_marla} onChange={set("area_marla")}
-              placeholder="e.g. 5"
-              className={inputCls}
-            />
+          <Field label="Size">
+            <div className="flex gap-2">
+              <input
+                type="number" min="0" step="0.01"
+                value={form.size_value} onChange={set("size_value")}
+                placeholder="e.g. 5"
+                aria-label="Size"
+                className={inputCls}
+              />
+              <select value={form.size_unit} onChange={set("size_unit")} aria-label="Size unit" className={`${inputCls} w-32 shrink-0`}>
+                {SIZE_UNITS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
           </Field>
           <Field label="Price">
             <input
@@ -868,8 +872,9 @@ function formToPayload(form: PropertyForm): Record<string, unknown> {
     description:         form.description || undefined,
     city:                form.city,
     location:            form.location,
-    property_type:       form.property_type,
-    area_marla:          form.area_marla  ? Number(form.area_marla)  : null,
+    category:            form.category,
+    size_value:          form.size_value ? Number(form.size_value) : null,
+    size_unit:           form.size_value ? form.size_unit : null,
     price:           form.price   ? Number(form.price)   : null,
     furnished_status:    form.furnished_status    || null,
     construction_status: form.construction_status || null,

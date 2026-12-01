@@ -307,7 +307,7 @@ function ProfileMenu({ session }: { session: Session }) {
             icon={<LayoutDashboard />}
             onSelect={() => router.push(legacyHome)}
           >
-            {t("preview.openDashboard")}
+            {t("shell.openDashboard")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem

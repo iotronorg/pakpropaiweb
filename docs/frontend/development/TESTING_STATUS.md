@@ -1,21 +1,21 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑01 (session 4). Only commands actually executed are recorded.
+Last updated: 2026‑12‑01 (session 5). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 14 suites, 192/192 passed | 2026‑12‑01 (s4) |
-| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s3) |
-| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); identical finding list before/after the Next upgrade | 2026‑12‑01 (s3) |
-| Lint (new/changed files) | `npx eslint src/lib src/components/ui src/features src/app/w …` | ✔ 0 new problems | 2026‑12‑01 (s2) |
-| Production build | `npx next build` (Next 16.4.6) | ✔ success | 2026‑12‑01 (s3) |
-| Accessibility (axe, jsdom) | in Jest | ✔ batch 1 + 2 primitives, inputs (default/invalid/disabled/server error), AccessDenied | 2026‑12‑01 (s3) |
-| Visual (Playwright screenshots, `next dev`) | ad‑hoc script | ✔ reviewed — see Manual verification | 2026‑12‑01 (s2) |
+| Unit/component tests | `npx jest` | ✔ 18 suites, 220/220 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
+| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s5) |
+| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 5 | 2026‑12‑01 (s5) |
+| Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
+| Production build | `npm run build` (Next 16.4.6) | ✔ success (re‑run after live‑check fixes); client bundle has no `area_marla`, other v1 names only in the two marked non‑listing places | 2026‑12‑01 (s5) |
+| Accessibility (axe, jsdom) | in Jest | ✔ batch 1 + 2 primitives, inputs, AccessDenied, app shell, Home dashboard (owner, all widgets) | 2026‑12‑01 (s5) |
+| Visual (Playwright screenshots, `next dev`) | ad‑hoc script, API stubbed with `page.route`, system Chrome | ✔ Home reviewed — see Manual verification (session 5) | 2026‑12‑01 (s5) |
 | Production routing (`next start` + curl) | ad‑hoc | ✔ see Manual verification | 2026‑12‑01 (s2) |
 | E2E (Playwright suites) | — | Not run (3 legacy specs; browsers for Playwright 1.60 not downloaded) | — |
-| Integration against a real backend | — | Not run (backend not running) | — |
+| Integration against a real backend | local isolated stack (backend `0dc22d9` images, migrated + seeded) + Playwright (system Chrome) | ✔ login (owner, agent, admin), Home owner + agent (no console errors/failed calls except expected `agents/me/` 404), listing edit agent + admin via UI, v2 create via API; ✘ admin create 500 (backend FBG‑048) | 2026‑12‑01 (s5) |
 | Dependency audit | `npm audit` | ✔ 0 vulnerabilities | 2026‑12‑01 (s4) |
 | Security headers | `next start` + `curl -I` | ✔ CSP frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy | 2026‑12‑01 (s4) |
 | Font rendering per script | Chromium `CSS.getPlatformFontsForNode` | ✔ en/ar → IBM Plex Sans Arabic, ur → Noto Naskh Arabic, Latin → Inter | 2026‑12‑01 (s3) |
@@ -32,11 +32,15 @@ Last updated: 2026‑12‑01 (session 4). Only commands actually executed are re
 | `session.test.tsx` | 8 | `fetchSession`, `useSession`, `signOut` |
 | `ui-primitives.test.tsx` | 10 | Batch 1 primitives + axe |
 | `ui-overlays.test.tsx` | 11 | Dialog (Esc, focus return, axe), ConfirmDialog, Sheet, DropdownMenu, Tabs, Select, Toast, Tooltip/IconButton/Card/Alert (axe) |
-| `workspace-guard.test.tsx` | 7 | Guard with MSW: org header on child requests, no‑access (axe), invalid id, suspended, signed‑out redirect with next, error + retry; WorkspacePreview |
+| `workspace-guard.test.tsx` | 6 | Guard with MSW: org header on child requests, no‑access (axe), invalid id, suspended, signed‑out redirect with next, error + retry (WorkspacePreview test removed with the component) |
 | `ui-inputs.test.tsx` | 21 | Phone helpers, parseDecimal, Field wiring, Checkbox/Radio/Switch naming, PhoneInput, MoneyInput, AreaInput, RHF+Zod timing, error summary links, server error mapping, axe |
 | `telemetry.test.ts` | 7 | PII scrubbing (text, values, breadcrumbs, events), request_id tag |
 | `workspace-nav.test.ts` | 12 | Sidebar items vs matrix §5.1 for 8 columns, gaps, helpers |
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
+| `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
+| `csp.test.ts` | 9 | Policy per environment, connect origins, nonce uniqueness, proxy forwards the same nonce, no policy on redirects, report‑only switch |
+| `login-response.test.ts` | 4 | Sign‑in response shapes: bare user (password), `{user}` (OTP), MFA challenge/enrolment, unexpected |
+| `listing-v2.test.ts` | 4 | Source scan for listing v1 aliases (exemption marker), `listingSize`, `categoryLabel`, `defaultSizeUnit` |
 | `proxy.test.ts` | 4 | Legacy role routing unchanged; workspace paths need only a cookie; signed‑out next; exact matching |
 
 ## Manual verification (session 2)
@@ -55,12 +59,21 @@ Last updated: 2026‑12‑01 (session 4). Only commands actually executed are re
 - Shell screenshots with API stubbed via Playwright `page.route` (dev): owner lg/collapsed/switcher/profile, viewer at 900 px, agent Arabic RTL, 375 px + More sheet. Production build: Home only, bottom bar hidden. Defects fixed: Alert action squeezed text on mobile; duplicate mobile logo.
 - Built client bundle contains `instrumentation-client` config and scrubber; server `instrumentation.js` emitted.
 
+## Manual verification (session 5)
+
+- Home dashboard screenshots (`next dev`, system Chrome via Playwright, every API call stubbed with `page.route`, console errors collected): owner 1440 px (unhealthy WhatsApp), agent 1440 px, owner 375 px, owner Arabic RTL 1280 px (healthy WhatsApp → no banner), agent Urdu 375 px. Defects found and fixed: KI‑FE‑024 (missing message in the profile menu → console error), Latin user text reordered inside RTL lines (now `<bdi>`). Final run: no console errors in any view.
+- Live backend check (after owner approval): isolated `fecheck-*` containers, backend repo mounted read‑only, seeded test org (owner, agent, 4 leads, 2 viewings, 2 tasks, 1 listing) and a platform admin. Found and fixed: password sign‑in broken (KI‑FE‑030), agent listings always empty (KI‑FE‑031), legacy sidebar raw keys (KI‑FE‑032). Found, backend: admin create 500 (FBG‑048). Home numbers matched the seeded data for owner (org scope) and agent (own scope). Stack removed afterwards; pre‑existing containers untouched.
+
 ## Known untested areas
 
-- Real backend integration (session bootstrap against `auth/me/`, fixed provisioning/inventory/SLA paths).
+- Real backend integration beyond the session‑5 live check (provisioning/inventory/SLA paths; roles other than owner/agent/admin — the adapter can't see their orgs until FBG‑001).
 - `useTabParam` (`?tab=` sync) — no page uses it yet.
 - Screen‑reader passes; keyboard walkthrough in a real browser (only jsdom keyboard tests).
 - Urdu/Arabic copy quality (native review pending); login page not translated (KI‑FE‑018).
 - Sentry delivery to a real DSN (no DSN in this environment).
 - Native `<select>` rendering inside Phone/Area inputs on iOS/Android (only desktop Chromium checked).
 - Legacy screens (minimal coverage).
+
+### CSP check (session 5)
+- `next start` and `next dev` on :3000, Chrome via Playwright with a `securitypolicyviolation` listener: `/`, `/login`, `/register`, `/organization`, `/w/{org}` → 0 violations, 0 page errors; login form hydrated and submitted. All 18 scripts in `/login` HTML carry the nonce.
+- Not checked: pages with a running backend under CSP (backend stack was torn down before this task) — the API origin is in `connect-src`, but listing photos/WebSockets with real data should be watched on the first staging deploy (`CSP_REPORT_ONLY=1` available).

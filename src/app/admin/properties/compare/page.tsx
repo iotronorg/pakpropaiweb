@@ -5,17 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import { compareProperties, getProperties } from "@/lib/api";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
-import { formatArea, formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
+import { categoryLabel, listingSize } from "@/lib/listings";
 import { Property } from "@/types";
 
 const MAX_COMPARE = 4;
 
-const ROWS: { label: string; key: keyof Property; format?: (v: unknown) => string }[] = [
+const ROWS: { label: string; key: keyof Property; format?: (v: unknown, p: Property) => string }[] = [
   { label: "Ref No",         key: "ref_no" },
   { label: "City",           key: "city" },
   { label: "Location",       key: "location" },
-  { label: "Type",           key: "property_type" },
-  { label: "Area",            key: "area_sqm",    format: (v) => formatArea(v as number | null) },
+  { label: "Category",       key: "category",    format: (_v, p) => categoryLabel(p.category, p.subtype) },
+  { label: "Size",            key: "size_value",  format: (_v, p) => listingSize(p) },
   { label: "Price",           key: "price" },
   { label: "Construction",   key: "construction_status" },
   { label: "Furnished",      key: "furnished_status" },
@@ -91,7 +92,7 @@ export default function PropertyComparePage() {
                 >
                   <p className="font-medium truncate">{p.title}</p>
                   <p className="text-xs font-mono text-[var(--text-muted)]">{p.ref_no}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{p.city} · {p.property_type}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{p.city} · {categoryLabel(p.category)}</p>
                 </button>
               );
             })}
@@ -125,7 +126,7 @@ export default function PropertyComparePage() {
                     <td className="px-4 py-2.5 font-medium text-[var(--text-muted)] whitespace-nowrap">{label}</td>
                     {compareData.map((p) => {
                       const raw = p[key];
-                      const display = format ? format(raw) : (raw ?? "—");
+                      const display = format ? format(raw, p) : (raw ?? "—");
                       return (
                         <td key={p.id} className="px-4 py-2.5 text-[var(--text-primary)]">
                           {key === "legal_status" ? (

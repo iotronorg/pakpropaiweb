@@ -1,18 +1,19 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑01 · end of session 4 · branch `development` @ `9b9975d` (sessions 1–3 committed by the owner) + uncommitted session‑4 work. **Claude never commits** (owner instruction).
+Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9be4` (sessions 1–4 committed by the owner) + uncommitted session‑5 work. **Claude never commits** (owner instruction).
 
 ## Snapshot
 
 | | |
 |---|---|
-| **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace (started) |
-| **Current milestone** | M‑FE‑0 Foundation ready |
-| **Phase 0 progress** | 13 of 22 Completed (59 %), 1 In Progress (FE‑FOUND‑018), 2 Blocked, 6 Pending |
-| **MVP progress** | 14 of 74 tracked MVP tasks Completed (≈ 19 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑SHELL‑001 App shell |
-| **Current task** | FE‑AUTH‑001 (In Progress — login switch to `homePathFor` deferred until the shell and home exist) |
-| **Current module** | Phase 1 core workspace |
+| **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2 started early (listing v1 removal, deadline) |
+| **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
+| **Phase 0 progress** | 14 of 22 Completed (64 %), 2 Blocked, 6 Pending |
+| **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
+| **MVP progress** | 17 of 75 tracked MVP tasks Completed (23 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑FOUND‑018 nonce CSP + Sentry user id (verified in Chrome, prod and dev) |
+| **Current task** | none open — next: FE‑FOUND‑021 UI primitives batch 3 |
+| **Current module** | Phase 1 home / Phase 2 listing v2 |
 
 ## Completed features (verified)
 
@@ -30,10 +31,14 @@ Last updated: 2026‑12‑01 · end of session 4 · branch `development` @ `9b99
 - Input family + form wiring with live gallery demo (session 3).
 - `@sentry/nextjs` 11 — `npm audit` 0 vulnerabilities; Sentry wired for browser/server/edge with PII scrubbing; security headers for all deployments (session 4).
 - Workspace app shell with capability‑driven nav (session 4).
+- Home dashboard v1 at `/w/[orgId]`: capability‑driven widgets on Ready endpoints, MSW + axe tests, visual review incl. RTL, and checked live against a local backend for owner and agent (session 5).
+- Listing v2 fields across all listing screens, verified live (session 5).
+- Password sign‑in works again (KI‑FE‑030) — verified live (session 5).
+- Matrix v1.1 (Team access) applied in code; parity tests have no exceptions (session 5).
 
 ## In progress
 
-- FE‑AUTH‑001 — everything except switching the login redirect to `homePathFor`; that waits for FE‑SHELL‑001 and FE‑ORG‑001 so users keep today's dashboards.
+- FE‑AUTH‑001 — remaining: login → `homePathFor`. **Owner decision: wait until the first CRM screens exist in `/w`.**
 
 ## Blocked
 
@@ -53,20 +58,23 @@ Last updated: 2026‑12‑01 · end of session 4 · branch `development` @ `9b99
 
 - Backend `pakpropai` @ `0dc22d9` is Ready for most MVP domains (gap analysis §2).
 - Blocking gaps for launch: FBG‑001 (session bootstrap — adapter is development‑only), FBG‑002, FBG‑015, FBG‑004, FBG‑027, FBG‑028.
-- No backend change was needed in sessions 1–2.
+- Session 5 found more endpoints that scope by `User.role` (pipeline board, appointments → FBG‑002; ai‑stats/token‑budget → FBG‑009). Documented in matrix §6 v1.2; the frontend narrows capabilities. FBG‑047 (WhatsApp config read scope) and FBG‑048 (admin listing create → 500) recorded for the backend owner (owner decision: gap only). No backend change made.
 
 ## Current known state
 
-- Typecheck clean; 192/192 Jest tests pass (14 suites); production build passes.
+- Typecheck clean; 220/220 Jest tests pass (18 suites); production build passes.
+- Nonce CSP enforced on every page; no violations in production or dev (session 5).
+- Checked against a running backend (local isolated stack, session 5): login, Home (owner + agent), listing edit (agent, admin), listing create payload.
 - Lint: 52 problems (20 errors / 32 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
-- In live use by legacy screens: request pipeline (every API call), `signOut` (Sidebar logout), the new fonts (every screen). `/w/[orgId]` works but nothing links to it yet.
-- `npm audit`: 0 vulnerabilities.
-- New packages (approved session 2): `@radix-ui/react-{dialog,dropdown-menu,popover,tooltip,tabs,select,toast}`, dev: `jest-axe`, `@types/jest-axe`, `msw@2`, `jest-fixed-jsdom`.
-- Owner decisions open: KI‑FE‑021 (should CRM operators/viewers see the Team page?). `cmdk` + TanStack Table approved for FE‑FOUND‑021.
-- Session‑4 work is uncommitted (owner commits).
+- `/w/[orgId]` now shows the Home dashboard. Nothing links to `/w` yet except the workspace switcher inside it (login still goes to legacy dashboards — see FE‑AUTH‑001).
+- Test provider now fails tests on missing/invalid i18n messages (FE‑ADR‑015).
+- `npm audit`: 0 vulnerabilities (session 4; no dependency changes in session 5).
+- Session‑5 work is uncommitted (owner commits).
 
 ## Exact next action
 
-1. FE‑ORG‑001 Home dashboard v1 (Ready widgets only), then finish FE‑AUTH‑001 (login → `homePathFor`) and FE‑SHELL‑002 redirects.
-2. FE‑FOUND‑018 remainder: nonce CSP.
-3. Start FE‑PROP‑001 (listing v1 field removal) early — deadline T‑1070g‑2.
+1. FE‑FOUND‑021 UI primitives batch 3 (Popover, Avatar, StatTile, Stepper, Combobox with `cmdk`, DataTable with TanStack Table — approved) — prerequisite for FE‑PROP‑002 and leads tables.
+2. FE‑PROP‑002/003/006 (listings list, wizard, lifecycle) to finish Phase 2 before T‑1070g‑2.
+3. When the first CRM screen lands in `/w`: FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
+
+Local backend recipe (session 5): isolated Docker network with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, a seed script, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only.

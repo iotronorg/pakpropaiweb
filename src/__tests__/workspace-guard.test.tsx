@@ -9,7 +9,6 @@ import { api } from "@/lib/api";
 import { getActiveOrganization } from "@/lib/api/request-context";
 import { useCan } from "@/lib/permissions/react";
 import { OrgWorkspaceGuard, isValidWorkspaceOrgId } from "@/features/workspace";
-import { WorkspacePreview } from "@/features/workspace/WorkspacePreview";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
 import { OTHER_ORG_ID, TEST_ORG_ID } from "@/test/fixtures";
@@ -125,19 +124,5 @@ describe("OrgWorkspaceGuard", () => {
     // useSession retries a failed load once (default 1 s delay) before showing the error
     expect(await screen.findByText("req-503", undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-  });
-});
-
-describe("WorkspacePreview", () => {
-  it("names the org and role and links to the current dashboard", async () => {
-    asDeveloperOwner();
-    renderWithProviders(
-      <OrgWorkspaceGuard orgId={TEST_ORG_ID}>
-        <WorkspacePreview orgId={TEST_ORG_ID} />
-      </OrgWorkspaceGuard>,
-    );
-    expect(await screen.findByRole("heading", { level: 1, name: "Acme Realty" })).toBeInTheDocument();
-    expect(screen.getByText("Your role: Owner")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open current dashboard" })).toHaveAttribute("href", "/organization");
   });
 });

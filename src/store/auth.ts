@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { User } from "@/types";
+import { setTelemetryUser } from "@/lib/telemetry/user";
 
 interface AuthState {
   user: User | null;
@@ -14,15 +15,15 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       isAuthenticated: false,
-      setAuth: (user) => set({ user, isAuthenticated: true }),
-      clearAuth: () => set({ user: null, isAuthenticated: false }),
+      setAuth: (user) => { set({ user, isAuthenticated: true }); setTelemetryUser(user.id); },
+      clearAuth: () => { set({ user: null, isAuthenticated: false }); setTelemetryUser(null); },
     }),
     {
       name: "realtron-auth",
       partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated }),
       // Migrate users from old key automatically on first load
       onRehydrateStorage: () => (state) => {
-        if (state) return;
+        if (state) { setTelemetryUser(state.user?.id); return; }
         try {
           const old = localStorage.getItem("pakprop-auth");
           if (old) {

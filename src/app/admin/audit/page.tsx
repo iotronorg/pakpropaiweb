@@ -7,15 +7,19 @@ import { formatDate } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
 import { SlidersHorizontal } from "lucide-react";
+import { formatArea, formatMoney } from "@/lib/format";
 
 interface AuditRecord {
   id: number;
   phone: string;
   city: string;
   location: string;
-  property_type: string;
-  area_marla: number | null;
-  estimated_value_pkr: number;
+  /** PropertyAudit API (apps/audit/views.py) — its own contract, not listing v1 aliases. */
+  property_type: string; // listing-v1-ok: PropertyAudit field
+  area_size: number | null;
+  area_unit: string; // listing-v1-ok: PropertyAudit field
+  estimated_value: number | string | null;
+  currency: string;
   risk_score: number;
   investment_grade: string;
   liquidity_score: number;
@@ -36,10 +40,6 @@ function riskColor(score: number): string {
   return "text-red-600";
 }
 
-function formatValue(n: number | null | undefined): string {
-  if (n == null || isNaN(n)) return '—';
-  return n.toLocaleString();
-}
 
 async function handleDownload(id: number) {
   const res = await downloadAudit(id);
@@ -98,16 +98,16 @@ export default function AdminAuditPage() {
               {audits.map((a) => (
                 <tr key={a.id} className="hover:bg-[var(--bg-muted)]">
                   <td className="px-5 py-3">
-                    <p className="font-medium text-[var(--text-primary)] capitalize">{a.property_type}</p>
+                    <p className="font-medium text-[var(--text-primary)] capitalize">{a.property_type /* listing-v1-ok: PropertyAudit field */}</p>
                     <p className="text-xs text-[var(--text-muted)] truncate max-w-[180px]">
                       {a.location}, {a.city}
                     </p>
-                    {a.area_marla && (
-                      <p className="text-[11px] text-[var(--text-muted)]">{a.area_marla} sqm</p>
+                    {a.area_size != null && (
+                      <p className="text-[11px] text-[var(--text-muted)]">{formatArea(a.area_size, a.area_unit) /* listing-v1-ok: PropertyAudit field */}</p>
                     )}
                   </td>
                   <td className="px-5 py-3 text-[var(--text-muted)] font-mono text-xs">{a.phone || "—"}</td>
-                  <td className="px-5 py-3 text-[var(--text-muted)] font-medium">{formatValue(a.estimated_value_pkr)}</td>
+                  <td className="px-5 py-3 text-[var(--text-muted)] font-medium">{formatMoney(a.estimated_value, a.currency || "PKR", { compact: true })}</td>
                   <td className="px-5 py-3">
                     <span className={`font-bold text-base ${riskColor(a.risk_score)}`}>
                       {a.risk_score}

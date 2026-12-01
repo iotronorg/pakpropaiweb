@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { sendOtp, verifyOtp, loginWithPassword } from "@/lib/api";
+import { parseLoginResponse, type LoginOutcome } from "@/lib/session/login-response";
 import { useAuthStore } from "@/store/auth";
 import { roleHomePath } from "@/lib/utils";
-import { User } from "@/types";
 import {
   ArrowLeft,
   Shield,
@@ -52,16 +52,31 @@ function LoginForm() {
     setMode(next);
   }
 
+  /** Shared by password and OTP sign-in. Returns false when the user stays on this page. */
+  function completeSignIn(outcome: LoginOutcome): boolean {
+    if (outcome.kind === "mfa_required" || outcome.kind === "mfa_enrollment_required") {
+      // The two-step screen is FE-AUTH-002; never report this as wrong credentials.
+      setError("This account uses two-step verification, which this sign-in page doesn't support yet. Contact support to sign in.");
+      return false;
+    }
+    if (outcome.kind !== "signed_in") {
+      setError("Sign-in didn't complete. Please try again.");
+      return false;
+    }
+    const { user } = outcome;
+    if (user.role === "client") { setMode("no-access"); return false; }
+    setAuth(user);
+    router.replace(roleHomePath(user.role));
+    return true;
+  }
+
   async function onPasswordLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
     try {
       const res = await loginWithPassword(identifier, password);
-      const { user } = res.data as { user: User };
-      if (user.role === "client") { setMode("no-access"); return; }
-      setAuth(user);
-      router.replace(roleHomePath(user.role));
+      if (!completeSignIn(parseLoginResponse(res.data))) return;
     } catch {
       setError("Invalid credentials. Check your email/phone and password.");
     } finally {
@@ -101,11 +116,8 @@ function LoginForm() {
     setError("");
     try {
       const res = await verifyOtp(otpPhone, otpCode);
-      const { user } = res.data as { user: User };
       setOtpCode("");
-      if (user.role === "client") { setMode("no-access"); return; }
-      setAuth(user);
-      router.replace(roleHomePath(user.role));
+      if (!completeSignIn(parseLoginResponse(res.data))) return;
     } catch {
       setError("Invalid or expired OTP.");
     } finally {

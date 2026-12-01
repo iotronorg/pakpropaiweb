@@ -30,7 +30,9 @@
     "myLeads": "My Leads",
     "myListings": "My Listings",
     "myProfile": "My Profile",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "marketplace": "Marketplace",
+    "voice": "Voice"
   },
   "roles": {
     "admin": "Administrator",
@@ -379,13 +381,6 @@
       "admin": "Platform admin",
       "client": "Client"
     },
-    "preview": {
-      "title": "{org}",
-      "role": "Your role: {role}",
-      "notice": "The new workspace is being built.",
-      "noticeBody": "Your current dashboard keeps working while screens move here one by one.",
-      "openDashboard": "Open current dashboard"
-    },
     "adapterWarning": "Workspace access is computed from limited account data in this build. Some roles may not see their organization yet.",
     "orgRole": {
       "owner": "Owner",
@@ -426,7 +421,95 @@
       "more": "More",
       "switchWorkspace": "Switch workspace",
       "accountMenu": "Account menu",
-      "account": "Account"
+      "account": "Account",
+      "openDashboard": "Open current dashboard"
+    }
+  },
+  "home": {
+    "title": "Home",
+    "today": "Today, {date}",
+    "scopeOrg": "Whole organization",
+    "scopeMine": "Assigned to you",
+    "nothingForRole": "Nothing to show on your home yet",
+    "nothingForRoleBody": "Your role's home widgets need data the platform doesn't share with this role yet. Use the menu to open the screens you have.",
+    "kpi": {
+      "label": "Lead summary",
+      "newToday": "New leads today",
+      "hot": "Hot leads",
+      "hotHint": "Score 70 or more",
+      "unassigned": "Unassigned",
+      "avgScore": "Average score"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "description": "Clear these first",
+      "unassigned": "{count, plural, =1 {# lead has no agent} other {# leads have no agent}}",
+      "overdue": "{count, plural, =1 {# overdue task} other {# overdue tasks}}",
+      "unconfirmed": "{count, plural, =1 {# upcoming viewing not confirmed} other {# upcoming viewings not confirmed}}",
+      "allClear": "All clear — nothing is waiting on you."
+    },
+    "viewings": {
+      "title": "Today's viewings",
+      "description": "Still to come today",
+      "empty": "No more viewings today.",
+      "more": "Showing the first {count}. Open the calendar for the rest.",
+      "unnamed": "Unnamed lead",
+      "noProperty": "No listing linked",
+      "with": "with <name>{agent}</name>"
+    },
+    "tasks": {
+      "title": "My tasks due today",
+      "empty": "No tasks due today.",
+      "overdue": "Overdue",
+      "more": "{count, plural, =1 {# more task} other {# more tasks}}",
+      "kind": {
+        "call": "Call",
+        "message": "Message",
+        "meeting": "Meeting",
+        "documents": "Documents",
+        "other": "Task"
+      }
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "description": "Leads in each stage",
+      "empty": "No pipeline stages yet.",
+      "stageCount": "{stage}: {count, plural, =1 {# lead} other {# leads}}"
+    },
+    "ai": {
+      "title": "AI assistant",
+      "description": "How the WhatsApp assistant is doing",
+      "conversations": "Leads in conversation",
+      "successRate": "Qualified or hot",
+      "successHint": "Of leads the AI talked to",
+      "waiting": "Waiting for a person",
+      "budget": "AI usage this period",
+      "budgetUnavailable": "Usage isn't available right now.",
+      "budgetState": {
+        "ok": "Within budget",
+        "warning": "Near the limit",
+        "throttled": "Slowed down",
+        "hard_limit": "Limit reached"
+      }
+    },
+    "whatsapp": {
+      "not_connected": "WhatsApp isn't connected",
+      "not_connectedBody": "Clients can't reach your AI assistant until a WhatsApp number is connected.",
+      "inactive": "WhatsApp is switched off",
+      "inactiveBody": "Messages from clients aren't being answered. Turn the connection back on in WhatsApp settings.",
+      "webhook_unverified": "WhatsApp isn't receiving messages",
+      "webhook_unverifiedBody": "Meta hasn't confirmed the webhook yet, so incoming messages may not arrive.",
+      "ai_off": "The AI assistant is off on WhatsApp",
+      "ai_offBody": "Clients only get replies from your team until it's turned back on.",
+      "openSettings": "Open WhatsApp settings"
+    },
+    "appointmentStatus": {
+      "scheduled": "Not confirmed",
+      "confirmed": "Confirmed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show",
+      "rescheduled": "Rescheduled"
     }
   }
 }

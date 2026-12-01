@@ -2,15 +2,15 @@
 
 Execution view of [FRONTEND_DEVELOPMENT_ROADMAP](../FRONTEND_DEVELOPMENT_ROADMAP.md) — that document holds the full objectives, module lists and acceptance criteria per phase; this file tracks sequence, status and changes. Task detail: [DEVELOPMENT_TASKS](DEVELOPMENT_TASKS.md).
 
-Last updated: 2026‑12‑01 (session 4).
+Last updated: 2026‑12‑01 (session 5).
 
 ## Phases and milestones
 
 | Order | Phase | Milestone | Priority | Depends on | Backend gaps that must close | Status |
 |---|---|---|---|---|---|---|
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (13/22) |
-| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (1/14 — app shell) |
-| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | Pending — **must ship before backend T‑1070g‑2** |
+| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (2/15 — app shell, home v1) |
+| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Started** — FE‑PROP‑001 Completed (verified live); rest Pending — **must ship before backend T‑1070g‑2** |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045 | Pending |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
@@ -22,16 +22,17 @@ Last updated: 2026‑12‑01 (session 4).
 | # | Criterion | Status |
 |---|---|---|
 | 1 | `npm run api:generate` produces types; CI fails on drift | Blocked (FBG‑027) — FE‑FOUND‑012 |
-| 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | Pending — FE‑FOUND‑013 (scoped rollout) |
+| 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | Partly — listing v1 fields guarded by a Jest source scan (`listing-v2.test.ts`, session 5); the rest is FE‑FOUND‑013 (scoped rollout) |
 | 3 | Every primitive has tests incl. keyboard and axe | Met for batches 1–2 and inputs; batch 3 (FE‑FOUND‑021) pending |
 | 4 | Capability matrix unit test matches ROLE_AND_PERMISSION_MATRIX §4 | **Met** (doc‑parity test) |
 | 5 | Query keys include org ID in WS‑ORG; interceptor sets `X-Organization-ID` from the route | **Met** — `/w/[orgId]` guard sets the header (tested end‑to‑end with MSW); `orgKey()` helper |
 
 ## Planned sequence for the next sessions
 
-1. FE‑ORG‑001 home → finish FE‑AUTH‑001 (login → `homePathFor`) → FE‑SHELL‑002 redirects.
-2. FE‑FOUND‑018 Sentry PII/CSP, FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 other guards (with their first screens).
-3. FE‑PROP‑001 (listing v1 removal) early because of the T‑1070g‑2 deadline.
+1. FE‑FOUND‑021 primitives batch 3 (Combobox, DataTable). (FE‑FOUND‑018 done session 5.)
+2. FE‑PROP‑002/003/006 (listings list, wizard, lifecycle) to finish Phase 2 before T‑1070g‑2.
+3. First CRM screens in `/w` (leads list blocked by FBG‑002/015 — Calendar/Tasks are Ready), then FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
+4. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
 
 ## Deferred features
 
@@ -50,3 +51,6 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑01 (s3) | FE‑FOUND‑015 font change approved and done | Owner approval |
 | 2026‑12‑01 (s4) | Owner: never commit; Sentry 11, `cmdk`, TanStack Table approved | Owner instruction |
 | 2026‑12‑01 (s3) | Dependency security upgrade done (axios 1.21.1, Next/eslint‑config‑next 16.4.6, `npm audit fix`) | Owner approval; critical Next proxy‑bypass advisory affects `src/proxy.ts` |
+| 2026‑12‑01 (s5) | FE‑ORG‑001 split: v1 = Ready widgets; leaderboard, listings needing action, plan usage, AI insights, hand‑offs → new FE‑ORG‑005 | Ship only widgets whose data is Ready and correctly scoped |
+| 2026‑12‑01 (s5) | Login switch to `/w` (FE‑AUTH‑001) held for an owner decision instead of done after FE‑ORG‑001 | Home is the only `/w` screen; switching would hide the legacy CRM screens behind a menu link |
+| 2026‑12‑01 (s5) | Owner: login switch and legacy redirects wait for the first CRM screens in `/w`; backend issues recorded as gaps only (FBG‑047, FBG‑048) | Owner decisions |

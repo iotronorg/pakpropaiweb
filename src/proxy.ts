@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { buildCsp, createNonce } from "@/lib/security/csp";
 
 const PUBLIC_PATHS = ["/login", "/register", "/payments/return", "/payments/deal-lock"];
 
@@ -21,6 +22,30 @@ const ROLE_PATHS: Record<string, string> = {
   developer: "/organization",
 };
 
+/**
+ * Continue to the page with a per-request script nonce (FE-FOUND-018). Next
+ * reads the nonce from the request's CSP header during SSR and puts it on its
+ * own scripts; the same policy goes on the response. `CSP_REPORT_ONLY=1`
+ * switches to report-only (for rolling out to a new environment).
+ */
+function next(req: NextRequest): NextResponse {
+  const nonce = createNonce();
+  const policy = buildCsp({
+    nonce,
+    isDev: process.env.NODE_ENV === "development",
+    apiUrl: process.env.NEXT_PUBLIC_API_URL,
+    wsUrl: process.env.NEXT_PUBLIC_WS_URL,
+    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  });
+  const header = process.env.CSP_REPORT_ONLY === "1" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set(header, policy);
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  res.headers.set(header, policy);
+  return res;
+}
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -34,19 +59,19 @@ export function proxy(req: NextRequest) {
   }
 
   // "/" is public — show landing page for unauthenticated visitors
-  if (pathname === "/") return NextResponse.next();
+  if (pathname === "/") return next(req);
 
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next();
+    return next(req);
   }
 
   // Component gallery: development builds only (the page itself 404s in production).
   if (pathname.startsWith("/dev/") && process.env.NODE_ENV !== "production") {
-    return NextResponse.next();
+    return next(req);
   }
 
   if (isWorkspacePath(pathname)) {
-    if (token || req.cookies.get("refresh_token")?.value) return NextResponse.next();
+    if (token || req.cookies.get("refresh_token")?.value) return next(req);
     const login = new URL("/login", req.url);
     login.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(login);
@@ -65,7 +90,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL(allowedBase, req.url));
   }
 
-  return NextResponse.next();
+  return next(req);
 }
 
 export const config = {

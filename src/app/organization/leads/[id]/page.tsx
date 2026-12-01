@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import type { Lead, ConversationMessage, AgentProfile, Property } from "@/types";
+import { categoryLabel } from "@/lib/listings";
 import { ArrowLeft } from "lucide-react";
 import { ScoreGauge } from "@/components/leads/ScoreGauge";
 import { ScoreFactorBars } from "@/components/leads/ScoreFactorBars";
@@ -449,7 +450,7 @@ export default function LeadDetailPage() {
                     )}
                   </div>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {p.city}{p.location ? ` · ${p.location}` : ""} · {p.property_type}
+                    {p.city}{p.location ? ` · ${p.location}` : ""} · {categoryLabel(p.category, p.subtype)}
                   </p>
                   {p.price != null && (p as Property & { currency?: string }).currency && (
                     <p className="text-xs font-semibold text-[var(--text-muted)]">

@@ -63,15 +63,6 @@ function navFor(role: OrgRole | "solo"): NavKey[] {
   return visibleNav(caps, { includePlanned: true }).map((i) => i.key);
 }
 
-/**
- * Known inconsistency inside the matrix document (KI-FE-021): §4.1 grants
- * `team.view` to CRM operators and viewers, §5.1 hides the Team item for them.
- * The sidebar follows capabilities; while FBG-037 is open no non-admin has
- * `team.view` at runtime. Pending a product decision — remove the entries
- * once the documents agree.
- */
-const KNOWN_DOC_CONFLICTS: Partial<Record<string, NavKey[]>> = { crm_operator: ["team"], viewer: ["team"] };
-
 describe("WS-ORG sidebar matches ROLE_AND_PERMISSION_MATRIX §5.1", () => {
   const expected = expectedFromDoc();
 
@@ -82,7 +73,6 @@ describe("WS-ORG sidebar matches ROLE_AND_PERMISSION_MATRIX §5.1", () => {
   it.each(COLUMNS.map((c, idx) => [c.name, c.role, idx] as const))("%s", (_name, role, idx) => {
     const shown = navFor(role);
     const want = [...expected.entries()].filter(([, cols]) => cols[idx]).map(([k]) => k);
-    want.push(...(KNOWN_DOC_CONFLICTS[COLUMNS[idx]!.name] ?? []));
     expect(shown.sort()).toEqual(want.sort());
   });
 });

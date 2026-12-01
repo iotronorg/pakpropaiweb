@@ -8,9 +8,11 @@ import {
   uploadPropertyImages, deletePropertyImage, initiateDealLock,
 } from "@/lib/api";
 import type { DealLock, Property } from "@/types";
+import { adaptPageNumber } from "@/lib/api/pagination";
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { formatDate, formatCurrency, formatArea } from "@/lib/utils";
+import { formatDate, formatCurrency } from "@/lib/utils";
+import { LISTING_CATEGORIES, SIZE_UNITS, categoryLabel, defaultSizeUnit, listingSize } from "@/lib/listings";
 
 const LEGAL_COLOR: Record<string, "green" | "yellow" | "red" | "gray"> = {
   verified:   "green",
@@ -24,7 +26,6 @@ type Filter = typeof FILTERS[number];
 
 const inputCls = "w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 
-const PROPERTY_TYPES         = ["apartment", "house", "plot", "commercial", "residential", "industrial"];
 const CONSTRUCTION_STATUSES  = ["under_construction", "ready", "builder", "shell"];
 const FURNISHED_STATUSES     = ["furnished", "semi_furnished", "unfurnished"];
 
@@ -143,8 +144,9 @@ function EditPropertyModal({
   const [city,               setCity]               = useState(property.city ?? "");
   const [location,           setLocation]           = useState(property.location ?? "");
   const [price,              setPrice]              = useState(property.price != null ? String(property.price) : "");
-  const [areaMarla,          setAreaMarla]          = useState(property.area_marla != null ? String(property.area_marla) : "");
-  const [propertyType,       setPropertyType]       = useState(property.property_type ?? "house");
+  const [sizeValue,          setSizeValue]          = useState(property.size_value != null ? String(property.size_value) : "");
+  const [sizeUnit,           setSizeUnit]           = useState<string>(property.size_unit ?? defaultSizeUnit(null));
+  const [category,           setCategory]           = useState<string>(property.category ?? "residential");
   const [constructionStatus, setConstructionStatus] = useState(property.construction_status ?? "");
   const [furnishedStatus,    setFurnishedStatus]    = useState(property.furnished_status ?? "");
 
@@ -154,9 +156,10 @@ function EditPropertyModal({
       description:         description || undefined,
       city,
       location,
-      property_type:       propertyType,
+      category,
       price:               price     ? Number(price)    : null,
-      area_marla:          areaMarla ? Number(areaMarla) : null,
+      size_value:          sizeValue ? Number(sizeValue) : null,
+      size_unit:           sizeValue ? sizeUnit : null,
       construction_status: constructionStatus || null,
       furnished_status:    furnishedStatus    || null,
     });
@@ -176,10 +179,10 @@ function EditPropertyModal({
               <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Type</label>
-              <select className={inputCls} value={propertyType} onChange={(e) => setPropertyType(e.target.value)}>
-                {PROPERTY_TYPES.map((t) => (
-                  <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+              <label htmlFor="listing-category" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Category</label>
+              <select id="listing-category" className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+                {LISTING_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
             </div>
@@ -200,8 +203,15 @@ function EditPropertyModal({
               <input type="number" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Area</label>
-              <input type="number" className={inputCls} value={areaMarla} onChange={(e) => setAreaMarla(e.target.value)} />
+              <label htmlFor="listing-size" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Size</label>
+              <div className="flex gap-2">
+                <input id="listing-size" type="number" min="0" step="0.01" className={inputCls} value={sizeValue} onChange={(e) => setSizeValue(e.target.value)} />
+                <select aria-label="Size unit" className={`${inputCls} w-28 shrink-0`} value={sizeUnit} onChange={(e) => setSizeUnit(e.target.value)}>
+                  {SIZE_UNITS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -360,7 +370,8 @@ export default function AgentListingsPage() {
     },
   });
 
-  const allProperties: Property[] = data?.results ?? [];
+  // `properties/mine/` returns a bare array (not paginated); adaptPageNumber accepts both shapes.
+  const allProperties: Property[] = data ? adaptPageNumber<Property>(data).items : [];
   const properties = filter === "all"
     ? allProperties
     : allProperties.filter((p) => p.legal_status === filter);
@@ -432,7 +443,7 @@ export default function AgentListingsPage() {
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-2 flex-wrap">
-                <Badge label={p.property_type} />
+                <Badge label={categoryLabel(p.category, p.subtype)} />
                 <div className="flex gap-1 items-center">
                   {lockedPropertyIds.has(p.id) && (
                     <span className="text-xs font-semibold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">
@@ -459,8 +470,8 @@ export default function AgentListingsPage() {
                 <p className="text-lg font-bold text-blue-700">
                   {p.price ? formatCurrency(p.price, p.currency) : "Price TBD"}
                 </p>
-                {p.area_sqm && (
-                  <span className="text-sm text-[var(--text-muted)]">{formatArea(p.area_sqm)}</span>
+                {(p.size_value || p.size_m2) && (
+                  <span className="text-sm text-[var(--text-muted)]">{listingSize(p)}</span>
                 )}
               </div>
 

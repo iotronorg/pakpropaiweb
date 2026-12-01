@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑01 (session 4).
+Last updated: 2026‑12‑01 (session 5).
 
 ---
 
@@ -14,9 +14,9 @@ Last updated: 2026‑12‑01 (session 4).
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 13 | 1 | 2 | 6 |
-| M‑FE‑1 Workspace usable | 1 | 14 | 1 | 1 | 1 | 11 |
-| M‑FE‑2 Listing v2 | 2 | 8 | 0 | 0 | 1 | 7 |
+| M‑FE‑0 Foundation | 0 | 22 | 14 | 0 | 2 | 6 |
+| M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
+| M‑FE‑2 Listing v2 | 2 | 8 | 1 | 0 | 1 | 6 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 1 | 6 |
@@ -142,10 +142,10 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Description:** Per‑org socket, backoff with jitter, heartbeat, event bus, status for the shell; cookie auth (drop `?token=`; depends FBG‑028 in production).
 
 ### FE-FOUND-018 · Sentry PII scrubbing and CSP
-- **Status:** In Progress (Sentry part done session 4) · **Priority:** P0
+- **Status:** Completed (session 5) · **Priority:** P0
 - **Done:** Sentry actually runs now — the root `instrumentation.ts` exported `registerHooks` (Next only calls `register`) and sat outside `src/`, and `sentry.client.config.ts` is not loaded under Turbopack, so no runtime was reporting. Now `src/instrumentation.ts` (`register` + `onRequestError = captureRequestError`) and `src/instrumentation-client.ts` (+ `onRouterTransitionStart`). Shared options (`src/lib/telemetry/sentry-options.ts`): `sendDefaultPii: false`, scrubbing `beforeSend`/`beforeBreadcrumb` (`src/lib/telemetry/scrub.ts`: emails, phone numbers, secret query params, content keys such as body/notes/phone/email, cookies and request bodies dropped, user = id only, console breadcrumbs dropped, `request_id` tag from `ApiError`). Replay masks all text and inputs. Static security headers in `next.config.ts` for every deployment (Docker ignored `vercel.json`): `frame-ancestors 'none'`, X‑Frame‑Options DENY, nosniff, Referrer‑Policy, Permissions‑Policy (same values as `vercel.json`).
-- **Remaining:** nonce‑based script CSP (affects rendering of every page — next step), Sentry `setUser(id)`/clear on sign‑out (no user context is set anywhere today, so nothing leaks).
-- **Verification:** `telemetry.test.ts` (7); built client bundle contains the client config and scrubber; headers seen on `next start`.
+- **Done (session 5):** per‑request nonce CSP. `src/lib/security/csp.ts` builds the policy (`script-src 'self' 'nonce-…' 'strict-dynamic'`, `'unsafe-eval'` only in dev; `connect-src` self + API origin (http/ws) + `NEXT_PUBLIC_WS_URL` + Sentry ingest from the DSN; `object-src`/`frame-src`/`frame-ancestors 'none'`; `base-uri`/`form-action 'self'`; `upgrade-insecure-requests` only when the API is https). `src/proxy.ts` `next(req)` sets it on the forwarded request (Next stamps its scripts) and the response; redirects carry none; `CSP_REPORT_ONLY=1` switches to report‑only. Styles stay `'unsafe-inline'` (FE‑ADR‑016). Sentry user context = id only, set in the auth store on sign‑in/rehydrate, cleared on sign‑out (`src/lib/telemetry/user.ts`). Jest maps `@sentry/nextjs` to `src/test/sentry-stub.ts`.
+- **Verification:** `telemetry.test.ts` (8), `csp.test.ts` (9); `next start`: all 18 scripts on `/login` carry the nonce, fresh nonce per request; Chrome (Playwright) on `/`, `/login`, `/register`, `/organization`, `/w/{org}` in production **and** `next dev`: zero `securitypolicyviolation` events, login form hydrates and submits.
 
 ### FE-FOUND-019 · Component gallery `/dev/ui` (development builds only)
 - **Status:** Completed (session 2) · **Priority:** P1 · **Depends on:** FE‑FOUND‑007/008
@@ -171,17 +171,18 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 
 | ID | Task | Pri | Status | Depends on | Screens / notes |
 |---|---|---|---|---|---|
-| FE-AUTH-001 | Session bootstrap hook (`useSession` → `['session']`), post‑login routing via `homePathFor`, logout clears cache | P0 | **In Progress** | FE‑FOUND‑006 | Done: `fetchSession`, `useSession`, `signOut` (legacy Sidebar logout), used by the `/w` guard; 8 tests ✔. Remaining: switch login to `homePathFor` — **deliberately deferred until FE‑SHELL‑001 + FE‑ORG‑001** so users aren't sent to the interim `/w` page and lose today's dashboards. Files: `src/lib/session/use-session.ts`, `src/components/layout/Sidebar.tsx` |
+| FE-AUTH-001 | Session bootstrap hook (`useSession` → `['session']`), post‑login routing via `homePathFor`, logout clears cache | P0 | **In Progress** | FE‑FOUND‑006 | Done: `fetchSession`, `useSession`, `signOut`, used by the `/w` guard; login response parsing fixed (KI‑FE‑030, `lib/session/login-response.ts`). **Owner decision (session 5): keep legacy login destinations until the first CRM screens (Leads, or Calendar/Tasks) exist in `/w`;** then switch login to `homePathFor` and do FE‑SHELL‑002. Files: `src/lib/session/*`, `src/app/login/page.tsx` |
 | FE-AUTH-002 | Password/OTP login with MFA challenge (mfa_token in memory only) | P0 | Pending | FE‑AUTH‑001, FE‑FOUND‑009 | SCR‑AUTH‑001/002 |
 | FE-AUTH-003 | MFA enrolment, recovery codes | P0 | Pending | FE‑AUTH‑002 | SCR‑AUTH‑006, SCR‑ACC‑004/005 |
 | FE-AUTH-004 | Session‑expired modal (replace hard redirect) | P1 | Pending | FE‑FOUND‑008 | — |
 | FE-AUTH-005 | Registration (agent, org), forgot/reset password re‑skin | P1 | Pending | FE‑FOUND‑009 | SCR‑AUTH‑003…005 |
 | FE-AUTH-006 | Remove persisted `realtron-auth` Zustand store | P0 | Pending | FE‑AUTH‑001 | Phase 1 completion criterion |
-| FE-SHELL-001 | App shell: capability‑driven sidebar, header, org switcher, profile menu, mobile bottom bar | P0 | **Completed** (session 4) | FE‑FOUND‑005/008/014 | `src/components/layout/workspace/{AppShell.tsx,nav.ts}`, `src/store/shell.ts`. Nav = capabilities only; parity test vs matrix §5.1 for all 8 columns (one documented conflict, KI‑FE‑021). Only built screens are links; planned screens show disabled "Soon" in development builds and are hidden in production. md icon rail with tooltips; lg 240 px collapsible (per‑user persisted); < md bottom bar (Home/Inbox/Leads/Calendar/More sheet, hidden when < 2 destinations). Header: workspace switcher (`workspacesFor`), profile menu (current dashboard, sign out). RTL mirrored. Tests: `workspace-nav.test.ts` (12), `app-shell.test.tsx` (8, incl. axe). Not yet: notifications bell, realtime indicator (FE‑FOUND‑017), My availability/Profile entries (screens not built). |
-| FE-SHELL-002 | Redirects from `/agent/*`, `/organization/*` to `/w/{orgId}/*` | P1 | Pending | FE‑SHELL‑001 | Architecture §4.5 |
+| FE-SHELL-001 | App shell: capability‑driven sidebar, header, org switcher, profile menu, mobile bottom bar | P0 | **Completed** (session 4) | FE‑FOUND‑005/008/014 | `src/components/layout/workspace/{AppShell.tsx,nav.ts}`, `src/store/shell.ts`. Nav = capabilities only; parity test vs matrix §5.1 for all 8 columns (no exceptions since matrix v1.1 was applied in session 5). Only built screens are links; planned screens show disabled "Soon" in development builds and are hidden in production. md icon rail with tooltips; lg 240 px collapsible (per‑user persisted); < md bottom bar (Home/Inbox/Leads/Calendar/More sheet, hidden when < 2 destinations). Header: workspace switcher (`workspacesFor`), profile menu (current dashboard, sign out). RTL mirrored. Tests: `workspace-nav.test.ts` (12), `app-shell.test.tsx` (8, incl. axe). Not yet: notifications bell, realtime indicator (FE‑FOUND‑017), My availability/Profile entries (screens not built). |
+| FE-SHELL-002 | Redirects from `/agent/*`, `/organization/*` to `/w/{orgId}/*` | P1 | Pending (owner: after first CRM screens in `/w`) | FE‑SHELL‑001 | Architecture §4.5 |
 | FE-ACC-001 | Account: profile, security, notification preferences, privacy | P1 | Pending | FE‑SHELL‑001 | SCR‑ACC‑001…006, 009, 010 |
 | FE-ACC-002 | Invitations (banner + accept/decline) | P1 | Pending | FE‑AUTH‑001 | SCR‑ACC‑008 |
-| FE-ORG-001 | Home dashboard v1 (Ready widgets only) | P0 | Pending | FE‑SHELL‑001 | SCR‑ORG‑001; FBG‑009 limits managers |
+| FE-ORG-001 | Home dashboard v1 (Ready widgets only) | P0 | **Completed** (session 5) | FE‑SHELL‑001 | SCR‑ORG‑001 at `/w/[orgId]`, replaces the interim `WorkspacePreview`. Widgets chosen from capabilities only (`features/home/layout.ts`): WhatsApp health banner (`whatsapp/config/`, only when unhealthy; link to legacy settings until FE‑ORG‑003), KPI strip (`leads/stats/`: new today, hot, unassigned [org scope], average score), Needs attention (unassigned, overdue tasks `leads/tasks/?due=overdue`, unconfirmed viewings `leads/appointments/?upcoming=true&status=scheduled`), Today's viewings (`?upcoming=true`, filtered to the session time zone's day), My tasks due today (`?due=today&mine=true`; only with an agent profile), Pipeline snapshot (`leads/pipeline/board/?per_stage=1`), AI assistant (`organizations/me/ai-stats/` + `ai/token-budget/` meter). Org vs "assigned to you" scope badge on each card. A 403 hides a widget; other errors show retry with request ID. Empty explanation when a role has no widget. New gap narrowing in `capabilities.ts` (pipeline/calendar FBG‑002, `ai.usage_view` FBG‑009; matrix §6 v1.2). Tests: `home-dashboard.test.tsx` (11, MSW + axe). Visual review with stubbed API: owner/agent desktop, 375 px, ar RTL, ur mobile — bidi defect found and fixed (`<bdi>` for user text). Not yet seen against a running backend. Deferred widgets → FE‑ORG‑005. Files: `src/features/home/*`, `src/app/w/[orgId]/page.tsx`, `src/lib/permissions/capabilities.ts`, `src/lib/format/index.ts` (`formatTime`, `dayKey`), `src/messages/*` (`home`) |
+| FE-ORG-005 | Home dashboard v2: team leaderboard (`reports/agent-performance/`), listings needing action (`properties/?status=`; expiring needs FBG‑036), plan usage (`billing/usage/`, FBG‑010), AI insights card (derived client‑side), hand‑off item in Needs attention (FBG‑016), links from items to Leads/Tasks/Calendar once those screens exist in `/w` | P1 | Pending | FE‑ORG‑001, FE‑CRM‑001, FE‑CAL‑* | Split from FE‑ORG‑001 so v1 shipped only Ready data |
 | FE-ORG-002 | Org settings: profile, branding (contrast‑checked), features | P1 | Pending | FE‑SHELL‑001 | SCR‑ORG‑100/101/104 |
 | FE-ORG-003 | WhatsApp settings, provisioning, onboarding, go‑live | P0 | Pending | FE‑SHELL‑001 | SCR‑ORG‑002/003/102 |
 | FE-ORG-004 | Team: members, invites, role change, removal, ownership transfer | P1 | Blocked (partially, FBG‑037 for non‑admin read) | FE‑SHELL‑001 | SCR‑ORG‑090…094 |
@@ -190,7 +191,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 
 | ID | Task | Pri | Status | Depends on |
 |---|---|---|---|---|
-| FE-PROP-001 | Remove listing v1 fields (`area_marla`, `area_unit`, `area_sqm`, `property_type`) — 41 references in 10 files today | P0 | Pending | FE‑FOUND‑004 |
+| FE-PROP-001 | Remove listing v1 fields (`area_marla`, `area_unit`, `area_sqm`, `property_type`) — 41 references in 10 files | P0 | **Completed** (session 5) | FE‑FOUND‑004 | Listing screens (admin properties list/form/detail, compare; agent listings card + editor; org inventory table + category filter; lead recommended properties) read/write `category`/`subtype`, `size_value`+`size_unit`, `size_m2` via `src/lib/listings.ts`; `Property` type has no v1 fields. Admin audit page and copilot card keep their own APIs' fields (marked `listing-v1-ok`). Guard: `listing-v2.test.ts`. **Live backend check (local stack):** agent edit via UI → PATCH with v2 fields only → 200, persisted (12 kanal, commercial), card shows "12 kanal"; admin edit via UI → 200 (2 acre), owner preserved; create with the same v2 payload as org owner → 201. Admin create returns 500 for any payload — backend FBG‑048 (KI‑FE‑033), unrelated to the fields. Fixed on the way: KI‑FE‑025, 026, 031. |
 | FE-PROP-002 | Listings list (grid/table, status tabs, filters) | P0 | Pending | FE‑FOUND‑008 |
 | FE-PROP-003 | Listing wizard with autosave draft | P0 | Pending | FE‑FOUND‑009 |
 | FE-PROP-004 | Market attributes and licence fields (schema‑driven) | P0 | Blocked (FBG‑004) | FE‑FOUND‑011 |

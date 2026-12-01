@@ -12,6 +12,11 @@ import { CapabilityProvider } from "@/lib/permissions/react";
 import type { Session, WorkspaceOrgId } from "@/lib/session/types";
 import messages from "@/messages/en.json";
 
+/** A missing or malformed message is a bug (a removed key still in use, a typo): fail the test. */
+function failOnIntlError(error: Error): void {
+  throw error;
+}
+
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
@@ -27,7 +32,7 @@ export type ProviderOptions = {
 export function TestProviders({ session = null, orgId = null, queryClient, children }: ProviderOptions & { children: ReactNode }) {
   const client = queryClient ?? createTestQueryClient();
   return (
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC" onError={failOnIntlError}>
       <QueryClientProvider client={client}>
         <CapabilityProvider session={session} orgId={orgId}>
           {children}

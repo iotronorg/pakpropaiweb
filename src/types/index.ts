@@ -24,6 +24,10 @@ export interface PropertyImage {
   created_at: string;
 }
 
+export type SizeUnit = "marla" | "kanal" | "sqft" | "sqm" | "acre" | "guntha" | "cent";
+export type ListingCategory = "residential" | "commercial" | "industrial" | "land" | "hospitality";
+export type ListingPurpose = "sale" | "rent_long" | "rent_short" | "lease_commercial";
+
 export interface Property {
   id: string;
   ref_no: string;
@@ -33,12 +37,15 @@ export interface Property {
   description: string;
   city: string;
   location: string;
-  area_marla: number | null;
-  area_unit: string;
-  area_sqm: number | null;
+  /** Listing schema v2 (T-1070): size in `size_unit`; `size_m2` is the canonical size. Decimals arrive as strings. */
+  size_value: number | string | null;
+  size_unit: SizeUnit | null;
+  size_m2: number | string | null;
   price: number | null;
   currency: string;
-  property_type: string;
+  purpose?: ListingPurpose | null;
+  category: ListingCategory | null;
+  subtype?: string | null;
   construction_status: string | null;
   furnished_status: string | null;
   legal_status: "unverified" | "verified" | "disputed" | "pending";
@@ -938,7 +945,7 @@ export interface CopilotInventoryCard {
   bedrooms:      number | null
   price:         number | null
   currency:      string
-  area_sqm:      number | null
+  area_sqm:      number | null // listing-v1-ok: copilot card payload field (computed from size_m2), not a listing alias
   thumbnail_url: string | null
 }
 

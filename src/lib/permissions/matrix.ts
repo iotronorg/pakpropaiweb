@@ -57,7 +57,7 @@ export const ORG_MATRIX = {
   "reports.view_self":              ["N",  "N",  "N",  "N",  "N",  "Y",  "N",  "Y"],
   "reports.view_org":               ["Y",  "Y",  "Y",  "Y",  "N",  "N",  "Y",  "N"],
   "reports.generate":               ["Y",  "Y",  "Y",  "Y",  "N",  "N",  "Y",  "N"],
-  "team.view":                      ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "Y",  "N"],
+  "team.view":                      ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N",  "N"], // v1.1: viewer — (KI-FE-021)
   "team.manage":                    ["Y",  "Y",  "N",  "N",  "N",  "N",  "N",  "N"],
   "team.transfer_ownership":        ["Y",  "N",  "N",  "N",  "N",  "N",  "N",  "N"],
   "campaigns.manage":               ["Y",  "Y",  "N",  "N",  "N",  "N",  "N",  "N"],

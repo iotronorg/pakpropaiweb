@@ -2,8 +2,9 @@
 
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getProperties, getPropertyReport, getProperty, uploadPropertyImages, deletePropertyImage, getMyOrganization, getTrustCertificate } from "@/lib/api";
-import { formatArea, formatCurrency } from "@/lib/utils";
+import { getProperties, getPropertyReport, getProperty, uploadPropertyImages, deletePropertyImage, getTrustCertificate } from "@/lib/api";
+import { formatCurrency } from "@/lib/utils";
+import { categoryLabel, listingSize } from "@/lib/listings";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
 import { StatCard, BreakdownBar, ChartCard, BarChart, type Period, type TrendPoint } from "@/components/ui/Charts";
@@ -195,11 +196,6 @@ export default function OrgInventoryPage() {
     queryFn: () => getPropertyReport({ period }).then((r) => r.data as PropertyReportData),
   });
 
-  const { data: orgProfile } = useQuery({
-    queryKey: ["org-profile"],
-    queryFn: () => getMyOrganization().then((r) => r.data),
-  });
-
   if (l1 || l2) {
     return (
       <div className="flex items-center justify-center py-32">
@@ -220,12 +216,12 @@ export default function OrgInventoryPage() {
       p.title.toLowerCase().includes(search.toLowerCase()) ||
       p.city.toLowerCase().includes(search.toLowerCase()) ||
       p.ref_no.toLowerCase().includes(search.toLowerCase());
-    const matchType  = !typeFilter  || p.property_type === typeFilter;
+    const matchType  = !typeFilter  || p.category === typeFilter;
     const matchLegal = !legalFilter || p.legal_status  === legalFilter;
     return matchSearch && matchType && matchLegal;
   });
 
-  const types  = [...new Set(allProperties.map((p) => p.property_type).filter(Boolean))];
+  const types  = [...new Set(allProperties.map((p) => p.category).filter((c): c is NonNullable<typeof c> => Boolean(c)))];
   const legals = ["verified", "pending", "unverified", "disputed"];
 
   return (
@@ -307,16 +303,16 @@ export default function OrgInventoryPage() {
           />
 
           {/* Type filter */}
-          <label htmlFor="inventory-type-filter" className="sr-only">Filter by property type</label>
+          <label htmlFor="inventory-type-filter" className="sr-only">Filter by category</label>
           <select
             id="inventory-type-filter"
             value={typeFilter}
             onChange={(e) => setType(e.target.value)}
             className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-blue-100"
           >
-            <option value="">All Types</option>
+            <option value="">All categories</option>
             {types.map((t) => (
-              <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
+              <option key={t} value={t}>{categoryLabel(t)}</option>
             ))}
           </select>
 
@@ -363,13 +359,13 @@ export default function OrgInventoryPage() {
                     <td className="px-5 py-3 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">{p.ref_no}</td>
                     <td className="px-5 py-3 max-w-[200px]">
                       <p className="font-medium text-[var(--text-primary)] truncate">{p.title}</p>
-                      {p.area_sqm && (
-                        <p className="text-xs text-[var(--text-muted)]">{formatArea(p.area_sqm, orgProfile?.measurement_system ?? 'metric')}</p>
+                      {(p.size_value || p.size_m2) && (
+                        <p className="text-xs text-[var(--text-muted)]">{listingSize(p)}</p>
                       )}
                     </td>
                     <td className="px-5 py-3 text-[var(--text-muted)] whitespace-nowrap">{p.city}</td>
-                    <td className="px-5 py-3 text-[var(--text-muted)] capitalize whitespace-nowrap">
-                      {p.property_type.replace(/_/g, " ")}
+                    <td className="px-5 py-3 text-[var(--text-muted)] whitespace-nowrap">
+                      {categoryLabel(p.category, p.subtype)}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap tabular-nums">
                       {p.price

@@ -15,7 +15,6 @@ import type { PropertyReportData } from "@/types";
 interface MarketTrendRow {
   period: string;
   city: string;
-  property_type: string;
   avg_price: number;
   count: number;
 }
