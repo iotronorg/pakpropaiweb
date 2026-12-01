@@ -397,6 +397,36 @@
       "freelance_agent": "Freelance agent",
       "viewer": "Viewer",
       "solo": "Independent agent"
+    },
+    "nav": {
+      "home": "Home",
+      "inbox": "Inbox",
+      "leads": "Leads",
+      "pipeline": "Pipeline",
+      "tasks": "Tasks",
+      "calendar": "Calendar",
+      "listings": "Listings",
+      "analytics": "Analytics",
+      "team": "Team",
+      "routing": "Routing",
+      "ai": "AI assistant",
+      "settings": "Settings",
+      "billing": "Billing"
+    },
+    "navGroup": {
+      "insights": "Insights",
+      "organization": "Organization"
+    },
+    "shell": {
+      "primaryNav": "Main",
+      "mobileNav": "Quick navigation",
+      "soon": "Soon",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "more": "More",
+      "switchWorkspace": "Switch workspace",
+      "accountMenu": "Account menu",
+      "account": "Account"
     }
   }
 }

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Interim content for /w/[orgId] until the app shell (FE-SHELL-001) and home
- * dashboard (FE-ORG-001) land. Not linked from anywhere yet; post-login routing
+ * Interim home content for /w/[orgId] (inside the app shell) until the home
+ * dashboard (FE-ORG-001) lands. Not linked from anywhere yet; post-login routing
  * keeps using the legacy dashboards until then. States plainly what this is and
  * sends people to the screens that work today.
  */
@@ -23,8 +23,7 @@ export function WorkspacePreview({ orgId }: { orgId: string }) {
   const legacyHome = roleHomePath(session.user.accountType);
 
   return (
-    <main id="main-content" className="min-h-dvh bg-canvas">
-      <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">
         <h1 className="text-2xl font-semibold text-default">{t("preview.title", { org: org?.name || t(`kind.${orgId === "me" ? "personal" : "org"}`) })}</h1>
         {column && <p className="mt-1 text-sm text-muted">{t("preview.role", { role: t(`orgRole.${column}`) })}</p>}
 
@@ -47,7 +46,6 @@ export function WorkspacePreview({ orgId }: { orgId: string }) {
           </Alert>
           {session.source === "adapter" && <Alert tone="warning" title={t("adapterWarning")} />}
         </div>
-      </div>
-    </main>
+    </div>
   );
 }

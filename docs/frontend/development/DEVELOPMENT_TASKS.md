@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑01 (session 3).
+Last updated: 2026‑12‑01 (session 4).
 
 ---
 
@@ -14,8 +14,8 @@ Last updated: 2026‑12‑01 (session 3).
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 13 | 0 | 2 | 7 |
-| M‑FE‑1 Workspace usable | 1 | 14 | 0 | 1 | 1 | 12 |
+| M‑FE‑0 Foundation | 0 | 22 | 13 | 1 | 2 | 6 |
+| M‑FE‑1 Workspace usable | 1 | 14 | 1 | 1 | 1 | 11 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 0 | 0 | 1 | 7 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
@@ -142,8 +142,10 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Description:** Per‑org socket, backoff with jitter, heartbeat, event bus, status for the shell; cookie auth (drop `?token=`; depends FBG‑028 in production).
 
 ### FE-FOUND-018 · Sentry PII scrubbing and CSP
-- **Status:** Pending · **Priority:** P0
-- **Description:** `beforeSend` strips phones/emails/message bodies; request‑id tagging; CSP with nonces; `frame-ancestors 'none'`.
+- **Status:** In Progress (Sentry part done session 4) · **Priority:** P0
+- **Done:** Sentry actually runs now — the root `instrumentation.ts` exported `registerHooks` (Next only calls `register`) and sat outside `src/`, and `sentry.client.config.ts` is not loaded under Turbopack, so no runtime was reporting. Now `src/instrumentation.ts` (`register` + `onRequestError = captureRequestError`) and `src/instrumentation-client.ts` (+ `onRouterTransitionStart`). Shared options (`src/lib/telemetry/sentry-options.ts`): `sendDefaultPii: false`, scrubbing `beforeSend`/`beforeBreadcrumb` (`src/lib/telemetry/scrub.ts`: emails, phone numbers, secret query params, content keys such as body/notes/phone/email, cookies and request bodies dropped, user = id only, console breadcrumbs dropped, `request_id` tag from `ApiError`). Replay masks all text and inputs. Static security headers in `next.config.ts` for every deployment (Docker ignored `vercel.json`): `frame-ancestors 'none'`, X‑Frame‑Options DENY, nosniff, Referrer‑Policy, Permissions‑Policy (same values as `vercel.json`).
+- **Remaining:** nonce‑based script CSP (affects rendering of every page — next step), Sentry `setUser(id)`/clear on sign‑out (no user context is set anywhere today, so nothing leaks).
+- **Verification:** `telemetry.test.ts` (7); built client bundle contains the client config and scrubber; headers seen on `next start`.
 
 ### FE-FOUND-019 · Component gallery `/dev/ui` (development builds only)
 - **Status:** Completed (session 2) · **Priority:** P1 · **Depends on:** FE‑FOUND‑007/008
@@ -175,7 +177,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | FE-AUTH-004 | Session‑expired modal (replace hard redirect) | P1 | Pending | FE‑FOUND‑008 | — |
 | FE-AUTH-005 | Registration (agent, org), forgot/reset password re‑skin | P1 | Pending | FE‑FOUND‑009 | SCR‑AUTH‑003…005 |
 | FE-AUTH-006 | Remove persisted `realtron-auth` Zustand store | P0 | Pending | FE‑AUTH‑001 | Phase 1 completion criterion |
-| FE-SHELL-001 | App shell: capability‑driven sidebar, header, org switcher, profile menu, mobile bottom bar | P0 | Pending | FE‑FOUND‑005/008/014 | Nav per matrix §5 |
+| FE-SHELL-001 | App shell: capability‑driven sidebar, header, org switcher, profile menu, mobile bottom bar | P0 | **Completed** (session 4) | FE‑FOUND‑005/008/014 | `src/components/layout/workspace/{AppShell.tsx,nav.ts}`, `src/store/shell.ts`. Nav = capabilities only; parity test vs matrix §5.1 for all 8 columns (one documented conflict, KI‑FE‑021). Only built screens are links; planned screens show disabled "Soon" in development builds and are hidden in production. md icon rail with tooltips; lg 240 px collapsible (per‑user persisted); < md bottom bar (Home/Inbox/Leads/Calendar/More sheet, hidden when < 2 destinations). Header: workspace switcher (`workspacesFor`), profile menu (current dashboard, sign out). RTL mirrored. Tests: `workspace-nav.test.ts` (12), `app-shell.test.tsx` (8, incl. axe). Not yet: notifications bell, realtime indicator (FE‑FOUND‑017), My availability/Profile entries (screens not built). |
 | FE-SHELL-002 | Redirects from `/agent/*`, `/organization/*` to `/w/{orgId}/*` | P1 | Pending | FE‑SHELL‑001 | Architecture §4.5 |
 | FE-ACC-001 | Account: profile, security, notification preferences, privacy | P1 | Pending | FE‑SHELL‑001 | SCR‑ACC‑001…006, 009, 010 |
 | FE-ACC-002 | Invitations (banner + accept/decline) | P1 | Pending | FE‑AUTH‑001 | SCR‑ACC‑008 |

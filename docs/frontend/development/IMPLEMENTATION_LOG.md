@@ -76,3 +76,9 @@ Meaningful implementation changes, newest last.
 
 ### 2026‑12‑01 · FE‑FOUND‑009 · Inputs and form wiring (session 3)
 - Field context, Input/Textarea, native Checkbox/RadioGroup/Switch (FE‑ADR‑010), PhoneInput/MoneyInput/AreaInput, `useZodForm`, `applyServerErrors`, `FormErrorSummary`; Select joined Field context. 21 tests incl. axe; gallery demo reviewed in LTR/RTL/mobile.
+
+### 2026‑12‑01 · Sentry 11 + telemetry privacy (session 4)
+- `@sentry/nextjs` 11.21; instrumentation moved into `src/` with the correct `register` export; client config via `instrumentation-client.ts`; shared scrubbing options; static security headers in `next.config.ts`.
+
+### 2026‑12‑01 · FE‑SHELL‑001 · App shell (session 4)
+- `AppShell` (sidebar/icon rail/bottom bar, workspace switcher, profile menu), `nav.ts` (capability‑driven, `ready` flag), `useShellStore` (per‑user collapse). Parity test with matrix §5.1.

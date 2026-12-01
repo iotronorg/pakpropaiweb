@@ -397,6 +397,36 @@
       "freelance_agent": "فری لانس ایجنٹ",
       "viewer": "ناظر",
       "solo": "آزاد ایجنٹ"
+    },
+    "nav": {
+      "home": "ہوم",
+      "inbox": "ان باکس",
+      "leads": "لیڈز",
+      "pipeline": "پائپ لائن",
+      "tasks": "کام",
+      "calendar": "کیلنڈر",
+      "listings": "لسٹنگز",
+      "analytics": "تجزیات",
+      "team": "ٹیم",
+      "routing": "روٹنگ",
+      "ai": "اے آئی معاون",
+      "settings": "ترتیبات",
+      "billing": "بلنگ"
+    },
+    "navGroup": {
+      "insights": "بصیرت",
+      "organization": "ادارہ"
+    },
+    "shell": {
+      "primaryNav": "مرکزی",
+      "mobileNav": "فوری نیویگیشن",
+      "soon": "جلد",
+      "collapse": "سائیڈبار چھوٹا کریں",
+      "expand": "سائیڈبار بڑا کریں",
+      "more": "مزید",
+      "switchWorkspace": "ورک اسپیس تبدیل کریں",
+      "accountMenu": "اکاؤنٹ مینو",
+      "account": "اکاؤنٹ"
     }
   }
 }

@@ -2,7 +2,7 @@
 
 Severity: Critical · High · Medium · Low. Backend gaps are tracked in [FRONTEND_BACKEND_GAP_ANALYSIS](../FRONTEND_BACKEND_GAP_ANALYSIS.md); only their frontend impact is listed here.
 
-Last updated: 2026‑12‑01 (session 3).
+Last updated: 2026‑12‑01 (session 4).
 
 | ID | Description | Severity | Module | Status | Related task |
 |---|---|---|---|---|---|
@@ -19,12 +19,15 @@ Last updated: 2026‑12‑01 (session 3).
 | KI‑FE‑011 | Logout did not clear the query cache; the next user in the same tab could see cached API data | High (privacy) | `layout/Sidebar.tsx` | Fixed (session 1) | FE‑AUTH‑001 |
 | KI‑FE‑012 | Client‑side `Error` classified as network failure → wrong user message | Medium | `lib/api/errors.ts` | Fixed (session 2) | FE‑FOUND‑003 |
 | KI‑FE‑013 | Urdu/Arabic strings for the `workspace` namespace are machine‑authored | Medium | i18n | Open — needs native review | FE‑FOUND‑016 |
-| KI‑FE‑014 | `npm audit`: was 39 (4 critical, 13 high); now 5 moderate, build‑time only (Sentry bundler plugin) | Low (was High) | dependencies | Mostly fixed (session 3); remainder needs `@sentry/nextjs` 11 (major) — owner decision | FE‑QA‑004 |
+| KI‑FE‑014 | `npm audit`: was 39 (4 critical, 13 high) | — | dependencies | **Fixed** (sessions 3–4): 0 vulnerabilities after `@sentry/nextjs` 11 | FE‑QA‑004 |
 | KI‑FE‑015 | Playwright 1.60 expects a browser build that isn't downloaded; legacy E2E specs can't run as configured | Low | tooling | Open (`npx playwright install chromium`) | FE‑FOUND‑020 |
 | KI‑FE‑016 | Toast swipe direction is fixed to "right" (should follow RTL) | Low | `components/ui/Toast.tsx` | Open | FE‑FOUND‑016 |
 | KI‑FE‑017 | Turbopack ignores `adjustFontFallback: false` for `next/font/google`; worked around by ordering the stack in layout/tokens | Low | `app/layout.tsx` | Worked around (session 3) | FE‑FOUND‑015 |
 | KI‑FE‑018 | Login page text is hard‑coded English (no translation keys) — ar/ur users see English | Medium | `app/login` (legacy) | Open (pre‑existing) | FE‑AUTH‑002 |
 | KI‑FE‑019 | Design‑system components have English default strings (Close, Country code, Unit, Please fix the following…) | Medium | `components/ui/*`, `lib/forms` | Open — move to a `ui` message namespace | FE‑FOUND‑016 |
+| KI‑FE‑021 | Matrix doc conflict: §4.1 grants `team.view` to CRM operator and viewer; §5.1 hides the Team nav item for them. Nav follows capabilities; no runtime effect while FBG‑037 is open | Medium (product) | `ROLE_AND_PERMISSION_MATRIX.md` | Open — owner/product decision; parity test lists it as the only exception | FE‑SHELL‑001 |
+| KI‑FE‑022 | Sentry never initialised in any runtime: root `instrumentation.ts` exported `registerHooks` (not `register`) outside `src/`; `sentry.client.config.ts` not loaded under Turbopack | High (observability) | Sentry setup | Fixed (session 4) | FE‑FOUND‑018 |
+| KI‑FE‑023 | Security headers only in `vercel.json`; Docker/standalone deployments sent none | Medium (security) | `next.config.ts` | Fixed (session 4) | FE‑FOUND‑018 |
 | KI‑FE‑020 | New Next lint rule flagged the session‑expiry hard redirect; kept intentionally with a scoped disable + reason | Info | `lib/api/interceptors.ts` | By design | FE‑FOUND‑003 |
 
 ## Details

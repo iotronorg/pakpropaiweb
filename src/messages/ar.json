@@ -397,6 +397,36 @@
       "freelance_agent": "وكيل مستقل",
       "viewer": "مشاهد",
       "solo": "وكيل مستقل بدون مؤسسة"
+    },
+    "nav": {
+      "home": "الرئيسية",
+      "inbox": "صندوق الوارد",
+      "leads": "العملاء المحتملون",
+      "pipeline": "مسار المبيعات",
+      "tasks": "المهام",
+      "calendar": "التقويم",
+      "listings": "العقارات",
+      "analytics": "التحليلات",
+      "team": "الفريق",
+      "routing": "التوزيع",
+      "ai": "المساعد الذكي",
+      "settings": "الإعدادات",
+      "billing": "الفوترة"
+    },
+    "navGroup": {
+      "insights": "الرؤى",
+      "organization": "المؤسسة"
+    },
+    "shell": {
+      "primaryNav": "الرئيسية",
+      "mobileNav": "تنقل سريع",
+      "soon": "قريبًا",
+      "collapse": "طي الشريط الجانبي",
+      "expand": "توسيع الشريط الجانبي",
+      "more": "المزيد",
+      "switchWorkspace": "تبديل مساحة العمل",
+      "accountMenu": "قائمة الحساب",
+      "account": "الحساب"
     }
   }
 }

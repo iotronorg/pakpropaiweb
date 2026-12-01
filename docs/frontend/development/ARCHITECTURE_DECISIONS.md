@@ -71,3 +71,14 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Context:** The design system allows Radix primitives; checkbox/radio/switch packages weren't installed.
 - **Decision:** Native `<input type=checkbox|radio>` styled with `accent-color`, and a `<button role="switch">`. Native keyboard behaviour (Space, arrow keys in radio groups), form submission and RHF `register` work without adapters; no new packages.
 - **Consequences:** Visual customisation is limited to `accent-color` for checkbox/radio; revisit if design needs custom glyphs.
+
+## FE‑ADR‑011 · Navigation lists only built screens; planned screens visible in development only
+- **Date:** 2026‑12‑01 (session 4)
+- **Context:** The shell needs the full role‑based nav for review, but production must not link to screens that don't exist.
+- **Decision:** `ORG_NAV` items carry `ready`. Production shows ready items only; development builds show planned items as disabled "Soon" rows. Visibility is computed from capabilities alone and tested against matrix §5.1.
+- **Consequences:** Shipping a screen = set `ready: true`. The production nav grows screen by screen; the bottom bar appears once there are two destinations.
+
+## FE‑ADR‑012 · Telemetry scrubbing lives in pure functions shared by all Sentry runtimes
+- **Date:** 2026‑12‑01 (session 4)
+- **Decision:** `lib/telemetry/scrub.ts` (no Sentry runtime import) + `sentry-options.ts`; browser, server and edge configs spread the shared options. `request_id` tag taken from `ApiError` in `beforeSend` instead of instrumenting the HTTP client.
+- **Consequences:** Unit‑testable privacy rules; adding a runtime can't forget scrubbing.
