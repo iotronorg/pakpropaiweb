@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑01 (session 1).
+Last updated: 2026‑12‑01 (session 2).
 
 ---
 
@@ -14,7 +14,7 @@ Last updated: 2026‑12‑01 (session 1).
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 20 | 6 | 1 | 2 | 11 |
+| M‑FE‑0 Foundation | 0 | 22 | 11 | 0 | 2 | 9 |
 | M‑FE‑1 Workspace usable | 1 | 14 | 0 | 1 | 1 | 12 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 0 | 0 | 1 | 7 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
@@ -77,24 +77,29 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Tests:** in `permissions.test.tsx` ✔.
 
 ### FE-FOUND-007 · UI primitives batch 1 (no new dependencies)
-- **Status:** In Progress · **Priority:** P0 · **Milestone:** M‑FE‑0 · **Depends on:** FE‑FOUND‑002
+- **Status:** Completed (session 2) · **Priority:** P0 · **Milestone:** M‑FE‑0 · **Depends on:** FE‑FOUND‑002
 - **Description:** `Button` (5 variants, 3 sizes, loading), `StatusBadge` + fixed status/score tone mapping (§2.3), `Skeleton`/`SkeletonRows`, `EmptyState`, `ErrorState` (normalised error, request reference, retry).
-- **Acceptance:** Unit tests ✔; token classes only ✔; **remaining:** axe checks (needs FE‑FOUND‑010), visual check in the gallery (FE‑FOUND‑019), first real screen usage.
+- **Acceptance:** Unit tests ✔; token classes only ✔; axe ✔ (session 2); visual review in `/dev/ui` LTR + RTL ✔ (session 2 screenshots); link‑variant font size fixed after review.
 - **Files:** `src/components/ui/{Button,StatusBadge,Skeleton,EmptyState,ErrorState}.tsx`
-- **Tests:** `src/__tests__/ui-primitives.test.tsx` (9 tests) ✔; axe ✘ not run.
+- **Tests:** `src/__tests__/ui-primitives.test.tsx` (10 tests incl. axe) ✔.
 
 ### FE-FOUND-008 · UI primitives batch 2 (Radix)
-- **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑FOUND‑002; install Radix packages (approved in FRONTEND_ARCHITECTURE §3)
-- **Description:** Dialog (sm/md/lg; bottom sheet < md), Drawer, DropdownMenu, Popover, Tooltip, Tabs (synced to `?tab=`), Select, Toast (aria‑live; errors persist), IconButton, Avatar, Card, Alert, StatTile, Stepper.
-- **Acceptance:** Keyboard and focus behaviour per §6/§8; RTL logical properties; tests incl. axe.
+- **Status:** Completed (session 2) · **Priority:** P0 · **Depends on:** FE‑FOUND‑002; Radix packages (installed session 2 with owner approval)
+- **Description:** `Dialog` (sm/md/lg; bottom sheet below md with safe‑area padding) + `ConfirmDialog` (stays open with inline error on failure), `Sheet` (end side, RTL‑aware), `DropdownMenu`, `Tooltip`, `Tabs` (line/segmented, `useTabParam` for `?tab=`), `Select`, `Toast` (`ToastProvider`/`useToast`; errors persist; max 3), `IconButton`, `Card`/`CardHeader`, `Alert`. Motion keyframes in `tokens.css`.
+- **Acceptance:** Keyboard/focus behaviour (Esc closes, focus returns, keyboard menu open) ✔ tested; axe ✔ on dialog and surfaces; visual review desktop + 375 px + RTL ✔. Popover, Avatar, StatTile, Stepper moved to FE‑FOUND‑021.
+- **Files:** `src/components/ui/{Dialog,Sheet,DropdownMenu,Tooltip,Tabs,Select,Toast,Surface}.tsx`, `src/styles/tokens.css`
+- **Tests:** `src/__tests__/ui-overlays.test.tsx` (11 tests) ✔. `useTabParam` not unit‑tested (needs router mock) — covered when the first page uses it.
 
 ### FE-FOUND-009 · Input family and form wiring
 - **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑FOUND‑008
 - **Description:** Field (label/helper/error with `aria-describedby`), Input, Textarea, Checkbox/Radio/Switch, PhoneInput (E.164), MoneyInput, AreaInput; RHF + Zod integration using `applyFieldErrors`.
 
 ### FE-FOUND-010 · Test harness: jest‑axe, MSW, test utils
-- **Status:** Pending · **Priority:** P0 · **Depends on:** dependency install (`jest-axe`, `msw`)
-- **Description:** `src/test/` with render helpers (QueryClient, intl, CapabilityProvider), MSW handlers with OpenAPI‑shaped fixtures, axe matcher.
+- **Status:** Completed (session 2) · **Priority:** P0
+- **Description:** `jest-axe` matcher in `jest.setup.ts`; `src/test/server.ts` (MSW v2 `server`, `setupMswServer()`, `apiUrl`, `page()`, `apiError()` envelope helper); `src/test/fixtures.ts` (`makeSession`, org IDs); `src/test/render.tsx` (`renderWithProviders`: QueryClient without retries, next‑intl en, CapabilityProvider).
+- **Notes:** MSW **v2** chosen over v3 because v3 requires Node ≥ 22.12 and Docker images use Node 20. Jest env switched to `jest-fixed-jsdom` (restores fetch/streams globals MSW needs); ESM‑only deps (msw internals, next‑intl) transformed via `transformIgnorePatterns` (FE‑ADR‑006).
+- **Files:** `jest.config.js`, `jest.setup.ts`, `src/test/*`, `package.json`
+- **Tests:** used by `workspace-guard.test.tsx`; all 144 tests pass under the new environment.
 
 ### FE-FOUND-011 · Market config from API
 - **Status:** Blocked (FBG‑004) · **Priority:** P0
@@ -108,9 +113,13 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Status:** Pending · **Priority:** P1
 - **Description:** Forbid palette classes, hex colours, physical direction utilities and listing v1 fields — scoped to new/migrated code first (legacy screens would fail en masse), then widened as screens migrate.
 
-### FE-FOUND-014 · Route groups and workspace guards
-- **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑AUTH‑001
-- **Description:** `/w/[orgId]` layout (validates membership, calls `setActiveOrganization`, mounts `CapabilityProvider`, org‑keyed query cache), `account/`, `moderation/`, `admin/` guards; `/403`, `/suspended`.
+### FE-FOUND-014 · Organization workspace route and guard
+- **Status:** Completed (session 2) · **Priority:** P0 · **Depends on:** FE‑FOUND‑005/006, FE‑AUTH‑001 (hook)
+- **Description:** `/w/[orgId]` layout with `OrgWorkspaceGuard` (validates UUID/`me`; loading skeleton; signed‑out → `/login?next=`; no membership → `AccessDenied` with the user's workspaces and sign‑out; suspended org state; session error with retry; sets `X-Organization-ID` in a layout effect before child queries and clears it on unmount; mounts Capability/Tooltip/Toast providers). `/403` page. `orgKey`/`adminKey`/`modKey`/`meKey` query‑key helpers. Proxy: `/w/*` and `/403` need only a session cookie (access **or** refresh) and bypass legacy `user_role` routing. Interim `/w/[orgId]` content (`WorkspacePreview`) states the workspace is being built and links to the current dashboard — not linked from anywhere yet.
+- **Acceptance:** child requests carry the route org header ✔; foreign/malformed org never renders children ✔; signed‑out redirect keeps path + query ✔; legacy role routing unchanged ✔ (proxy tests); production `next start`: `/w/me` 200 signed‑in, 307 → `/login?next=%2Fw%2Fme` signed‑out ✔.
+- **Notes:** `workspace` i18n namespace added in en/ur/ar — **ur/ar strings need native review**. Account, moderation, admin guards and `/suspended` split to FE‑FOUND‑022.
+- **Files:** `src/app/w/[orgId]/{layout,page}.tsx`, `src/app/403/page.tsx`, `src/features/workspace/*`, `src/lib/api/query-keys.ts`, `src/proxy.ts`, `src/messages/{en,ur,ar}.json`
+- **Tests:** `workspace-guard.test.tsx` (7, MSW + axe) ✔, `proxy.test.ts` (4) ✔.
 
 ### FE-FOUND-015 · Typography (Inter, IBM Plex Sans Arabic, Noto Naskh Arabic)
 - **Status:** Pending — **needs owner approval** (changes every existing screen's font) · **Priority:** P1
@@ -129,10 +138,22 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Description:** `beforeSend` strips phones/emails/message bodies; request‑id tagging; CSP with nonces; `frame-ancestors 'none'`.
 
 ### FE-FOUND-019 · Component gallery `/dev/ui` (development builds only)
-- **Status:** Pending · **Priority:** P1 · **Depends on:** FE‑FOUND‑007
+- **Status:** Completed (session 2) · **Priority:** P1 · **Depends on:** FE‑FOUND‑007/008
+- **Description:** All primitives, status tones, alerts, formatting samples, overlays and toasts with an LTR/RTL toggle; no API calls.
+- **Acceptance:** renders in `next dev` (screenshots taken: desktop, RTL, dialog, sheet, menu + toast, 375 px bottom sheet) ✔; production: page calls `notFound()` and the proxy never lets it through (`/dev/ui` → 307 for signed‑out and signed‑in users) ✔.
+- **Files:** `src/app/dev/ui/page.tsx`, `src/features/dev/ComponentGallery.tsx`, `src/proxy.ts`
 
 ### FE-FOUND-020 · Playwright projects (desktop, mobile 375, RTL)
 - **Status:** Pending · **Priority:** P1
+- **Notes:** Local Playwright 1.60 expects a browser build that isn't downloaded (`chromium_headless_shell-1223`); session 2 screenshots used the installed `-1254` shell via `executablePath`. Run `npx playwright install chromium` before adding projects.
+
+### FE-FOUND-021 · UI primitives batch 3
+- **Status:** Pending · **Priority:** P1 · **Depends on:** FE‑FOUND‑008
+- **Description:** Popover, Avatar (initials fallback), StatTile (value, delta with sr text), Stepper (horizontal/vertical), Combobox (cmdk — new package, needs approval) for locations/agents/leads, DataTable (TanStack Table — new package, needs approval).
+
+### FE-FOUND-022 · Account, moderation and admin guards; `/suspended`
+- **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑FOUND‑014
+- **Description:** `account/` signed‑in guard, `moderation/` guard (moderation scope), new admin section guards by platform capability, `/suspended` (SCR‑AUTH‑010); proxy rules for these prefixes. Build with the first screen in each workspace so no empty routes ship.
 
 ---
 
@@ -140,7 +161,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 
 | ID | Task | Pri | Status | Depends on | Screens / notes |
 |---|---|---|---|---|---|
-| FE-AUTH-001 | Session bootstrap hook (`useSession` → `['session']`), post‑login routing via `homePathFor`, logout clears cache | P0 | **In Progress** | FE‑FOUND‑006 | Done (session 1): `fetchSession`, `useSession`, `signOut` (wired into legacy Sidebar logout), 8 tests ✔ in `session.test.tsx`. Remaining: post‑login redirect via `homePathFor` once `/w/[orgId]` exists (FE‑FOUND‑014); login page still uses legacy `roleHomePath`. Files: `src/lib/session/use-session.ts`, `src/components/layout/Sidebar.tsx` |
+| FE-AUTH-001 | Session bootstrap hook (`useSession` → `['session']`), post‑login routing via `homePathFor`, logout clears cache | P0 | **In Progress** | FE‑FOUND‑006 | Done: `fetchSession`, `useSession`, `signOut` (legacy Sidebar logout), used by the `/w` guard; 8 tests ✔. Remaining: switch login to `homePathFor` — **deliberately deferred until FE‑SHELL‑001 + FE‑ORG‑001** so users aren't sent to the interim `/w` page and lose today's dashboards. Files: `src/lib/session/use-session.ts`, `src/components/layout/Sidebar.tsx` |
 | FE-AUTH-002 | Password/OTP login with MFA challenge (mfa_token in memory only) | P0 | Pending | FE‑AUTH‑001, FE‑FOUND‑009 | SCR‑AUTH‑001/002 |
 | FE-AUTH-003 | MFA enrolment, recovery codes | P0 | Pending | FE‑AUTH‑002 | SCR‑AUTH‑006, SCR‑ACC‑004/005 |
 | FE-AUTH-004 | Session‑expired modal (replace hard redirect) | P1 | Pending | FE‑FOUND‑008 | — |

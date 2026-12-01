@@ -2,7 +2,7 @@
 
 Severity: Critical · High · Medium · Low. Backend gaps are tracked in [FRONTEND_BACKEND_GAP_ANALYSIS](../FRONTEND_BACKEND_GAP_ANALYSIS.md); only their frontend impact is listed here.
 
-Last updated: 2026‑12‑01 (session 1).
+Last updated: 2026‑12‑01 (session 2).
 
 | ID | Description | Severity | Module | Status | Related task |
 |---|---|---|---|---|---|
@@ -17,6 +17,11 @@ Last updated: 2026‑12‑01 (session 1).
 | KI‑FE‑009 | Legacy screens use legacy tokens and hand‑built components | Medium | all legacy screens | Open (migrate per screen) | Phases 1–7 |
 | KI‑FE‑010 | Persisted `realtron-auth` store keeps the full user object in localStorage | High (security/privacy) | `store/auth.ts` | Open | FE‑AUTH‑006 |
 | KI‑FE‑011 | Logout did not clear the query cache; the next user in the same tab could see cached API data | High (privacy) | `layout/Sidebar.tsx` | Fixed (session 1) | FE‑AUTH‑001 |
+| KI‑FE‑012 | Client‑side `Error` classified as network failure → wrong user message | Medium | `lib/api/errors.ts` | Fixed (session 2) | FE‑FOUND‑003 |
+| KI‑FE‑013 | Urdu/Arabic strings for the `workspace` namespace are machine‑authored | Medium | i18n | Open — needs native review | FE‑FOUND‑016 |
+| KI‑FE‑014 | `npm audit`: 39 vulnerabilities in existing dependencies (4 critical, 13 high), incl. direct `axios` (high, fixed after 1.19.0) | High | dependencies | Open — owner decision on upgrade | FE‑QA‑004 |
+| KI‑FE‑015 | Playwright 1.60 expects a browser build that isn't downloaded; legacy E2E specs can't run as configured | Low | tooling | Open (`npx playwright install chromium`) | FE‑FOUND‑020 |
+| KI‑FE‑016 | Toast swipe direction is fixed to "right" (should follow RTL) | Low | `components/ui/Toast.tsx` | Open | FE‑FOUND‑016 |
 
 ## Details
 
@@ -43,3 +48,7 @@ Last updated: 2026‑12‑01 (session 1).
 
 ### KI‑FE‑007 · Listing v1 fields
 - `area_marla`, `area_unit`, `area_sqm`, `property_type` are read/written in 10 files. The backend drops them in T‑1070g‑2 (one release after g‑1). Coordinate the date with the backend owner.
+
+### KI‑FE‑014 · Dependency vulnerabilities
+- `npm audit` (session 2): 1 low, 21 moderate, 13 high, 4 critical. Direct: `axios` 1.0.0–1.19.0 (high). Others are transitive (Babel, OpenTelemetry via Sentry, browserslist, brace‑expansion…). None come from packages added in session 2.
+- **Recommendation:** upgrade `axios` within `^1` (≥ 1.19.1), run `npm audit fix` (non‑forced), re‑run tests/build; review any remaining criticals. Not done without owner approval because it changes existing dependencies outside the current task.

@@ -22,7 +22,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary: "border border-default bg-surface text-default hover:bg-subtle hover:border-strong",
   ghost: "bg-transparent text-default hover:bg-subtle",
   danger: "bg-danger-solid text-on-brand hover:bg-danger-fg",
-  link: "h-auto px-0 bg-transparent text-brand-fg underline-offset-4 hover:underline",
+  link: "h-auto px-0 bg-transparent text-sm text-brand-fg underline-offset-4 hover:underline",
 };
 
 const sizes: Record<ButtonSize, string> = {

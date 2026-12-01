@@ -43,3 +43,27 @@ Meaningful implementation changes, newest last.
 - **Limitation:** `organizations/` reads the first page only (20 orgs).
 - **Files:** `src/lib/session/use-session.ts`, `src/components/layout/Sidebar.tsx`
 - **Verification:** 8 tests ✔ (`session.test.tsx`); typecheck ✔; build ✔; not tested in a browser.
+
+### 2026‑12‑01 · FE‑FOUND‑010 · Test harness (session 2)
+- **Details:** jest‑axe matcher; MSW v2 server with envelope/pagination helpers; session fixtures; `renderWithProviders`. Jest env `jest-fixed-jsdom`; ESM packages (`rettime`, `until-async`, `@open-draft`, `next-intl`, `use-intl`, `@formatjs`, `intl-messageformat`, `icu-minify`, `@schummar`) transformed by ts‑jest.
+- **Architecture:** FE‑ADR‑006.
+- **Files:** `jest.config.js`, `jest.setup.ts`, `src/test/*`
+- **Verification:** full suite passes under the new env.
+
+### 2026‑12‑01 · FE‑FOUND‑008 · Primitives batch 2 (session 2)
+- **Details:** Radix‑based Dialog/ConfirmDialog/Sheet/DropdownMenu/Tooltip/Tabs/Select/Toast; IconButton, Card, Alert. Mobile dialogs are bottom sheets with safe‑area padding; Sheet opens on the end side (mirrors in RTL); Toast errors persist, max 3; ConfirmDialog keeps the dialog open with the error on failure.
+- **Files:** `src/components/ui/*`, `src/styles/tokens.css`
+- **Verification:** 11 tests incl. axe; screenshots reviewed.
+
+### 2026‑12‑01 · FE‑FOUND‑014 · Workspace guard (session 2)
+- **Details:** `OrgWorkspaceGuard` + `AccessDenied` + interim `WorkspacePreview`; `/w/[orgId]` and `/403`; proxy lets membership workspaces through with any session cookie; query‑key helpers; `workspace` messages (en/ur/ar).
+- **API integration:** `auth/me/`, `organizations/`, `agents/me/` via `fetchSession` (MSW‑tested against the real Axios pipeline: header `X-Organization-ID` observed server‑side).
+- **Architecture:** FE‑ADR‑007, FE‑ADR‑008.
+- **Verification:** 7 guard + 4 proxy tests; `next start` route checks.
+
+### 2026‑12‑01 · FE‑FOUND‑019 · Gallery (session 2)
+- **Files:** `src/app/dev/ui/page.tsx`, `src/features/dev/ComponentGallery.tsx`
+- **Verification:** dev screenshots; production unreachable (curl).
+
+### 2026‑12‑01 · Fix · client‑error classification (session 2)
+- `toApiError(new Error(...))` now has kind `unknown` (was `network`), so user‑visible messages are correct. Test added in `api-core.test.ts`.

@@ -41,3 +41,21 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** `setActiveOrganization(orgId | null)` in `lib/api/request-context.ts`, called by the WS‑ORG layout (FE‑FOUND‑014); validated as UUID; unset everywhere else, so legacy screens behave exactly as before (backend falls back to the primary membership).
 - **Consequences:** Layout must reset it to `null` on unmount/org switch; query keys must still include the org ID.
 - **Modules:** `src/lib/api/request-context.ts`, future `src/app/w/[orgId]/layout.tsx`
+
+## FE‑ADR‑006 · Test environment: MSW v2 + jest‑fixed‑jsdom + targeted ESM transforms
+- **Date:** 2026‑12‑01 (session 2)
+- **Context:** MSW was approved for API‑shaped component tests. MSW v3 requires Node ≥ 22.12; Docker images use Node 20. MSW v2 under Jest's jsdom lacks fetch/stream globals, and several dependencies (msw internals, next‑intl) ship ESM only.
+- **Decision:** `msw@^2`; `testEnvironment: 'jest-fixed-jsdom'` (by the MSW authors); `transformIgnorePatterns` allow‑list of ESM packages transformed by ts‑jest to CommonJS. Migrating to Vitest stays a P3 option (architecture §3).
+- **Consequences:** New ESM‑only test dependencies must be added to `ESM_PACKAGES` in `jest.config.js`. Unhandled MSW requests fail tests.
+
+## FE‑ADR‑007 · Proxy: membership workspaces need only a session cookie
+- **Date:** 2026‑12‑01 (session 2)
+- **Context:** The proxy forced every signed‑in user into `/admin`, `/agent` or `/organization` by the legacy `user_role` cookie, which would make `/w/*` unreachable for most roles.
+- **Decision:** `/w/*` and `/403` pass when an `access_token` **or** `refresh_token` cookie exists (an expired access token is refreshed client‑side); signed‑out → `/login?next=`. Access is decided by the workspace guard from the session and enforced by the API. Legacy prefixes keep the old rules until FE‑SHELL‑002 redirects them.
+- **Consequences:** Prefix list grows as workspaces ship (FE‑FOUND‑022).
+
+## FE‑ADR‑008 · Login destination stays legacy until shell and home exist
+- **Date:** 2026‑12‑01 (session 2)
+- **Context:** `homePathFor` sends users to `/w/{orgId}`, which today only has an interim page.
+- **Decision:** Keep `roleHomePath` at login until FE‑SHELL‑001 and FE‑ORG‑001 are done; `/w` is reachable by URL for development and review.
+- **Consequences:** FE‑AUTH‑001 stays In Progress; no user is moved to an incomplete workspace.

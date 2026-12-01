@@ -1,0 +1,44 @@
+/**
+ * MSW server for component/integration tests (FRONTEND_QA_STRATEGY, FRONTEND_ARCHITECTURE §3).
+ *
+ *   import { setupMswServer, server, apiUrl } from "@/test/server";
+ *   import { http, HttpResponse } from "msw";
+ *   setupMswServer();                       // per test file
+ *   server.use(http.get(apiUrl("/leads/"), () => HttpResponse.json(page([...]))));
+ *
+ * Unhandled requests fail the test, so every API call a component makes must
+ * be declared. Fixtures follow the backend shapes (envelope errors, pagination).
+ */
+import { setupServer } from "msw/node";
+import { HttpResponse } from "msw";
+
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+
+export const apiUrl = (path: string) => `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+
+export const server = setupServer();
+
+export function setupMswServer(): void {
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+}
+
+/** DRF PageNumberPagination body. */
+export function page<T>(results: T[], opts: { count?: number; next?: string | null } = {}) {
+  return { count: opts.count ?? results.length, next: opts.next ?? null, previous: null, results };
+}
+
+/** ADR-017 error envelope response. */
+export function apiError(
+  status: number,
+  code: string,
+  message: string,
+  fields?: Record<string, string[]>,
+  requestId = "test-request-id",
+) {
+  return HttpResponse.json(
+    { detail: message, error_info: { status, code, message, ...(fields ? { fields } : {}) }, request_id: requestId },
+    { status, headers: { "X-Request-ID": requestId } },
+  );
+}

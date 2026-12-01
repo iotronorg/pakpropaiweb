@@ -70,3 +70,44 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** All session‑1 code verified; trackers written. FE‑AUTH‑001 is deliberately partial (redirect wiring needs the `/w` routes). All work uncommitted.
 
 **Next session starts with:** FE‑FOUND‑010 (after package approval) → FE‑FOUND‑007 close‑out → FE‑FOUND‑008. If packages are not approved yet, do FE‑FOUND‑014 (`/w/[orgId]` layout) and finish FE‑AUTH‑001. See DEVELOPMENT_STATUS "Exact next action".
+
+---
+
+## Session 2 — 2026‑12‑01
+
+**Objective:** Continue Phase 0 after owner approval to install packages: test harness, primitives, workspace route/guard.
+
+**Starting state:** Session 1 work uncommitted and verified (113 → 121 tests at end of session 1). Owner replied "approve and continue" — interpreted as approval of the package installs only; font change (FE‑FOUND‑015) and committing remain pending explicit approval.
+
+**Tasks**
+| Task | Result |
+|---|---|
+| FE‑FOUND‑010 Test harness | Completed |
+| FE‑FOUND‑007 Primitives batch 1 | Completed (axe + visual review closed) |
+| FE‑FOUND‑008 Primitives batch 2 (Radix) | Completed (Popover/Avatar/StatTile/Stepper split to FE‑FOUND‑021) |
+| FE‑FOUND‑014 `/w/[orgId]` guard, `/403`, proxy | Completed (other workspace guards split to FE‑FOUND‑022) |
+| FE‑FOUND‑019 `/dev/ui` gallery | Completed |
+| FE‑AUTH‑001 | Still In Progress (login switch deliberately deferred) |
+
+**Packages installed:** `@radix-ui/react-{dialog,dropdown-menu,popover,tooltip,tabs,select,toast}`; dev `jest-axe`, `@types/jest-axe`, `msw@^2` (v3 first installed then replaced — needs Node ≥ 22.12, Docker uses Node 20), `jest-fixed-jsdom`.
+
+**Files created:** `src/test/{server,fixtures,render}.ts(x)`; `src/components/ui/{Dialog,Sheet,DropdownMenu,Tooltip,Tabs,Select,Toast,Surface}.tsx`; `src/features/workspace/{OrgWorkspaceGuard,AccessDenied,WorkspacePreview,index}.ts(x)`; `src/features/dev/ComponentGallery.tsx`; `src/app/w/[orgId]/{layout,page}.tsx`; `src/app/403/page.tsx`; `src/app/dev/ui/page.tsx`; `src/lib/api/query-keys.ts`; tests `ui-overlays.test.tsx`, `workspace-guard.test.tsx`, `proxy.test.ts`.
+
+**Files modified:** `jest.config.js` (env, ESM transforms), `jest.setup.ts` (axe), `package.json`/`package-lock.json`, `src/proxy.ts` (workspace paths, dev gallery), `src/styles/tokens.css` (motion), `src/lib/api/errors.ts` (client‑error kind), `src/components/ui/Button.tsx` (link size), `src/messages/{en,ur,ar}.json` (`workspace` namespace), `src/__tests__/{ui-primitives,api-core}.test.ts(x)`.
+
+**Bugs fixed:** KI‑FE‑012 — a thrown client‑side `Error` was classified as a network failure, so `errorMessage` showed "Can't reach the server" instead of the real message. Link‑variant Button rendered at 16 px (found in visual review).
+
+**Tests executed**
+- `npx jest` → 10 suites, 144/144 passed (23 new this session).
+- `npx tsc --noEmit` → clean. `npx eslint` → 52 problems, unchanged baseline; 0 in new files. `npx next build` → success.
+- `next dev` + Playwright screenshots (installed headless shell 1254): gallery LTR/RTL, dialog, sheet, menu + toast, 375 px bottom sheet, `/w` with no backend (error state), signed‑out `/w/me` (→ login). No page errors; console errors only from the backend not running (`auth/csrf/` connection refused).
+- `next start` + curl: `/w/me` 200 signed‑in, 307 → `/login?next=%2Fw%2Fme` signed‑out; `/dev/ui` 307 for signed‑out and signed‑in (never served in production).
+- `npm audit` → 39 vulnerabilities in existing deps (KI‑FE‑014).
+
+**Decisions:** FE‑ADR‑006 (test environment), FE‑ADR‑007 (proxy for membership workspaces), FE‑ADR‑008 (login destination stays legacy until shell + home).
+
+**Problems:** MSW v3 engine requirement; ESM‑only packages under Jest; Playwright expected an undownloaded browser build; legacy cookie banner blocked automated clicks; Next's route announcer matched `role=alert` in a screenshot wait.
+
+**Stopped at:** All session‑2 work verified; nothing half‑implemented except the intentionally deferred FE‑AUTH‑001 login switch. All work uncommitted.
+
+**Next session starts with:** FE‑FOUND‑009 inputs → FE‑SHELL‑001 app shell → FE‑ORG‑001 home → finish FE‑AUTH‑001. Owner decisions pending: commit, font change, axios/dependency security upgrade.

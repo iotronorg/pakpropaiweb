@@ -8,6 +8,7 @@ import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge"
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
+import { axe } from "jest-axe";
 
 function httpError(status: number, data: unknown) {
   const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
@@ -87,5 +88,23 @@ describe("ErrorState", () => {
     render(<ErrorState error={httpError(403, { error_info: { code: "permission_denied", message: "Nope" } })} onRetry={() => {}} />);
     expect(screen.getByText("No access")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("accessibility (axe)", () => {
+  it("batch 1 primitives have no axe violations", async () => {
+    const { container } = render(
+      <main>
+        <Button>Save</Button>
+        <Button variant="secondary" loading>Saving</Button>
+        <Button variant="link">Details</Button>
+        <StatusBadge tone="success" label="Published" />
+        <StatusBadge tone="ai" variant="solid" label="AI" />
+        <EmptyState title="No leads yet" description="Leads appear when clients message you." action={<Button>Connect WhatsApp</Button>} />
+        <ErrorState error={httpError(500, { error_info: { code: "server_error", message: "x" }, request_id: "req-1" })} onRetry={() => {}} />
+        <SkeletonRows rows={2} />
+      </main>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -359,5 +359,44 @@
     "verifying": "Verifying…",
     "resend": "Resend OTP",
     "back": "← Change number"
+  },
+  "workspace": {
+    "loading": "Loading your workspace…",
+    "noAccessTitle": "No access to this workspace",
+    "noAccessBody": "This organization isn't available to your account. It may have been removed, or the link is for someone else.",
+    "invalidOrgTitle": "This link isn't valid",
+    "invalidOrgBody": "Check the address and try again.",
+    "suspendedTitle": "This organization is suspended",
+    "suspendedBody": "Contact the organization owner or RealTron support for details.",
+    "yourWorkspaces": "Your workspaces",
+    "noWorkspaces": "Your account has no workspaces yet. If you were invited, accept the invitation from the link you received.",
+    "signOut": "Sign out",
+    "goHome": "Go to my workspace",
+    "kind": {
+      "org": "Organization",
+      "personal": "Personal workspace",
+      "moderation": "Moderation",
+      "admin": "Platform admin",
+      "client": "Client"
+    },
+    "preview": {
+      "title": "{org}",
+      "role": "Your role: {role}",
+      "notice": "The new workspace is being built.",
+      "noticeBody": "Your current dashboard keeps working while screens move here one by one.",
+      "openDashboard": "Open current dashboard"
+    },
+    "adapterWarning": "Workspace access is computed from limited account data in this build. Some roles may not see their organization yet.",
+    "orgRole": {
+      "owner": "Owner",
+      "org_admin": "Admin",
+      "team_manager": "Team manager",
+      "sales_manager": "Sales manager",
+      "crm_operator": "CRM operator",
+      "agent": "Agent",
+      "freelance_agent": "Freelance agent",
+      "viewer": "Viewer",
+      "solo": "Independent agent"
+    }
   }
 }

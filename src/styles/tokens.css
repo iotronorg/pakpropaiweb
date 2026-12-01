@@ -162,3 +162,18 @@
   --shadow-e1: var(--ds-shadow-e1);
   --shadow-e2: var(--ds-shadow-e2);
 }
+
+/* ── Motion (§8): 150 ms hover/press, 200 ms overlays; reduced motion handled in globals.css ── */
+@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ds-scale-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+@keyframes ds-slide-in-end { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes ds-slide-in-start { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes ds-slide-in-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+@theme inline {
+  --animate-ds-fade-in: ds-fade-in 200ms ease-out;
+  --animate-ds-scale-in: ds-scale-in 200ms ease-out;
+  --animate-ds-slide-in-end: ds-slide-in-end 200ms ease-out;
+  --animate-ds-slide-in-start: ds-slide-in-start 200ms ease-out;
+  --animate-ds-slide-in-bottom: ds-slide-in-bottom 200ms ease-out;
+}

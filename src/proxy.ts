@@ -2,6 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/register", "/payments/return", "/payments/deal-lock"];
 
+/**
+ * Membership-based workspaces (FRONTEND_ARCHITECTURE §4.2). The proxy only
+ * checks that a session cookie exists; the workspace layout decides access from
+ * the session bootstrap, and the API enforces it. The legacy `user_role` cookie
+ * (account type) must not route these paths.
+ */
+const WORKSPACE_PREFIXES = ["/w/"];
+const WORKSPACE_PAGES = ["/403"];
+
+export function isWorkspacePath(pathname: string): boolean {
+  return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
 const ROLE_PATHS: Record<string, string> = {
   admin: "/admin",
   agent: "/agent",
@@ -25,6 +38,18 @@ export function proxy(req: NextRequest) {
 
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
+  }
+
+  // Component gallery: development builds only (the page itself 404s in production).
+  if (pathname.startsWith("/dev/") && process.env.NODE_ENV !== "production") {
+    return NextResponse.next();
+  }
+
+  if (isWorkspacePath(pathname)) {
+    if (token || req.cookies.get("refresh_token")?.value) return NextResponse.next();
+    const login = new URL("/login", req.url);
+    login.searchParams.set("next", pathname + req.nextUrl.search);
+    return NextResponse.redirect(login);
   }
 
   if (!token || !role) {

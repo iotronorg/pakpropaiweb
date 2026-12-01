@@ -41,6 +41,8 @@ export class ApiError extends Error {
     fields?: Record<string, string[]>;
     requestId?: string | null;
     retryAfterSeconds?: number | null;
+    /** Override the status-derived kind (client-side errors have no status). */
+    kind?: ApiErrorKind;
   }) {
     super(init.message);
     this.name = "ApiError";
@@ -49,7 +51,7 @@ export class ApiError extends Error {
     this.fields = init.fields ?? {};
     this.requestId = init.requestId ?? null;
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
-    this.kind = classify(init.status, init.code, this.fields);
+    this.kind = init.kind ?? classify(init.status, init.code, this.fields);
   }
 
   /** First message for a form field, if the server rejected it. */
@@ -167,7 +169,7 @@ export function toApiError(error: unknown): ApiError {
   }
 
   const message = error instanceof Error && error.message ? error.message : FALLBACK_MESSAGES.unknown;
-  return new ApiError({ status: 0, code: "client_error", message });
+  return new ApiError({ status: 0, code: "client_error", message, kind: "unknown" });
 }
 
 /** User-facing message: server text for 4xx, generic copy for network/5xx. */

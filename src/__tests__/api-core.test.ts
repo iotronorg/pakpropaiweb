@@ -65,6 +65,9 @@ describe("toApiError", () => {
   it("hides server text for 5xx and wraps plain errors", () => {
     expect(errorMessage(axiosError(500, { error_info: { code: "server_error", message: "Traceback…" } }))).not.toContain("Traceback");
     expect(toApiError(new Error("boom")).message).toBe("boom");
+    // a thrown client-side Error is not a network failure
+    expect(toApiError(new Error("boom")).kind).toBe("unknown");
+    expect(errorMessage(new Error("Owner cannot be removed"))).toBe("Owner cannot be removed");
   });
 
   it("applies known field errors to a form and returns the rest", () => {
