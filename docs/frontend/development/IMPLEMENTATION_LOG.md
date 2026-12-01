@@ -114,3 +114,9 @@ Meaningful implementation changes, newest last.
 - `next.config.ts` comment updated. Tests: `csp.test.ts` (9), `telemetry.test.ts` +1.
 - **Verification:** see TESTING_STATUS "CSP check".
 
+### 2026‑12‑01 · FE‑FOUND‑021 completed — UI primitives batch 3 (session 5)
+- Installed `cmdk@^1.1.1`, `@tanstack/react-table@^8.21.3` (approved).
+- New `Popover`, `Avatar`, `StatTile`, `Stepper`, `Combobox`, `DataTable`; gallery section `Batch3Demo`; jsdom polyfills in `jest.setup.ts`.
+- Review fixes: Combobox search input had the same accessible name as the trigger and the popup had none; picking an option didn't reset a remote search; `<bdi>` for user/Latin text in RTL; Avatar fallback for photos failing before hydration; Columns menu hidden with mobile cards.
+- **Verification:** 18 tests incl. axe; visual review desktop/RTL/375; tsc, eslint baseline 52, build ✔.
+

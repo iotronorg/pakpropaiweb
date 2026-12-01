@@ -219,5 +219,6 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Verification:** jest 210/210 (17 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Next session starts with:** FE‑FOUND‑018 nonce CSP → FE‑FOUND‑021 primitives batch 3 → FE‑PROP‑002.
 - **Also completed:** FE‑FOUND‑018 (nonce CSP enforced, Sentry user id only) — Phase 0 now 14/22. New KI‑FE‑035 (login shows "invalid credentials" on network errors), KI‑FE‑036 (CSP to watch on staging). Final verification: jest 220/220 (18 suites), tsc clean, eslint 52 (baseline), build ✔.
-- **Next session starts with:** FE‑FOUND‑021 primitives batch 3 → FE‑PROP‑002.
+- **Also completed:** FE‑FOUND‑021 UI primitives batch 3 (cmdk + TanStack Table, approved) — Phase 0 now 15/22. Verification: jest 238/238 (19 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Next session starts with:** FE‑PROP‑002 listings list in `/w`.
 

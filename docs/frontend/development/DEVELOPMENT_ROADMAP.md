@@ -29,7 +29,7 @@ Last updated: 2026‑12‑01 (session 5).
 
 ## Planned sequence for the next sessions
 
-1. FE‑FOUND‑021 primitives batch 3 (Combobox, DataTable). (FE‑FOUND‑018 done session 5.)
+1. FE‑PROP‑002 listings list on DataTable. (FE‑FOUND‑018 and FE‑FOUND‑021 done session 5.)
 2. FE‑PROP‑002/003/006 (listings list, wizard, lifecycle) to finish Phase 2 before T‑1070g‑2.
 3. First CRM screens in `/w` (leads list blocked by FBG‑002/015 — Calendar/Tasks are Ready), then FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 4. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).

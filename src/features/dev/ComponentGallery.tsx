@@ -22,6 +22,7 @@ import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { Tooltip, TooltipProvider } from "@/components/ui/Tooltip";
 import { ApiError } from "@/lib/api/errors";
 import { formatArea, formatDateTime, formatMoney, formatRelative } from "@/lib/format";
+import { Batch3Demo } from "./Batch3Demo";
 import { FormDemo } from "./FormDemo";
 
 const STATUSES: Record<StatusDomain, string[]> = {
@@ -197,6 +198,10 @@ export function ComponentGallery() {
                   <TabsContent value="tasks" className="pt-4 text-sm text-muted">Tasks panel</TabsContent>
                 </Tabs>
               </Card>
+            </Section>
+
+            <Section title="Stats, avatars, stepper, combobox, table">
+              <Batch3Demo />
             </Section>
 
             <Section title="Overlays and toasts">

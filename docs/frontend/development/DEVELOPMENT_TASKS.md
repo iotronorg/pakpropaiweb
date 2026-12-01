@@ -14,7 +14,7 @@ Last updated: 2026‑12‑01 (session 5).
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 14 | 0 | 2 | 6 |
+| M‑FE‑0 Foundation | 0 | 22 | 15 | 0 | 2 | 5 |
 | M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 1 | 0 | 1 | 6 |
 | M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
@@ -158,8 +158,12 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Notes:** Local Playwright 1.60 expects a browser build that isn't downloaded (`chromium_headless_shell-1223`); session 2 screenshots used the installed `-1254` shell via `executablePath`. Run `npx playwright install chromium` before adding projects.
 
 ### FE-FOUND-021 · UI primitives batch 3
-- **Status:** Pending · **Priority:** P1 · **Depends on:** FE‑FOUND‑008
-- **Description:** Popover, Avatar (initials fallback), StatTile (value, delta with sr text), Stepper (horizontal/vertical), Combobox (cmdk — new package, needs approval) for locations/agents/leads, DataTable (TanStack Table — new package, needs approval).
+- **Status:** Completed (session 5) · **Priority:** P1 · **Depends on:** FE‑FOUND‑008 · packages `cmdk@1.1`, `@tanstack/react-table@8.21` (owner‑approved)
+- **Description:** `Popover` (Radix); `Avatar` 24/32/40 with photo → initials fallback (Arabic script; phone numbers → "#"; `decorative` for name‑beside cases; handles photos that fail before hydration); `StatTile` (tabular value, delta arrow + sr text, `goodWhen` colours by meaning, loading); `Stepper` (horizontal ≥ md / vertical, complete/current/upcoming/error, `aria-current="step"`, spoken state); `Combobox` (cmdk in Popover; single/multiple; client filter or remote `onSearchChange`; remembers chosen labels; clear button; works in `<Field>`); `DataTable` (TanStack: client or server sorting with `aria-sort`, sticky header, density, column visibility menu, row selection with bulk bar and per‑row names, selection pruned when rows leave, loading/empty/error, card list below md via `renderCard`). User text inside the controls is in `<bdi>`.
+- **Acceptance:** keyboard (Combobox Enter/filter, Popover Esc + focus return) ✔ tested; axe ✔ (Stepper, Combobox open, DataTable); visual review in `/dev/ui` desktop, RTL and 375 px ✔ — fixed during review: RTL value reordering (`<bdi>`), avatar fallback after SSR image failure, useless Columns menu on mobile.
+- **Files:** `src/components/ui/{Popover,Avatar,StatTile,Stepper,Combobox,DataTable}.tsx`, `src/features/dev/Batch3Demo.tsx` (+ gallery section), `jest.setup.ts` (ResizeObserver/scrollIntoView polyfills)
+- **Tests:** `src/__tests__/ui-batch3.test.tsx` (18) ✔
+- **Notes:** React Compiler skips memoizing `DataTable` (TanStack's known incompatibility; annotated). Existing `StatsCard`/`Charts.StatCard` and the Home `KpiStrip` can move to `StatTile` when those screens are touched.
 
 ### FE-FOUND-022 · Account, moderation and admin guards; `/suspended`
 - **Status:** Pending · **Priority:** P0 · **Depends on:** FE‑FOUND‑014

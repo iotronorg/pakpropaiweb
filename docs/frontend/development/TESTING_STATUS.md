@@ -6,7 +6,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 18 suites, 220/220 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
+| Unit/component tests | `npx jest` | ✔ 19 suites, 238/238 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
 | Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s5) |
 | Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 5 | 2026‑12‑01 (s5) |
 | Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
@@ -38,6 +38,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 | `workspace-nav.test.ts` | 12 | Sidebar items vs matrix §5.1 for 8 columns, gaps, helpers |
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
+| `ui-batch3.test.tsx` | 18 | Popover focus/Esc; Avatar initials + fallback; StatTile sr delta/tone/loading; Stepper states + axe; Combobox field label, filter, keyboard, disabled, multiple, remote search, axe; DataTable sort (client/server, aria‑sort), selection + bulk bar, pruning, column toggle, states, cards |
 | `csp.test.ts` | 9 | Policy per environment, connect origins, nonce uniqueness, proxy forwards the same nonce, no policy on redirects, report‑only switch |
 | `login-response.test.ts` | 4 | Sign‑in response shapes: bare user (password), `{user}` (OTP), MFA challenge/enrolment, unexpected |
 | `listing-v2.test.ts` | 4 | Source scan for listing v1 aliases (exemption marker), `listingSize`, `categoryLabel`, `defaultSizeUnit` |
@@ -77,3 +78,6 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 ### CSP check (session 5)
 - `next start` and `next dev` on :3000, Chrome via Playwright with a `securitypolicyviolation` listener: `/`, `/login`, `/register`, `/organization`, `/w/{org}` → 0 violations, 0 page errors; login form hydrated and submitted. All 18 scripts in `/login` HTML carry the nonce.
 - Not checked: pages with a running backend under CSP (backend stack was torn down before this task) — the API origin is in `connect-src`, but listing photos/WebSockets with real data should be watched on the first staging deploy (`CSP_REPORT_ONLY=1` available).
+
+### Visual review FE‑FOUND‑021 (session 5)
+- `/dev/ui` "Stats, avatars, stepper, combobox, table" in `next dev`, Chrome: desktop 1280 (combobox open, row selected), RTL, 375 px. No console errors besides the offline backend (tenant theme fetch). Fixed during review: RTL reordering of Latin values, avatar SSR image failure, mobile Columns menu.

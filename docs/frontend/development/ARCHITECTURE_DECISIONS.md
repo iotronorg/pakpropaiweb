@@ -109,3 +109,9 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** the proxy sets the policy per request; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no `unsafe-inline`, `unsafe-eval` only in dev); `style-src 'self' 'unsafe-inline'`; `img-src` allows `https:` (photo hosts vary; images can't execute); `connect-src` is built from `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL`/Sentry DSN. Report‑only via `CSP_REPORT_ONLY=1`. The static `frame-ancestors 'none'` in `next.config.ts` stays for paths the proxy skips.
 - **Consequences:** a new third‑party origin (e.g. Google Maps) must be added in `csp.ts` with a test; `next/script` third‑party tags work through `strict-dynamic` or need the `x-nonce` request header.
 
+## FE‑ADR‑017 · Combobox = cmdk inside our Popover; DataTable = headless TanStack with our states
+- **Date:** 2026‑12‑01 (session 5)
+- **Context:** Design system §6 names cmdk and TanStack Table. Both are headless, so states, tokens, RTL and a11y stay ours.
+- **Decision:** `Combobox` wraps cmdk in the Radix `Popover` (one overlay stack, same focus rules); remote search turns off cmdk filtering. `DataTable` owns loading/empty/error/selection/cards; column options go in TanStack `meta` (module augmentation in `DataTable.tsx`). Sorting is client‑side unless the screen passes `onSortingChange` (server lists). Strings default to English props; screens pass translations (same as Dialog/ConfirmDialog).
+- **Consequences:** screens never import cmdk or TanStack's rendering directly — only `ColumnDef` types. Virtualisation is not included; add it in `DataTable` if a screen needs > ~200 rows on one page.
+

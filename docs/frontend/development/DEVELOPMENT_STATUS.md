@@ -8,11 +8,11 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 |---|---|
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2 started early (listing v1 removal, deadline) |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
-| **Phase 0 progress** | 14 of 22 Completed (64 %), 2 Blocked, 6 Pending |
+| **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
 | **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
-| **MVP progress** | 17 of 75 tracked MVP tasks Completed (23 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑FOUND‑018 nonce CSP + Sentry user id (verified in Chrome, prod and dev) |
-| **Current task** | none open — next: FE‑FOUND‑021 UI primitives batch 3 |
+| **MVP progress** | 18 of 75 tracked MVP tasks Completed (24 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑FOUND‑021 UI primitives batch 3 (Popover, Avatar, StatTile, Stepper, Combobox, DataTable) |
+| **Current task** | none open — next: FE‑PROP‑002 listings list |
 | **Current module** | Phase 1 home / Phase 2 listing v2 |
 
 ## Completed features (verified)
@@ -62,7 +62,7 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Current known state
 
-- Typecheck clean; 220/220 Jest tests pass (18 suites); production build passes.
+- Typecheck clean; 238/238 Jest tests pass (19 suites); production build passes.
 - Nonce CSP enforced on every page; no violations in production or dev (session 5).
 - Checked against a running backend (local isolated stack, session 5): login, Home (owner + agent), listing edit (agent, admin), listing create payload.
 - Lint: 52 problems (20 errors / 32 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
@@ -73,7 +73,7 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Exact next action
 
-1. FE‑FOUND‑021 UI primitives batch 3 (Popover, Avatar, StatTile, Stepper, Combobox with `cmdk`, DataTable with TanStack Table — approved) — prerequisite for FE‑PROP‑002 and leads tables.
+1. FE‑PROP‑002 listings list in `/w` (DataTable + filters; `properties/` org scope, v2 fields) — first real screen on the new primitives.
 2. FE‑PROP‑002/003/006 (listings list, wizard, lifecycle) to finish Phase 2 before T‑1070g‑2.
 3. When the first CRM screen lands in `/w`: FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 
