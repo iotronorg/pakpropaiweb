@@ -12,8 +12,9 @@
 import { ArrowLeft, ImageOff, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -46,6 +47,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const listing = useListing(orgId, listingId);
   const lifecycle = useListingLifecycle(orgId, listingId, listing.isSuccess);
   const [changing, setChanging] = useState(false);
+  const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)
   const back = (
     <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
       <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -93,13 +95,20 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
             <bdi>{[p.location, p.city].filter(Boolean).join(", ")}</bdi> · <span dir="ltr">{p.ref_no}</span>
           </p>
         </div>
-        {options.length > 0 && <Button onClick={() => setChanging(true)}>{t("lifecycle.change")}</Button>}
+        {manage && (
+          <div className="flex flex-wrap gap-2">
+            <Link href={p.status === "draft" ? `/w/${orgId}/listings/new?draft=${encodeURIComponent(listingId)}` : `/w/${orgId}/listings/${encodeURIComponent(listingId)}/edit`} className={buttonClasses("secondary")}>
+              {p.status === "draft" ? t("detail.continueDraft") : t("detail.edit")}
+            </Link>
+            {options.length > 0 && <Button onClick={() => setChanging(true)}>{t("lifecycle.change")}</Button>}
+          </div>
+        )}
       </header>
 
       {p.status === "pending_review" && <Alert tone="warning" title={t("detail.pendingTitle")}>{t("detail.pendingBody")}</Alert>}
       {p.status === "suspended" && <Alert tone="danger" title={t("detail.suspendedTitle")}>{t("detail.suspendedBody")}</Alert>}
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={manage && (initialTab === "photos" || initialTab === "activity") ? initialTab : "overview"} key={manage ? "m" : "r"}>
         <TabsList aria-label={t("detail.sections")}>
           <TabsTrigger value="overview">{t("detail.tabs.overview")}</TabsTrigger>
           {manage && <TabsTrigger value="photos">{t("detail.tabs.photos", { count: p.images?.length ?? 0 })}</TabsTrigger>}
@@ -326,14 +335,14 @@ function StatusDialog({
           <Field label={t("lifecycle.reason")} helper={t("lifecycle.reasonHelp")}>
             <Textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          {error && <TransitionError error={error} t={t} />}
+          {error && <TransitionError error={error} t={t} editHref={`/w/${orgId}/listings/${encodeURIComponent(listingId)}/edit`} />}
         </form>
       </DialogContent>
     </Dialog>
   );
 }
 
-function TransitionError({ error, t }: { error: ReturnType<typeof toApiError>; t: T }) {
+function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toApiError>; t: T; editHref: string }) {
   // 400: the listing isn't complete enough to publish — list what's missing.
   const missing = Object.entries(error.fields);
   if (error.kind === "validation" && missing.length > 0) {
@@ -347,7 +356,9 @@ function TransitionError({ error, t }: { error: ReturnType<typeof toApiError>; t
             </li>
           ))}
         </ul>
-        <p className="mt-2">{t("lifecycle.incompleteHint")}</p>
+        <p className="mt-2">
+          <Link className="underline" href={editHref}>{t("lifecycle.incompleteHint")}</Link>
+        </p>
       </Alert>
     );
   }

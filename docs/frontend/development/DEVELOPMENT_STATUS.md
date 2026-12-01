@@ -10,8 +10,8 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
 | **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
-| **MVP progress** | 21 of 75 tracked MVP tasks Completed (28 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑PROP‑005 listing photos (upload, reorder, alt text, delete; verified against a local backend) |
+| **MVP progress** | 22 of 75 tracked MVP tasks Completed (29 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑PROP‑003 listing wizard + edit form (verified against a local backend) |
 | **Current task** | FE‑PROP‑008 listing detail (v1 done; insights/verification/similar later) — next: FE‑PROP‑003 wizard |
 | **Current module** | Phase 1 home / Phase 2 listing v2 |
 
@@ -62,7 +62,7 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Current known state
 
-- Typecheck clean; 270/270 Jest tests pass (22 suites); production build passes.
+- Typecheck clean; 282/282 Jest tests pass (23 suites); production build passes.
 - Listing detail and status changes checked live (owner, agent; session 5).
 - Listings list in `/w` checked live for owner and agent (session 5).
 - Nonce CSP enforced on every page; no violations in production or dev (session 5).
@@ -75,7 +75,7 @@ Last updated: 2026‑12‑01 · end of session 5 · branch `development` @ `c9b9
 
 ## Exact next action
 
-1. FE‑PROP‑003 listing wizard (Stepper, Combobox, autosave draft) + edit form (SCR‑ORG‑063) — this also removes the "use your current listings page" hint in the incomplete‑publish message.
+1. FE‑PROP‑007 AI listing assistant panel (missing info, describe, extract) in the wizard and edit form; FE‑PROP‑008 rest (insights, verification, similar).
 2. FE‑PROP‑004 market attributes (blocked by FBG‑004) / FE‑PROP‑008 insights, verification, similar.
 3. When the first CRM screen lands in `/w`: FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 

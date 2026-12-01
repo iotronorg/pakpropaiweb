@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 import { CapabilityProvider } from "@/lib/permissions/react";
 import type { Session, WorkspaceOrgId } from "@/lib/session/types";
+import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import messages from "@/messages/en.json";
 
 /** A missing or malformed message is a bug (a removed key still in use, a typo): fail the test. */
@@ -44,6 +45,8 @@ export function TestProviders({ session = null, orgId = null, queryClient, child
 
 export function renderWithProviders(ui: ReactElement, opts: ProviderOptions & Omit<RenderOptions, "wrapper"> = {}) {
   const { session, orgId, queryClient = createTestQueryClient(), ...rest } = opts;
+  // The workspace layout has the session cached before a page renders; do the same.
+  if (session && queryClient.getQueryData(SESSION_QUERY_KEY) === undefined) queryClient.setQueryData(SESSION_QUERY_KEY, session);
   return {
     queryClient,
     ...render(ui, {

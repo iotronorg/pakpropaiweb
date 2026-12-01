@@ -20,6 +20,7 @@ import {
   ImageOff,
   LayoutGrid,
   Lock,
+  Plus,
   Rows3,
   Search,
   SlidersHorizontal,
@@ -29,7 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -121,6 +122,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
   );
   // Backend: owners/org admins see every status; others see live listings plus the ones they manage.
   const orgWide = useCan("listings.manage_org");
+  const canCreate = useCan("listings.manage_own");
 
   // Any change except paging returns to page 1.
   const update = useCallback(
@@ -183,11 +185,19 @@ function ListingsScreen({ orgId }: { orgId: string }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {orgWide ? t("subtitleOrg") : t("subtitleOwn")}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {orgWide ? t("subtitleOrg") : t("subtitleOwn")}
+          </p>
+        </div>
+        {canCreate && (
+          <Link href={`/w/${orgId}/listings/new`} className={buttonClasses("primary")}>
+            <Plus aria-hidden className="size-4" />
+            {t("new")}
+          </Link>
+        )}
       </header>
 
       <Tabs

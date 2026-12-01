@@ -31,6 +31,11 @@ const sizes: Record<ButtonSize, string> = {
   lg: "h-11 px-5 text-base",
 };
 
+/** Button look for a link (`<Link className={buttonClasses("secondary")}>`): navigation stays a link. */
+export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string {
+  return cn(base, variants[variant], variant !== "link" && sizes[size], className);
+}
+
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;

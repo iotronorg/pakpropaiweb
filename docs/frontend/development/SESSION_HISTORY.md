@@ -223,5 +223,6 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Also completed:** FE‑PROP‑002 Listings list in `/w` — verified live (owner/agent); new gaps FBG‑049 (listing scope ignores route org), FBG‑050 (agent filter). Verification: jest 253/253 (20 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Also completed:** FE‑PROP‑006 status changes and listing detail v1 (FE‑PROP‑008 In Progress) — verified live; new FBG‑051, KI‑FE‑037/038. Verification: jest 261/261 (21 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Also completed:** FE‑PROP‑005 listing photos (dnd‑kit approved) — verified live incl. photos through the real CSP. Verification: jest 270/270 (22 suites), tsc clean, eslint 52 (baseline), build ✔.
-- **Next session starts with:** FE‑PROP‑003 listing wizard + edit form.
+- **Also completed:** FE‑PROP‑003 listing wizard + edit form — verified live; new FBG‑052 (create response has no `id`, workaround), KI‑FE‑039/040, KI‑FE‑038 closed. Verification: jest 282/282 (23 suites), tsc clean, eslint 52 (baseline), build ✔.
+- **Next session starts with:** FE‑PROP‑007 AI listing assistant panel.
 

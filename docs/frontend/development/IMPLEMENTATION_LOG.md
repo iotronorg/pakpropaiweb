@@ -139,3 +139,11 @@ Meaningful implementation changes, newest last.
 - Messages `listings.photos.*` incl. drag‑and‑drop screen‑reader instructions and announcements (en/ur/ar), `detail.tabs.photos`.
 - **Verification:** 9 new tests; live check (see TESTING_STATUS).
 
+### 2026‑12‑01 · FE‑PROP‑003 completed — listing wizard and edit form (session 5)
+- New `features/listings/{form.ts,ListingFormSections.tsx,NewListingPage.tsx,ListingReview.tsx,EditListingPage.tsx}`; routes `listings/new` (Suspense, `?draft=`), `listings/[id]/edit`; detail route wrapped in Suspense (`?tab=photos|activity`).
+- `api.ts`: `useListingTaxonomy`, `useLocationSearch`, `useCreateListing` (+ `findNewDraft`/`DraftNotFoundError` for FBG‑052), `useUpdateListing`; `useListing(…, enabled)`; `ListingDetail` gains `location_ref`, `pets_allowed`, `country`.
+- `Button.tsx`: `buttonClasses()` for links styled as buttons. Detail: Edit / Continue draft; list: New listing (`listings.manage_own`); incomplete‑publish hint links to the edit form (KI‑FE‑038 closed).
+- `test/render.tsx`: seeds the session cache when a session is given (as the workspace layout does).
+- Messages `listings.form.*`, `listings.wizard.*`, `listings.edit.*`, `listings.new`, `detail.edit/continueDraft` (en/ur/ar).
+- **Verification:** 12 new tests (+ link assertions); live check (see TESTING_STATUS).
+

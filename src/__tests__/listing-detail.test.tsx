@@ -84,6 +84,8 @@ describe("ListingDetailPage", () => {
     expect(screen.getByText(/Corner house\.\s+Near the park\./)).toBeInTheDocument();
     expect(screen.getByText("No photos yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All listings" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings`);
+    // A draft continues in the wizard; other statuses open the edit form.
+    expect(await screen.findByRole("link", { name: "Continue draft" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings/new?draft=${ID}`);
     const activity = await screen.findByRole("tab", { name: "Activity" });
     fireEvent.mouseDown(activity);
     expect(await screen.findByText("Published → Draft")).toBeInTheDocument();
@@ -98,6 +100,7 @@ describe("ListingDetailPage", () => {
     await screen.findByRole("heading", { level: 1, name: "10 marla house" });
     await waitFor(() => expect(screen.queryByRole("tab", { name: "Activity" })).not.toBeInTheDocument());
     expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Edit|Continue draft/ })).not.toBeInTheDocument();
   });
 
   it("offers only the backend's allowed moves; a 400 lists what's missing", async () => {

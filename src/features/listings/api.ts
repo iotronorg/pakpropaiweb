@@ -69,6 +69,9 @@ export type ListingDetail = ListingRow & {
   furnished_status: string | null;
   construction_status: string | null;
   amenities: string[];
+  pets_allowed?: boolean | null;
+  country?: string;
+  location_ref?: { id: number; name: string; level: string; path: string } | null;
   images: ListingImage[];
   status_changed_at: string | null;
   published_at: string | null;
@@ -94,10 +97,11 @@ export const listingKeys = {
   lifecycle: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "listings", "lifecycle", id),
 };
 
-export function useListing(orgId: WorkspaceOrgId, id: string) {
+export function useListing(orgId: WorkspaceOrgId, id: string, enabled = true) {
   return useQuery<ListingDetail>({
     queryKey: listingKeys.detail(orgId, id),
     queryFn: ({ signal }) => api.get<ListingDetail>(`/properties/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
+    enabled: enabled && Boolean(id),
     staleTime: 30_000,
   });
 }
@@ -222,3 +226,84 @@ export function checkPhotoFiles(files: File[], existing: number): { ok: File[]; 
   const room = Math.max(0, MAX_LISTING_PHOTOS - existing);
   return { ok: ok.slice(0, room), problems, overLimit: Math.max(0, ok.length - room) };
 }
+
+/* ── Create / edit (FE-PROP-003) ───────────────────────────────────────── */
+
+export type TaxonomyOption = { key: string; label: string };
+export type ListingTaxonomy = {
+  categories: Array<TaxonomyOption & { subtypes: TaxonomyOption[] }>;
+  amenities: Array<TaxonomyOption & { group: string }>;
+};
+
+/** `GET properties/taxonomy/?market=&lang=` — amenity labels are localized; category/subtype labels are English (we translate categories ourselves). */
+export function useListingTaxonomy(market: string, lang: string) {
+  return useQuery<ListingTaxonomy>({
+    queryKey: ["listing-taxonomy", market, lang],
+    queryFn: ({ signal }) => api.get("/properties/taxonomy/", { params: { market, lang }, signal }).then((r) => r.data),
+    staleTime: 60 * 60_000,
+  });
+}
+
+export type LocationNode = { id: number; name: string; level: string; path: string; parent_id: number | null; market: string; aliases?: string[] };
+
+/** `GET locations/?q=&market=&level=` autocomplete (≥ 2 characters). */
+export function useLocationSearch(q: string, market: string, level?: "city") {
+  const query = q.trim();
+  return useQuery<LocationNode[]>({
+    queryKey: ["locations", market, level ?? "any", query.toLowerCase()],
+    queryFn: ({ signal }) =>
+      api
+        .get("/locations/", { params: { q: query, market, ...(level ? { level } : {}) }, signal })
+        .then((r) => adaptPageNumber<LocationNode>(r.data).items),
+    enabled: query.length >= 2,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The created draft could not be identified (FBG-052); it exists — see the Drafts tab. */
+export class DraftNotFoundError extends Error {
+  constructor() {
+    super("draft_not_found");
+    this.name = "DraftNotFoundError";
+  }
+}
+
+/**
+ * FBG-052: `POST properties/` answers with the create serializer, which has no
+ * `id`. Find the new draft among the newest drafts: same title, created after
+ * the request started (2 s clock-skew allowance). Never guesses.
+ */
+async function findNewDraft(title: string, startedAt: number): Promise<string> {
+  const page = await api.get("/properties/", { params: { status: "draft", ordering: "-created_at" } });
+  const rows = adaptPageNumber<ListingRow>(page.data).items;
+  const match = rows.filter((r) => r.title === title.trim() && Date.parse(r.created_at) >= startedAt - 2000);
+  if (match.length !== 1) throw new DraftNotFoundError();
+  return match[0].id;
+}
+
+export function useCreateListing(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Record<string, unknown>): Promise<{ id: string }> => {
+      const startedAt = Date.now();
+      const created = (await api.post("/properties/", { ...body, status: "draft" })).data as { id?: string };
+      if (created?.id) return { id: created.id };
+      return { id: await findNewDraft(String(body.title ?? ""), startedAt) };
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...listingKeys.all(orgId), "list"] }),
+  });
+}
+
+export function useUpdateListing(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      api.patch<ListingDetail>(`/properties/${encodeURIComponent(id)}/`, body).then((r) => r.data),
+    onSuccess: (detail) => {
+      qc.setQueryData(listingKeys.detail(orgId, id), detail);
+      return qc.invalidateQueries({ queryKey: [...listingKeys.all(orgId), "list"] });
+    },
+  });
+}
+

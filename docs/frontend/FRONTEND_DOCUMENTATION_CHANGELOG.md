@@ -11,7 +11,7 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ## v1.4 — 2026-12-01 — Listings scope (ROLE_AND_PERMISSION_MATRIX §6, gap analysis)
 
-- **FBG‑049** `properties/` scopes by `User.role`, not the route org (verified in source and on a local backend). Matrix v1.3 §6 row added; the frontend hides `listings.*` for accounts other than developer/agent. **FBG‑050** agent filter (enhancement). **FBG‑051** `can_manage` on listing detail (enhancement). Record only; no backend change (owner decision).
+- **FBG‑049** `properties/` scopes by `User.role`, not the route org (verified in source and on a local backend). Matrix v1.3 §6 row added; the frontend hides `listings.*` for accounts other than developer/agent. **FBG‑050** agent filter (enhancement). **FBG‑051** `can_manage` on listing detail (enhancement). **FBG‑052** create response without `id` (P1, workaround in place). Record only; no backend change (owner decision).
 
 ## v1.3 — 2026-12-01 — Gaps found in the live backend check (FRONTEND_BACKEND_GAP_ANALYSIS)
 

@@ -661,7 +661,9 @@
         "staff": "RealTron moderator",
         "lister": "Your team"
       },
-      "created": "Created as {to}"
+      "created": "Created as {to}",
+      "edit": "Edit",
+      "continueDraft": "Continue draft"
     },
     "lifecycle": {
       "change": "Change status",
@@ -726,7 +728,7 @@
         "suspend": "Listing suspended"
       },
       "incompleteTitle": "Add these details first",
-      "incompleteHint": "Editing listings in this workspace is coming next; until then use your current listings page.",
+      "incompleteHint": "Open the edit form to add them.",
       "fields": {
         "title": "Title",
         "purpose": "Purpose",
@@ -779,6 +781,135 @@
         "end": "Dropped at position {n} of {total}.",
         "cancel": "Move cancelled."
       }
+    },
+    "new": "New listing",
+    "form": {
+      "purpose": "Purpose",
+      "category": "Category",
+      "subtype": "Type",
+      "notSet": "Not set",
+      "title": "Title",
+      "titleHelp": "Clients see this first. Mention size, type and area.",
+      "titlePlaceholderSale": "e.g. 10 marla house in DHA Phase 5",
+      "titlePlaceholderRent": "e.g. 2 bed apartment for rent in Gulberg",
+      "city": "City",
+      "area": "Area or society",
+      "areaHelp": "Pick from the list so clients searching the area find it. If it isn't there, use what you typed.",
+      "pick": "Choose…",
+      "searchCity": "Search cities",
+      "searchArea": "Search areas and societies",
+      "typeTwo": "Type at least 2 letters",
+      "noPlaces": "No matching places",
+      "useTyped": "Not in our list — use as typed",
+      "typedNote": "This area isn't in our list yet; we'll match it to the map later.",
+      "size": "Size",
+      "unit": "Unit",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "parking": "Parking spaces",
+      "floor": "Floor",
+      "totalFloors": "Floors in building",
+      "yearBuilt": "Year built",
+      "furnished": "Furnishing",
+      "furnishedOpt": {
+        "furnished": "Furnished",
+        "semi_furnished": "Semi-furnished",
+        "unfurnished": "Unfurnished"
+      },
+      "construction": "Construction",
+      "constructionOpt": {
+        "ready": "Ready",
+        "under_construction": "Under construction",
+        "builder": "New from builder"
+      },
+      "pets": "Pets allowed",
+      "yes": "Yes",
+      "no": "No",
+      "amenities": "Amenities",
+      "amenitiesHelp": "Choose everything the property has.",
+      "pickAmenities": "Choose amenities",
+      "searchAmenities": "Search amenities",
+      "description": "Description",
+      "descriptionHelp": "Plain text. Describe the property, the area and what's nearby.",
+      "onRequest": "Price on request",
+      "onRequestHelp": "Clients ask you for the price instead of seeing it.",
+      "price": "Price",
+      "rent": "Rent",
+      "priceHelp": "Whole amount, no commas needed.",
+      "priceType": "Price is",
+      "priceTypeOpt": {
+        "total": "Total",
+        "per_month": "Per month",
+        "per_year": "Per year",
+        "per_sqm": "Per m²"
+      },
+      "negotiable": "Price is negotiable",
+      "deposit": "Security deposit",
+      "serviceCharge": "Service charge",
+      "serviceChargeHelp": "Maintenance or community fee, if any.",
+      "errors": {
+        "required": "Required.",
+        "tooLong": "Too long.",
+        "positive": "Must be more than 0.",
+        "year": "Enter a year between 1800 and ten years from now.",
+        "floorAboveTotal": "Can't be above the number of floors.",
+        "salePeriodic": "A sale price can't be per month or per year.",
+        "invalid": "Check this value."
+      }
+    },
+    "wizard": {
+      "title": "New listing",
+      "backToList": "All listings",
+      "progress": "Listing steps",
+      "steps": {
+        "type": "Type",
+        "location": "Location",
+        "details": "Details",
+        "price": "Price",
+        "photos": "Photos",
+        "review": "Review"
+      },
+      "help": {
+        "type": "What are you listing, and what should clients see as the title?",
+        "location": "Where is it? Choosing from the list helps clients find it.",
+        "details": "Size, rooms and features. Fill what you know; you can come back later.",
+        "price": "How much, and how is it paid?",
+        "photos": "Good photos get more enquiries. The first one is the cover.",
+        "review": "Check everything, then publish or send it for review."
+      },
+      "back": "Back",
+      "next": "Next",
+      "createDraft": "Save draft and continue",
+      "saveExit": "Save and finish later",
+      "notSavedYet": "Saved as a draft after the location step",
+      "saving": "Saving…",
+      "savedDraft": "Draft saved",
+      "saveFailed": "Couldn't save",
+      "retry": "Try again",
+      "notDraftTitle": "This listing isn't a draft any more",
+      "notDraftBody": "Make changes in the edit form.",
+      "openEdit": "Open edit form",
+      "missing": "Not added",
+      "edit": "Edit",
+      "editSection": "Edit {section}",
+      "fix": "Fix",
+      "descriptionChars": "{count} characters",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
+      "cannotSubmit": "This draft can't be submitted from here. Open the listing to see its status.",
+      "publishNote": "Published listings are visible to clients on WhatsApp and the web.",
+      "reviewNote": "A moderator checks the listing before clients can see it.",
+      "draftNotFound": "Your draft was saved, but we couldn't open it here. Find it in the Drafts tab of your listings.",
+      "stepOf": "Step {n} of {total} · {step}"
+    },
+    "edit": {
+      "title": "Edit: {title}",
+      "backToListing": "Back to listing",
+      "sections": "Form sections",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "saved": "Listing saved",
+      "noAccessTitle": "You can't edit this listing",
+      "noAccessBody": "Only the listing's owner, its agent and organization managers can edit it."
     }
   }
 }
