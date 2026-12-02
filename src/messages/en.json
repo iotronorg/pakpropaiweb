@@ -497,11 +497,9 @@
       "not_connected": "WhatsApp isn't connected",
       "not_connectedBody": "Clients can't reach your AI assistant until a WhatsApp number is connected.",
       "inactive": "WhatsApp is switched off",
-      "inactiveBody": "Messages from clients aren't being answered. Turn the connection back on in WhatsApp settings.",
+      "inactiveBody": "Your number's details aren't being used, so replies go out from the platform's shared number. Turn the integration back on in WhatsApp settings.",
       "webhook_unverified": "WhatsApp isn't receiving messages",
       "webhook_unverifiedBody": "Meta hasn't confirmed the webhook yet, so incoming messages may not arrive.",
-      "ai_off": "The AI assistant is off on WhatsApp",
-      "ai_offBody": "Clients only get replies from your team until it's turned back on.",
       "openSettings": "Open WhatsApp settings"
     },
     "appointmentStatus": {
@@ -1092,6 +1090,34 @@
         "intro": "Comparable listings on the platform, including other agencies'. For comparison only.",
         "empty": "No similar listings yet.",
         "beds": "{count, plural, one {# bed} other {# beds}}"
+      }
+    },
+    "attributes": {
+      "title": "Market details · {market}",
+      "body": "Details buyers and tenants in this market expect. Leave anything you don't know as Not set.",
+      "licenceTitle": "Publishing in {market} needs licence numbers",
+      "licenceBody": "Besides the permit below, the listing's agent and agency need these numbers in their profiles: {items}.",
+      "notSet": "Not set",
+      "yes": "Yes",
+      "no": "No",
+      "requiredShort": "needed to publish",
+      "requiredToPublish": "Needed before this listing can be published, e.g. {example}.",
+      "range": "From {min} to {max}.",
+      "atLeast": "{min} or more.",
+      "unknownTitle": "Other saved details",
+      "unknownBody": "Saved earlier but not part of this market's details. The server decides whether they can stay.",
+      "errors": {
+        "notInMarket": "Not a detail of this market.",
+        "bool": "Choose yes or no.",
+        "enum": "Choose one of the options.",
+        "string": "Enter text.",
+        "tooLong": "At most {maxLength} characters.",
+        "pattern": "This format isn't accepted — use letters, digits or the characters shown in the example.",
+        "number": "Enter a number.",
+        "integer": "Enter a whole number.",
+        "min": "Must be at least {min}.",
+        "max": "Must be at most {max}.",
+        "invalid": "Check this value."
       }
     }
   },
@@ -1990,5 +2016,222 @@
     "none": "No leads yet",
     "noMatch": "No lead matches that",
     "unnamed": "Unnamed lead"
+  },
+  "settingsHub": {
+    "noAccess": {
+      "title": "You can't change settings",
+      "body": "Only the organization's owners and admins manage settings."
+    },
+    "title": "Settings",
+    "subtitle": "How your organization works on RealTron.",
+    "whatsapp": {
+      "title": "WhatsApp",
+      "body": "Your business number, connection to Meta, AI replies, business profile and going live."
+    },
+    "organization": {
+      "title": "Organization profile, branding and features",
+      "body": "Name, logo, colours, languages and which features are on."
+    },
+    "oldVersion": "Old version",
+    "soon": "Soon"
+  },
+  "waSettings": {
+    "noAccess": {
+      "title": "You can't see WhatsApp settings",
+      "body": "Only the organization's owners and admins manage WhatsApp."
+    },
+    "back": "Settings",
+    "title": "WhatsApp",
+    "subtitle": "The number your clients message, how it connects to Meta, and what the AI does on it.",
+    "state": {
+      "not_configured": "Not set up",
+      "not_configuredBody": "No WhatsApp number is connected yet. Add your Meta details below, or start going live.",
+      "missing_credentials": "Details missing",
+      "missing_credentialsBody": "The Phone number ID and access token are both needed before messages can be sent or received.",
+      "inactive": "Turned off",
+      "inactiveBody": "The integration is turned off, so your number's details aren't used. Turn it on below.",
+      "webhook_unverified": "Waiting for Meta",
+      "webhook_unverifiedBody": "Meta hasn't confirmed the webhook yet, so incoming messages may not arrive. Check the webhook URL and verify token in your Meta app.",
+      "connected": "Connected",
+      "connectedBody": "Your number is connected and Meta delivers incoming messages."
+    },
+    "mode": {
+      "sandbox": "Sandbox",
+      "provisioning": "Going live…",
+      "production": "Live",
+      "failed": "Going live failed"
+    },
+    "overview": {
+      "title": "Overview",
+      "number": "Business number",
+      "none": "Not set",
+      "webhook": "Webhook",
+      "webhookAt": "Confirmed by Meta {time}",
+      "webhookNever": "Not confirmed yet",
+      "mode": "Mode",
+      "verify": "Verify connection",
+      "test": "Send test message",
+      "needCredentials": "Save the Phone number ID and access token first.",
+      "testTo": "The test message goes to your own number, <phone></phone>.",
+      "noPhone": "Your account has no phone number, so a test message can't be sent.",
+      "verifyOk": "Connection works",
+      "verifyOkBody": "Meta accepted your Phone number ID and access token.",
+      "verifyFailed": "Connection didn't work",
+      "metaUnreachable": "Meta couldn't be reached. Try again in a minute.",
+      "testSent": "Test message queued",
+      "testSentBody": "If Meta accepts it, it arrives in a minute or two. If it doesn't arrive, verify the connection — RealTron keeps retrying in the background.",
+      "testFailed": "Test message not sent",
+      "testUpstream": "Meta didn't send the message. Check the access token and number, then verify the connection."
+    },
+    "connection": {
+      "title": "Connection details",
+      "body": "From your app in Meta for Developers → WhatsApp → API setup.",
+      "display_phone": {
+        "label": "Business number",
+        "help": "As clients see it, with country code, e.g. +923001234567.",
+        "invalid": "Enter the number with + and country code, e.g. +923001234567.",
+        "mangled": "The number you saved couldn't be stored: the server replaced it with \"[PHONE]\". It's only shown to people, so messaging still works."
+      },
+      "phone_number_id": {
+        "label": "Phone number ID",
+        "help": "Meta's ID for this number (digits)."
+      },
+      "waba_id": {
+        "label": "WhatsApp Business Account ID",
+        "help": "Needed to go live and to use message templates."
+      },
+      "app_id": {
+        "label": "App ID",
+        "help": "From App settings → Basic."
+      },
+      "idInvalid": "Use digits only.",
+      "secrets": {
+        "title": "Secrets",
+        "body": "Saved secrets are never shown again. Type a new value only to replace one.",
+        "set": "Saved",
+        "notSet": "Not set",
+        "replaceHelp": "Leave empty to keep the saved value.",
+        "keepPlaceholder": "Leave empty to keep"
+      },
+      "access_token": {
+        "label": "Access token",
+        "help": "A System User token with whatsapp_business_messaging permission."
+      },
+      "app_secret": {
+        "label": "App secret",
+        "help": "Used to check that incoming messages really come from Meta."
+      },
+      "verify_token": {
+        "label": "Verify token",
+        "help": "Any text you choose. Enter the same text in your Meta app's webhook settings."
+      },
+      "otp_template_name": {
+        "label": "Sign‑in code template (optional)",
+        "help": "Your approved template for sign‑in codes. Leave empty to use the platform's."
+      },
+      "failed": "Couldn't save",
+      "unsaved": "You have unsaved changes",
+      "upToDate": "All changes saved",
+      "discard": "Discard",
+      "save": "Save",
+      "saved": "Connection details saved"
+    },
+    "profile": {
+      "title": "Business profile",
+      "body": "Your greeting and category on WhatsApp.",
+      "sync": "Send to Meta",
+      "syncNeedsCredentials": "Save the Phone number ID and access token first.",
+      "syncSaveFirst": "Save your changes first.",
+      "syncQueued": "Sending profile to Meta",
+      "syncQueuedBody": "It usually updates within a few minutes.",
+      "syncFailed": "Couldn't send the profile",
+      "syncedAt": "Last sent to Meta {time}",
+      "neverSynced": "Not sent to Meta yet",
+      "category": {
+        "label": "Business category",
+        "help": "Shown on your WhatsApp business profile.",
+        "none": "Not set",
+        "REAL_ESTATE": "Real estate",
+        "FINANCE": "Finance",
+        "LEGAL": "Legal",
+        "PROFESSIONAL_SERVICES": "Professional services",
+        "CONSTRUCTION": "Construction",
+        "OTHER": "Other"
+      },
+      "greeting": {
+        "label": "Greeting",
+        "help": "Opens the AI's first message to a new client and is your business description on WhatsApp. {count} of {max} characters.",
+        "placeholder": "Leave empty to use the standard greeting",
+        "tooLong": "Keep the greeting to {max} characters."
+      },
+      "failed": "Couldn't save",
+      "unsaved": "You have unsaved changes",
+      "upToDate": "All changes saved",
+      "discard": "Discard",
+      "save": "Save",
+      "saved": "Business profile saved",
+      "savedPushed": "It's being sent to Meta."
+    },
+    "goLive": {
+      "title": "Going live",
+      "body": "Move from the sandbox to your own WhatsApp Business number.",
+      "sandboxBody": "Your organization is in the sandbox. Going live checks your WhatsApp Business Account with Meta, registers the webhook, loads your approved templates and moves your sandbox leads, chats and listings across.",
+      "live": "You're live",
+      "liveBody": "Clients reach your organization on your own WhatsApp number.",
+      "running": "Going live…",
+      "runningBody": "This usually takes a few minutes. You can leave this page; it carries on.",
+      "failedTitle": "Going live stopped",
+      "failedBody": "A step didn't finish. Fix the details and try again; finished steps aren't repeated.",
+      "stepsLabel": "Steps",
+      "steps": {
+        "waba": "Check WhatsApp Business Account",
+        "webhook": "Register webhook",
+        "templates": "Load approved templates",
+        "data": "Move sandbox data"
+      },
+      "stepDone": "Done {time}",
+      "stepFailed": "Stopped here",
+      "stepRunning": "In progress",
+      "stepPending": "Not started",
+      "migrated": "Moved {leads} leads, {sessions} chats and {listings} listings from the sandbox.",
+      "start": "Go live",
+      "retry": "Try again",
+      "retryQueued": "Trying again",
+      "started": "Going live started",
+      "actionFailed": "Couldn't start",
+      "needs": "Save the WhatsApp Business Account ID and access token first.",
+      "confirmTitle": "Go live with your WhatsApp number?",
+      "confirmBody": "Your sandbox leads, chats and listings move to your live number. This can't be undone from here.",
+      "cancel": "Cancel"
+    },
+    "guide": {
+      "title": "How to connect your WhatsApp Business number",
+      "steps": {
+        "1": "In Meta Business Suite, create or open your business account.",
+        "2": "In Meta for Developers, create an app of type Business and add the WhatsApp product.",
+        "3": "Under WhatsApp → API setup, add your number and copy the Phone number ID and WhatsApp Business Account ID.",
+        "4": "Create a System User token with the whatsapp_business_messaging permission — this is the access token.",
+        "5": "Copy the App ID and App secret from App settings → Basic.",
+        "6": "Choose a verify token and enter it here and in the app's webhook settings.",
+        "7": "Set the app's webhook URL to the address below and subscribe it to messages.",
+        "8": "Save here, then Verify connection and Send test message."
+      },
+      "webhook": "Webhook URL",
+      "copy": "Copy webhook URL",
+      "copied": "Webhook URL copied",
+      "copyFailed": "Couldn't copy. Select the address and copy it.",
+      "metaLink": "Open Meta Business Suite"
+    },
+    "switch": {
+      "label": "WhatsApp integration",
+      "body": "When on, RealTron sends and receives on your own number with the details below. When off, these details aren't used.",
+      "onToast": "WhatsApp integration turned on",
+      "offToast": "WhatsApp integration turned off",
+      "confirmTitle": "Turn off the WhatsApp integration?",
+      "confirmBody": "RealTron stops using your number's details: replies go out from the platform's shared number and Meta's checks for your number stop working, until you turn it back on.",
+      "failed": "Couldn't save",
+      "turnOff": "Turn off",
+      "cancel": "Cancel"
+    }
   }
 }

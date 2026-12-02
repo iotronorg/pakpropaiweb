@@ -447,3 +447,66 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑ORG‑003 WhatsApp settings (DEVELOPMENT_STATUS "Exact next action" 1) — verify the `whatsapp/config/*` endpoints in `apps/whatsapp` first.
 
+
+## Session 11 — 2026‑12‑02
+
+**Objective:** resume from the verified state and build FE‑ORG‑003 WhatsApp settings (DEVELOPMENT_STATUS "Exact next action" 1).
+
+**Starting state:** `development` @ `a1e78dd` (owner commit "session 20" = frontend session 10 work). Working tree clean. Backend `pakpropai` @ `b25ddb2` (unchanged).
+
+**Verification of previous state:** session‑10 work present in code (inbox, bulk assign, BulkAssignDialog). The task summary table was stale (Phase 3 showed 15/11 vs the rows' 17/13 + 1 Blocked; Phase 8 showed 5 vs 8 rows) — corrected; MVP count recounted from rows (41/85).
+
+**Backend verified before building:** `apps/whatsapp/views.py` (`_get_org_for_wa`, config GET/PATCH, verify, test‑message, sync), `serializers.py` (mask, mask‑preserving PATCH), `models.py`, `provisioning_views.py`, `production_provisioner.py` (`last_step` semantics, resume on retry, `_fail`), `tasks.py` (profile push sends only greeting + first category), `client.py` (`get_wa_client`, buffered `send_text`), `router.py` (org resolution by `Organization.wa_phone_number_id`, greeting use), `compliance/middleware.py` + `PRIVACY_MASK_FIELD_ALLOWLIST`.
+
+**Tasks worked on / completed:** FE‑ORG‑003 → Completed (scope: SCR‑ORG‑102 settings + Settings hub). Split out: FE‑ORG‑006 (onboarding wizard + go‑live checklist) Pending.
+
+**Files created:** `src/features/settings/{whatsapp-api.ts,WhatsAppSettingsPage.tsx,SettingsPage.tsx,index.ts}`, `src/app/w/[orgId]/settings/{page.tsx,whatsapp/page.tsx}`, `src/__tests__/whatsapp-settings.test.tsx`; scratchpad only: `seed_s11.py`, `live_s12.mjs`, `fecheck.env`, screenshots `s12-*.png`.
+
+**Files modified:** `src/components/layout/workspace/nav.ts` (Settings ready), `src/features/home/{HomeDashboard.tsx,api.ts,widgets.tsx}` (banner → `/w` settings, no `ai_off`), `src/app/organization/settings/whatsapp-profile/page.tsx` (LegacyRedirect), `src/messages/{en,ur,ar}.json` (`settingsHub`, `waSettings`; `home.whatsapp.inactiveBody` corrected, `ai_off*` removed), tests `home-dashboard`, `migration`, `workspace-nav`. Docs: gap analysis (FBG‑066…070), API map, screen inventory, changelog, all eight trackers.
+
+**Bugs fixed / found:** found live and fixed in the frontend: going‑live failure text showed the access token (now never shown — FBG‑068); 185 px horizontal overflow at 375 px from that text; stored `[PHONE]` made the number field invalid and blocked saving (now treated as not saved — FBG‑067); "Test message sent" claimed delivery (now "queued" — FBG‑069); English greeting text mis‑ordered in RTL (`dir="auto"`). Home banner warned on `ai_enabled`, which the backend ignores (removed — FBG‑066).
+
+**Tests executed:** `npx jest` 416/416 (37 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` ✔; live check on an isolated `b25ddb2` stack (Meta blocked by a dead proxy) as owner, org admin (client account), team manager, Urdu 375 px (TESTING_STATUS session 11); stack and dev server removed.
+
+**Decisions:** FE‑ADR‑030 (settings offer only fields the backend acts on; secrets write‑only; backend error text from Meta calls never displayed). Scope split FE‑ORG‑003 / FE‑ORG‑006.
+
+**Problems encountered:** first live run reused DB state between runs (config already saved) — reset the test org's config/provisioning rows for a clean run; script selectors (`Soon` matched dev nav badges) and one stale wait text fixed in the script.
+
+**Backend gaps recorded (not changed):** FBG‑066, FBG‑067, **FBG‑068 (P0 security)**, FBG‑069, FBG‑070.
+
+**Blockers:** none for the next task. FE‑CRM‑012 still on FBG‑065.
+
+**Stopped at:** FE‑ORG‑003 complete and verified; trackers updated; all session‑11 work uncommitted (owner commits).
+
+**Next session starts with:** FE‑PROP‑004 + FE‑FOUND‑011 market config (DEVELOPMENT_STATUS "Exact next action" 1) — verify `apps/markets` (`markets/{code}/`) first.
+
+
+## Session 12 — 2026‑12‑02
+
+**Objective:** continue (owner: "continue") with DEVELOPMENT_STATUS "Exact next action" 1 — FE‑PROP‑004 + FE‑FOUND‑011 market config.
+
+**Starting state:** `development` @ `a1e78dd` + uncommitted session‑11 work (verified in session 11). Backend `pakpropai` @ `b25ddb2` (unchanged).
+
+**Backend verified before building:** `apps/markets/views.py` (`market_payload`), `listing_schema.py` (`attribute_errors`), `licensing.py` (`LICENCE_REQUIRED_MARKETS`), seeded schemas for PK/AE/GB/US/CA, listing serializer (`attributes` replaced on PATCH, nested errors), publish problem keys, `Property.country` default (`apps/properties/models.py:290`).
+
+**Tasks worked on / completed:** FE‑FOUND‑011 → Completed; FE‑PROP‑004 → Completed. Phase 2 complete (8/8).
+
+**Files created:** `src/lib/market/api.ts`, `src/features/listings/ListingAttributes.tsx`, `src/test/markets.ts`, `src/__tests__/market-attributes.test.tsx`; scratchpad only: `live_s13.mjs`, `clone_ae.py`, `q.py`, screenshots `s13-*.png`.
+
+**Files modified:** `src/features/listings/{form.ts,api.ts,ListingFormSections.tsx,NewListingPage.tsx,EditListingPage.tsx,ListingReview.tsx}`, `src/lib/api/errors.ts`, `src/lib/market/fallback.ts` (doc), `src/components/ui/Field.tsx`, `src/test/server.ts`, `src/messages/{en,ur,ar}.json` (`listings.attributes`), tests `listing-form`, `api-core`. Docs: API map, screen inventory, gap analysis (FBG‑071), changelog, all eight trackers.
+
+**Bugs fixed / found:** the wizard never sent `country`, so listings took the platform default market (frontend now sends it; backend FBG‑071). Found by tests and fixed: unset attribute Controllers registered `undefined` and blocked Save; group fieldsets carried `aria-required` (axe). Lint: `useListingFormSchema` first used a ref read during render (react‑hooks/refs) — replaced by a memo on the schema after checking RHF 7.75 applies the latest resolver each render.
+
+**Tests executed:** `npx jest` 424/424 (38 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` ✔; live check on an isolated `b25ddb2` stack: PK wizard (country, fields, units, autosave), AE edit (own market, validation, save), Urdu 375 px (TESTING_STATUS session 12); stack and dev server removed.
+
+**Decisions:** FE‑ADR‑031 (market rules from `markets/{code}/`; listing form drawn from the market schema; create sends `country`; edit follows the listing's market).
+
+**Problems encountered:** live script couldn't import Playwright from the scratchpad (symlinked `node_modules`, removed after); "Next" button selector also matched the Next.js dev‑tools button.
+
+**Backend gaps recorded (not changed):** FBG‑071.
+
+**Blockers:** none for the next task. FE‑CRM‑012 still on FBG‑065.
+
+**Stopped at:** FE‑FOUND‑011 + FE‑PROP‑004 complete and verified; trackers updated; sessions 11–12 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ORG‑002 org settings incl. licence numbers (DEVELOPMENT_STATUS "Exact next action" 1) — verify `organizations/me/` and agent profile endpoints first.

@@ -1,11 +1,9 @@
 /**
- * TEMPORARY market conventions until the market configuration API exists
- * (FBG-004: GET markets/{code}/). Values mirror the backend registry
- * pakpropai/apps/markets/registry.py (MARKET_REGISTRY) @ 0dc22d9.
- *
- * Only formatting conventions live here — no listing attributes, licence rules
- * or disclaimers. Replace reads of this module with the API once FBG-004 ships
- * (tracked as FE-FOUND-011 / KI-FE-004).
+ * Built-in market conventions, mirroring the backend registry
+ * pakpropai/apps/markets/registry.py (MARKET_REGISTRY). Since FE-FOUND-011 the market API
+ * (`markets/{code}/`, lib/market/api.ts) is the source: these values are what screens use while it
+ * loads or if it fails, and what the synchronous formatters use (digit grouping by currency matches
+ * the API's rule: lakh/crore for PK only). No listing attributes, licence rules or disclaimers here.
  */
 
 export type MarketCode = "PK" | "AE" | "GB" | "US" | "CA";

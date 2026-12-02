@@ -3,9 +3,11 @@
  * edit form (SCR-ORG-063). Client rules mirror the backend
  * (PropertyCreateSerializer, Property.v2_errors @ pakpropai 0dc22d9); the
  * server still has the last word and its 400 fields map back onto these names.
- * Market attributes / licence fields wait for FBG-004.
+ * Market attributes (FE-PROP-004) are validated against the market's listing schema
+ * (`markets/{code}/`), read through a getter so the schema can arrive after the form mounts.
  */
 import { z } from "zod";
+import { attributeErrors, type AttributeValue, type ListingSchema } from "@/lib/market/api";
 import type { ListingDetail } from "./api";
 
 export const FORM_PURPOSES = ["sale", "rent_long", "rent_short", "lease_commercial"] as const;
@@ -23,7 +25,15 @@ export function priceTypesFor(purpose: string): Array<(typeof PRICE_TYPES)[numbe
 const count = z.number().int().min(0).max(32767).nullable();
 const maxYear = new Date().getFullYear() + 10;
 
-export const listingFormSchema = z
+// A Controller for an unset attribute registers `undefined`: unset, like null / "".
+const attributeValue = z.union([z.string(), z.number(), z.boolean(), z.null(), z.undefined()]);
+
+/**
+ * The form schema. `getAttributeSchema` returns the market's listing schema when known (null: no
+ * attribute rules yet — the server still checks).
+ */
+export function makeListingFormSchema(getAttributeSchema: () => ListingSchema | null = () => null) {
+  return z
   .object({
     purpose: z.enum(FORM_PURPOSES),
     category: z.enum(FORM_CATEGORIES),
@@ -52,13 +62,20 @@ export const listingFormSchema = z
     price_on_request: z.boolean(),
     deposit: z.number().min(0).nullable(),
     service_charge: z.number().min(0).nullable(),
+    attributes: z.record(z.string(), attributeValue),
   })
   .superRefine((v, ctx) => {
     if (v.floor != null && v.total_floors != null && v.floor > v.total_floors)
       ctx.addIssue({ code: "custom", path: ["floor"], message: "floorAboveTotal" });
     if (v.purpose === "sale" && PERIODIC.includes(v.price_type))
       ctx.addIssue({ code: "custom", path: ["price_type"], message: "salePeriodic" });
+    for (const [key, code] of Object.entries(attributeErrors(getAttributeSchema(), v.attributes)))
+      ctx.addIssue({ code: "custom", path: ["attributes", key], message: `attr.${code}` });
   });
+}
+
+/** Without market rules (tests, callers that only need the shape). */
+export const listingFormSchema = makeListingFormSchema();
 
 export type ListingFormValues = z.input<typeof listingFormSchema>;
 
@@ -68,7 +85,7 @@ export const SECTION_FIELDS = {
   location: ["city", "location", "location_id"],
   details: [
     "description", "size", "bedrooms", "bathrooms", "floor", "total_floors", "year_built",
-    "parking_spaces", "furnished_status", "construction_status", "pets_allowed", "amenities",
+    "parking_spaces", "furnished_status", "construction_status", "pets_allowed", "amenities", "attributes",
   ],
   price: ["price", "currency", "price_type", "price_negotiable", "price_on_request", "deposit", "service_charge"],
 } as const satisfies Record<string, ReadonlyArray<keyof ListingFormValues>>;
@@ -76,15 +93,27 @@ export type FormSection = keyof typeof SECTION_FIELDS;
 export const FORM_SECTIONS = Object.keys(SECTION_FIELDS) as FormSection[];
 export const FORM_FIELDS = Object.values(SECTION_FIELDS).flat() as Array<keyof ListingFormValues>;
 
-/** Backend field name (400 `fields`) → form field + section. */
+/** Backend field name (400 `fields`, publish problems) → form field + section. `attributes.<key>` stays dotted. */
 export function sectionOfServerField(field: string): FormSection | null {
-  const name = field === "size_value" || field === "size_unit" ? "size" : field;
+  const name = field === "size_value" || field === "size_unit" ? "size" : field.startsWith("attributes.") ? "attributes" : field;
   for (const s of FORM_SECTIONS) if ((SECTION_FIELDS[s] as readonly string[]).includes(name)) return s;
   return null;
 }
 export function formFieldOfServerField(field: string): keyof ListingFormValues | null {
+  if (/^attributes\.[a-z][a-z0-9_]*$/.test(field)) return field as keyof ListingFormValues; // a dotted form path
   const name = field === "size_value" || field === "size_unit" ? "size" : field;
   return (FORM_FIELDS as string[]).includes(name) ? (name as keyof ListingFormValues) : null;
+}
+
+/**
+ * Server field errors as the form names them: a nested `attributes` error is also reported per key
+ * (`attributes.<key>`, see lib/api/errors) — keep only the per‑key ones so the message isn't shown twice.
+ */
+export function dedupeAttributeErrors(fields: Record<string, string[]>): Record<string, string[]> {
+  if (!Object.keys(fields).some((k) => k.startsWith("attributes."))) return fields;
+  const { attributes: _whole, ...rest } = fields;
+  void _whole;
+  return rest;
 }
 
 export function emptyListingForm(market: { currency: string; defaultAreaUnit: string; rentPeriod: "month" | "year" }): ListingFormValues {
@@ -95,7 +124,7 @@ export function emptyListingForm(market: { currency: string; defaultAreaUnit: st
     bedrooms: null, bathrooms: null, floor: null, total_floors: null, year_built: null, parking_spaces: null,
     furnished_status: null, construction_status: null, pets_allowed: null, amenities: [],
     price: null, currency: market.currency, price_type: "total", price_negotiable: false, price_on_request: false,
-    deposit: null, service_charge: null,
+    deposit: null, service_charge: null, attributes: {},
   };
 }
 
@@ -130,6 +159,7 @@ export function listingToForm(d: ListingDetail, fallback: ListingFormValues): Li
     price_on_request: Boolean(d.price_on_request),
     deposit: num(d.deposit),
     service_charge: num(d.service_charge),
+    attributes: { ...(d.attributes ?? {}) },
   };
 }
 
@@ -166,7 +196,13 @@ export function formToPayload(v: ListingFormValues): ListingPayload {
     price_on_request: v.price_on_request,
     deposit: rent ? v.deposit : null,
     service_charge: v.service_charge,
+    attributes: cleanAttributes(v.attributes),
   };
+}
+
+/** Unknown values ("" / null) are left out: the backend replaces the whole object, so leaving a key out clears it. */
+export function cleanAttributes(a: Record<string, AttributeValue | undefined> | undefined): Record<string, AttributeValue> {
+  return Object.fromEntries(Object.entries(a ?? {}).filter(([, v]) => v != null && v !== "")) as Record<string, AttributeValue>;
 }
 
 /** Keys whose value differs (deep compare by JSON). */

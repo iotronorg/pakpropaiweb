@@ -1,11 +1,15 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑02 (session 10). Only commands actually executed are recorded.
+Last updated: 2026‑12‑02 (session 12). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s12) | `npx jest` | ✔ 38 suites, 424/424 passed (`market-attributes` new, 8 incl. axe; `listing-form` create sends `country`; `api-core` dotted keys) | 2026‑12‑02 (s12) |
+| Type check / lint / build (s12) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ | 2026‑12‑02 (s12) |
+| Unit/component tests (s11) | `npx jest` | ✔ 37 suites, 416/416 passed (`whatsapp-settings` new, 19 incl. axe; `home-dashboard`, `migration`, `workspace-nav` updated) | 2026‑12‑02 (s11) |
+| Type check / lint / build (s11) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ | 2026‑12‑02 (s11) |
 | Unit/component tests (s10, after FE‑CRM‑008) | `npx jest` | ✔ 36 suites, 397/397 passed (`leads-list` +2: bulk assign) | 2026‑12‑02 (s10) |
 | Type check / lint / build (s10, after FE‑CRM‑008) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ | 2026‑12‑02 (s10) |
 | Unit/component tests (s10) | `npx jest` | ✔ 36 suites, 395/395 passed (`inbox` rewritten 9 incl. axe, `inbox-reply` rewritten 12 incl. axe, `notifications` link rules updated) | 2026‑12‑02 (s10) |
@@ -56,6 +60,7 @@ Last updated: 2026‑12‑02 (session 10). Only commands actually executed are r
 | `workspace-nav.test.ts` | 12 | Sidebar items vs matrix §5.1 for 8 columns, gaps, helpers |
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
+| `market-attributes.test.tsx` | 8 | Market config merge (API over fallback), attribute rules = backend `attribute_errors`, licence keys, form helpers; edit form: PK details + units from the API, whole `attributes` PATCH, clearing leaves the key out, AE permit marked + licence note + client errors stop the save, server attribute error on its field, market API down (axe) |
 | `listing-form.test.tsx` | 12 | Form model (detail ↔ v2 payload, no deprecated aliases, price on request, rental‑only deposit, diff, autosave leaves out client‑invalid fields, price types per purpose, server field → section); wizard: step validation, city/area pickers (area within city), axe, create after location + draft lookup without `id` (FBG‑052) + URL `?draft=`, autosave PATCH of only the changed field; typed area (location_id null) + trial‑limit 403 shown; unidentifiable draft → Drafts tab (no duplicate); review offers only allowed targets, 400 list + Fix → step; no access; edit form: all sections, PATCH diff only, server errors on fields (size_value → size), read‑only viewers |
 | `listing-assistant.test.tsx` | 10 | Suggestion → form mapping (ints, enums, size, amenities added not replaced, deposit only for rentals, attributes/instalments not applicable), applied check, gap → section; edit form: missing‑info groups + completeness + Fix (photos link, sheet closes) + no Fix for market attributes + axe; describe: notes sent, fallback title + reason, removed sentences, current vs suggested, editable draft → Use writes the form only (no PATCH), unsaved warning, Save sends it; extract: empty text → `{}`, quotes, amenity add, not applicable row, rejected count, Accept / Accept all, no PATCH; errors: 429 Retry‑After countdown disables the button, 503 `ai.stopped`, 400 on the text field, 403 `feature_disabled`; flag off → only Missing info; wizard: no assistant before the draft exists, autosave PATCH before the missing‑info GET, Fix → step, accepted text autosaves |
 | `migration.test.tsx` | 7 | `loginDestination` per user kind (org member, admin, solo agent, developer without org, no session); unsafe `next` (`//`, `/\`, absolute, `/login`); `primaryOrgId`; unbuilt nav items' legacy hrefs per account type; `LegacyRedirect` member → replace, no org → legacy page. Also updated: `proxy.test.ts` (`/` → `/w`), `app-shell.test.tsx` (Old version links), `lead-detail.test.tsx` (+1 conversation link) |
@@ -256,3 +261,21 @@ Fresh isolated `fecheck` stack on `b25ddb2`; seeds `seed_s8.py`, `seed_s8b.py`, 
 - **Agent:** no selection checkboxes. **Urdu 375 px:** cards show checkboxes on the start side, bulk bar "2 لیڈز منتخب" with the action, RTL correct.
 - **API errors/console:** only the known owner `agents/me/` 404 (KI‑FE‑034). Stack and dev server removed; pre‑existing containers untouched.
 
+## Manual verification (session 11) — FE‑ORG‑003 WhatsApp settings against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (recipe in session 7) with **outbound HTTP blocked**: `HTTP_PROXY`/`HTTPS_PROXY=http://127.0.0.1:9` (+ `NO_PROXY` for the fecheck hosts) in the backend env, because dev runs Celery tasks inline and a saved token triggers Graph calls. Seed `seed_s11.py` (owner, org admin with a client account, team manager). Playwright with system Chrome (`live_s12.mjs`).
+- **Owner:** Home banner "WhatsApp isn't connected" → Open WhatsApp settings → `/w/<org>/settings/whatsapp`. "Not set up", Verify disabled, sandbox text (provisioning 404 handled). Saved number, Phone number ID, WABA ID and three secrets → PATCH with exactly the typed values; state "Turned off"; three "Saved" badges; switch on → "Waiting for Meta". Verify → 502 → "Meta couldn't be reached" (raw exception not shown). Test message → backend `{ok:true}` although Meta was unreachable (FBG‑069) → page says "queued". Profile greeting + Real estate → PATCH `{category_tags:["REAL_ESTATE"], localized_greeting}`. Go live → confirm → task ran inline and failed at the WABA step → "Going live stopped", step 1 "Stopped here", Try again. After reload the greeting persisted; the number came back as `[PHONE]` (FBG‑067) and is shown empty with the explanation. Page HTML contains no access token. Hub: WhatsApp link + "Old version" link to `/organization/settings`; nav Settings link. Legacy `/organization/settings/whatsapp-profile` → redirected to `/w`.
+- **Org admin (client account):** hub shows organization profile as "Soon"; opens WhatsApp settings with the saved config.
+- **Team manager:** no Settings nav item; direct URL → "You can't see WhatsApp settings", no `whatsapp/config/` request.
+- **Urdu 375 px:** RTL, no horizontal overflow (first run: 185 px from the unbroken `error_detail` — fixed by not showing it); greeting textarea `dir="auto"` added after the screenshot showed English mis‑ordered.
+- **First run found:** token in the failure text (FBG‑068), overflow, `[PHONE]` blocking the form, "sent" wording — all fixed and re‑run clean (DB config/provisioning rows reset between runs). Script issues: `Soon` matched dev nav badges; stale wait text after the copy change.
+- **API errors/console:** expected only — owner `agents/me/` 404 (KI‑FE‑034), `provisioning/status/` 404 before the first start, verify 502, `auth/csrf/` 429 on the 4th quick login. Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.
+
+## Manual verification (session 12) — FE‑FOUND‑011 + FE‑PROP‑004 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as session 11), seed `seed_s11.py`, Playwright with system Chrome (`live_s13.mjs`, scratchpad). `markets/AE/` answered 200 with `Cache-Control: public, max-age=3600`; AE `licence.required_for_publish` false (no market on `LICENCE_REQUIRED_MARKETS`).
+- **Owner, wizard (PK org):** title → Lahore / DHA → Save draft → POST body has `country: "PK"`; Details shows "Market details · Pakistan" with all 7 PK fields; Unit options marla, kanal, sq ft, m², acre (from the API); Corner plot Yes + Plot number "12‑B" → autosave PATCH `{attributes: {corner: true, plot_number: "12-B"}}`; DB row `country=PK`, attributes stored.
+- **Owner, edit of an AE listing (same org, cloned in the DB with `country=AE`):** "Market details · United Arab Emirates" (listing's own market), no licence note (not required); units sq ft, m², acre; permit "AB CD" + Rent cheques 13 → "This format isn't accepted…" and "Must be at most 12.", no PATCH; fixed to 7114213900 / 4 + Freehold Yes → PATCH `{attributes: {freehold: true, rent_cheques: 4, rera_permit_number: "7114213900"}}`, back to the detail; DB stored.
+- **Urdu 375 px (PK listing):** RTL, Urdu labels (کارنر پلاٹ…), saved values shown, no horizontal overflow. Market name in the legend is English ("Pakistan" — KI‑FE‑077).
+- **Script issue:** "Next" matched the Next.js dev‑tools button too — scoped to `main`.
+- **API errors/console:** only owner `agents/me/` 404 (KI‑FE‑034). Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.

@@ -33,6 +33,7 @@ describe("toApiError", () => {
     expect(e.code).toBe("validation_error");
     expect(e.fieldError("phone")).toBe("This field is required.");
     expect(e.fields.address).toEqual(["Unknown city."]);
+    expect(e.fields["address.city"]).toEqual(["Unknown city."]);
     expect(e.requestId).toBe("abc12345");
   });
 

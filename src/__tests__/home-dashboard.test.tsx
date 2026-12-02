@@ -183,7 +183,7 @@ describe("HomeDashboard", () => {
 
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent("WhatsApp isn't connected");
-    expect(within(banner).getByRole("link", { name: "Open WhatsApp settings" })).toHaveAttribute("href", "/organization/settings");
+    expect(within(banner).getByRole("link", { name: "Open WhatsApp settings" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/whatsapp`);
 
     // Owners without an agent profile get no "my tasks" card.
     expect(screen.queryByRole("region", { name: "My tasks due today" })).not.toBeInTheDocument();

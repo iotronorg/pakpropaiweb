@@ -1,5 +1,6 @@
 "use client";
 
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getWhatsAppConfig, updateWhatsAppConfig, syncWaProfile } from "@/lib/api";
@@ -22,7 +23,7 @@ function defaultHours(): OrgWhatsAppConfig["support_hours"] {
   );
 }
 
-export default function WhatsAppProfilePage() {
+function WhatsAppProfilePage() {
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -269,5 +270,14 @@ export default function WhatsAppProfilePage() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** FE-SHELL-002: /w WhatsApp settings (FE-ORG-003) include the business profile. */
+export default function WhatsAppProfileRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/settings/whatsapp`}>
+      <WhatsAppProfilePage />
+    </LegacyRedirect>
   );
 }

@@ -75,6 +75,8 @@ export type ListingDetail = ListingRow & {
   amenities: string[];
   pets_allowed?: boolean | null;
   country?: string;
+  /** Market‑specific attributes, validated by the market's listing schema (FBG‑004). */
+  attributes?: Record<string, string | number | boolean | null>;
   location_ref?: { id: number; name: string; level: string; path: string } | null;
   images: ListingImage[];
   status_changed_at: string | null;

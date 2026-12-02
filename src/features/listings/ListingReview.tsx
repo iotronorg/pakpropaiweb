@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Surface";
 import type { ApiError } from "@/lib/api/errors";
 import { formatMoney, formatNumber, type AppLocale } from "@/lib/format";
-import { sectionOfServerField, type FormSection, type ListingFormValues } from "./form";
+import { dedupeAttributeErrors, sectionOfServerField, type FormSection, type ListingFormValues } from "./form";
 import { actionFor } from "./lifecycle";
 
 const SUBMIT_TARGETS = ["published", "pending_review"] as const;
@@ -103,7 +103,7 @@ export function ListingReview({
 function SubmitError({ error, onEdit }: { error: ApiError; onEdit: (s: FormSection | "photos") => void }) {
   const t = useTranslations("listings.lifecycle");
   const w = useTranslations("listings.wizard");
-  const fields = Object.entries(error.fields);
+  const fields = Object.entries(dedupeAttributeErrors(error.fields));
   if (error.kind !== "validation" || fields.length === 0) return <Alert tone="danger" title={t("failedTitle")}>{error.message}</Alert>;
   return (
     <Alert tone="danger" title={t("incompleteTitle")}>
@@ -113,8 +113,15 @@ function SubmitError({ error, onEdit }: { error: ApiError; onEdit: (s: FormSecti
           return (
             <li key={field} className="flex flex-wrap items-baseline gap-x-2">
               <span>
-                {t.has(`fields.${field}` as never) ? t(`fields.${field}` as never) : field.replace(/_/g, " ")}
-                {messages[0] ? `: ${messages[0]}` : ""}
+                {/* Dotted keys (attributes.rera_permit_number, organization.license_number) come with a full sentence. */}
+                {field.includes(".") && messages[0] ? (
+                  messages[0]
+                ) : (
+                  <>
+                    {t.has(`fields.${field}` as never) ? t(`fields.${field}` as never) : field.replace(/_/g, " ")}
+                    {messages[0] ? `: ${messages[0]}` : ""}
+                  </>
+                )}
               </span>
               {section && (
                 <Button variant="link" size="sm" onClick={() => onEdit(section)}>

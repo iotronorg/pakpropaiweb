@@ -17,7 +17,6 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { toApiError } from "@/lib/api/errors";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import { useListing, useListingLifecycle, useListingTaxonomy, useUpdateListing, type ListingDetail } from "./api";
 import {
@@ -25,7 +24,6 @@ import {
   FORM_FIELDS,
   FORM_SECTIONS,
   formToPayload,
-  listingFormSchema,
   listingToForm,
   formFieldOfServerField,
   payloadDiff,
@@ -35,7 +33,7 @@ import {
 import { ListingAssistant } from "./ListingAssistant";
 import { DetailsSection, LocationSection, PriceSection, TypeSection } from "./ListingFormSections";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
-import { useOrgMarket } from "./NewListingPage";
+import { remapSizeError, useListingFormSchema, useOrgMarket } from "./NewListingPage";
 
 export function EditListingPage({ orgId, listingId }: { orgId: string; listingId: string }) {
   if (!useListingsAllowed()) return <ListingsNoAccess />;
@@ -91,11 +89,13 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
   const locale = useLocale();
   const router = useRouter();
   const toast = useToast();
-  const market = useOrgMarket(orgId);
+  // The listing's own market (its country), not necessarily the organization's.
+  const market = useOrgMarket(orgId, detail.country);
   const taxonomy = useListingTaxonomy(market.code, locale);
   const update = useUpdateListing(orgId, listingId);
   const [initial] = useState(() => listingToForm(detail, emptyListingForm(market)));
-  const form = useZodForm(listingFormSchema, { defaultValues: initial });
+  const formSchema = useListingFormSchema(market);
+  const form = useZodForm(formSchema, { defaultValues: initial });
   const [saved, setSaved] = useState<ListingPayload>(() => formToPayload(initial));
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -123,9 +123,9 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
         router.push(detailHref);
       },
       onError: (err) => {
-        const e = toApiError(err);
-        for (const k of ["size_value", "size_unit"]) if (e.fields[k]) { e.fields.size = e.fields[k]; delete e.fields[k]; }
-        const rest = applyServerErrors(form, e, FORM_FIELDS);
+        const e = remapSizeError(err);
+        const known = Object.keys(e.fields).map(formFieldOfServerField).filter(Boolean) as Array<keyof ListingFormValues>;
+        const rest = applyServerErrors(form, e, [...FORM_FIELDS, ...known]);
         setFormError(rest.length || Object.keys(e.fields).length === 0 ? e.message : null);
       },
     });
@@ -134,7 +134,7 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
   const sections = {
     type: <TypeSection form={form} taxonomy={taxonomy.data} />,
     location: <LocationSection form={form} market={market.code} />,
-    details: <DetailsSection form={form} taxonomy={taxonomy.data} />,
+    details: <DetailsSection form={form} taxonomy={taxonomy.data} market={market} />,
     price: <PriceSection form={form} />,
   };
 

@@ -2,15 +2,15 @@
 
 Execution view of [FRONTEND_DEVELOPMENT_ROADMAP](../FRONTEND_DEVELOPMENT_ROADMAP.md) — that document holds the full objectives, module lists and acceptance criteria per phase; this file tracks sequence, status and changes. Task detail: [DEVELOPMENT_TASKS](DEVELOPMENT_TASKS.md).
 
-Last updated: 2026‑12‑02 (session 9). Backend session 46 closed the blocking gaps listed below (except FBG‑003/019/029/031/032/033, Future); the "must close" column is kept for history.
+Last updated: 2026‑12‑02 (session 12). Backend session 46 closed the blocking gaps listed below (except FBG‑003/019/029/031/032/033, Future); the "must close" column is kept for history.
 
 ## Phases and milestones
 
 | Order | Phase | Milestone | Priority | Depends on | Backend gaps that must close | Status |
 |---|---|---|---|---|---|---|
-| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (15/22; nothing blocked) |
+| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (16/22; nothing blocked; FE‑FOUND‑011 done s12) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (5/16 — shell, home v1, login switch, legacy links, session bootstrap adopted s8) |
-| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **In Progress** (7/8) — FE‑PROP‑004 now Pending (FBG‑004 shipped s46) |
+| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Completed** (8/8) — FE‑PROP‑004 done s12 on `markets/{code}/` |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (13/17; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
@@ -31,8 +31,8 @@ Last updated: 2026‑12‑02 (session 9). Backend session 46 closed the blocking
 
 1. ~~FE‑CRM‑001 Leads table~~ — **done s8** (legacy lead lists now redirect to `/w`). Follow‑up FE‑CRM‑008 (new lead, bulk assign).
 2. ~~Adopt shipped contracts, batches 1–2~~ — **done s9/s10** (FE‑CRM‑009, FE‑CRM‑007 part 2, FE‑CRM‑010 unified inbox + conversation state). Batch 3 = FE‑CRM‑011 (routing FBG‑061 / KI‑FE‑060, lead detail follow‑ups KI‑FE‑049) — small, P2; take it after FE‑CRM‑008.
-3. ~~FE‑CRM‑008 bulk assign~~ — **done s10** (new lead → FE‑CRM‑012, blocked by FBG‑065). Next: FE‑ORG‑003 WhatsApp settings (P0; FBG‑047 fixed: owner/admin only, `configured:false`).
-4. FE‑PROP‑004 + FE‑FOUND‑011 market config (`markets/{code}/`) — the last Phase 2 task.
+3. ~~FE‑CRM‑008 bulk assign~~ — **done s10** (new lead → FE‑CRM‑012, blocked by FBG‑065). ~~FE‑ORG‑003 WhatsApp settings~~ — **done s11** (onboarding + go‑live → FE‑ORG‑006).
+4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). **Next:** FE‑ORG‑002 org settings (profile/branding/features, plus licence numbers SCR‑ORG‑105 — KI‑FE‑078) and FE‑ORG‑006 onboarding + go‑live.
 5. FE‑WA‑003 templates, FE‑CRM‑005 notes, realtime (FBG‑006) replacing polling.
 6. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
 
@@ -65,3 +65,5 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑02 (s9) | Contract adoption split: FE‑CRM‑009 (batch 1, done) and FE‑CRM‑010 (inbox/conversation state, routing edits); FE‑CRM‑007 completed without realtime (stays FE‑FOUND‑017) | Batch 1 touched seven built screens with small, separately verifiable changes; the inbox switch changes the Conversations model (people → inbox rows) and deserves its own task |
 | 2026‑12‑02 (s10) | FE‑CRM‑010 done as inbox + conversation state; routing edits and lead‑detail follow‑ups split into FE‑CRM‑011 (P2); next is FE‑CRM‑008 | The inbox work was the P1 part and filled the session; the remaining items are small and independent |
 | 2026‑12‑02 (s10, cont.) | FE‑CRM‑008 done as bulk assign only; New lead split into FE‑CRM‑012, Blocked on FBG‑065; next is FE‑ORG‑003 | `POST leads/` can't create a lead for a person (verified in code); building a form that can't save would mislead |
+| 2026‑12‑02 (s11) | FE‑ORG‑003 done as WhatsApp settings (SCR‑ORG‑102); onboarding wizard + go‑live checklist split into FE‑ORG‑006; next is FE‑PROP‑004 + FE‑FOUND‑011 | Settings were the P0 core and filled the session; the wizard needs the profile/branding (FE‑ORG‑002) and team (FE‑ORG‑004) steps. Phase 2 has a backend deadline |
+| 2026‑12‑02 (s12) | FE‑FOUND‑011 + FE‑PROP‑004 done together; Phase 2 complete; licence profile numbers (BRN/ORN) left to SCR‑ORG‑105 with FE‑ORG‑002; next is FE‑ORG‑002 | The listing form needed the market API; no market requires licences yet, so the profile fields belong with org settings |

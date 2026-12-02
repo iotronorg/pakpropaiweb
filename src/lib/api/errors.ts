@@ -104,6 +104,14 @@ function normaliseFields(raw: unknown): Record<string, string[]> {
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     const messages = flattenMessages(value);
     if (messages.length) out[key] = messages;
+    // Nested field errors ({attributes: {plot_number: [...]}}) are also kept per key, dotted
+    // ("attributes.plot_number"), the shape the backend uses for publish problems.
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [sub, subValue] of Object.entries(value as Record<string, unknown>)) {
+        const subMessages = flattenMessages(subValue);
+        if (subMessages.length) out[`${key}.${sub}`] = subMessages;
+      }
+    }
   }
   return out;
 }

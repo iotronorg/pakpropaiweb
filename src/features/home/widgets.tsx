@@ -101,7 +101,7 @@ export function WhatsAppBanner({ orgId, settingsHref }: Ctx & { settingsHref: st
   if (health === "healthy") return null;
   return (
     <Alert
-      tone={health === "ai_off" ? "warning" : "danger"}
+      tone="danger"
       title={t(health)}
       action={
         settingsHref ? (

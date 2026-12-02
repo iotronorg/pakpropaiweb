@@ -14,7 +14,9 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { AreaInput, MoneyInput } from "@/components/ui/MarketInputs";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { MarketConfig } from "@/lib/market/api";
 import { useLocationSearch, type ListingTaxonomy, type LocationNode } from "./api";
+import { ListingAttributes } from "./ListingAttributes";
 import { CONSTRUCTION, FORM_CATEGORIES, FORM_PURPOSES, FURNISHED, priceTypesFor, type ListingFormValues } from "./form";
 
 type Form = UseFormReturn<ListingFormValues>;
@@ -248,11 +250,14 @@ export function LocationSection({ form, market }: { form: Form; market: string }
 
 /* ── Details ──────────────────────────────────────────────────────────── */
 
-export function DetailsSection({ form, taxonomy }: { form: Form; taxonomy: ListingTaxonomy | undefined }) {
+export function DetailsSection({ form, taxonomy, market }: { form: Form; taxonomy: ListingTaxonomy | undefined; market?: MarketConfig & { isPending?: boolean } }) {
   const f = useTranslations("listings.form");
   const msg = useFieldError();
   const category = useWatch({ control: form.control, name: "category" });
+  const sizeUnit = useWatch({ control: form.control, name: "size.unit" });
   const land = category === "land";
+  // The market's units (FBG-004), plus the saved one if the market doesn't list it.
+  const units = market?.live ? Array.from(new Set([...market.areaUnits, ...(sizeUnit ? [sizeUnit] : [])])) : undefined;
   return (
     <div className="space-y-5">
       <Controller
@@ -260,7 +265,7 @@ export function DetailsSection({ form, taxonomy }: { form: Form; taxonomy: Listi
         name="size"
         render={({ field, fieldState }) => (
           <Field label={f("size")} error={msg(fieldState.error ?? (fieldState.error as unknown as { value?: FieldError })?.value)}>
-            <AreaInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} unitLabel={f("unit")} />
+            <AreaInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} unitLabel={f("unit")} units={units} />
           </Field>
         )}
       />
@@ -326,6 +331,7 @@ export function DetailsSection({ form, taxonomy }: { form: Form; taxonomy: Listi
           </Field>
         )}
       />
+      {market && <ListingAttributes form={form} market={market} />}
       <Controller
         control={form.control}
         name="description"

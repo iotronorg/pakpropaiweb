@@ -10,13 +10,24 @@
  * be declared. Fixtures follow the backend shapes (envelope errors, pagination).
  */
 import { setupServer } from "msw/node";
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
+import { MARKETS } from "./markets";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 export const apiUrl = (path: string) => `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 
-export const server = setupServer();
+/** Public market config (FE-FOUND-011) is read by every listing form: answered by default. */
+const defaultHandlers = [
+  http.get(apiUrl("/markets/:code/"), ({ params }) => {
+    const m = MARKETS[String(params.code).toUpperCase()];
+    return m
+      ? HttpResponse.json(m)
+      : HttpResponse.json({ detail: "Unknown market.", error_info: { status: 404, code: "markets.not_found", message: "Unknown market." } }, { status: 404 });
+  }),
+];
+
+export const server = setupServer(...defaultHandlers);
 
 export function setupMswServer(): void {
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));

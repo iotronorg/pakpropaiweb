@@ -15,7 +15,7 @@ import { ArrowLeft, Check, CloudOff, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -23,7 +23,7 @@ import { Stepper } from "@/components/ui/Stepper";
 import { Alert, Card } from "@/components/ui/Surface";
 import { toApiError, type ApiError } from "@/lib/api/errors";
 import { applyServerErrors, useZodForm } from "@/lib/forms";
-import { getMarketConventions } from "@/lib/market/fallback";
+import { useMarketConfig, type ListingSchema, type MarketConfig } from "@/lib/market/api";
 import { useSession } from "@/lib/session/use-session";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -36,12 +36,13 @@ import {
   useUpdateListing,
 } from "./api";
 import {
+  dedupeAttributeErrors,
   emptyListingForm,
   FORM_FIELDS,
   formFieldOfServerField,
   formToPayload,
-  listingFormSchema,
   listingToForm,
+  makeListingFormSchema,
   payloadDiff,
   sectionOfServerField,
   SECTION_FIELDS,
@@ -61,10 +62,25 @@ const STEPS = ["type", "location", "details", "price", "photos", "review"] as co
 type StepId = (typeof STEPS)[number];
 const AUTOSAVE_MS = 1200;
 
-export function useOrgMarket(orgId: string) {
+/** The organization's market code from the session bootstrap (null: unknown). */
+export function useOrgMarketCode(orgId: string): string | null {
   const { data: session } = useSession();
-  const code = session?.memberships.find((m) => m.organization.id === orgId)?.organization.market;
-  return getMarketConventions(code);
+  return session?.memberships.find((m) => m.organization.id === orgId)?.organization.market || null;
+}
+
+/** Market config (API over fallback) for the organization, or for a listing's own country. */
+export function useOrgMarket(orgId: string, listingCountry?: string | null) {
+  const orgCode = useOrgMarketCode(orgId);
+  return useMarketConfig(listingCountry || orgCode);
+}
+
+/**
+ * The form schema with the market's attribute rules. A new schema when the market config arrives:
+ * react-hook-form takes the latest resolver on every render (control._options = props, 7.75).
+ */
+export function useListingFormSchema(market: MarketConfig) {
+  const rules: ListingSchema | null = market.schema;
+  return useMemo(() => makeListingFormSchema(() => rules), [rules]);
 }
 
 export function NewListingPage({ orgId }: { orgId: string }) {
@@ -81,9 +97,11 @@ function Wizard({ orgId }: { orgId: string }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const draftId = params.get("draft");
+  const orgMarketCode = useOrgMarketCode(orgId);
   const market = useOrgMarket(orgId);
   const taxonomy = useListingTaxonomy(market.code, locale);
-  const form = useZodForm(listingFormSchema, { defaultValues: emptyListingForm(market) });
+  const formSchema = useListingFormSchema(market);
+  const form = useZodForm(formSchema, { defaultValues: emptyListingForm(market) });
   const [step, setStep] = useState(draftId ? 2 : 0);
   const draft = useListing(orgId, draftId ?? "", Boolean(draftId));
   const create = useCreateListing(orgId);
@@ -177,7 +195,9 @@ function Wizard({ orgId }: { orgId: string }) {
     if (id === "location" && !draftId) {
       const ok = await form.trigger([...SECTION_FIELDS.type, ...SECTION_FIELDS.location] as Array<keyof ListingFormValues>);
       if (!ok) return goTo(0);
-      const payload = formToPayload(form.getValues());
+      // The backend gives a listing the platform's default country unless told: send the organization's
+      // market so the listing is validated, searched and shown under the right market.
+      const payload = { ...formToPayload(form.getValues()), ...(orgMarketCode ? { country: orgMarketCode } : {}) };
       create.mutate(payload, {
         onSuccess: (created) => {
           saved.current = payload;
@@ -276,7 +296,7 @@ function Wizard({ orgId }: { orgId: string }) {
         >
           {stepId === "type" && <TypeSection form={form} taxonomy={taxonomy.data} />}
           {stepId === "location" && <LocationSection form={form} market={market.code} />}
-          {stepId === "details" && <DetailsSection form={form} taxonomy={taxonomy.data} />}
+          {stepId === "details" && <DetailsSection form={form} taxonomy={taxonomy.data} market={market} />}
           {stepId === "price" && <PriceSection form={form} />}
           {stepId === "photos" && draftId && <ListingPhotos orgId={orgId} listingId={draftId} images={draft.data?.images ?? []} />}
           {stepId === "review" && draftId && (
@@ -310,9 +330,14 @@ function Wizard({ orgId }: { orgId: string }) {
   );
 }
 
-/** The backend reports size as size_value/size_unit; the form has one `size` control. */
-function remapSizeError(error: unknown): unknown {
+/**
+ * The backend reports size as size_value/size_unit; the form has one `size` control. Nested attribute
+ * errors are kept per key only.
+ */
+export function remapSizeError(error: unknown): ApiError {
   const e = toApiError(error);
+  const fields = dedupeAttributeErrors(e.fields);
+  if (fields !== e.fields) delete (e.fields as Record<string, string[]>).attributes;
   for (const k of ["size_value", "size_unit"]) {
     if (e.fields[k]) {
       e.fields.size = [...(e.fields.size ?? []), ...e.fields[k]];

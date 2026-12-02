@@ -9,6 +9,18 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-02 — Frontend session 12: market config from the API, schema‑driven listing attributes (FE‑FOUND‑011, FE‑PROP‑004)
+
+- API map: market config row and listing create row Integrated (as used: fields read from `markets/{code}/`; create sends `country`). Screen inventory SCR‑ORG‑061/063 Built.
+- Gap analysis: new FBG‑071 (new listing gets the platform default country instead of the organization's market); FBG‑004 workaround rows marked replaced.
+- Trackers: FE‑FOUND‑011 and FE‑PROP‑004 Completed — Phase 2 complete (8/8). KI‑FE‑004 fixed; KI‑FE‑077…079 new. FE‑ADR‑031.
+
+## 2026-12-02 — Frontend session 11: WhatsApp settings (FE‑ORG‑003 part 1)
+
+- API map: WhatsApp config and provisioning rows integrated with the as‑built contracts. Screen inventory SCR‑ORG‑102 Built (with limits).
+- Gap analysis: new FBG‑066 (AI/auto‑reply switches, keywords and hours ignored), FBG‑067 (business number masked to `[PHONE]`), FBG‑068 (provisioning `error_detail` contains the access token — P0 security), FBG‑069 (test message always ok), FBG‑070 (inbound routing ignores the saved Phone number ID).
+- Trackers: FE‑ORG‑003 split — part 1 (settings, SCR‑ORG‑102) Completed; onboarding wizard and go‑live checklist → FE‑ORG‑006 Pending. KI‑FE‑073…076 new.
+
 ## 2026-12-02 — Frontend session 10 (cont.): bulk assign (FE‑CRM‑008); new lead blocked (FBG‑065)
 
 - API map: bulk‑assign row integrated with the as‑built contract; lead‑create row marked Missing (FBG‑065). Screen inventory SCR‑ORG‑012 Ready → Missing (FBG‑065).

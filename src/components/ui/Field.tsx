@@ -70,7 +70,8 @@ export function Field({ label, name, id, helper, error, required = false, hideLa
 
   if (group) {
     return (
-      <fieldset className={cn("min-w-0", className)} aria-describedby={describedBy} aria-required={required || undefined}>
+      // aria-required isn't allowed on a fieldset (axe aria-allowed-attr); the legend carries the marker.
+      <fieldset className={cn("min-w-0", className)} aria-describedby={describedBy}>
         <legend className={labelClass}>{labelText}</legend>
         <FieldContext.Provider value={{ invalid, required }}>{children}</FieldContext.Provider>
         {message}

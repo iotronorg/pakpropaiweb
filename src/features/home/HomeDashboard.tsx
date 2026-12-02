@@ -12,7 +12,6 @@ import { useCapabilities } from "@/lib/permissions/react";
 import { orgColumnForRoute } from "@/lib/permissions/capabilities";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
-import { roleHomePath } from "@/lib/utils";
 import { Card } from "@/components/ui/Surface";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { hasAnyWidget, hasAttention, homeLayout } from "./layout";
@@ -31,9 +30,8 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
   const org = session.memberships.find((m) => m.organization.id === orgId)?.organization;
   const timeZone = session.timeZone ?? undefined;
   const ctx = { orgId, timeZone };
-  // WhatsApp settings have not moved to /w yet (FE-ORG-003); the legacy page serves org accounts.
-  const legacyHome = roleHomePath(session.user.accountType);
-  const whatsAppSettings = legacyHome === "/organization" ? "/organization/settings" : null;
+  // The banner shows only with `whatsapp.configure` (home layout), so the settings page is open to the reader.
+  const whatsAppSettings = `/w/${orgId}/settings/whatsapp`;
 
   const left = hasAttention(layout) || layout.viewings !== null;
   const right = layout.myTasks || layout.pipeline !== null || layout.aiHealth;

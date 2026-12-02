@@ -115,12 +115,14 @@ function baseHandlers() {
   );
 }
 
-function renderWizard(role: "owner" | "viewer" = "owner") {
+function renderWizard(role: "owner" | "viewer" = "owner", market?: string) {
+  const session = makeSession({ account: "developer", role });
+  if (market) session.memberships[0]!.organization.market = market;
   return renderWithProviders(
     <ToastProvider>
       <NewListingPage orgId={TEST_ORG_ID} />
     </ToastProvider>,
-    { session: makeSession({ account: "developer", role }), orgId: TEST_ORG_ID },
+    { session, orgId: TEST_ORG_ID },
   );
 }
 
@@ -159,7 +161,7 @@ describe("New listing wizard", () => {
         return HttpResponse.json({ ...DETAIL, ...body });
       }),
     );
-    const view = renderWizard();
+    const view = renderWizard("owner", "PK");
     expect(await screen.findByRole("heading", { level: 1, name: "New listing" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -175,7 +177,8 @@ describe("New listing wizard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save draft and continue" }));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/org/listings/new?draft=${ID}`, { scroll: false }));
-    expect(created).toMatchObject({ title: "8 marla house", city: "Lahore", location: "DHA", location_id: 8, purpose: "sale", status: "draft" });
+    // The organization's market goes with the create (the backend would otherwise use its default country).
+    expect(created).toMatchObject({ title: "8 marla house", city: "Lahore", location: "DHA", location_id: 8, purpose: "sale", status: "draft", country: "PK" });
     expect(listed).toBe(0);
     view.rerender(<ToastProvider><NewListingPage orgId={TEST_ORG_ID} /></ToastProvider>);
 
