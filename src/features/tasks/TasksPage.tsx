@@ -27,7 +27,7 @@ import { dayKey, formatDate, formatTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
-import { useLeadOptions } from "@/features/calendar/api";
+import { useLead } from "@/features/leads/api";
 import { TASK_KINDS, TASK_TABS, useTaskList, useUpdateTask, type Task, type TaskTab } from "./api";
 import { TaskDialog } from "./TaskDialog";
 
@@ -82,8 +82,10 @@ function TasksScreen({ orgId }: { orgId: string }) {
 
   const list = useTaskList(orgId, tab, mine, lead);
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
-  const leads = useLeadOptions(orgId, canSeeLeads);
-  const leadName = useCallback((id: string) => leads.data?.items.find((l) => l.id === id)?.name ?? null, [leads.data]);
+  // The lead filter chip names its lead: from a loaded row (FBG-056 `lead_name`), else the lead itself.
+  const rowLeadName = lead ? rows.find((r) => r.lead === lead)?.lead_name : undefined;
+  const filterLead = useLead(orgId, lead ?? "", canSeeLeads && Boolean(lead) && !rowLeadName);
+  const filterLeadName = rowLeadName ?? filterLead.data?.name ?? null;
   const [editing, setEditing] = useState<Editing>(null);
 
   return (
@@ -115,7 +117,7 @@ function TasksScreen({ orgId }: { orgId: string }) {
           <div className="flex flex-wrap items-center gap-3">
             {lead && (
               <span className="inline-flex items-center gap-1 rounded-full border border-default bg-subtle px-2.5 py-1 text-sm">
-                {t("forLead", { name: leadName(lead) ?? t("aLead") })}
+                {t("forLead", { name: filterLeadName ?? t("aLead") })}
                 <button type="button" onClick={() => setParams({ lead: null })} aria-label={t("clearLead")} className="rounded-full p-0.5 hover:bg-muted">
                   <X aria-hidden className="size-3.5" />
                 </button>
@@ -146,7 +148,7 @@ function TasksScreen({ orgId }: { orgId: string }) {
                     <TaskRow
                       orgId={orgId}
                       task={task}
-                      leadName={leadName(task.lead)}
+                      leadName={task.lead_name ?? null}
                       timeZone={timeZone}
                       showAssignee={staff}
                       canEdit={canEdit}
@@ -174,9 +176,6 @@ function TasksScreen({ orgId }: { orgId: string }) {
           onClose={() => setEditing(null)}
           timeZone={timeZone}
           staff={staff}
-          leadOptions={leads.data?.items ?? []}
-          leadsLoading={canSeeLeads && leads.isPending}
-          leadsTruncated={Boolean(leads.data?.truncated)}
           presetLead={lead}
         />
       )}

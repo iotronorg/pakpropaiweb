@@ -14,16 +14,14 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
-import { Combobox } from "@/components/ui/Combobox";
 import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
-import { formatPhone } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
-import type { LeadOption } from "@/features/calendar/api";
+import { LeadPicker } from "@/features/leads/LeadPicker";
 import { isoToWall, wallToIso } from "@/features/calendar/time";
 import {
   newIdempotencyKey,
@@ -47,9 +45,6 @@ export function TaskDialog({
   onClose,
   timeZone,
   staff,
-  leadOptions,
-  leadsLoading,
-  leadsTruncated,
   presetLead,
 }: {
   orgId: string;
@@ -57,9 +52,6 @@ export function TaskDialog({
   onClose: () => void;
   timeZone?: string;
   staff: boolean;
-  leadOptions: LeadOption[];
-  leadsLoading: boolean;
-  leadsTruncated: boolean;
   presetLead: string | null;
 }) {
   const t = useTranslations("tasks.form");
@@ -74,9 +66,6 @@ export function TaskDialog({
             onClose={onClose}
             timeZone={timeZone}
             staff={staff}
-            leadOptions={leadOptions}
-            leadsLoading={leadsLoading}
-            leadsTruncated={leadsTruncated}
             presetLead={presetLead}
           />
         </DialogContent>
@@ -120,9 +109,6 @@ function TaskForm({
   onClose,
   timeZone,
   staff,
-  leadOptions,
-  leadsLoading,
-  leadsTruncated,
   presetLead,
 }: {
   orgId: string;
@@ -130,12 +116,10 @@ function TaskForm({
   onClose: () => void;
   timeZone?: string;
   staff: boolean;
-  leadOptions: LeadOption[];
-  leadsLoading: boolean;
-  leadsTruncated: boolean;
   presetLead: string | null;
 }) {
   const t = useTranslations("tasks.form");
+  const tp = useTranslations("leadPicker");
   const tk = useTranslations("tasks.kind");
   const toast = useToast();
   const isNew = task == null;
@@ -229,29 +213,17 @@ function TaskForm({
     );
   });
 
-  const leadChoices = leadOptions.map((l) => ({ value: l.id, label: l.name || t("unnamedLead"), description: l.phone ? formatPhone(l.phone) : undefined }));
   const busy = create.isPending || update.isPending;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <FormErrorSummary errors={errors} />
       {isNew && (
-        <Field label={t("lead")} name="lead" required error={errors.lead?.message} helper={leadsTruncated ? t("leadsTruncated") : undefined}>
+        <Field label={t("lead")} name="lead" required error={errors.lead?.message} helper={tp("hint")}>
           <Controller
             control={control}
             name="lead"
-            render={({ field }) => (
-              <Combobox
-                value={field.value || null}
-                onChange={(v) => field.onChange(v ?? "")}
-                options={leadChoices}
-                loading={leadsLoading}
-                invalid={Boolean(errors.lead)}
-                placeholder={t("leadPlaceholder")}
-                searchPlaceholder={t("leadSearch")}
-                emptyText={leadsLoading ? t("loading") : t("noLeads")}
-              />
-            )}
+            render={({ field }) => <LeadPicker orgId={orgId} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} invalid={Boolean(errors.lead)} />}
           />
         </Field>
       )}

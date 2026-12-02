@@ -373,7 +373,7 @@ function WizardReview({
   const toast = useToast();
   const l = useTranslations("listings.lifecycle");
   const listing = useListing(orgId, listingId);
-  const lifecycle = useListingLifecycle(orgId, listingId, true);
+  const lifecycle = useListingLifecycle(orgId, listingId, { can_manage: true }) // the creator manages their draft;
   const transition = useTransitionListing(orgId, listingId);
   const [error, setError] = useState<ApiError | null>(null);
   return (

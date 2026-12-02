@@ -1,8 +1,8 @@
 /**
  * FE-PROP-008 listing detail tabs — Insights, Verification, Similar — against
- * backend shapes (pakpropai@0dc22d9): reports/listing-performance/?listing=,
+ * backend shapes (pakpropai@b25ddb2): reports/listing-performance/?listing=,
  * properties/{id}/price-history/ (paginated), price-context/?listing=,
- * request_verification/, verification/{id}/certificate/, similar/.
+ * request_verification/, verifications/ (FBG-053), verification/{id}/certificate/, similar/.
  */
 import { fireEvent, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -55,8 +55,10 @@ const SIMILAR = [
   { ...DETAIL, id: "a1", title: "Other agency house", ref_no: "RT-LHR-2026-000000009", bedrooms: 5, primary_image: null },
 ];
 
-function mockApi({ detail = DETAIL as Partial<ListingDetail>, manage = true } = {}) {
+type Req = { id: string; status: string; requested_at: string; reviewed_at: string | null; reason: string };
+function mockApi({ detail = DETAIL as Partial<ListingDetail>, manage = true, earlier = [] as Req[] } = {}) {
   const calls: string[] = [];
+  const requests: Req[] = [...earlier];
   server.use(
     http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ ...DETAIL, ...detail })),
     http.get(apiUrl(`/properties/${ID}/transitions/`), () =>
@@ -74,8 +76,11 @@ function mockApi({ detail = DETAIL as Partial<ListingDetail>, manage = true } = 
     http.get(apiUrl(`/properties/${ID}/similar/`), () => HttpResponse.json(SIMILAR)),
     http.post(apiUrl(`/properties/${ID}/request_verification/`), () => {
       calls.push("request_verification");
-      return HttpResponse.json({ verification_id: "v1", status: "pending" }, { status: 201 });
+      const created = !requests.some((r) => r.status === "pending");
+      if (created) requests.unshift({ id: "v1", status: "pending", requested_at: "2026-12-02T09:00:00Z", reviewed_at: null, reason: "" });
+      return HttpResponse.json({ verification_id: requests[0]!.id, status: "pending" }, { status: created ? 201 : 200 });
     }),
+    http.get(apiUrl(`/properties/${ID}/verifications/`), () => (manage ? HttpResponse.json(requests) : apiError(403, "listing.not_manager", "You cannot manage this listing."))),
     http.get(apiUrl(`/verification/${ID}/certificate/`), () => HttpResponse.json({ property_id: ID, certificate_url: "https://cdn.example/cert.pdf" })),
   );
   return calls;
@@ -140,15 +145,34 @@ describe("Listing detail · Insights", () => {
 });
 
 describe("Listing detail · Verification", () => {
-  it("requests verification once and says so; the button goes away", async () => {
+  it("requests verification; the open request is read back from the server, so no second button", async () => {
     const calls = mockApi();
-    renderDetail();
-    const panel = await openTab("Verification");
+    const first = renderDetail();
+    let panel = await openTab("Verification");
     expect(within(panel).getByText("Not verified")).toBeInTheDocument();
-    fireEvent.click(within(panel).getByRole("button", { name: "Request verification" }));
+    fireEvent.click(await within(panel).findByRole("button", { name: "Request verification" }));
     expect(await within(panel).findByText("Verification requested")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: "Request verification" })).not.toBeInTheDocument();
     expect(calls.filter((c) => c === "request_verification")).toHaveLength(1);
+    first.unmount();
+
+    // A reload (new page) still knows about the request (KI-FE-043).
+    renderDetail();
+    panel = await openTab("Verification");
+    expect(await within(panel).findByText("Verification requested")).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Request verification" })).not.toBeInTheDocument();
+  });
+
+  it("a disputed listing shows earlier checks with the moderator's reason and can be sent again", async () => {
+    mockApi({
+      detail: { legal_status: "disputed" },
+      earlier: [{ id: "v0", status: "disputed", requested_at: "2026-11-20T09:00:00Z", reviewed_at: "2026-11-22T09:00:00Z", reason: "Owner name differs from the title deed." }],
+    });
+    renderDetail();
+    const panel = await openTab("Verification");
+    expect(await within(panel).findByRole("heading", { name: "Earlier checks" })).toBeInTheDocument();
+    expect(within(panel).getByText("Owner name differs from the title deed.")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Request verification" })).toBeInTheDocument();
   });
 
   it("verified listings link to the trust certificate; no request button", async () => {

@@ -451,8 +451,8 @@
     },
     "viewings": {
       "title": "Today's viewings",
-      "description": "Still to come today",
-      "empty": "No more viewings today.",
+      "description": "Every viewing today, by time",
+      "empty": "No viewings today.",
       "more": "Showing the first {count}. Open the calendar for the rest.",
       "unnamed": "Unnamed lead",
       "noProperty": "No listing linked",
@@ -1074,10 +1074,18 @@
         "newTab": "(opens in a new tab)",
         "certificateGenerating": "The trust certificate is being prepared.",
         "requestedTitle": "Verification requested",
-        "requestedBody": "A moderator will review the documents. The status here changes once they have.",
+        "requestedBody": "Requested {date}. A moderator will review the documents; the status here changes once they have.",
         "requestHelp": "Ask a moderator to check this listing's documents.",
         "request": "Request verification",
-        "requestOnce": "Request once: earlier requests aren't shown here yet."
+        "history": "Earlier checks",
+        "requestedOn": "Requested {date}",
+        "reviewedOn": "reviewed {date}",
+        "outcome": {
+          "passed": "Passed",
+          "failed": "Failed",
+          "disputed": "Disputed",
+          "pending": "Waiting"
+        }
       },
       "similar": {
         "title": "Similar listings",
@@ -1194,11 +1202,6 @@
       "title": "New viewing",
       "description": "Book a viewing with one of your leads. The client gets a confirmation.",
       "lead": "Client (lead)",
-      "leadPlaceholder": "Choose a lead",
-      "leadSearch": "Search by name or phone",
-      "leadsTruncated": "Showing your first 100 leads.",
-      "noLeads": "No leads found",
-      "unnamedLead": "Unnamed lead",
       "loading": "Loading…",
       "listing": "Listing",
       "listingHelper": "Optional.",
@@ -1282,11 +1285,6 @@
       "newTitle": "New task",
       "editTitle": "Edit task",
       "lead": "Lead",
-      "leadPlaceholder": "Choose a lead",
-      "leadSearch": "Search by name or phone",
-      "leadsTruncated": "Showing the first 100 leads.",
-      "noLeads": "No leads found",
-      "unnamedLead": "Unnamed lead",
       "loading": "Loading…",
       "title": "What needs doing",
       "titlePlaceholder": "e.g. Call back about the DHA house",
@@ -1538,9 +1536,6 @@
     },
     "count": "{count, plural, =1 {# lead} other {# leads}}",
     "noLeads": "No leads",
-    "more": "{count, plural, =1 {and # more} other {and # more}}",
-    "showMore": "Show up to {n} leads per stage",
-    "capped": "Only the first {n} leads of each stage are shown.",
     "unnamed": "Unnamed lead",
     "noDetails": "No budget or area yet",
     "unassigned": "Not assigned",
@@ -1582,7 +1577,21 @@
       "added": "{name} added",
       "duplicate": "A stage with this name already exists.",
       "full": "You have the most stages allowed ({n})."
-    }
+    },
+    "filters": {
+      "search": "Search leads on the board",
+      "searchPlaceholder": "Name or phone…",
+      "agent": "Agent",
+      "allAgents": "All agents",
+      "unassigned": "Unassigned",
+      "clear": "Clear filters"
+    },
+    "noMatches": {
+      "title": "No leads match",
+      "body": "Try another name or agent, or clear the filters."
+    },
+    "showMoreCount": "Show more ({count} left)",
+    "showMoreIn": "Show more leads in {stage}, {count} left"
   },
   "inbox": {
     "noAccess": {
@@ -1592,11 +1601,6 @@
     "title": "Inbox",
     "listLabel": "Conversations",
     "conversationLabel": "Conversation",
-    "tabsLabel": "Inbox sections",
-    "tabs": {
-      "enquiries": "Enquiries",
-      "conversations": "Conversations"
-    },
     "pick": {
       "title": "Choose a conversation",
       "body": "Messages appear here."
@@ -1604,17 +1608,14 @@
     "loadMore": "Show more",
     "loadEarlier": "Show earlier messages",
     "emptySearch": "Nobody matches that search.",
-    "emptyEnquiries": "No enquiries to answer.",
     "unknownPerson": "Unknown person",
     "anonymous": "Name not shared yet",
     "phoneWithheld": "phone not shared",
-    "unread": "Unread",
     "threadStatus": {
       "closed": "Closed"
     },
     "back": "Back to conversations",
     "openLead": "Open lead",
-    "openLeadOf": "{count, plural, other {Open lead (# leads)}}",
     "notShared": "Contact details stay hidden until both sides share them.",
     "noMessages": "No messages yet.",
     "assistant": "Assistant",
@@ -1632,8 +1633,6 @@
       "verification_code": "Mentions a verification code"
     },
     "search": "Search by name or phone",
-    "emptyConversations": "No conversations yet.",
-    "openLeads": "{count, plural, =0 {No open lead} =1 {# open lead} other {# open leads}}",
     "reply": {
       "send": "Send",
       "tooLong": "Too long: at most {max} characters.",
@@ -1643,13 +1642,13 @@
       "loading": "Loading…",
       "withheld": "This person stopped sharing contact details, so WhatsApp replies are off. Answer in their enquiry thread.",
       "noLead": "No lead to reply for.",
-      "forLead": "Reply for lead",
       "failed": "Not sent",
       "control": {
         "unknown": "The AI assistant answers this chat unless someone takes over.",
         "ai": "Handed back. The AI assistant answers this chat again.",
         "mine": "You're handling this chat. The assistant stays paused until you hand it back.",
-        "other": "Someone else on your team is handling this chat."
+        "other": "Someone else on your team is handling this chat.",
+        "otherNamed": "{name} is handling this chat."
       },
       "takeOver": "Take over",
       "handBack": "Hand back to assistant",
@@ -1661,8 +1660,6 @@
       "placeholder": "Write a reply…",
       "placeholderTakeOver": "Take over to reply",
       "placeholderClosed": "Replies are closed until they write again",
-      "undelivered": "Saved, but WhatsApp didn't accept it",
-      "undeliveredBody": "The message is in the conversation here, but the person may not have received it. Try again later, or call them.",
       "suggest": "Suggest replies",
       "suggestAgain": "Suggest again",
       "noSuggestions": "No suggestions right now.",
@@ -1675,7 +1672,56 @@
       "closeTitle": "Close this enquiry?",
       "closeBody": "Neither side can send messages after it's closed.",
       "cancel": "Cancel",
-      "closed": "Enquiry closed"
+      "closed": "Enquiry closed",
+      "noChat": "This person hasn't messaged your WhatsApp number yet, so you can't write to them there. Approved message templates will make it possible to write first — not available yet.",
+      "optedOut": "This person asked not to receive WhatsApp messages.",
+      "blockedChat": "This WhatsApp conversation is blocked.",
+      "handoff": "They asked for a person",
+      "handoffBody": "The assistant passed this conversation to your team. Take over to answer.",
+      "sendFailed": "WhatsApp didn't accept the message",
+      "sendFailedBody": "Nothing was sent. Your text is still here; try again in a moment.",
+      "handoffReasons": {
+        "talk_to_agent": "They asked to talk to someone from your team. Take over to answer."
+      }
+    },
+    "filtersLabel": "Show",
+    "filters": {
+      "all": "All",
+      "needs_reply": "Needs reply",
+      "mine": "Mine",
+      "unassigned": "Unassigned",
+      "ai": "AI handling",
+      "threads": "Enquiries"
+    },
+    "empty": {
+      "all": "No conversations yet.",
+      "needs_reply": "Nobody is waiting for a reply.",
+      "mine": "No conversations are yours right now.",
+      "unassigned": "Every conversation has an agent.",
+      "ai": "The assistant isn't handling any conversation.",
+      "threads": "No enquiries to answer."
+    },
+    "row": {
+      "ai": "AI assistant",
+      "handledBy": "{name} is handling",
+      "team": "Team is handling",
+      "blocked": "Blocked",
+      "sent": "Sent:",
+      "attachment": "Photo or file",
+      "unread": "{count, plural, =1 {# unread message} other {# unread messages}}",
+      "needsReply": "Needs reply",
+      "enquiry": "Enquiry",
+      "optedOut": "Opted out",
+      "agent": "Agent: {name}",
+      "unassigned": "No agent"
+    },
+    "notListed": {
+      "title": "Conversation not found",
+      "body": "It isn't in your inbox list. It may belong to a lead you can't see, or be further down the list."
+    },
+    "noLead": {
+      "title": "No lead for this person",
+      "body": "Messages are kept with a lead. This person has none in this organization yet."
     }
   },
   "routing": {
@@ -1800,7 +1846,7 @@
   },
   "notificationCenter": {
     "title": "Notifications",
-    "subtitle": "Updates sent to you. Opening the thing a notification is about isn't possible yet.",
+    "subtitle": "Updates sent to you. Select one to open what it's about.",
     "bell": "Notifications",
     "bellUnread": "{count, plural, =1 {Notifications, 1 unread} other {Notifications, # unread}}",
     "recent": "Recent notifications",
@@ -1827,7 +1873,8 @@
       "title": "You're all caught up",
       "body": "No unread notifications."
     },
-    "more": "Show older"
+    "more": "Show older",
+    "inOrg": "In {org}"
   },
   "leadList": {
     "title": "Leads",
@@ -1915,6 +1962,33 @@
       "summary": "{from}–{to} of {total}",
       "previous": "Previous",
       "next": "Next"
+    },
+    "bulk": {
+      "open": "Assign to agent",
+      "selectAll": "Select all leads on this page",
+      "selectRow": "Select",
+      "selected": "{count, plural, =1 {# lead selected} other {# leads selected}}",
+      "clear": "Clear selection",
+      "title": "{count, plural, =1 {Assign # lead} other {Assign # leads}}",
+      "body": "Give the selected leads to one agent. They get one notification for the batch.",
+      "agent": "Agent",
+      "agentPlaceholder": "Choose an agent",
+      "already": "{count, plural, =1 {# of these is already with this agent and stays as it is.} other {# of these are already with this agent and stay as they are.}}",
+      "tooMany": "At most {max} leads at a time. Select fewer.",
+      "noAgents": "No agents in this organization yet.",
+      "cancel": "Cancel",
+      "submit": "Assign",
+      "done": "{count, plural, =1 {# lead given to {name}} other {# leads given to {name}}}",
+      "doneNone": "All of them were already with {name}"
     }
+  },
+  "leadPicker": {
+    "placeholder": "Choose a lead",
+    "search": "Search by name or phone",
+    "hint": "Type a name or the start of a phone number to search all your leads.",
+    "loading": "Loading…",
+    "none": "No leads yet",
+    "noMatch": "No lead matches that",
+    "unnamed": "Unnamed lead"
   }
 }

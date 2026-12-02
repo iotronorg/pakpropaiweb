@@ -85,16 +85,20 @@ input, textarea, select { color: var(--foreground); }
   animation: shimmer 1.6s infinite;
 }
 
-/* Keyboard focus — visible only for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
+/* Keyboard focus — visible only for keyboard navigation. In the base layer so a component's
+   own utilities win (e.g. the inner <input> of a boxed control is `outline-none` because its
+   box draws the ring — unlayered, this rule drew a second ring inside it: KI-FE-069). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
 
-/* Suppress focus ring for mouse/touch interactions */
-:focus:not(:focus-visible) {
-  outline: none;
+  /* Suppress focus ring for mouse/touch interactions */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

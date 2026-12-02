@@ -1,18 +1,19 @@
 "use client";
 
 /**
- * FE-WA-002 replying (SCR-ORG-021/022), against pakpropai@0dc22d9:
+ * FE-WA-002 replying (SCR-ORG-021/022), against pakpropai@b25ddb2 (FBG-016/060, FE-CRM-010):
  *
  * WhatsApp (per lead)
- *   POST leads/{id}/send-message/ {body}          201 ConversationMessage incl. `wa_message_id`. The backend sends
- *                                                 with the 24 h check skipped and records the message even when
- *                                                 WhatsApp refuses it: `wa_message_id: ""` = not delivered (FBG-060).
- *                                                 409 when the person stopped sharing contact details.
+ *   GET  leads/{id}/  → `conversation` {session_id, controller ai|agent|blocked, controlled_by {id, name},
+ *                       window_expires_at, window_open, opted_out, handoff_requested_at, handoff_reason}
+ *                       or null when the person has no WhatsApp chat with the organization
+ *   POST leads/{id}/send-message/ {body}          Idempotency-Key (a repeat returns the first message, 200).
+ *                                                 201 = WhatsApp accepted it. 409 whatsapp.window_closed (also
+ *                                                 with no chat) · whatsapp.opted_out · lead.contact_withheld;
+ *                                                 502 whatsapp.send_failed — nothing sent, nothing recorded
  *   POST leads/{id}/suggest-replies/              {suggestions: string[≤3]} — [] without an inbound message or on error
  *   POST whatsapp/sessions/{id}/take-control/     {conversation_mode, lock_ttl: 180}; 409 {held_by: user id}
  *   POST whatsapp/sessions/{id}/release-control/  {conversation_mode}; 403 for agents once the 180 s lock is gone
- * Who controls a chat and the 24 h window aren't readable (FBG-016): the control state is what this page did,
- * the window is estimated from the newest inbound WhatsApp message.
  *
  * Enquiry threads
  *   POST threads/{id}/messages/ {body}            Idempotency-Key; 409 enquiry.closed, 429 limit/throttle, 403 blocked
@@ -22,6 +23,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api, newIdempotencyKey } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
+import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { inboxKeys, type Message, type Thread, type ThreadMessage } from "./api";
 
@@ -33,9 +35,34 @@ const WINDOW_MS = 24 * 3_600_000;
 
 export type WindowState = { state: "open"; closesAt: string } | { state: "closed" } | { state: "unknown" };
 
+/** The lead's WhatsApp conversation state (FBG-016); null = no chat with this organization's number. */
+export type ConversationState = {
+  session_id: string;
+  controller: "ai" | "agent" | "blocked" | string;
+  controlled_by: { id: string; name: string | null } | null;
+  window_expires_at: string | null;
+  window_open: boolean;
+  opted_out: boolean;
+  handoff_requested_at?: string | null;
+  handoff_reason?: string | null;
+};
+
+/** The window from the shipped state, re-evaluated against `now` so it closes while the page is open. */
+export function stateWindow(c: ConversationState | null, now = Date.now()): WindowState {
+  if (!c?.window_expires_at) return { state: "closed" };
+  return Date.parse(c.window_expires_at) > now ? { state: "open", closesAt: c.window_expires_at } : { state: "closed" };
+}
+
+/** Who controls the chat, from the shipped state. */
+export function stateControl(c: ConversationState | null, myUserId: string | undefined): Control {
+  if (!c || c.controller === "ai") return "ai";
+  if (c.controller !== "agent") return "other";
+  return c.controlled_by && myUserId && c.controlled_by.id === myUserId ? "mine" : "other";
+}
+
 /**
- * WhatsApp allows free text for 24 h after the person's last message. `messages` oldest first;
- * `hasOlder`: more pages exist. Unknown only when the loaded page is all recent outbound.
+ * Fallback for a backend without `conversation`: WhatsApp allows free text for 24 h after the
+ * person's last message. `messages` oldest first; `hasOlder`: more pages exist.
  */
 export function whatsappWindow(messages: Message[], hasOlder: boolean, now = Date.now()): WindowState {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -54,12 +81,23 @@ export function whatsappWindow(messages: Message[], hasOlder: boolean, now = Dat
 
 type SentMessage = { id: string; direction: string; channel: string; body: string; sender_name: string | null; wa_message_id: string; created_at: string };
 
-export function useSendWhatsApp(orgId: WorkspaceOrgId, leadId: string) {
+/** Refresh what a send or a control change affects: the logs, the inbox list, the lead's state. */
+export function useRefreshConversation(orgId: WorkspaceOrgId, leadId: string) {
   const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
+      qc.invalidateQueries({ queryKey: orgKey(orgId, "leads", "detail", leadId) }),
+    ]);
+}
+
+/** `key`: one Idempotency-Key per message, reused when the same text is retried. */
+export function useSendWhatsApp(orgId: WorkspaceOrgId, leadId: string) {
+  const refresh = useRefreshConversation(orgId, leadId);
   return useMutation({
-    mutationFn: (body: string) => api.post<SentMessage>(`/leads/${encodeURIComponent(leadId)}/send-message/`, { body }).then((r) => r.data),
-    // Every log that may hold this person's messages (the lead's and the contact's).
-    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
+    mutationFn: ({ body, key }: { body: string; key: string }) =>
+      api.post<SentMessage>(`/leads/${encodeURIComponent(leadId)}/send-message/`, { body }, { headers: { "Idempotency-Key": key } }).then((r) => r.data),
+    onSettled: refresh,
   });
 }
 
@@ -135,10 +173,7 @@ export function useSendThreadMessage(orgId: WorkspaceOrgId, threadId: string) {
       api
         .post<ThreadMessage>(`/threads/${encodeURIComponent(threadId)}/messages/`, { body }, { headers: { "Idempotency-Key": key } })
         .then((r) => r.data),
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: inboxKeys.threadMessages(orgId, threadId) });
-      qc.invalidateQueries({ queryKey: inboxKeys.threads(orgId) });
-    },
+    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
   });
 }
 
@@ -146,7 +181,7 @@ export function useCloseThread(orgId: WorkspaceOrgId, threadId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<Thread>(`/threads/${encodeURIComponent(threadId)}/close/`, {}).then((r) => r.data),
-    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.threads(orgId) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
   });
 }
 

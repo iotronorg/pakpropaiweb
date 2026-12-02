@@ -140,20 +140,18 @@ async function pick(fieldName: string, search: string, option: RegExp) {
 }
 
 describe("New listing wizard", () => {
-  it("checks the step, creates the draft after the location (finding its id), then autosaves changes", async () => {
+  it("checks the step, creates the draft after the location (id from the response), then autosaves changes", async () => {
     baseHandlers();
     let created: Record<string, unknown> | null = null;
+    let listed = 0;
     const patches: Array<Record<string, unknown>> = [];
     server.use(
-      // FBG-052: the create serializer has no id.
+      // FBG-052 (b25ddb2): 201 with the detail, id included — no lookup among the drafts.
       http.post(apiUrl("/properties/"), async ({ request }) => {
         created = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ title: created.title, status: "draft" }, { status: 201 });
+        return HttpResponse.json({ ...DETAIL, title: created.title, status: "draft" }, { status: 201 });
       }),
-      http.get(apiUrl("/properties/"), ({ request }) => {
-        expect(new URL(request.url).searchParams.get("status")).toBe("draft");
-        return HttpResponse.json(page([{ ...DETAIL, title: "Old draft", id: "old", created_at: "2020-01-01T00:00:00Z" }, { ...DETAIL, created_at: new Date().toISOString() }]));
-      }),
+      http.get(apiUrl("/properties/"), () => (listed++, HttpResponse.json(page([])))),
       http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json(DETAIL)),
       http.patch(apiUrl(`/properties/${ID}/`), async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>;
@@ -178,6 +176,7 @@ describe("New listing wizard", () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/org/listings/new?draft=${ID}`, { scroll: false }));
     expect(created).toMatchObject({ title: "8 marla house", city: "Lahore", location: "DHA", location_id: 8, purpose: "sale", status: "draft" });
+    expect(listed).toBe(0);
     view.rerender(<ToastProvider><NewListingPage orgId={TEST_ORG_ID} /></ToastProvider>);
 
     expect(await screen.findByRole("heading", { level: 2, name: "Details" })).toBeInTheDocument();
@@ -209,7 +208,27 @@ describe("New listing wizard", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("if the new draft can't be identified it sends people to Drafts instead of allowing a duplicate", async () => {
+  it("older backend without an id in the response: finds the draft among the newest", async () => {
+    baseHandlers();
+    server.use(
+      http.post(apiUrl("/properties/"), () => HttpResponse.json({ title: "Flat", status: "draft" }, { status: 201 })),
+      http.get(apiUrl("/properties/"), ({ request }) => {
+        expect(new URL(request.url).searchParams.get("status")).toBe("draft");
+        return HttpResponse.json(page([{ ...DETAIL, title: "Old draft", id: "old", created_at: "2020-01-01T00:00:00Z" }, { ...DETAIL, title: "Flat", created_at: new Date().toISOString() }]));
+      }),
+      http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json(DETAIL)),
+    );
+    renderWizard();
+    fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: "Flat" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await stepShown("Location");
+    await pick("City", "Lah", /^Lahore/);
+    await pick("Area or society", "DH", /^DHA.*Punjab › Lahore/);
+    fireEvent.click(screen.getByRole("button", { name: "Save draft and continue" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/org/listings/new?draft=${ID}`, { scroll: false }));
+  });
+
+  it("older backend: if the new draft can't be identified it sends people to Drafts instead of allowing a duplicate", async () => {
     baseHandlers();
     server.use(
       http.post(apiUrl("/properties/"), () => HttpResponse.json({ title: "Flat" }, { status: 201 })),

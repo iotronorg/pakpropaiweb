@@ -61,7 +61,9 @@ export function NotificationBell({ orgId }: { orgId: string }) {
               <NotificationRow
                 key={n.id}
                 n={n}
+                orgId={orgId}
                 compact
+                onOpen={() => setOpen(false)}
                 time={formatRelative(n.created_at, { locale, timeZone })}
                 full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })}
               />

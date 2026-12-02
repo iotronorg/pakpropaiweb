@@ -1,6 +1,7 @@
 /**
- * FE-WA-002 replying (SCR-ORG-021/022) against backend shapes (pakpropai@0dc22d9:
- * LeadViewSet.send_message / suggest_replies, whatsapp TakeControlView / ReleaseControlView,
+ * FE-WA-002 replying (SCR-ORG-021/022) against backend shapes (pakpropai@b25ddb2:
+ * LeadSerializer.conversation (FBG-016), LeadViewSet.send_message (Idempotency-Key, 409/502 —
+ * FBG-060) / suggest_replies, whatsapp TakeControlView / ReleaseControlView,
  * enquiries ThreadMessagesView POST / ThreadCloseView).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -9,7 +10,7 @@ import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
 import { InboxPage, whatsappWindow, type Message, type Thread } from "@/features/inbox";
 import { renderWithProviders } from "@/test/render";
-import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 
 let mockSearch = "";
@@ -26,7 +27,7 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = jest.fn();
 });
 beforeEach(() => {
-  mockSearch = "open=U1";
+  mockSearch = "wa=S1";
 });
 
 const HOUR = 3_600_000;
@@ -57,36 +58,51 @@ describe("whatsappWindow", () => {
   });
 });
 
-type Opts = { messages?: Message[]; session?: string | null; withheld?: boolean; leads?: number };
-function mockPerson({ messages = [msg(2, "inbound", 1)], session = "S1", withheld = false, leads = 1 }: Opts = {}) {
+type Conv = { controller?: string; controlled_by?: { id: string; name: string | null } | null; window_hours?: number | null; opted_out?: boolean; handoff?: string | null };
+type Opts = { messages?: Message[]; conversation?: Conv | null; withheld?: boolean };
+function mockChat({ messages = [msg(2, "inbound", 1)], conversation = {}, withheld = false }: Opts = {}) {
   const calls: Array<[string, unknown]> = [];
-  const leadRows = Array.from({ length: leads }, (_, i) => ({
-    id: `L${i + 1}`, status: "warm", stage: { name: i ? "Visit" : "New" }, score: 50, assigned_agent_name: null, intent: i ? "rent" : "buy",
-  }));
+  let state = conversation;
+  const conv = () =>
+    state === null
+      ? null
+      : {
+          session_id: "S1",
+          controller: state.controller ?? "ai",
+          controlled_by: state.controlled_by ?? null,
+          handoff_requested_at: state.handoff ? ago(0.5) : null,
+          handoff_reason: state.handoff ?? null,
+          window_expires_at: state.window_hours === null ? null : new Date(Date.now() + (state.window_hours ?? 20) * HOUR).toISOString(),
+          window_open: (state.window_hours ?? 20) > 0,
+          opted_out: state.opted_out ?? false,
+        };
   server.use(
-    http.get(apiUrl("/leads/contacts/"), () =>
-      HttpResponse.json({ organization: TEST_ORG_ID, count: 1, results: [{ id: "U1", name: "Ali Khan", phone: "+923001112222", contact_withheld: withheld, tags: [], leads, open_leads: leads, last_lead_at: ago(48), last_contacted_at: null }] }),
+    http.get(apiUrl("/inbox/"), () =>
+      HttpResponse.json({
+        results: [{ kind: "whatsapp", id: "S1", lead_id: "L1", contact: { name: "Ali Khan", phone: "+923001112222", contact_withheld: withheld },
+          assigned_agent: null, controller: "ai", controlled_by: null, needs_reply: true, handoff_requested_at: null,
+          last_message: { direction: "in", preview: "hi", at: ago(1) }, unread_count: 0, window_expires_at: null, window_open: true, opted_out: false }],
+        next_cursor: null,
+      }),
     ),
-    http.get(apiUrl("/leads/contacts/U1/"), () =>
-      HttpResponse.json({ id: "U1", name: "Ali Khan", phone: "+923001112222", contact_withheld: withheld, whatsapp: true, leads: leadRows }),
-    ),
-    http.get(apiUrl("/leads/contacts/U1/messages/"), () => HttpResponse.json({ results: [...messages].reverse(), next: null })),
-    http.get(apiUrl("/leads/:id/"), ({ params }) =>
-      HttpResponse.json({ id: params.id, contact_withheld: withheld, wa_session_id: withheld ? null : params.id === "L2" ? "S2" : session }),
-    ),
-    http.post(apiUrl("/leads/:id/send-message/"), async ({ params, request }) => {
+    http.get(apiUrl("/leads/L1/messages/"), () => HttpResponse.json({ results: [...messages].reverse(), next: null })),
+    http.get(apiUrl("/leads/L1/"), () => HttpResponse.json({ id: "L1", contact_withheld: withheld, wa_session_id: withheld ? null : "S1", conversation: withheld ? null : conv() })),
+    http.post(apiUrl("/leads/:id/send-message/"), async ({ request }) => {
       const body = (await request.json()) as { body: string };
-      calls.push([`send ${params.id}`, body]);
-      const delivered = !body.body.includes("fail");
-      return HttpResponse.json({ id: "n1", direction: "outbound", channel: "whatsapp", body: body.body, sender_name: "Test User", wa_message_id: delivered ? "wamid.1" : "", created_at: ago(0) }, { status: 201 });
+      calls.push(["send", { ...body, key: request.headers.get("Idempotency-Key") }]);
+      if (body.body.includes("fail")) return apiError(502, "whatsapp.send_failed", "WhatsApp didn't accept the message. Nothing was sent; try again.");
+      if (body.body.includes("late")) return apiError(409, "whatsapp.window_closed", "The 24-hour WhatsApp window is closed.");
+      return HttpResponse.json({ id: "n1", direction: "outbound", channel: "whatsapp", body: body.body, sender_name: "Test User", wa_message_id: "wamid.1", created_at: ago(0) }, { status: 201 });
     }),
     http.post(apiUrl("/leads/:id/suggest-replies/"), () => HttpResponse.json({ suggestions: ["Yes, 5pm works.", "Shall I send the location?"] })),
     http.post(apiUrl("/whatsapp/sessions/:id/take-control/"), ({ params }) => {
       calls.push([`take ${params.id}`, null]);
+      state = { ...state, controller: "agent", controlled_by: { id: "user-1", name: "Test User" }, handoff: null };
       return HttpResponse.json({ conversation_mode: "AGENT_MANAGED", lock_ttl: 180 });
     }),
     http.post(apiUrl("/whatsapp/sessions/:id/release-control/"), ({ params }) => {
       calls.push([`release ${params.id}`, null]);
+      state = { ...state, controller: "ai", controlled_by: null };
       return HttpResponse.json({ conversation_mode: "AI_MANAGED" });
     }),
   );
@@ -103,9 +119,9 @@ const renderInbox = (s = agent()) =>
   );
 const box = () => screen.findByRole("textbox", { name: "WhatsApp reply" });
 
-describe("WhatsApp reply", () => {
-  it("take over first; send; a send WhatsApp refused is shown as not delivered; hand back; no axe violations", async () => {
-    const calls = mockPerson();
+describe("WhatsApp reply (FBG-016 conversation state)", () => {
+  it("take over first; send with an Idempotency-Key; a refused send (502) keeps the text and retries with a new key; hand back; no axe violations", async () => {
+    const calls = mockChat();
     const view = renderInbox();
     expect(await box()).toBeDisabled();
     expect(screen.getByText("The AI assistant answers this chat unless someone takes over.")).toBeInTheDocument();
@@ -114,19 +130,23 @@ describe("WhatsApp reply", () => {
     fireEvent.click(screen.getByRole("button", { name: "Take over" }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toBeEnabled());
     expect(calls[0]).toEqual(["take S1", null]);
-    expect(screen.getByText(/You're handling this chat/)).toBeInTheDocument();
+    expect(await screen.findByText(/You're handling this chat/)).toBeInTheDocument();
     expect(await axe(view.container)).toHaveNoViolations();
 
     const input = screen.getByRole("textbox", { name: "WhatsApp reply" });
     fireEvent.change(input, { target: { value: "  See you at 5  " } });
     fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
-    await waitFor(() => expect(calls).toContainEqual(["send L1", { body: "See you at 5" }]));
+    await waitFor(() => expect(calls.find((c) => c[0] === "send")?.[1]).toMatchObject({ body: "See you at 5", key: expect.any(String) }));
     await waitFor(() => expect(input).toHaveValue(""));
-    expect(screen.queryByText("Saved, but WhatsApp didn't accept it")).not.toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "this will fail" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(await screen.findByText("Saved, but WhatsApp didn't accept it")).toBeInTheDocument();
+    expect(await screen.findByText("WhatsApp didn't accept the message")).toBeInTheDocument();
+    expect(input).toHaveValue("this will fail");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.filter((c) => c[0] === "send")).toHaveLength(3));
+    const keys = calls.filter((c) => c[0] === "send").map((c) => (c[1] as { key: string }).key);
+    expect(new Set(keys).size).toBe(3);
 
     fireEvent.click(screen.getByRole("button", { name: "Hand back to assistant" }));
     expect(await screen.findByText("Handed back. The AI assistant answers this chat again.")).toBeInTheDocument();
@@ -134,20 +154,36 @@ describe("WhatsApp reply", () => {
     expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toBeDisabled();
   });
 
-  it("suggested replies fill the composer for editing", async () => {
-    mockPerson({ session: null });
+  it("already mine on the server: write straight away; suggested replies fill the composer", async () => {
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } } });
     renderInbox();
-    // No WhatsApp chat to take over: write straight away.
-    expect(await box()).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+    await waitFor(async () => expect(await box()).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Hand back to assistant" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Suggest replies" }));
     const chips = await screen.findByRole("group", { name: /Suggested replies/ });
     fireEvent.click(within(chips).getByRole("button", { name: "Shall I send the location?" }));
     expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toHaveValue("Shall I send the location?");
   });
 
-  it("held by a teammate: says so; held by me already (409 with my id): mine", async () => {
-    mockPerson();
+  it("a teammate handles it (named); a hand-off request is shown, its reason code in words", async () => {
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "u9", name: "Bilal" } } });
+    const view = renderInbox();
+    expect(await screen.findByText("Bilal is handling this chat.")).toBeInTheDocument();
+    expect(await box()).toBeDisabled();
+    view.unmount();
+    mockChat({ conversation: { handoff: "talk_to_agent" } });
+    const again = renderInbox();
+    expect(await screen.findByText("They asked for a person")).toBeInTheDocument();
+    expect(screen.getByText("They asked to talk to someone from your team. Take over to answer.")).toBeInTheDocument();
+    again.unmount();
+    mockChat({ conversation: { handoff: "some_new_code" } });
+    renderInbox();
+    expect(await screen.findByText(/The assistant passed this conversation to your team/)).toBeInTheDocument();
+    expect(screen.queryByText("some_new_code")).not.toBeInTheDocument();
+  });
+
+  it("held by a teammate on take over (409): says so; held by me already (409 with my id): mine", async () => {
+    mockChat();
     let holder = "someone-else";
     server.use(http.post(apiUrl("/whatsapp/sessions/:id/take-control/"), () => HttpResponse.json({ detail: "Session is held by another agent.", held_by: holder }, { status: 409 })));
     renderInbox();
@@ -161,7 +197,7 @@ describe("WhatsApp reply", () => {
   });
 
   it("hand back after the 180 s lock expired (403): takes the chat again, then releases", async () => {
-    const calls = mockPerson();
+    const calls = mockChat({ conversation: { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } } });
     let refused = true;
     server.use(
       http.post(apiUrl("/whatsapp/sessions/:id/release-control/"), () => {
@@ -174,36 +210,42 @@ describe("WhatsApp reply", () => {
       }),
     );
     renderInbox();
-    await box();
-    fireEvent.click(screen.getByRole("button", { name: "Take over" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hand back to assistant" }));
     expect(await screen.findByText("Handed back. The AI assistant answers this chat again.")).toBeInTheDocument();
-    expect(calls.map((c) => c[0])).toEqual(["take S1", "release", "take S1", "release"]);
+    expect(calls.map((c) => c[0])).toEqual(["release", "take S1", "release"]);
   });
 
-  it("window closed (last message from them over 24 h ago): no free text", async () => {
-    mockPerson({ messages: [msg(2, "inbound", 30), msg(3, "outbound", 29)], session: null });
-    renderInbox();
+  it("window closed per the server: no free text; a 409 window_closed on send closes it too", async () => {
+    mockChat({ conversation: { window_hours: -2 } });
+    const view = renderInbox();
     expect(await box()).toBeDisabled();
-    expect(screen.getByText("The 24-hour WhatsApp window is closed")).toBeInTheDocument();
+    expect(await screen.findByText("The 24-hour WhatsApp window is closed")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suggest replies" })).not.toBeInTheDocument();
+    view.unmount();
+
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } } });
+    renderInbox();
+    const input = await box();
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "too late" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("The 24-hour WhatsApp window is closed")).toBeInTheDocument();
+    expect(input).toBeDisabled();
   });
 
-  it("several leads: pick which one the reply is for (its own WhatsApp session)", async () => {
-    const calls = mockPerson({ leads: 2 });
-    renderInbox();
-    await box();
-    const picker = screen.getByRole("combobox", { name: "Reply for lead" });
-    expect(picker).toHaveTextContent("Buy · New");
-    fireEvent.click(picker);
-    fireEvent.click(await screen.findByRole("option", { name: "Rent · Visit" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Take over" }));
-    await waitFor(() => expect(calls).toContainEqual(["take S2", null]));
-  });
-
-  it("withheld contact: no WhatsApp reply", async () => {
-    mockPerson({ withheld: true });
-    renderInbox();
+  it("no chat with our number, opted out, or withheld contact: no WhatsApp reply", async () => {
+    const one = renderInbox.bind(null);
+    mockChat({ conversation: null });
+    let view = one();
+    expect(await screen.findByText(/hasn't messaged your WhatsApp number yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "WhatsApp reply" })).not.toBeInTheDocument();
+    view.unmount();
+    mockChat({ conversation: { opted_out: true } });
+    view = one();
+    expect(await screen.findByText("This person asked not to receive WhatsApp messages.")).toBeInTheDocument();
+    view.unmount();
+    mockChat({ withheld: true });
+    one();
     expect(await screen.findByText(/stopped sharing contact details/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "WhatsApp reply" })).not.toBeInTheDocument();
   });
@@ -220,7 +262,8 @@ describe("Enquiry reply", () => {
     const sent: Array<{ body: unknown; key: string | null }> = [];
     let current = thread;
     server.use(
-      http.get(apiUrl("/threads/"), () => HttpResponse.json(page([current]))),
+      http.get(apiUrl("/inbox/"), () => HttpResponse.json({ results: [], next_cursor: null })),
+      http.get(apiUrl("/threads/T1/"), () => HttpResponse.json(current)),
       http.get(apiUrl("/threads/T1/messages/"), () => HttpResponse.json([{ id: "t1", side: "user", body: "Is it available?", attachments: [], warnings: [], created_at: ago(1) }])),
       http.post(apiUrl("/threads/T1/messages/"), async ({ request }) => {
         sent.push({ body: await request.json(), key: request.headers.get("Idempotency-Key") });
@@ -237,7 +280,7 @@ describe("Enquiry reply", () => {
 
   it("replies with one idempotency key across a retry; closes after confirming", async () => {
     const sent = mockThread();
-    mockSearch = "tab=enquiries&open=T1";
+    mockSearch = "thread=T1";
     renderInbox();
     const input = await screen.findByRole("textbox", { name: "Reply to enquiry" });
     fireEvent.change(input, { target: { value: "Yes, it is." } });
@@ -260,7 +303,7 @@ describe("Enquiry reply", () => {
 
   it("closed or blocked threads are read-only", async () => {
     mockThread(T({ blocked: true }));
-    mockSearch = "tab=enquiries&open=T1";
+    mockSearch = "thread=T1";
     renderInbox();
     expect(await screen.findByText("This conversation is blocked.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close enquiry" })).toBeInTheDocument();

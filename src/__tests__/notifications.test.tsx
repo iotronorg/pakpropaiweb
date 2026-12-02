@@ -1,12 +1,14 @@
 /**
- * FE-CRM-007 notifications in /w against pakpropai@0dc22d9 apps/notifications/views.py
- * (GET notifications/?limit&offset&unread, POST notifications/mark-read/ {ids?}).
+ * FE-CRM-007 notifications in /w against pakpropai@b25ddb2 apps/notifications/views.py
+ * (GET notifications/?limit&offset&unread, POST notifications/mark-read/ {ids?}); FBG-007
+ * `path`/`organization_id` → /w links (links.ts).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
 import { NotificationBell, NotificationsPage, type Notification } from "@/features/notifications";
+import { notificationHref } from "@/features/notifications/links";
 import { renderWithProviders } from "@/test/render";
 import { apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -46,19 +48,25 @@ function mockApi(rows: Notification[]) {
   return calls;
 }
 
-const session = { ...makeSession({ account: "developer", role: "owner" }), timeZone: "Asia/Karachi" };
+const OTHER_ORG = "22222222-2222-4222-8222-222222222222";
+const base = makeSession({ account: "developer", role: "owner" });
+const session = {
+  ...base,
+  timeZone: "Asia/Karachi",
+  memberships: [...base.memberships, { organization: { id: OTHER_ORG, name: "Beta Homes" }, role: "agent" as const, isPrimary: false }],
+};
 const render = (ui: React.ReactElement) => renderWithProviders(<ToastProvider>{ui}</ToastProvider>, { session, orgId: TEST_ORG_ID });
 
 describe("Notifications page", () => {
   beforeEach(() => window.history.replaceState(null, "", "/"));
 
-  it("groups by day, marks one and all read, no links pretended; no axe violations", async () => {
+  it("groups by day, marks one and all read, rows without a target are not links; no axe violations", async () => {
     const calls = mockApi([
       n("a", "2026-12-02T09:00:00Z", false, { title: "New enquiry", message: "Omar asked about Corner house" }),
       n("b", "2026-12-02T05:00:00Z", true),
       n("c", "2026-11-30T10:00:00Z", false),
     ]);
-    const view = render(<NotificationsPage />);
+    const view = render(<NotificationsPage orgId={TEST_ORG_ID} />);
     expect(await screen.findByText("New enquiry")).toBeInTheDocument();
     const days = screen.getAllByRole("heading", { level: 2 });
     expect(days).toHaveLength(2);
@@ -81,7 +89,7 @@ describe("Notifications page", () => {
   it("unread tab asks the server for unread only; empty states", async () => {
     const calls = mockApi([n("a", "2026-12-02T09:00:00Z", true)]);
     window.history.replaceState(null, "", "/?tab=unread"); // the tab lives in the URL
-    render(<NotificationsPage />);
+    render(<NotificationsPage orgId={TEST_ORG_ID} />);
     expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
     expect(calls.some((c) => c.query?.includes("unread=true"))).toBe(true);
@@ -90,7 +98,7 @@ describe("Notifications page", () => {
   it("loads older notifications page by page (limit/offset)", async () => {
     const rows = Array.from({ length: 35 }, (_, i) => n(`r${i}`, new Date(Date.UTC(2026, 11, 2, 12) - i * 60_000).toISOString(), true));
     const calls = mockApi(rows);
-    render(<NotificationsPage />);
+    render(<NotificationsPage orgId={TEST_ORG_ID} />);
     await screen.findByText("Title r0");
     expect(screen.queryByText("Title r34")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show older" }));
@@ -101,8 +109,66 @@ describe("Notifications page", () => {
 
   it("shows the empty state", async () => {
     mockApi([]);
-    render(<NotificationsPage />);
+    render(<NotificationsPage orgId={TEST_ORG_ID} />);
     expect(await screen.findByText("No notifications yet")).toBeInTheDocument();
+  });
+});
+
+describe("notificationHref (FBG-007 path → /w)", () => {
+  const orgs = [TEST_ORG_ID, OTHER_ORG];
+  const href = (path: string | null, organization_id: string | null = null) => notificationHref({ path, organization_id }, TEST_ORG_ID, orgs);
+  it("maps every path the backend emits", () => {
+    expect(href("/leads/L1")).toBe(`/w/${TEST_ORG_ID}/leads/L1`);
+    expect(href("/leads/L1/tasks")).toBe(`/w/${TEST_ORG_ID}/leads/L1?tab=tasks`);
+    expect(href("/viewings/A1")).toBe(`/w/${TEST_ORG_ID}/calendar?open=A1`);
+    expect(href("/viewings/A1/feedback")).toBe(`/w/${TEST_ORG_ID}/calendar?open=A1`);
+    expect(href("/appointments/A1")).toBe(`/w/${TEST_ORG_ID}/calendar?open=A1`);
+    expect(href("/threads/T1")).toBe(`/w/${TEST_ORG_ID}/inbox?thread=T1`);
+    expect(href("/inbox/whatsapp/S1")).toBe(`/w/${TEST_ORG_ID}/inbox?wa=S1`);
+    expect(href("/listings/P1")).toBe(`/w/${TEST_ORG_ID}/listings/P1`);
+  });
+  it("opens in the notification's organization when the person belongs to it", () => {
+    expect(href("/leads/L1", OTHER_ORG)).toBe(`/w/${OTHER_ORG}/leads/L1`);
+    expect(href("/leads/L1", "99999999-9999-4999-8999-999999999999")).toBeNull();
+  });
+  it("never follows paths without a /w screen or of unknown shape", () => {
+    for (const p of [null, "", "/saved-searches/1", "/moderation", "https://evil.example/leads/1", "//evil.example", "/leads/../admin", "/leads/a%2Fb", "/leads/1?x=1"])
+      expect(href(p)).toBeNull();
+  });
+});
+
+describe("Notification links", () => {
+  // jsdom can't navigate: stop the link's default action (React's onClick still runs).
+  const stop = (e: Event) => e.preventDefault();
+  beforeEach(() => document.addEventListener("click", stop));
+  afterEach(() => document.removeEventListener("click", stop));
+  it("a row with a target opens it and marks it read; another org's row is labelled", async () => {
+    const calls = mockApi([
+      n("a", "2026-12-02T09:00:00Z", false, { title: "New lead assigned", path: "/leads/L1", organization_id: TEST_ORG_ID }),
+      n("b", "2026-12-02T08:00:00Z", true, { title: "Viewing moved", path: "/viewings/A1", organization_id: OTHER_ORG }),
+      n("c", "2026-12-02T07:00:00Z", true, { title: "Saved search match", path: "/saved-searches/9" }),
+    ]);
+    render(<NotificationsPage orgId={TEST_ORG_ID} />);
+    const link = await screen.findByRole("link", { name: "Unread: New lead assigned" });
+    expect(link).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads/L1`);
+    expect(screen.getByRole("link", { name: "Viewing moved" })).toHaveAttribute("href", `/w/${OTHER_ORG}/calendar?open=A1`);
+    expect(screen.getByText("In Beta Homes")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Saved search match" })).not.toBeInTheDocument();
+    fireEvent.click(link);
+    await waitFor(() => expect(calls.find((c) => c.path === "mark")?.body).toEqual({ ids: ["a"] }));
+    fireEvent.click(screen.getByRole("link", { name: "Viewing moved" }));
+    expect(calls.filter((c) => c.path === "mark")).toHaveLength(1); // already read: no second post
+  });
+
+  it("the bell closes when a notification is opened", async () => {
+    mockApi([n("a", new Date().toISOString(), true, { title: "Enquiry", path: "/threads/T1" })]);
+    render(<NotificationBell orgId={TEST_ORG_ID} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications" }));
+    const pop = await screen.findByRole("dialog");
+    const link = within(pop).getByRole("link", { name: "Enquiry" });
+    expect(link).toHaveAttribute("href", `/w/${TEST_ORG_ID}/inbox?thread=T1`);
+    fireEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
 

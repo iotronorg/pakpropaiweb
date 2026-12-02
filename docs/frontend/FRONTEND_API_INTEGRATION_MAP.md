@@ -83,7 +83,7 @@
 |---|---|---|---|---|---|---|
 | Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination (20); FBG‑015 filters `stage`, `status`, `intent`, `source`, `assigned_agent` (id/`me`/`none`), `score_min`, `created_after`/`created_before` (exclusive), `needs_reply`, `q`, `ordering`; membership scope with `X-Organization-ID` | **Integrated** (FE‑CRM‑001, s8, verified live) | Agent picker uses `leads/tasks/assignees/` (`agents/team/` is still developer/admin only) |
 | Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
-| Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key | Ready | — |
+| Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key. **Verified s10: can't take the person** — `phone`, `name`, `intent`, budget, location, `source`, `organization` read‑only; `Lead.user` required but not a field | Missing (FBG‑065) | — |
 | Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` (+ `move-stage/` {stage}, `assign/` {agent_id} developer/admin accounts only, `suggest-agents/`, `activities/`, `score-history/` — lists not paginated; `pipeline/stages/`) | GET/PATCH/POST | Verified session 6; PATCH writes only `status`, `notes`;  `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |
 | Unified messages | SCR‑ORG‑011/021 | `leads/{id}/messages/` | GET | WhatsApp + web messages from the one log; same shape and `before` cursor as contact messages. Used by the lead Conversation tab (session 7) | Ready (verified live) | FBG‑018 (delivery/read status) |
 | Legacy messages | — | `leads/{id}/conversations/` | GET | — | Legacy | Replace with `messages/` |
@@ -93,7 +93,7 @@
 | Activities | SCR‑ORG‑011 | `leads/{id}/activities/` | GET | timeline | Ready | — |
 | Score history | SCR‑ORG‑011 | `leads/{id}/score-history/` | GET | — | Ready | — |
 | Suggest agents / assign / auto‑assign | SCR‑ORG‑013 | `leads/{id}/suggest-agents/`, `assign/`, `auto-assign/` | GET/POST | `{agent_id}` | Ready | — |
-| Bulk assign | SCR‑ORG‑013 | `leads/bulk-assign/` | POST | `{lead_ids, agent_id}` (verify in schema); refuses agents outside the org | Ready | — |
+| Bulk assign | SCR‑ORG‑013 | `leads/bulk-assign/` | POST | `{lead_ids (≤ 200 uuids), agent_id (int, one of the org's agents — same ids as `leads/tasks/assignees/`)}` → `{assigned, agent_id}`; staff memberships only (403 `leads.admin_required`), 404 `leads.agent_not_found`, 400 `leads.bulk_assign_*`, bulk throttle 429; leads already with the agent are skipped (not counted); one notification to the agent. **Integrated s10 (FE‑CRM‑008)**, verified live incl. a two‑org member | Ready | — |
 | Move stage | SCR‑ORG‑030 | `leads/{id}/move-stage/` | POST | `{stage_id}` | Ready | — |
 | Duplicates / merge | SCR‑ORG‑014 | `leads/duplicates/`, `leads/merge/` | GET/POST | `{primary_id, secondary_id}` | Ready | — |
 | Pipeline stages | SCR‑ORG‑103 | `leads/pipeline/stages/`, `…/reorder/`, `…/{id}/`, `…/{id}/archive/` | GET/POST/PATCH | owner/org admin only for changes; add `{name 1–60, kind open/won/lost, after?}` ≤ 20 stages, unique names; PATCH `{name?, kind?}` (kind only on an empty stage, 409 `pipeline.last_open`); reorder `{order}` = every active stage once; archive `{move_to}` required when it has leads → `{archived, moved}` | Ready | Verified session 6 |
@@ -189,7 +189,7 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at}]}` | **Integrated without links** (FE‑CRM‑007, s7: `/w` bell polls `limit=6` every 30 s; page `limit=30` + offset; per person, no org id) | FBG‑007: add `event`, `path`, `entity {type, id}`, `organization_id` to the list item |
+| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at, event, path, entity {type, id}, organization_id}]}` | **Integrated with links** (FE‑CRM‑007: s7 bell polls `limit=6` every 30 s, page `limit=30` + offset; s9 `path` → `/w` route by known shape, in the row's organization — FE‑ADR‑028; per person, no org filter) | Realtime `notification.created` (FBG‑006) not yet used |
 | Mark read | SCR‑ORG‑004, bell | `notifications/mark-read/` | POST | `{ids:[…]}` or `{}` = all unread → `{marked_read}` | **Integrated** (FE‑CRM‑007, s7) | — |
 | Push devices | SCR‑ACC‑007 | `notifications/devices/` | GET/POST/DELETE | FCM token, platform `web` | Ready (needs Firebase) | — |
 | Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | **Backend ready (s46)**: FE to adopt | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
@@ -352,6 +352,8 @@ As built: a repeat with the same Idempotency‑Key returns 200 with the first me
 ```
 
 As built: also `filter=whatsapp`; rows add `window_open` and `opted_out`, and thread rows add `subject` and `status`. `unread_count` is per team member. Mark read: `POST inbox/whatsapp/{id}/read/` (threads: `POST threads/{id}/read/`). Presence: `GET inbox/whatsapp/{id}/presence/` (FBG‑026).
+
+**Integrated (frontend session 10, FE‑CRM‑010, verified against `b25ddb2` in `apps/whatsapp/inbox.py`, `inbox_views.py`, `apps/leads/{serializers,views,messaging}.py`):** `GET inbox/?filter&q&cursor&limit=30` drives the Inbox list (`features/inbox/api.ts::useInbox`); `POST inbox/whatsapp/{id}/read/` on open (`useMarkConversationRead`). As built, `controller` may also be `blocked`, `controlled_by.id` is a user UUID string, `contact.phone` is null for threads, `q` matches name prefix or ≥ 3 phone digits. The lead's `conversation` (`GET leads/{id}/`, detail only: `session_id`, `controller`, `controlled_by`, `control_started_at`, `handoff_requested_at`, `handoff_reason` (a code, e.g. `talk_to_agent`), `window_expires_at`, `window_open`, `opted_out`; null without a chat) drives the composer. `POST leads/{id}/send-message/` with `Idempotency-Key`: 201 sent, 200 replay; 409 `whatsapp.window_closed` / `whatsapp.no_phone` / `whatsapp.opted_out` / `lead.contact_withheld`; 502 `whatsapp.send_failed` (nothing recorded). Gaps found: the message log has no `delivery_status` (FBG‑063); no single‑conversation read (FBG‑064).
 
 ### 15.6 Realtime events — FBG‑006 (SHIPPED on `ws/agent/org/{org_id}/`)
 

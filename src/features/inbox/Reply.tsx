@@ -5,18 +5,21 @@
  *
  * WhatsAppReply: when the person has a WhatsApp chat with the organization's number, the
  * assistant answers it; a team member takes over first (spec J3), which pauses the assistant
- * until handed back. Free text only inside the 24 h window (templates: FBG-017). A send that
- * WhatsApp didn't accept is said so (FBG-060), never shown as sent.
+ * until handed back. Who controls the chat, a hand-off request, the 24 h window and opt-out come from
+ * the lead's `conversation` (FBG-016). Free text only inside the window (templates: FBG-017). A send
+ * WhatsApp refused (502) or the backend refused (409) keeps the draft and says why.
  * ThreadReply: text replies to a listing enquiry; closed / blocked threads are read-only.
  */
 import { Bot, Send, Sparkles } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { errorMessage, toApiError } from "@/lib/api/errors";
+import { orgKey } from "@/lib/api/query-keys";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -26,6 +29,9 @@ import {
   MAX_THREAD_TEXT,
   MAX_WHATSAPP_TEXT,
   newIdempotencyKey,
+  stateControl,
+  stateWindow,
+  useRefreshConversation,
   useReleaseControl,
   useSendThreadMessage,
   useSendWhatsApp,
@@ -33,6 +39,7 @@ import {
   useTakeControl,
   whatsappWindow,
   type Control,
+  type ConversationState,
 } from "./reply-api";
 
 /* ── Composer ────────────────────────────────────────────────────────────── */
@@ -119,7 +126,13 @@ function useMinuteClock() {
 
 /* ── WhatsApp ───────────────────────────────────────────────────────────── */
 
-export type ReplyLead = { id: string; wa_session_id?: string | null; contact_withheld: boolean };
+export type ReplyLead = {
+  id: string;
+  wa_session_id?: string | null;
+  contact_withheld: boolean;
+  /** FBG-016 state from `GET leads/{id}/`; undefined on a backend that doesn't ship it. */
+  conversation?: ConversationState | null;
+};
 
 export function WhatsAppReply({
   orgId,
@@ -131,7 +144,7 @@ export function WhatsAppReply({
 }: {
   orgId: string;
   lead: ReplyLead | undefined;
-  /** The conversation, oldest first (for the 24 h window). */
+  /** The conversation, oldest first (the window estimate when the lead has no `conversation`). */
   messages: Message[];
   hasOlder: boolean;
   loading: boolean;
@@ -143,8 +156,30 @@ export function WhatsAppReply({
   if (!caps.has("inbox.take_control")) return <Note>{t("readOnly")}</Note>;
   if (!lead || loading) return <Note>{t("loading")}</Note>;
   if (lead.contact_withheld) return <Note>{t("withheld")}</Note>;
-  // Keyed by lead: control state and draft belong to one chat.
+  const c = lead.conversation;
+  const stop = c === null ? t("noChat") : c?.opted_out ? t("optedOut") : c?.controller === "blocked" ? t("blockedChat") : null;
+  if (stop) return <>{leadPicker && <div className="border-t border-default bg-surface px-3 pt-3">{leadPicker}</div>}<Note>{stop}</Note></>;
+  // Keyed by lead: control state, draft and message key belong to one chat.
   return <WhatsAppReplyForm key={lead.id} orgId={orgId} lead={lead} messages={messages} hasOlder={hasOlder} leadPicker={leadPicker} />;
+}
+
+/** Shipped control state, with what this page just did until the next refresh says otherwise. */
+function useControlState(server: Control) {
+  const [mine, setMine] = useState<{ control: Control; base: Control } | null>(null);
+  const local = mine && mine.base === server ? mine.control : null;
+  const control = local ?? server;
+  // "Handed back" only right after this page handed it back; otherwise the assistant simply answers.
+  const label: Control = control === "ai" && local !== "ai" ? "unknown" : control;
+  return [control, (next: Control) => setMine({ control: next, base: server }), label] as const;
+}
+
+/** A send refused by the backend, in the person's terms (FBG-060). */
+function sendProblem(e: unknown): "windowClosed" | "optedOut" | "sendFailed" | null {
+  const err = toApiError(e);
+  if (err.code === "whatsapp.window_closed" || err.code === "whatsapp.no_phone") return "windowClosed";
+  if (err.code === "whatsapp.opted_out") return "optedOut";
+  if (err.code === "whatsapp.send_failed" || err.status === 502) return "sendFailed";
+  return null;
 }
 
 function WhatsAppReplyForm({
@@ -165,49 +200,73 @@ function WhatsAppReplyForm({
   const session = useSession().data;
   const toast = useToast();
   const now = useMinuteClock();
-  const sessionId = lead.wa_session_id ?? null;
-  const [control, setControl] = useState<Control>("unknown");
+  const state = lead.conversation;
+  const shipped = state !== undefined;
+  const sessionId = state?.session_id ?? lead.wa_session_id ?? null;
+  const [control, setControl, controlLabel] = useControlState(shipped ? stateControl(state, session?.user.id) : "unknown");
   const [text, setText] = useState("");
-  const [undelivered, setUndelivered] = useState(false);
+  const [problem, setProblem] = useState<ReturnType<typeof sendProblem>>(null);
+  // One Idempotency-Key per message: a retry of the same text can't send it twice.
+  const key = useRef<string | null>(null);
   const takeOver = useTakeControl(sessionId, session?.user.id);
   const handBack = useReleaseControl(sessionId);
   const send = useSendWhatsApp(orgId, lead.id);
   const suggest = useSuggestReplies(orgId, lead.id);
+  const refresh = useRefreshConversation(orgId, lead.id);
   const input = useRef<HTMLDivElement>(null);
+  // A new message can open the window or change who answers: re-read the lead's state.
+  const qc = useQueryClient();
+  const lastId = messages.at(-1)?.id;
+  const seen = useRef(lastId);
+  useEffect(() => {
+    if (lastId === seen.current) return;
+    seen.current = lastId;
+    void qc.invalidateQueries({ queryKey: orgKey(orgId, "leads", "detail", lead.id) });
+  }, [lastId, qc, orgId, lead.id]);
 
-  const win = whatsappWindow(messages, hasOlder, now);
-  const closed = win.state === "closed";
+  const win = shipped ? stateWindow(state ?? null, now) : whatsappWindow(messages, hasOlder, now);
+  const closed = win.state === "closed" || problem === "windowClosed";
   // With a WhatsApp chat the assistant may be answering: take over before writing (spec J3).
   const needsControl = sessionId != null && control !== "mine";
-  const disabled = closed || needsControl;
+  const disabled = closed || needsControl || problem === "optedOut";
   const fail = (e: unknown) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
 
   const onSend = () => {
-    const body = text.trim();
-    send.mutate(body, {
-      onSuccess: (m) => {
-        setText("");
-        suggest.reset();
-        // The backend records the message even when WhatsApp refused it (FBG-060).
-        setUndelivered(!m.wa_message_id);
+    key.current ??= newIdempotencyKey();
+    send.mutate(
+      { body: text.trim(), key: key.current },
+      {
+        onSuccess: () => {
+          setText("");
+          key.current = null;
+          setProblem(null);
+          suggest.reset();
+        },
+        onError: (e) => {
+          const p = sendProblem(e);
+          // Refused outright: nothing was sent, so a new attempt is a new message.
+          if (p) key.current = null;
+          if (p) setProblem(p);
+          else fail(e);
+        },
       },
-      onError: fail,
-    });
+    );
   };
 
+  const changed = (c: Control) => {
+    setControl(c);
+    void refresh();
+  };
+
+  const holder = state?.controlled_by?.name;
   const controlBar = sessionId ? (
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <Bot aria-hidden className="size-4 shrink-0 text-muted" />
       <p className="min-w-0 flex-1 text-muted" role="status">
-        {t(`control.${control}`)}
+        {control === "other" && holder ? t("control.otherNamed", { name: holder }) : t(`control.${controlLabel}`)}
       </p>
       {control === "mine" ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={handBack.isPending}
-          onClick={() => handBack.mutate(undefined, { onSuccess: setControl, onError: fail })}
-        >
+        <Button variant="secondary" size="sm" loading={handBack.isPending} onClick={() => handBack.mutate(undefined, { onSuccess: changed, onError: fail })}>
           {t("handBack")}
         </Button>
       ) : (
@@ -217,7 +276,7 @@ function WhatsAppReplyForm({
           onClick={() =>
             takeOver.mutate(undefined, {
               onSuccess: (c) => {
-                setControl(c);
+                changed(c);
                 if (c === "mine") input.current?.querySelector("textarea")?.focus();
               },
               onError: fail,
@@ -230,13 +289,25 @@ function WhatsAppReplyForm({
     </div>
   ) : null;
 
+  const handoff =
+    state?.handoff_requested_at && control !== "mine" ? (
+      <Alert tone="info" title={t("handoff")}>
+        {/* A reason code (today only talk_to_agent); unknown codes get the general line. */}
+        {state.handoff_reason && t.has(`handoffReasons.${state.handoff_reason}`)
+          ? t(`handoffReasons.${state.handoff_reason}` as "handoffReasons.talk_to_agent")
+          : t("handoffBody")}
+      </Alert>
+    ) : null;
+
   const windowLine =
-    win.state === "open" ? (
-      <p className="text-[11px] text-muted">{t("windowOpen", { time: formatDateTime(win.closesAt, { locale, timeZone: session?.timeZone ?? undefined }) })}</p>
+    problem === "optedOut" ? (
+      <Alert tone="warning" title={t("optedOut")} />
     ) : closed ? (
       <Alert tone="warning" title={t("windowClosed")}>
         {t("windowClosedBody")}
       </Alert>
+    ) : win.state === "open" ? (
+      <p className="text-[11px] text-muted">{t("windowOpen", { time: formatDateTime(win.closesAt, { locale, timeZone: session?.timeZone ?? undefined }) })}</p>
     ) : null;
 
   const suggestions =
@@ -251,6 +322,7 @@ function WhatsAppReplyForm({
               dir="auto"
               onClick={() => {
                 setText(s);
+                key.current = null;
                 input.current?.querySelector("textarea")?.focus();
               }}
               className="max-w-full truncate rounded-full border border-ai-border bg-surface px-2.5 py-1 text-start text-xs text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus"
@@ -275,17 +347,19 @@ function WhatsAppReplyForm({
         value={text}
         onChange={(v) => {
           setText(v);
-          if (undelivered) setUndelivered(false);
+          key.current = null;
+          if (problem === "sendFailed") setProblem(null);
         }}
         onSend={onSend}
         before={
           <>
             {leadPicker}
+            {handoff}
             {controlBar}
             {windowLine}
-            {undelivered && (
-              <Alert tone="warning" title={t("undelivered")}>
-                {t("undeliveredBody")}
+            {problem === "sendFailed" && (
+              <Alert tone="danger" title={t("sendFailed")}>
+                {t("sendFailedBody")}
               </Alert>
             )}
             {suggestions}

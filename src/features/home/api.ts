@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { adaptPageNumber, type Page } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
+import { dayBounds } from "@/features/calendar/time";
 
 /** Home numbers are glanceable, not live: refetch on focus after a minute. */
 const STALE = 60_000;
@@ -82,8 +83,8 @@ export type Appointment = {
 };
 
 /**
- * Future viewings that are still scheduled or confirmed, soonest first
- * (`upcoming=true`; no date range until FBG-008). One page (20).
+ * Future viewings that are still active (scheduled, confirmed, rescheduled — FBG-055), soonest
+ * first (`upcoming=true`). One page (20).
  */
 export function useUpcomingAppointments(orgId: WorkspaceOrgId, status: "scheduled" | null, enabled: boolean) {
   return useQuery({
@@ -91,6 +92,24 @@ export function useUpcomingAppointments(orgId: WorkspaceOrgId, status: "schedule
     queryFn: () =>
       api
         .get("/leads/appointments/", { params: { upcoming: "true", ...(status ? { status } : {}) } })
+        .then((r) => adaptPageNumber<Appointment>(r.data)),
+    enabled,
+    staleTime: STALE,
+  });
+}
+
+/**
+ * Today's viewings in the display zone, any status, by time (FBG-008 `start`/`end`, b25ddb2):
+ * earlier ones today are included (KI-FE-027). One page (20). The day is taken when the query
+ * runs, so a page left open past midnight moves to the new day on its next refetch.
+ */
+export function useTodaysAppointments(orgId: WorkspaceOrgId, timeZone: string | undefined, enabled: boolean) {
+  const { start, end } = dayBounds(timeZone);
+  return useQuery({
+    queryKey: orgKey(orgId, "appointments", "day", start),
+    queryFn: () =>
+      api
+        .get("/leads/appointments/", { params: { start, end, ordering: "scheduled_at" } })
         .then((r) => adaptPageNumber<Appointment>(r.data)),
     enabled,
     staleTime: STALE,

@@ -15,10 +15,11 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { isRTL } from "@/i18n/config";
 import { toApiError } from "@/lib/api/errors";
-import { formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { listingSize } from "@/lib/listings";
 import { useCan } from "@/lib/permissions/react";
 import type { WorkspaceOrgId } from "@/lib/session/types";
+import { useSession } from "@/lib/session/use-session";
 import type { ListingDetail, ListingRow } from "./api";
 import {
   COUNTERS,
@@ -26,7 +27,7 @@ import {
   useListingPerformance,
   usePriceContext,
   usePriceHistory,
-  useRequestedVerification,
+  useVerifications,
   useRequestVerification,
   useSimilarListings,
   type ListingPerformance,
@@ -328,12 +329,17 @@ const LEGAL_TONE: Record<string, Tone> = { verified: "success", pending: "info",
 export function VerificationTab({ orgId, listing }: { orgId: WorkspaceOrgId; listing: ListingDetail }) {
   const t = useTranslations("listings.insights.verification");
   const v = useTranslations("listings.verification");
+  const locale = useLocale() as AppLocale;
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const status = listing.legal_status || "unverified";
   const canRequest = useCan("listings.request_verification");
-  const requested = useRequestedVerification(orgId, listing.id).data;
+  // Managers can read the requests (FBG-053); others get no list (and no request button).
+  const requests = useVerifications(orgId, listing.id, listing.can_manage !== false);
   const request = useRequestVerification(orgId, listing.id);
   const cert = useCertificate(orgId, listing.id, status === "verified");
-  const requestable = canRequest && (status === "unverified" || status === "disputed") && !requested;
+  const rows = requests.data ?? [];
+  const open = rows.find((r) => r.status === "pending");
+  const requestable = canRequest && requests.isSuccess && requests.data !== null && !open && (status === "unverified" || status === "disputed");
 
   return (
     <Card className="space-y-4 p-4 md:p-6">
@@ -353,19 +359,46 @@ export function VerificationTab({ orgId, listing }: { orgId: WorkspaceOrgId; lis
       )}
       {status === "verified" && cert.data?.state === "generating" && <p className="text-sm text-muted">{t("certificateGenerating")}</p>}
 
-      {requested && <Alert tone="success" title={t("requestedTitle")}>{t("requestedBody")}</Alert>}
+      {open && (
+        <Alert tone="info" title={t("requestedTitle")}>
+          {t("requestedBody", { date: formatDateTime(open.requested_at, { locale, timeZone }) })}
+        </Alert>
+      )}
       {request.error && <Alert tone="danger" title={toApiError(request.error).message} />}
+      {requests.error && <ErrorState error={requests.error} onRetry={() => requests.refetch()} />}
       {requestable && (
         <div className="space-y-2">
           <p className="text-sm text-default">{t("requestHelp")}</p>
           <Button loading={request.isPending} onClick={() => request.mutate()}>{t("request")}</Button>
-          {/* FBG-053: earlier requests can't be read back, so say it once. */}
-          <p className="text-xs text-muted">{t("requestOnce")}</p>
         </div>
+      )}
+
+      {rows.some((r) => r.status !== "pending") && (
+        <section aria-labelledby="verification-history" className="space-y-2 border-t border-default pt-4">
+          <h3 id="verification-history" className="text-sm font-semibold text-default">{t("history")}</h3>
+          <ul className="divide-y divide-default">
+            {rows
+              .filter((r) => r.status !== "pending")
+              .map((r) => (
+                <li key={r.id} className="space-y-1 py-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge tone={REQUEST_TONE[r.status] ?? "neutral"} label={t.has(`outcome.${r.status}` as never) ? t(`outcome.${r.status}` as never) : r.status} />
+                    <span className="text-muted">
+                      {t("requestedOn", { date: formatDateTime(r.requested_at, { locale, timeZone }) })}
+                      {r.reviewed_at && <> · {t("reviewedOn", { date: formatDateTime(r.reviewed_at, { locale, timeZone }) })}</>}
+                    </span>
+                  </div>
+                  {r.reason && <p className="whitespace-pre-line text-default" dir="auto">{r.reason}</p>}
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
     </Card>
   );
 }
+
+const REQUEST_TONE: Record<string, Tone> = { passed: "success", failed: "danger", disputed: "danger", pending: "info" };
 
 /* ── Similar ──────────────────────────────────────────────────────────── */
 

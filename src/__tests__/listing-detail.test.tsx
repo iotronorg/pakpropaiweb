@@ -103,6 +103,17 @@ describe("ListingDetailPage", () => {
     expect(screen.queryByRole("link", { name: /Edit|Continue draft/ })).not.toBeInTheDocument();
   });
 
+  it("can_manage false (FBG-051): read-only without asking transitions/ (KI-FE-037)", async () => {
+    let asked = 0;
+    mockApi({ detail: { ...DETAIL, can_manage: false, allowed_transitions: [] } });
+    server.use(http.get(apiUrl(`/properties/${ID}/transitions/`), () => (asked++, HttpResponse.json(LIFECYCLE))));
+    renderDetail();
+    await screen.findByRole("heading", { level: 1, name: "10 marla house" });
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "Activity" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
+    expect(asked).toBe(0);
+  });
+
   it("offers only the backend's allowed moves; a 400 lists what's missing", async () => {
     mockApi();
     let body: unknown = null;

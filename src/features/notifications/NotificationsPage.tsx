@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * SCR-ORG-004 Notifications (FE-CRM-007, first part): the signed-in person's notifications,
- * grouped by day, All / Unread, mark one or all read, load more. Text only: rows carry no
- * target to open (FBG-007), so nothing pretends to be a link.
+ * SCR-ORG-004 Notifications (FE-CRM-007): the signed-in person's notifications, grouped by
+ * day, All / Unread, mark one or all read, load more. A row whose `path` maps to a /w screen
+ * (links.ts) opens it and is marked read; rows of another organization are labelled with it.
  */
 import { Bell, CheckCheck } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -19,10 +20,11 @@ import { dayKey, formatDateTime, formatDayLong, formatTime, type AppLocale } fro
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { useMarkRead, useNotificationList, type Notification } from "./api";
+import { notificationHref } from "./links";
 
 const TABS = ["all", "unread"] as const;
 
-export function NotificationsPage() {
+export function NotificationsPage({ orgId }: { orgId: string }) {
   const t = useTranslations("notificationCenter");
   const [tab, setTab] = useTabParam(TABS);
   const all = useNotificationList(false);
@@ -57,17 +59,17 @@ export function NotificationsPage() {
           <TabsTrigger value="unread">{unread > 0 ? t("tabs.unreadCount", { count: unread }) : t("tabs.unread")}</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
-          <List unreadOnly={false} />
+          <List orgId={orgId} unreadOnly={false} />
         </TabsContent>
         <TabsContent value="unread">
-          <List unreadOnly />
+          <List orgId={orgId} unreadOnly />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function List({ unreadOnly }: { unreadOnly: boolean }) {
+function List({ orgId, unreadOnly }: { orgId: string; unreadOnly: boolean }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
@@ -95,7 +97,7 @@ function List({ unreadOnly }: { unreadOnly: boolean }) {
           <Card>
             <ul className="divide-y divide-default">
               {g.rows.map((n) => (
-                <NotificationRow key={n.id} n={n} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
+                <NotificationRow key={n.id} n={n} orgId={orgId} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
               ))}
             </ul>
           </Card>
@@ -112,16 +114,54 @@ function List({ unreadOnly }: { unreadOnly: boolean }) {
   );
 }
 
-export function NotificationRow({ n, time, full, compact = false }: { n: Notification; time: string; full: string; compact?: boolean }) {
+export function NotificationRow({
+  n,
+  orgId,
+  time,
+  full,
+  compact = false,
+  onOpen,
+}: {
+  n: Notification;
+  /** The workspace being shown. */
+  orgId: string;
+  time: string;
+  full: string;
+  compact?: boolean;
+  /** Called after a link is followed (the bell closes its popover). */
+  onOpen?: () => void;
+}) {
   const t = useTranslations("notificationCenter");
   const markRead = useMarkRead();
+  const memberships = useSession().data?.memberships;
+  const href = notificationHref(n, orgId, memberships?.map((m) => m.organization.id) ?? []);
+  const otherOrg = n.organization_id && n.organization_id !== orgId ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined;
+  const title = (
+    <>
+      {!n.is_read && <span className="sr-only">{t("unreadPrefix")} </span>}
+      {n.title}
+    </>
+  );
   return (
-    <li className={cn("flex items-start gap-3", compact ? "px-3 py-2.5" : "px-4 py-3", !n.is_read && "bg-brand-subtle")}>
+    <li className={cn("relative flex items-start gap-3", compact ? "px-3 py-2.5" : "px-4 py-3", !n.is_read && "bg-brand-subtle", href && "hover:bg-subtle")}>
       <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.is_read ? "bg-transparent" : "bg-brand-solid")} />
       <div className="min-w-0 flex-1">
         <p className={cn("text-sm text-default", !n.is_read && "font-semibold")} dir="auto">
-          {!n.is_read && <span className="sr-only">{t("unreadPrefix")} </span>}
-          {n.title}
+          {href ? (
+            // Stretched link: the whole row opens the target; the Mark read button sits above it.
+            <Link
+              href={href}
+              onClick={() => {
+                if (!n.is_read) markRead.mutate([n.id]);
+                onOpen?.();
+              }}
+              className="after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+            >
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
         </p>
         {n.message && (
           <p className={cn("mt-0.5 whitespace-pre-line break-words text-sm text-muted", compact && "line-clamp-2")} dir="auto">
@@ -132,10 +172,16 @@ export function NotificationRow({ n, time, full, compact = false }: { n: Notific
           <time dateTime={n.created_at} title={full}>
             {time}
           </time>
+          {otherOrg && (
+            <>
+              {" · "}
+              <bdi>{t("inOrg", { org: otherOrg })}</bdi>
+            </>
+          )}
         </p>
       </div>
       {!n.is_read && (
-        <Button variant="ghost" size="sm" onClick={() => markRead.mutate([n.id])} aria-label={t("markOneFor", { title: n.title })}>
+        <Button variant="ghost" size="sm" className="relative" onClick={() => markRead.mutate([n.id])} aria-label={t("markOneFor", { title: n.title })}>
           {t("markOne")}
         </Button>
       )}

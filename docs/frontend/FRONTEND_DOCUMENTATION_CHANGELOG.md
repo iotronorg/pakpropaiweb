@@ -9,6 +9,23 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-02 — Frontend session 10 (cont.): bulk assign (FE‑CRM‑008); new lead blocked (FBG‑065)
+
+- API map: bulk‑assign row integrated with the as‑built contract; lead‑create row marked Missing (FBG‑065). Screen inventory SCR‑ORG‑012 Ready → Missing (FBG‑065).
+- Gap analysis: new FBG‑065 (create a lead by hand), Open, P1.
+- Trackers: FE‑CRM‑008 Completed (bulk assign); new FE‑CRM‑012 (new lead) Blocked; KI‑FE‑072 new.
+
+## 2026-12-02 — Frontend session 10: unified inbox and conversation state (FE‑CRM‑010)
+
+- API map §15.5 marked integrated, with the as‑built details (`blocked` controller, `handoff_reason` code, send error codes, Idempotency‑Key replay).
+- Gap analysis: new FBG‑063 (message log lacks `delivery_status`) and FBG‑064 (no single inbox conversation read), both Open.
+- FE‑ADR‑029 (Inbox URL `?filter`/`?wa`/`?thread`, WhatsApp opened through its lead, reply state from `conversation`); FE‑ADR‑028 consequences updated (notification links now open the conversation).
+- Trackers: FE‑CRM‑010 Completed; new FE‑CRM‑011 (routing edits, lead‑detail follow‑ups). KI‑FE‑055/057 fixed; KI‑FE‑070/071 new.
+
+## 2026-12-02 — Frontend session 9: shipped s46 contracts adopted (batch 1), notification links
+
+- API map §9 notifications: list item carries `event`/`path`/`entity`/`organization_id`; integrated with links (FE‑ADR‑028). Built screens now use FBG‑008 (appointment range), FBG‑015 `q` (lead pickers), FBG‑051/052/053 (listing `can_manage`, create `id`, verifications), FBG‑055, FBG‑056 (task `lead_name`, assignees), FBG‑058 (board filters/paging) — trackers FE‑CRM‑007, FE‑CRM‑009; remaining adoption FE‑CRM‑010.
+
 ## 2026-12-02 — Frontend session 8: Leads list built (FE‑CRM‑001)
 
 - Screen inventory SCR‑ORG‑010 built; API map lead‑list row integrated (filters as shipped in FBG‑015). New follow‑up task FE‑CRM‑008 (new lead, bulk assign).

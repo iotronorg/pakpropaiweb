@@ -1,6 +1,7 @@
 /**
  * FE-CRM-001: Leads list (SCR-ORG-010) — URL state, API params, staff vs
- * agent scope, the rendered screen against backend shapes, and assigning.
+ * agent scope, the rendered screen against backend shapes, and assigning
+ * (one lead, or the selected rows via `leads/bulk-assign/` — FE-CRM-008).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -29,6 +30,11 @@ jest.mock("next/navigation", () => ({
 }));
 
 setupMswServer();
+beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn();
+  Element.prototype.hasPointerCapture = jest.fn(() => false);
+  Element.prototype.releasePointerCapture = jest.fn();
+});
 beforeEach(() => {
   mockSearch = "";
   mockReplace.mockReset();
@@ -243,5 +249,56 @@ describe("LeadsPage", () => {
     await waitFor(() => expect(body).toEqual({ agent_id: 9 }));
     expect(await screen.findByText("Assigned to Omar Agent")).toBeInTheDocument();
     await waitFor(() => expect(seen.length).toBeGreaterThan(1));
+  });
+
+  it("bulk assign: select rows, pick an agent (already-assigned noted), posts the ids, clears and refreshes", async () => {
+    const seen = mockBackend();
+    let body: unknown = null;
+    server.use(
+      http.post(apiUrl("/leads/bulk-assign/"), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ assigned: 1, agent_id: 7 });
+      }),
+    );
+    const { container } = renderPage();
+    const table = await screen.findByRole("table", { name: "Leads" });
+    await within(table).findByText("Ali Khan");
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select all leads on this page" }));
+    expect(await screen.findByText("2 leads selected")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(screen.getByRole("button", { name: "Assign to agent" }));
+    const dialog = await screen.findByRole("dialog", { name: "Assign 2 leads" });
+    const submit = within(dialog).getByRole("button", { name: "Assign" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Agent" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Sara Agent" }));
+    expect(await within(dialog).findByText("1 of these is already with this agent and stays as it is.")).toBeInTheDocument();
+    fireEvent.click(submit);
+    await waitFor(() => expect(body).toEqual({ lead_ids: ["l1", "l2"], agent_id: 7 }));
+    expect(await screen.findByText("1 lead given to Sara Agent")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("2 leads selected")).not.toBeInTheDocument());
+    await waitFor(() => expect(seen.length).toBeGreaterThan(1));
+  });
+
+  it("bulk assign: a refusal stays in the dialog; agents can't select rows", async () => {
+    mockBackend();
+    server.use(http.post(apiUrl("/leads/bulk-assign/"), () => apiError(429, "throttled", "Too many bulk operations. Try again later.")));
+    const view = renderPage();
+    const table = await screen.findByRole("table", { name: "Leads" });
+    await within(table).findByText("Ali Khan");
+    fireEvent.click(within(table).getByRole("checkbox", { name: "Select: Ali Khan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Assign to agent" }));
+    const dialog = await screen.findByRole("dialog", { name: "Assign 1 lead" });
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Agent" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Omar Agent" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Assign" }));
+    expect(await within(dialog).findByText("Too many bulk operations. Try again later.")).toBeInTheDocument();
+    view.unmount();
+
+    mockBackend([ROWS[0]!]);
+    renderPage({ account: "agent", role: "agent", agentProfile: true });
+    const own = await screen.findByRole("table", { name: "Leads" });
+    await within(own).findByText("Ali Khan");
+    expect(within(own).queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

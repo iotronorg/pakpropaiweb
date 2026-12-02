@@ -1,6 +1,7 @@
 /**
  * FE-CRM-003 pipeline board + stage settings (SCR-ORG-030/103) against backend shapes
- * (pakpropai@0dc22d9, pipeline_views.BoardView / Stage*View, LeadViewSet.move_stage).
+ * (pakpropai@b25ddb2, pipeline_views.BoardView / Stage*View, LeadViewSet.move_stage;
+ * board `stage`/`offset`/`agent`/`q`/`has_more` — FBG-058).
  * Drag geometry is not available in jsdom: moves go through the card menu (the same
  * path as a drop); the keyboard column jump is tested on `columnKeys` directly.
  */
@@ -29,9 +30,9 @@ const card = (id: string, name: string | null, extra: Partial<Card> = {}): Card 
 const BOARD: Board = {
   organization: TEST_ORG_ID,
   stages: [
-    { id: "s1", key: "new", name: "New", kind: "open", position: 1, count: 25, leads: [card("L1", "Ali Khan"), card("L2", null, { assigned_agent_name: null })] },
-    { id: "s2", key: "contacted", name: "Contacted", kind: "open", position: 2, count: 0, leads: [] },
-    { id: "s3", key: "won", name: "Won", kind: "won", position: 3, count: 1, leads: [card("L3", "Hina")] },
+    { id: "s1", key: "new", name: "New", kind: "open", position: 1, count: 25, has_more: true, leads: [card("L1", "Ali Khan"), card("L2", null, { assigned_agent_name: null })] },
+    { id: "s2", key: "contacted", name: "Contacted", kind: "open", position: 2, count: 0, has_more: false, leads: [] },
+    { id: "s3", key: "won", name: "Won", kind: "won", position: 3, count: 1, has_more: false, leads: [card("L3", "Hina")] },
   ],
 };
 const STAGES = BOARD.stages.map((s) => ({ id: s.id, key: s.key, name: s.name, kind: s.kind, position: s.position, count: s.count, archived: false }));
@@ -44,9 +45,18 @@ function mockApi() {
   let board = structuredClone(BOARD);
   server.use(
     http.get(apiUrl("/leads/pipeline/board/"), ({ request }) => {
-      boards.push(new URL(request.url).searchParams.toString());
+      const p = new URL(request.url).searchParams;
+      boards.push(p.toString());
+      // One column's next page: 23 more cards in "New" after the first two.
+      if (p.get("stage") === "s1") {
+        const offset = Number(p.get("offset"));
+        const extra = Array.from({ length: 23 }, (_, i) => card(`X${i}`, `Extra ${i}`)).slice(offset - 2, offset - 2 + Number(p.get("per_stage")));
+        return HttpResponse.json({ organization: TEST_ORG_ID, stages: [{ ...board.stages[0]!, offset, has_more: offset + extra.length < 25, leads: extra }] });
+      }
+      if (p.get("q") === "zz") return HttpResponse.json({ ...board, stages: board.stages.map((c) => ({ ...c, count: 0, has_more: false, leads: [] })) });
       return HttpResponse.json(board);
     }),
+    http.get(apiUrl("/leads/tasks/assignees/"), () => HttpResponse.json([{ id: 7, name: "Sara Agent", user_id: "u7", employment_type: "internal" }])),
     http.get(apiUrl("/leads/pipeline/stages/"), () => HttpResponse.json({ organization: TEST_ORG_ID, results: STAGES })),
     http.post(apiUrl("/leads/:id/move-stage/"), async ({ request, params }) => {
       const body = (await request.json()) as { stage: string };
@@ -118,7 +128,7 @@ describe("Pipeline board", () => {
     expect(await screen.findByRole("link", { name: "Ali Khan" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads/L1`);
     expect(boards[0]).toBe("per_stage=20");
     expect(within(column("New")).getByLabelText("25 leads")).toBeInTheDocument();
-    expect(within(column("New")).getByText("and 23 more")).toBeInTheDocument();
+    expect(within(column("New")).getByRole("button", { name: "Show more leads in New, 23 left" })).toBeInTheDocument();
     expect(within(column("Contacted")).getByText("No leads")).toBeInTheDocument();
     expect(within(column("Won")).getAllByText("Won")).toHaveLength(2); // name + "Won" kind badge
     expect(within(column("New")).getByText("Unnamed lead")).toBeInTheDocument();
@@ -137,9 +147,35 @@ describe("Pipeline board", () => {
       { path: "move L1", body: { stage: "s1" } },
     ]);
     await waitFor(() => expect(within(column("New")).getByRole("link", { name: "Ali Khan" })).toBeInTheDocument());
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Show up to 50 leads per stage" }));
-    await waitFor(() => expect(boards).toContain("per_stage=50"));
+  it("show more loads the next cards of that column only (stage + offset); a refetch keeps the column open", async () => {
+    const { boards } = mockApi();
+    renderBoard();
+    fireEvent.click(await screen.findByRole("button", { name: "Show more leads in New, 23 left" }));
+    expect(await within(column("New")).findByRole("link", { name: "Extra 19" })).toBeInTheDocument();
+    expect(boards).toContain("stage=s1&offset=2&per_stage=20");
+    expect(within(column("New")).queryByRole("link", { name: "Extra 20" })).not.toBeInTheDocument();
+    fireEvent.click(within(column("New")).getByRole("button", { name: "Show more leads in New, 3 left" }));
+    expect(await within(column("New")).findByRole("link", { name: "Extra 22" })).toBeInTheDocument();
+    // The whole board was refetched with the column still open: earlier extra cards stay.
+    expect(within(column("New")).getByRole("link", { name: "Extra 0" })).toBeInTheDocument();
+    expect(within(column("New")).queryByRole("button", { name: /Show more/ })).not.toBeInTheDocument();
+  });
+
+  it("search and agent filters go to the server; no matches offers to clear", async () => {
+    const { boards } = mockApi();
+    renderBoard();
+    await screen.findByRole("link", { name: "Ali Khan" });
+    fireEvent.click(screen.getByRole("combobox", { name: "Agent" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Unassigned" }));
+    await waitFor(() => expect(boards).toContain("per_stage=20&agent=none"));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search leads on the board" }), { target: { value: "zz" } });
+    expect(await screen.findByText("No leads match", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(boards).toContain("per_stage=20&q=zz&agent=none");
+    fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" })[0]!);
+    expect(await screen.findByRole("link", { name: "Ali Khan" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search leads on the board" })).toHaveValue("");
   });
 
   it("a refused move goes back and says why", async () => {
@@ -162,6 +198,9 @@ describe("Pipeline board", () => {
     renderBoard(makeSession({ account: "agent", role: "agent", agentProfile: true }));
     expect(await screen.findByRole("button", { name: "Actions for Ali Khan" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit stages" })).not.toBeInTheDocument();
+    // Agents see their own leads only: search, but no agent filter.
+    expect(screen.getByRole("searchbox", { name: "Search leads on the board" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Agent" })).not.toBeInTheDocument();
   });
 });
 

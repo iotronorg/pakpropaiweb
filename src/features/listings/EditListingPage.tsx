@@ -45,7 +45,7 @@ export function EditListingPage({ orgId, listingId }: { orgId: string; listingId
 function EditListing({ orgId, listingId }: { orgId: string; listingId: string }) {
   const t = useTranslations("listings.edit");
   const listing = useListing(orgId, listingId);
-  const lifecycle = useListingLifecycle(orgId, listingId, listing.isSuccess);
+  const lifecycle = useListingLifecycle(orgId, listingId, listing.data);
   const detailHref = `/w/${orgId}/listings/${encodeURIComponent(listingId)}`;
 
   const back = (

@@ -46,7 +46,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const t = useTranslations("listings");
   const locale = useLocale() as AppLocale;
   const listing = useListing(orgId, listingId);
-  const lifecycle = useListingLifecycle(orgId, listingId, listing.isSuccess);
+  const lifecycle = useListingLifecycle(orgId, listingId, listing.data);
   const [changing, setChanging] = useState(false);
   const [tab, setTab] = useState<string | null>(null);
   const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)

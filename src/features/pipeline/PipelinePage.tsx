@@ -29,14 +29,16 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { GripVertical, KanbanSquare, Lock, MoreHorizontal, Settings2 } from "lucide-react";
+import { GripVertical, KanbanSquare, Lock, MoreHorizontal, Search, Settings2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, scoreTone } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
@@ -44,8 +46,9 @@ import { errorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
-import { PER_STAGE, PER_STAGE_MAX, useBoard, useMoveCard, type Card, type Column } from "./api";
+import { PER_STAGE, hasMore, useBoard, useMoveCard, type BoardFilters, type Card, type Column, type Expanded } from "./api";
 import { StageSettings } from "./StageSettings";
+import { useAssignees } from "@/features/leads/api";
 
 export function PipelinePage({ orgId }: { orgId: string }) {
   const t = useTranslations("pipeline");
@@ -81,11 +84,26 @@ function Pipeline({ orgId }: { orgId: string }) {
   const caps = useCapabilities();
   const canMove = caps.has("pipeline.move");
   const canConfigure = caps.has("pipeline.configure");
-  const [per, setPer] = useState(PER_STAGE);
+  const orgWide = caps.has("leads.view_all");
+  const [filters, setFilters] = useState<BoardFilters>({ q: "", agent: "" });
+  const [expanded, setExpanded] = useState<Expanded>({});
+  const [opening, setOpening] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [dragging, setDragging] = useState<Card | null>(null);
-  const board = useBoard(orgId, per);
-  const move = useMoveCard(orgId, per);
+  const board = useBoard(orgId, filters, expanded);
+  const move = useMoveCard(orgId, filters, expanded);
+  // A filter change starts every column from its first page again.
+  const filter = useCallback((patch: Partial<BoardFilters>) => {
+    setFilters((f) => ({ ...f, ...patch }));
+    setExpanded({});
+  }, []);
+  // The column spinner is for its own "show more" only, not later background refreshes.
+  if (opening != null && !board.isFetching) setOpening(null);
+  const showMore = (c: Column) => {
+    setOpening(c.id);
+    setExpanded((e) => ({ ...e, [c.id]: c.leads.length + PER_STAGE }));
+  };
+  const filtered = filters.q !== "" || filters.agent !== "";
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
@@ -133,8 +151,6 @@ function Pipeline({ orgId }: { orgId: string }) {
     if (card && over) moveTo(card, String(over.id));
   }
 
-  const truncated = stages.some((s) => s.count > s.leads.length);
-
   return (
     <div className="space-y-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -150,12 +166,16 @@ function Pipeline({ orgId }: { orgId: string }) {
         )}
       </header>
 
+      <BoardFilterBar orgId={orgId} orgWide={orgWide} filters={filters} onChange={filter} busy={board.isFetching && board.isPlaceholderData && opening == null} />
+
       {board.isPending ? (
         <SkeletonRows rows={6} />
       ) : board.error ? (
         <ErrorState error={board.error} onRetry={() => board.refetch()} variant="page" />
       ) : stages.length === 0 ? (
         <EmptyState icon={<KanbanSquare />} title={t("empty.title")} description={t("empty.body")} />
+      ) : filtered && stages.every((s) => s.count === 0) ? (
+        <EmptyState icon={<KanbanSquare />} title={t("noMatches.title")} description={t("noMatches.body")} action={<Button variant="secondary" onClick={() => filter({ q: "", agent: "" })}>{t("filters.clear")}</Button>} />
       ) : (
         <DndContext
           sensors={sensors}
@@ -168,7 +188,16 @@ function Pipeline({ orgId }: { orgId: string }) {
           <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-6 md:px-6" role="region" aria-label={t("boardLabel")} tabIndex={0}>
             <ol className="flex snap-x gap-3">
               {stages.map((s) => (
-                <StageColumn key={s.id} column={s} stages={stages} canMove={canMove} orgId={orgId} onMove={moveTo} />
+                <StageColumn
+                  key={s.id}
+                  column={s}
+                  stages={stages}
+                  canMove={canMove}
+                  orgId={orgId}
+                  onMove={moveTo}
+                  onShowMore={() => showMore(s)}
+                  loadingMore={opening === s.id && board.isFetching}
+                />
               ))}
             </ol>
           </div>
@@ -176,22 +205,78 @@ function Pipeline({ orgId }: { orgId: string }) {
         </DndContext>
       )}
 
-      {truncated && (
-        <p className="text-sm text-muted">
-          {per < PER_STAGE_MAX ? (
-            <Button variant="link" className="h-auto p-0" onClick={() => setPer(PER_STAGE_MAX)}>
-              {t("showMore", { n: PER_STAGE_MAX })}
-            </Button>
-          ) : (
-            t("capped", { n: PER_STAGE_MAX })
-          )}
-        </p>
-      )}
-
       {canConfigure && <StageSettings orgId={orgId} open={settings} onOpenChange={setSettings} />}
     </div>
   );
 }
+
+/** Search (name or phone prefix) and, for people who see every lead, the agent. Server-side (FBG-058). */
+function BoardFilterBar({
+  orgId,
+  orgWide,
+  filters,
+  onChange,
+  busy,
+}: {
+  orgId: string;
+  orgWide: boolean;
+  filters: BoardFilters;
+  onChange: (patch: Partial<BoardFilters>) => void;
+  busy: boolean;
+}) {
+  const t = useTranslations("pipeline.filters");
+  const assignees = useAssignees(orgId, orgWide);
+  const [typed, setTyped] = useState(filters.q);
+  // Box → filter after typing pauses; a cleared filter (Clear) empties the box.
+  useEffect(() => {
+    const q = typed.trim();
+    if (q === filters.q) return;
+    const id = setTimeout(() => onChange({ q }), 350);
+    return () => clearTimeout(id);
+  }, [typed, filters.q, onChange]);
+  const [lastQ, setLastQ] = useState(filters.q);
+  if (filters.q !== lastQ) {
+    setLastQ(filters.q);
+    if (filters.q === "") setTyped("");
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2" aria-busy={busy || undefined}>
+      <Input
+        type="search"
+        aria-label={t("search")}
+        placeholder={t("searchPlaceholder")}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onChange({ q: typed.trim() });
+        }}
+        startAdornment={<Search aria-hidden className="size-4" />}
+        className="w-full sm:w-72"
+      />
+      {orgWide && (
+        <Select
+          aria-label={t("agent")}
+          value={filters.agent || ALL}
+          onValueChange={(v) => onChange({ agent: v === ALL ? "" : v })}
+          options={[
+            { value: ALL, label: t("allAgents") },
+            { value: "none", label: t("unassigned") },
+            ...(assignees.data ?? []).map((a) => ({ value: String(a.id), label: a.name })),
+          ]}
+          className="w-full sm:w-56"
+        />
+      )}
+      {(filters.q !== "" || filters.agent !== "") && (
+        <Button variant="ghost" size="sm" onClick={() => onChange({ q: "", agent: "" })}>
+          <X aria-hidden className="size-4" />
+          {t("clear")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const ALL = "__all";
 
 function StageColumn({
   column,
@@ -199,12 +284,16 @@ function StageColumn({
   canMove,
   orgId,
   onMove,
+  onShowMore,
+  loadingMore,
 }: {
   column: Column;
   stages: Column[];
   canMove: boolean;
   orgId: string;
   onMove: (card: Card, to: string) => void;
+  onShowMore: () => void;
+  loadingMore: boolean;
 }) {
   const t = useTranslations("pipeline");
   const locale = useLocale() as AppLocale;
@@ -237,8 +326,12 @@ function StageColumn({
               <DraggableCard key={card.id} card={card} column={column} stages={stages} canMove={canMove} orgId={orgId} onMove={onMove} />
             ))
           )}
-          {column.count > column.leads.length && (
-            <li className="px-1 pt-1 text-xs text-muted">{t("more", { count: column.count - column.leads.length })}</li>
+          {hasMore(column) && (
+            <li className="pt-1">
+              <Button variant="ghost" size="sm" className="w-full" loading={loadingMore} onClick={onShowMore} aria-label={t("showMoreIn", { count: column.count - column.leads.length, stage: column.name })}>
+                {t("showMoreCount", { count: column.count - column.leads.length })}
+              </Button>
+            </li>
           )}
         </ul>
       </section>

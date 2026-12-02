@@ -1,16 +1,17 @@
 "use client";
 
 /**
- * SCR-ORG-020/021 Inbox (FE-WA-001), two-tab fallback (FBG-005).
+ * SCR-ORG-020/021/022 Inbox (FE-WA-001, unified list since FE-CRM-010).
  *
- * `?tab=conversations|enquiries&open=<person (user) id or thread id>`. The
- * Conversations tab lists people among the caller's leads (contacts) — the
- * WhatsApp session list is empty for organizations today (FBG-059). Desktop: list and
- * conversation side by side; phones: the list, then the conversation with Back.
+ * One list from `GET inbox/` — WhatsApp conversations and listing enquiries, newest activity
+ * first — with the spec's filters (All · Needs reply · Mine · Unassigned (staff) · AI handling ·
+ * Enquiries) and a name/phone search. `?filter=&wa=<session id>|thread=<thread id>`; the
+ * old `?tab=enquiries&open=<thread id>` links still open the thread. A WhatsApp conversation
+ * opens as its lead's message log with the reply area; opening it marks it read for me.
+ * Desktop: list and conversation side by side; phones: the list, then the conversation with Back.
  * Lists poll every 30 s, an open conversation every 10 s (no realtime yet, FBG-006).
- * Read-only here: replying and taking over from the assistant are FE-WA-002.
  */
-import { ArrowLeft, Inbox, Lock, Search } from "lucide-react";
+import { ArrowLeft, Bot, Inbox, Lock, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -22,27 +23,23 @@ import { Input } from "@/components/ui/Input";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { Select } from "@/components/ui/Select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useLead } from "@/features/leads/api";
 import { formatPhone, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
 import {
-  INBOX_TABS,
+  INBOX_FILTERS,
   oldestFirst,
   searchTerm,
-  useContact,
-  useContactMessages,
-  useContacts,
+  useInbox,
+  useLeadMessages,
+  useMarkConversationRead,
   useMarkThreadRead,
   useThread,
   useThreadMessages,
-  useThreads,
-  type ContactRow,
-  type InboxTab,
-  type Thread,
+  type InboxFilter,
+  type InboxRow,
 } from "./api";
 import { Bubble, MessageLog, ThreadBubble } from "./MessageLog";
 import { ThreadReply, WhatsAppReply } from "./Reply";
@@ -61,41 +58,48 @@ export function InboxPage({ orgId }: { orgId: string }) {
   return <InboxScreen orgId={orgId} />;
 }
 
-function useInboxParams() {
+type Open = { kind: "whatsapp" | "thread"; id: string } | null;
+
+function useInboxParams(staff: boolean) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
-  const raw = search.get("tab");
-  const tab: InboxTab = (INBOX_TABS as readonly string[]).includes(raw ?? "") ? (raw as InboxTab) : "conversations";
-  const open = search.get("open");
-  const set = (next: { tab?: InboxTab; open?: string | null }) => {
+  const raw = search.get("filter") ?? "";
+  const filter: InboxFilter =
+    (INBOX_FILTERS as readonly string[]).includes(raw) && (raw !== "unassigned" || staff) ? (raw as InboxFilter) : "all";
+  const wa = search.get("wa");
+  const thread = search.get("thread") ?? (search.get("tab") === "enquiries" ? search.get("open") : null);
+  const open: Open = wa ? { kind: "whatsapp", id: wa } : thread ? { kind: "thread", id: thread } : null;
+  const set = (next: { filter?: InboxFilter; open?: Open }) => {
     const p = new URLSearchParams(search.toString());
-    if (next.tab) {
-      if (next.tab === "conversations") p.delete("tab");
-      else p.set("tab", next.tab);
+    p.delete("tab");
+    if (next.filter) {
+      if (next.filter === "all") p.delete("filter");
+      else p.set("filter", next.filter);
     }
     if (next.open !== undefined) {
-      if (next.open) p.set("open", next.open);
-      else p.delete("open");
+      p.delete("open");
+      p.delete("wa");
+      p.delete("thread");
+      if (next.open) p.set(next.open.kind === "whatsapp" ? "wa" : "thread", next.open.id);
     }
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
-  return { tab, open, set };
+  return { filter, open, set };
 }
 
 function InboxScreen({ orgId }: { orgId: string }) {
   const t = useTranslations("inbox");
-  const { tab, open, set } = useInboxParams();
+  const caps = useCapabilities();
+  const staff = caps.has("inbox.view_all");
+  const { filter, open, set } = useInboxParams(staff);
   const [query, setQuery] = useState("");
-  const search = searchTerm(useDeferredValue(query));
-  const contacts = useContacts(orgId, search, tab === "conversations");
-  const threads = useThreads(orgId, tab === "enquiries");
-  const people = contacts.data?.pages.flatMap((p) => p.items) ?? [];
-  const threadRows = threads.data?.pages.flatMap((p) => p.items) ?? [];
-  const openPerson = tab === "conversations" ? people.find((c) => c.id === open) : undefined;
-  const openThread = tab === "enquiries" ? threadRows.find((x) => x.id === open) : undefined;
-  const unreadThreads = threadRows.filter((x) => x.unread).length;
+  const q = searchTerm(useDeferredValue(query));
+  const list = useInbox(orgId, filter, q);
+  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.results) ?? [], [list.data]);
+  const openRow = open ? rows.find((r) => r.kind === open.kind && r.id === open.id) : undefined;
+  const filters = INBOX_FILTERS.filter((f) => f !== "unassigned" || staff);
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] flex-col md:h-[calc(100dvh-3.5rem)] md:flex-row">
@@ -103,38 +107,46 @@ function InboxScreen({ orgId }: { orgId: string }) {
         aria-label={t("listLabel")}
         className={cn("flex min-h-0 flex-col border-default md:w-[22rem] md:shrink-0 md:border-e", open && "hidden md:flex")}
       >
-        <Tabs value={tab} onValueChange={(v) => set({ tab: v as InboxTab, open: null })} className="flex min-h-0 flex-1 flex-col">
-          <div className="space-y-3 border-b border-default p-3">
-            <h1 className="text-xl font-semibold text-default">{t("title")}</h1>
-            <TabsList aria-label={t("tabsLabel")} className="w-full">
-              <TabsTrigger value="conversations" className="flex-1">{t("tabs.conversations")}</TabsTrigger>
-              <TabsTrigger value="enquiries" className="flex-1">
-                {t("tabs.enquiries")}
-                {unreadThreads > 0 && <span className="ms-1.5 rounded-full bg-brand-solid px-1.5 text-[11px] text-on-brand">{unreadThreads}</span>}
-              </TabsTrigger>
-            </TabsList>
-            {tab === "conversations" && (
-              <div className="relative">
-                <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                <Input
-                  type="search"
-                  aria-label={t("search")}
-                  placeholder={t("search")}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="ps-8"
-                  dir="auto"
-                />
-              </div>
-            )}
+        <div className="space-y-3 border-b border-default p-3">
+          <h1 className="text-xl font-semibold text-default">{t("title")}</h1>
+          <div role="group" aria-label={t("filtersLabel")} className="flex flex-wrap gap-1.5">
+            {filters.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => set({ filter: f, open: null })}
+                className={cn(
+                  "shrink-0 rounded-full border px-3 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                  filter === f ? "border-transparent bg-brand-solid text-on-brand" : "border-default bg-surface text-default hover:bg-subtle",
+                )}
+              >
+                {t(`filters.${f}`)}
+              </button>
+            ))}
           </div>
-          <TabsContent value="conversations" className="mt-0 min-h-0 flex-1 overflow-y-auto focus-visible:outline-none">
-            <PeopleList query={contacts} rows={people} open={open} searching={Boolean(search)} onOpen={(id) => set({ open: id })} />
-          </TabsContent>
-          <TabsContent value="enquiries" className="mt-0 min-h-0 flex-1 overflow-y-auto focus-visible:outline-none">
-            <ThreadList query={threads} rows={threadRows} open={open} onOpen={(id) => set({ open: id })} />
-          </TabsContent>
-        </Tabs>
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input
+              type="search"
+              aria-label={t("search")}
+              placeholder={t("search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="ps-8"
+              dir="auto"
+            />
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <InboxList
+            query={list}
+            rows={rows}
+            open={open}
+            empty={q ? t("emptySearch") : t(`empty.${filter}`)}
+            onOpen={(r) => set({ open: { kind: r.kind, id: r.id } })}
+          />
+        </div>
       </section>
 
       <section aria-label={t("conversationLabel")} className={cn("flex min-h-0 flex-1 flex-col bg-canvas", !open && "hidden md:flex")}>
@@ -142,28 +154,40 @@ function InboxScreen({ orgId }: { orgId: string }) {
           <div className="m-auto p-6">
             <EmptyState icon={<Inbox />} title={t("pick.title")} description={t("pick.body")} />
           </div>
-        ) : tab === "conversations" ? (
-          <PersonConversation key={open} orgId={orgId} userId={open} row={openPerson} onBack={() => set({ open: null })} />
+        ) : open.kind === "whatsapp" ? (
+          <WhatsAppConversation
+            key={open.id}
+            orgId={orgId}
+            row={openRow}
+            listLoading={list.isPending}
+            onBack={() => set({ open: null })}
+          />
         ) : (
-          <ThreadConversation key={open} orgId={orgId} threadId={open} thread={openThread} onBack={() => set({ open: null })} />
+          <ThreadConversation key={open.id} orgId={orgId} threadId={open.id} row={openRow} onBack={() => set({ open: null })} />
         )}
       </section>
     </div>
   );
 }
 
-/* ── Lists ───────────────────────────────────────────────────────────────── */
+/* ── List ────────────────────────────────────────────────────────────────── */
 
 type ListQuery = { isPending: boolean; error: unknown; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 
-function ListShell({ query, empty, children }: { query: ListQuery; empty: string | null; children: React.ReactNode }) {
+function InboxList({ query, rows, open, empty, onOpen }: { query: ListQuery; rows: InboxRow[]; open: Open; empty: string; onOpen: (r: InboxRow) => void }) {
   const t = useTranslations("inbox");
   if (query.isPending) return <div className="p-3"><SkeletonRows rows={6} /></div>;
   if (query.error) return <div className="p-3"><ErrorState error={query.error} onRetry={() => query.refetch()} /></div>;
-  if (empty) return <p className="px-4 py-8 text-center text-sm text-muted">{empty}</p>;
+  if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-muted">{empty}</p>;
   return (
     <>
-      {children}
+      <ul className="divide-y divide-default">
+        {rows.map((r) => (
+          <li key={`${r.kind}:${r.id}`}>
+            <InboxRowButton row={r} current={open?.kind === r.kind && open.id === r.id} onOpen={() => onOpen(r)} />
+          </li>
+        ))}
+      </ul>
       {query.hasNextPage && (
         <div className="p-3">
           <Button variant="secondary" className="w-full" loading={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
@@ -175,100 +199,96 @@ function ListShell({ query, empty, children }: { query: ListQuery; empty: string
   );
 }
 
-function PeopleList({
-  query,
-  rows,
-  open,
-  searching,
-  onOpen,
-}: {
-  query: ListQuery;
-  rows: ContactRow[];
-  open: string | null;
-  searching: boolean;
-  onOpen: (id: string) => void;
-}) {
-  const t = useTranslations("inbox");
-  const locale = useLocale() as AppLocale;
-  const [now] = useState(() => new Date());
-  return (
-    <ListShell query={query} empty={rows.length === 0 ? (searching ? t("emptySearch") : t("emptyConversations")) : null}>
-      <ul className="divide-y divide-default">
-        {rows.map((c) => {
-          const at = c.last_contacted_at ?? c.last_lead_at;
-          return (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(c.id)}
-                aria-current={open === c.id ? "true" : undefined}
-                className={cn("flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus", open === c.id && "bg-brand-subtle")}
-              >
-                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted">
-                  {(c.name || "?").trim().charAt(0).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-default">
-                      {c.name ? <bdi>{c.name}</bdi> : c.phone ? <bdi dir="ltr">{formatPhone(c.phone)}</bdi> : t("unknownPerson")}
-                    </span>
-                    {at && (
-                      <time dateTime={at} className="shrink-0 text-xs text-muted">
-                        {formatRelative(at, { locale, now })}
-                      </time>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">
-                    {c.name && c.phone ? <><bdi dir="ltr">{formatPhone(c.phone)}</bdi> · </> : null}
-                    {c.contact_withheld ? `${t("phoneWithheld")} · ` : null}
-                    {t("openLeads", { count: c.open_leads })}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </ListShell>
-  );
+function personName(c: InboxRow["contact"], t: ReturnType<typeof useTranslations<"inbox">>, kind: InboxRow["kind"]) {
+  if (c.name) return <bdi>{c.name}</bdi>;
+  if (c.phone) return <bdi dir="ltr">{formatPhone(c.phone)}</bdi>;
+  return kind === "thread" ? t("anonymous") : t("unknownPerson");
 }
 
-function ThreadList({ query, rows, open, onOpen }: { query: ListQuery; rows: Thread[]; open: string | null; onOpen: (id: string) => void }) {
+function InboxRowButton({ row: r, current, onOpen }: { row: InboxRow; current: boolean; onOpen: () => void }) {
   const t = useTranslations("inbox");
   const locale = useLocale() as AppLocale;
   const [now] = useState(() => new Date());
+  const unread = r.unread_count > 0;
+  const at = r.last_message?.at;
+  const handler =
+    r.kind === "thread"
+      ? null
+      : r.controller === "ai"
+        ? t("row.ai")
+        : r.controller === "agent"
+          ? r.controlled_by?.name
+            ? t("row.handledBy", { name: r.controlled_by.name })
+            : t("row.team")
+          : r.controller === "blocked"
+            ? t("row.blocked")
+            : null;
   return (
-    <ListShell query={query} empty={rows.length === 0 ? t("emptyEnquiries") : null}>
-      <ul className="divide-y divide-default">
-        {rows.map((x) => (
-          <li key={x.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(x.id)}
-              aria-current={open === x.id ? "true" : undefined}
-              className={cn("flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus", open === x.id && "bg-brand-subtle")}
-            >
-              <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", x.unread ? "bg-brand-solid" : "bg-transparent")} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className={cn("truncate text-sm text-default", x.unread ? "font-semibold" : "font-medium")}>
-                    {x.counterpart.name ? <bdi>{x.counterpart.name}</bdi> : t("anonymous")}
-                  </span>
-                  {x.last_message_at && (
-                    <time dateTime={x.last_message_at} className="shrink-0 text-xs text-muted">
-                      {formatRelative(x.last_message_at, { locale, now })}
-                    </time>
-                  )}
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-muted" dir="auto">{x.subject}</span>
-                {x.unread && <span className="sr-only">{t("unread")}</span>}
-              </span>
-              {x.status !== "open" && <StatusBadge tone="neutral" label={t.has(`threadStatus.${x.status}`) ? t(`threadStatus.${x.status}` as "threadStatus.closed") : x.status} />}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </ListShell>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={current ? "true" : undefined}
+      className={cn(
+        "flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+        current && "bg-brand-subtle",
+      )}
+    >
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted">
+        {(r.contact.name || "?").trim().charAt(0).toUpperCase()}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className={cn("truncate text-sm text-default", unread ? "font-semibold" : "font-medium")}>{personName(r.contact, t, r.kind)}</span>
+          {at && (
+            <time dateTime={at} className="shrink-0 text-xs text-muted">
+              {formatRelative(at, { locale, now })}
+            </time>
+          )}
+        </span>
+        {r.kind === "thread" && r.subject && (
+          <span className="mt-0.5 block truncate text-xs font-medium text-default" dir="auto">
+            {r.subject}
+          </span>
+        )}
+        <span className="mt-0.5 flex items-center gap-2">
+          <span className={cn("min-w-0 flex-1 truncate text-xs", unread ? "text-default" : "text-muted")}>
+            {r.last_message ? (
+              <>
+                {r.last_message.direction === "out" && <span className="text-muted">{t("row.sent")} </span>}
+                <bdi dir="auto">{r.last_message.preview || t("row.attachment")}</bdi>
+              </>
+            ) : (
+              t("noMessages")
+            )}
+          </span>
+          {unread && (
+            <span className="shrink-0 rounded-full bg-brand-solid px-1.5 text-[11px] font-semibold text-on-brand">
+              <span aria-hidden>{r.unread_count}</span>
+              <span className="sr-only">{t("row.unread", { count: r.unread_count })}</span>
+            </span>
+          )}
+        </span>
+        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+          {r.needs_reply && <StatusBadge tone="warning" label={t("row.needsReply")} />}
+          {r.kind === "thread" && <StatusBadge tone="neutral" label={t("row.enquiry")} />}
+          {r.kind === "thread" && r.status && r.status !== "open" && (
+            <StatusBadge tone="neutral" label={t.has(`threadStatus.${r.status}`) ? t(`threadStatus.${r.status}` as "threadStatus.closed") : r.status} />
+          )}
+          {handler && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+              {r.controller === "ai" && <Bot aria-hidden className="size-3" />}
+              {handler}
+            </span>
+          )}
+          {r.opted_out && <StatusBadge tone="danger" label={t("row.optedOut")} />}
+          {r.assigned_agent ? (
+            <span className="text-[11px] text-muted">· {t("row.agent", { name: r.assigned_agent.name })}</span>
+          ) : (
+            <span className="text-[11px] text-muted">· {t("row.unassigned")}</span>
+          )}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -290,79 +310,89 @@ function ConversationHeader({ title, subtitle, onBack, actions }: { title: React
   );
 }
 
-function PersonConversation({ orgId, userId, row, onBack }: { orgId: string; userId: string; row?: ContactRow; onBack: () => void }) {
+/**
+ * A WhatsApp conversation, shown through its lead (messages, state, replies). Rows come from
+ * the list: there is no single-conversation endpoint, so a link to one not on the loaded
+ * list says so (FBG-063).
+ */
+function WhatsAppConversation({ orgId, row, listLoading, onBack }: { orgId: string; row?: InboxRow; listLoading: boolean; onBack: () => void }) {
   const t = useTranslations("inbox");
-  const tIntent = useTranslations("lead.intents");
-  const person = useContact(orgId, userId);
-  const log = useContactMessages(orgId, userId);
-  const leads = person.data?.leads ?? [];
-  const name = person.data?.name ?? row?.name;
-  const phone = person.data?.phone ?? row?.phone;
-  const messages = useMemo(() => oldestFirst(log.data?.pages), [log.data]);
-  // Replies are sent for one lead (the newest unless picked); it carries the WhatsApp session.
-  const [picked, setPicked] = useState<string | null>(null);
-  const leadId = picked ?? leads[0]?.id ?? "";
+  const leadId = row?.lead_id ?? "";
   const lead = useLead(orgId, leadId, Boolean(leadId));
+  const log = useLeadMessages(orgId, leadId, Boolean(leadId));
+  const messages = useMemo(() => oldestFirst(log.data?.pages), [log.data]);
+  const markRead = useMarkConversationRead(orgId);
+  const { mutate } = markRead;
+  // Opening marks it read for me — once per newest message, not on every refetch.
+  const marked = useRef("");
+  const unread = (row?.unread_count ?? 0) > 0;
+  const stamp = `${row?.id}|${row?.last_message?.at ?? ""}`;
+  useEffect(() => {
+    if (row && unread && marked.current !== stamp) {
+      marked.current = stamp;
+      mutate(row.id);
+    }
+  }, [row, unread, stamp, mutate]);
+
+  if (!row) {
+    return listLoading ? (
+      <div className="p-4"><SkeletonRows rows={4} /></div>
+    ) : (
+      <>
+        <ConversationHeader onBack={onBack} title={t("notListed.title")} />
+        <div className="m-auto p-6">
+          <EmptyState icon={<Inbox />} title={t("notListed.title")} description={t("notListed.body")} />
+        </div>
+      </>
+    );
+  }
+  const c = row.contact;
   return (
     <>
       <ConversationHeader
         onBack={onBack}
-        title={name ? <bdi>{name}</bdi> : phone ? <bdi dir="ltr">{formatPhone(phone)}</bdi> : t("unknownPerson")}
-        subtitle={name && phone ? <bdi dir="ltr">{formatPhone(phone)}</bdi> : person.data?.contact_withheld ? t("phoneWithheld") : undefined}
+        title={personName(c, t, "whatsapp")}
+        subtitle={c.name && c.phone ? <bdi dir="ltr">{formatPhone(c.phone)}</bdi> : c.contact_withheld ? t("phoneWithheld") : undefined}
         actions={
           leadId ? (
             <Link href={`/w/${orgId}/leads/${encodeURIComponent(leadId)}`} className={buttonClasses("secondary", "sm")}>
-              {leads.length > 1 ? t("openLeadOf", { count: leads.length }) : t("openLead")}
+              {t("openLead")}
             </Link>
           ) : null
         }
       />
-      <MessageLog
-        loading={log.isPending}
-        error={log.error}
-        onRetry={() => log.refetch()}
-        messages={messages}
-        older={log.hasNextPage ? { loading: log.isFetchingNextPage, load: () => log.fetchNextPage() } : null}
-        render={(m) => <Bubble m={m} />}
-      />
-      {person.data && leads.length === 0 ? (
-        <ReadOnlyFooter text={t("reply.noLead")} />
+      {leadId ? (
+        <>
+          <MessageLog
+            loading={log.isPending}
+            error={log.error}
+            onRetry={() => log.refetch()}
+            messages={messages}
+            older={log.hasNextPage ? { loading: log.isFetchingNextPage, load: () => log.fetchNextPage() } : null}
+            render={(m) => <Bubble m={m} />}
+          />
+          <WhatsAppReply orgId={orgId} lead={lead.data} messages={messages} hasOlder={Boolean(log.hasNextPage)} loading={lead.isPending || log.isPending} />
+        </>
       ) : (
-        <WhatsAppReply
-          orgId={orgId}
-          lead={lead.data}
-          messages={messages}
-          hasOlder={Boolean(log.hasNextPage)}
-          loading={person.isPending || lead.isPending || log.isPending}
-          leadPicker={
-            leads.length > 1 ? (
-              <Select
-                aria-label={t("reply.forLead")}
-                value={leadId}
-                onValueChange={setPicked}
-                options={leads.map((l) => ({
-                  value: l.id,
-                  label: [l.intent ? (tIntent.has(l.intent) ? tIntent(l.intent as "buy") : l.intent) : null, l.stage?.name ?? l.status]
-                    .filter(Boolean)
-                    .join(" · "),
-                }))}
-              />
-            ) : null
-          }
-        />
+        <>
+          <div className="m-auto p-6">
+            <EmptyState icon={<Inbox />} title={t("noLead.title")} description={t("noLead.body")} />
+          </div>
+          <ReadOnlyFooter text={t("reply.noLead")} />
+        </>
       )}
     </>
   );
 }
 
-function ThreadConversation({ orgId, threadId, thread: listed, onBack }: { orgId: string; threadId: string; thread?: Thread; onBack: () => void }) {
+function ThreadConversation({ orgId, threadId, row, onBack }: { orgId: string; threadId: string; row?: InboxRow; onBack: () => void }) {
   const t = useTranslations("inbox");
-  const detail = useThread(orgId, threadId, !listed);
-  const thread = listed ?? detail.data;
+  const detail = useThread(orgId, threadId, true);
+  const thread = detail.data;
   const query = useThreadMessages(orgId, threadId);
   const markRead = useMarkThreadRead(orgId);
-  const unread = thread?.unread;
-  const lastAt = thread?.last_message_at ?? "";
+  const unread = (row?.unread_count ?? 0) > 0 || Boolean(thread?.unread);
+  const lastAt = row?.last_message?.at ?? thread?.last_message_at ?? "";
   const { mutate } = markRead;
   // Opening an unread thread marks it read (the server stamps the reader's side) — once per
   // newest message, so a dev re-run of the effect or a refetch doesn't post it again.
@@ -382,8 +412,8 @@ function ThreadConversation({ orgId, threadId, thread: listed, onBack }: { orgId
     <>
       <ConversationHeader
         onBack={onBack}
-        title={thread?.counterpart.name ? <bdi>{thread.counterpart.name}</bdi> : t("anonymous")}
-        subtitle={thread ? <bdi dir="auto">{thread.subject}</bdi> : undefined}
+        title={thread?.counterpart.name ? <bdi>{thread.counterpart.name}</bdi> : row?.contact.name ? <bdi>{row.contact.name}</bdi> : t("anonymous")}
+        subtitle={thread || row?.subject ? <bdi dir="auto">{thread?.subject ?? row?.subject}</bdi> : undefined}
         actions={
           thread?.status === "open" ? (
             <Button variant="secondary" size="sm" onClick={() => setConfirmClose(true)}>

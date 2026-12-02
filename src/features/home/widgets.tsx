@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardList, UserX } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toApiError } from "@/lib/api/errors";
-import { dayKey, formatNumber, formatTime, type AppLocale } from "@/lib/format";
+import { formatNumber, formatTime, type AppLocale } from "@/lib/format";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { cn } from "@/lib/utils";
 import { Card, Alert } from "@/components/ui/Surface";
@@ -26,6 +26,7 @@ import {
   usePipelineSnapshot,
   useTasks,
   useTokenBudget,
+  useTodaysAppointments,
   useUpcomingAppointments,
   useWhatsAppConfig,
   whatsAppHealth,
@@ -247,17 +248,15 @@ export function TodaysViewings({ orgId, timeZone, scope }: Ctx & { scope: Scope 
   const t = useTranslations("home.viewings");
   const tStatus = useTranslations("home.appointmentStatus");
   const locale = useLocale() as AppLocale;
-  const query = useUpcomingAppointments(orgId, null, true);
+  const query = useTodaysAppointments(orgId, timeZone, true);
   if (query.error && isForbidden(query.error)) return null;
 
   return (
     <Widget headingId="home-viewings" title={t("title")} description={t("description")} scope={scope}>
       <QueryBody query={query}>
         {(page) => {
-          const today = dayKey(new Date(), timeZone);
-          const items = page.items.filter((a) => dayKey(a.scheduled_at, timeZone) === today);
-          // Upcoming is sorted by time, so a full page of today's viewings may continue on page 2.
-          const truncated = page.hasMore && items.length === page.items.length;
+          const items = page.items;
+          const truncated = page.hasMore;
           if (items.length === 0) return <p className="px-4 py-6 text-sm text-muted">{t("empty")}</p>;
           return (
             <>

@@ -2,12 +2,13 @@
 
 /**
  * FE-PROP-008 listing detail tabs: Insights, Verification, Similar
- * (backend pakpropai@0dc22d9):
+ * (backend pakpropai@b25ddb2):
  *
  *   GET  reports/listing-performance/?listing=<id>    T-3060; 30 local days by default, `daily` series
  *   GET  properties/{id}/price-history/               newest first, paginated, same visibility as the listing
  *   GET  price-context/?listing=<id>                  T-4020; `available: false` below the minimum sample
- *   POST properties/{id}/request_verification/        201 {verification_id, status} — no read-back (FBG-053)
+ *   POST properties/{id}/request_verification/        201 new · 200 the open request again (FBG-053)
+ *   GET  properties/{id}/verifications/               newest first, ≤50; managers only (403 otherwise)
  *   GET  verification/{id}/certificate/               200 url · 202 generating · 404 none · 403 agents
  *   GET  properties/{id}/similar/                     ≤5 rows (PropertyListSerializer), any organization
  */
@@ -17,7 +18,7 @@ import { toApiError } from "@/lib/api/errors";
 import { adaptPageNumber } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
-import type { ListingRow } from "./api";
+import { listingKeys, type ListingRow } from "./api";
 
 export const COUNTERS = ["impressions", "detail_views", "saves", "enquiries"] as const;
 export type Counter = (typeof COUNTERS)[number];
@@ -115,21 +116,38 @@ export function useCertificate(orgId: WorkspaceOrgId, id: string, enabled: boole
   });
 }
 
+export type VerificationRequest = {
+  id: string;
+  status: "pending" | "passed" | "failed" | "disputed" | string;
+  requested_at: string;
+  reviewed_at: string | null;
+  /** The moderator's reason; "" while pending. */
+  reason: string;
+};
+
+/** The listing's verification requests (FBG-053), newest first; null = can't see them (403). */
+export function useVerifications(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<VerificationRequest[] | null>({
+    queryKey: key(orgId, id, "verifications"),
+    queryFn: ({ signal }) =>
+      api
+        .get<VerificationRequest[]>(`${prop(id)}/verifications/`, { signal })
+        .then((r) => (Array.isArray(r.data) ? r.data : []))
+        .catch((e: unknown) => {
+          if (toApiError(e).kind === "forbidden") return null;
+          throw e;
+        }),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Asking again returns the open request (200), so a repeat can't create a duplicate. */
 export function useRequestVerification(orgId: WorkspaceOrgId, id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<{ verification_id: string; status: string }>(`${prop(id)}/request_verification/`, {}).then((r) => r.data),
-    // The backend doesn't expose the request afterwards (FBG-053): remember it for this session.
-    onSuccess: (data) => qc.setQueryData(key(orgId, id, "verification-request"), data),
-  });
-}
-
-/** The request made in this browser session, if any (FBG-053: not readable from the API). */
-export function useRequestedVerification(orgId: WorkspaceOrgId, id: string) {
-  return useQuery<{ verification_id: string; status: string } | null>({
-    queryKey: key(orgId, id, "verification-request"),
-    queryFn: () => null,
-    staleTime: Infinity,
-    gcTime: Infinity,
+    // The listing's legal_status moves to pending; the request list gains a row.
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: key(orgId, id, "verifications") }), qc.invalidateQueries({ queryKey: listingKeys.detail(orgId, id) })]),
   });
 }

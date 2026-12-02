@@ -16,6 +16,7 @@
  *   GET   leads/{id}/activities/          newest first, not paginated
  *   GET   leads/{id}/score-history/       newest first, not paginated
  */
+import type { ConversationState } from "@/features/inbox/reply-api";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { adaptPageNumber, type Page } from "@/lib/api/pagination";
@@ -60,6 +61,8 @@ export type Lead = {
   contact_withheld: boolean;
   /** The person's newest WhatsApp session with this organization; null when none or withheld. */
   wa_session_id?: string | null;
+  /** Lead detail only (FBG-016): the WhatsApp chat's control, window and opt-out; null = no chat. */
+  conversation?: ConversationState | null;
 };
 
 /** A `GET leads/` row: the lead plus the list annotations (FBG-015/016). */
@@ -117,6 +120,27 @@ export const useMoveStage = (orgId: WorkspaceOrgId, id: string) =>
 
 export const useAssignLead = (orgId: WorkspaceOrgId, id: string) =>
   useLeadMutation(orgId, id, (agentId: number) => api.post<Lead>(`${one(id)}assign/`, { agent_id: agentId }).then((r) => r.data));
+
+/** Most leads one bulk assign takes (`BulkAssignLeadsView.MAX_LEADS`). */
+export const BULK_ASSIGN_MAX = 200;
+
+/**
+ * `POST leads/bulk-assign/ {lead_ids, agent_id}` → `{assigned}` (staff memberships only; leads
+ * already with that agent are skipped and not counted; the agent gets one notification).
+ */
+export function useBulkAssign(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ leadIds, agentId }: { leadIds: string[]; agentId: number }) =>
+      api.post<{ assigned: number }>("/leads/bulk-assign/", { lead_ids: leadIds, agent_id: agentId }).then((r) => r.data.assigned ?? 0),
+    // Lists, details, the board and Home's numbers all show the agent.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: leadKeys.all(orgId) }),
+        qc.invalidateQueries({ queryKey: orgKey(orgId, "pipeline") }),
+      ]),
+  });
+}
 
 export function useStages(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery<Stage[]>({
@@ -201,6 +225,27 @@ export function useLeadList(orgId: WorkspaceOrgId, query: LeadListQuery, { orgWi
 export type Assignee = { id: number; name: string; employment_type?: string };
 
 /** Agents work can be given to in this organization (staff only — FBG-056). */
+export type LeadOption = { id: string; name: string | null; phone: string | null };
+
+/**
+ * Leads to pick from (FBG-015 `q`, b25ddb2): the first page (20) of the leads this person can
+ * see, best score first, narrowed on the server by a name or phone prefix. `more` = there are
+ * further matches: type more to find them.
+ */
+export function useLeadSearch(orgId: WorkspaceOrgId, q: string, enabled: boolean) {
+  return useQuery<{ items: LeadOption[]; more: boolean }>({
+    queryKey: orgKey(orgId, "leads", "options", q),
+    queryFn: ({ signal }) =>
+      api.get("/leads/", { params: { ...(q ? { q } : {}), page: 1 }, signal }).then((r) => {
+        const page = adaptPageNumber<LeadOption>(r.data);
+        return { items: page.items.map(({ id, name, phone }) => ({ id, name, phone })), more: page.hasMore };
+      }),
+    enabled,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useAssignees(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery<Assignee[]>({
     queryKey: orgKey(orgId, "leads", "assignees"),

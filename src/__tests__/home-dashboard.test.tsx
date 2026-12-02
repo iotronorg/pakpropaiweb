@@ -102,14 +102,22 @@ function mockBackend(overrides: Parameters<typeof server.use> = []) {
     }),
     http.get(apiUrl("/leads/appointments/"), ({ request }) => {
       const q = new URL(request.url).searchParams;
-      if (q.get("upcoming") !== "true") return HttpResponse.json(page([]));
-      if (q.get("status") === "scheduled") return HttpResponse.json(page([appointment("a1", { status: "scheduled" })], { count: 1 }));
-      return HttpResponse.json(
-        page([
-          appointment("a1", { lead_name: "Ayesha Malik", property_title: "3‑bed apartment, DHA Phase 6", status: "scheduled" }),
-          appointment("a2", { lead_name: "Tomorrow Person", scheduled_at: at(1, 10) }),
-        ]),
-      );
+      if (q.get("upcoming") === "true" && q.get("status") === "scheduled")
+        return HttpResponse.json(page([appointment("a1", { status: "scheduled" })], { count: 1 }));
+      // Today's viewings (FBG-008): one day in the display zone, by time; the server filters.
+      if (q.get("start") && q.get("end")) {
+        expect(q.get("ordering")).toBe("scheduled_at");
+        expect(Date.parse(q.get("end")!) - Date.parse(q.get("start")!)).toBe(24 * 3_600_000);
+        const start = Date.parse(q.get("start")!);
+        return HttpResponse.json(
+          page([
+            // Earlier today, already done: shown too (KI-FE-027).
+            appointment("a0", { lead_name: "Earlier Person", agent_name: "Omar Ali", scheduled_at: new Date(start + 3_600_000).toISOString(), status: "completed" }),
+            appointment("a1", { lead_name: "Ayesha Malik", property_title: "3‑bed apartment, DHA Phase 6", status: "scheduled", scheduled_at: new Date(start + 15 * 3_600_000).toISOString() }),
+          ]),
+        );
+      }
+      return HttpResponse.json(page([]));
     }),
     http.get(apiUrl("/leads/pipeline/board/"), ({ request }) => {
       expect(new URL(request.url).searchParams.get("per_stage")).toBe("1");
@@ -163,7 +171,7 @@ describe("HomeDashboard", () => {
     // User-supplied text is bidi-isolated so Latin names don't reorder inside RTL lines.
     expect(within(viewings).getByText("Sara Khan").tagName).toBe("BDI");
     expect(within(viewings).getByText("Not confirmed")).toBeInTheDocument();
-    expect(within(viewings).queryByText("Tomorrow Person")).not.toBeInTheDocument();
+    expect(within(viewings).getByText("Earlier Person")).toBeInTheDocument();
 
     const pipeline = screen.getByRole("region", { name: "Pipeline" });
     const stages = await within(pipeline).findAllByRole("listitem");
@@ -227,7 +235,7 @@ describe("HomeDashboard", () => {
     ]);
     renderHome(owner());
 
-    expect(await screen.findByText("No more viewings today.")).toBeInTheDocument();
+    expect(await screen.findByText("No viewings today.")).toBeInTheDocument();
     expect(await screen.findByText("All clear — nothing is waiting on you.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

@@ -1,15 +1,15 @@
 /**
- * FE-WA-001 Inbox two-tab fallback (SCR-ORG-020/021) against backend shapes
- * (pakpropai@0dc22d9: leads contact_views,
- * enquiries ThreadListView/ThreadMessagesView/ThreadReadView).
+ * FE-WA-001 Inbox on the unified list (FE-CRM-010; SCR-ORG-020/021/022) against backend shapes
+ * (pakpropai@b25ddb2: apps/whatsapp inbox.listing / InboxReadView, LeadViewSet.messages,
+ * enquiries ThreadDetailView/ThreadMessagesView/ThreadReadView).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
-import { InboxPage, type Message, type Thread } from "@/features/inbox";
+import { InboxPage, type InboxRow, type Message, type Thread } from "@/features/inbox";
 import { renderWithProviders } from "@/test/render";
-import { apiUrl, page, server, setupMswServer } from "@/test/server";
+import { apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 
 let mockSearch = "";
@@ -30,10 +30,21 @@ beforeEach(() => {
 });
 
 const ZONE = "Asia/Karachi";
-const CONTACTS = [
-  { id: "U1", name: "Ali Khan", phone: "+923001112222", contact_withheld: false, tags: [], leads: 1, open_leads: 1, last_lead_at: "2026-11-20T09:00:00Z", last_contacted_at: "2026-12-02T09:00:00Z" },
-  { id: "U2", name: "Hina", phone: null, contact_withheld: true, tags: [], leads: 2, open_leads: 2, last_lead_at: "2026-12-01T09:00:00Z", last_contacted_at: null },
-  { id: "U3", name: null, phone: "+923009998888", contact_withheld: false, tags: [], leads: 1, open_leads: 0, last_lead_at: "2026-11-30T09:00:00Z", last_contacted_at: null },
+const row = (id: string, extra: Partial<InboxRow> = {}): InboxRow => ({
+  kind: "whatsapp", id, lead_id: "L1", contact: { name: "Ali Khan", phone: "+923001112222", contact_withheld: false },
+  assigned_agent: { id: 7, name: "Sara Agent" }, controller: "ai", controlled_by: null, needs_reply: false,
+  handoff_requested_at: null, last_message: { direction: "in", preview: "Can I visit tomorrow?", at: "2026-12-02T09:00:00Z" },
+  unread_count: 0, window_expires_at: "2026-12-03T09:00:00Z", window_open: true, opted_out: false, ...extra,
+});
+const ROWS: InboxRow[] = [
+  row("S1", { unread_count: 2, needs_reply: true, controller: "agent", controlled_by: { id: "u9", name: "Bilal" } }),
+  row("T1", {
+    kind: "thread", lead_id: null, subject: "4 bed house, DHA Phase 5", status: "open", contact: { name: null, phone: null, contact_withheld: false },
+    assigned_agent: null, controller: "agent", unread_count: 1, needs_reply: true, window_expires_at: null, window_open: null,
+    last_message: { direction: "in", preview: "Pay advance at [link hidden]", at: "2026-12-01T09:00:00Z" },
+  }),
+  row("S3", { contact: { name: null, phone: "+923009998888", contact_withheld: false }, assigned_agent: null, opted_out: true,
+    last_message: { direction: "out", preview: "Thanks! An agent will reply soon.", at: "2026-11-30T09:00:00Z" } }),
 ];
 const msg = (id: number, author: Message["author"], body: string, at: string, extra: Partial<Message> = {}): Message => ({
   id, channel: "whatsapp", direction: author === "person" ? "inbound" : "outbound", author, sender_name: null,
@@ -41,19 +52,35 @@ const msg = (id: number, author: Message["author"], body: string, at: string, ex
 });
 const thread = (id: string, extra: Partial<Thread> = {}): Thread => ({
   id, side: "responder", kind: "agent", status: "open", listing: "P1", subject: "4 bed house, DHA Phase 5",
-  counterpart: { name: null, phone: null }, unread: false, contacts_shared: false, blocked: false,
+  counterpart: { name: null, phone: null }, unread: true, contacts_shared: false, blocked: false,
   created_at: "2026-12-01T08:00:00Z", last_message_at: "2026-12-01T09:00:00Z", ...extra,
 });
 
-function mockApi() {
+function mockApi(rows = ROWS) {
   const calls: string[] = [];
   server.use(
-    http.get(apiUrl("/leads/L1/"), () => HttpResponse.json({ id: "L1", contact_withheld: false, wa_session_id: "S1" })),
-    http.get(apiUrl("/leads/contacts/:id/messages/"), ({ request }) => {
+    http.get(apiUrl("/inbox/"), ({ request }) => {
+      const q = new URL(request.url).searchParams;
+      calls.push(`inbox ${q.toString()}`);
+      if (q.get("cursor")) return HttpResponse.json({ results: [row("S9", { contact: { name: "Older Person", phone: null, contact_withheld: true } })], next_cursor: null });
+      const f = q.get("filter");
+      const term = q.get("q")?.toLowerCase();
+      let out = f === "needs_reply" ? rows.filter((r) => r.needs_reply) : f === "threads" ? rows.filter((r) => r.kind === "thread") : rows;
+      if (term) out = out.filter((r) => r.contact.name?.toLowerCase().startsWith(term));
+      return HttpResponse.json({ results: out, next_cursor: f || term ? null : "c1" });
+    }),
+    http.post(apiUrl("/inbox/whatsapp/:id/read/"), ({ params }) => {
+      calls.push(`read wa ${params.id}`);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(apiUrl("/leads/L1/"), () =>
+      HttpResponse.json({ id: "L1", contact_withheld: false, wa_session_id: "S1",
+        conversation: { session_id: "S1", controller: "ai", controlled_by: null, window_expires_at: "2099-01-01T00:00:00Z", window_open: true, opted_out: false } }),
+    ),
+    http.get(apiUrl("/leads/L1/messages/"), ({ request }) => {
       const before = new URL(request.url).searchParams.get("before");
       calls.push(`messages ${before ?? "first"}`);
-      if (before)
-        return HttpResponse.json({ results: [msg(1, "person", "Hello, I saw your listing.", "2026-11-28T07:00:00Z")], next: null });
+      if (before) return HttpResponse.json({ results: [msg(1, "person", "Hello, I saw your listing.", "2026-11-28T07:00:00Z")], next: null });
       return HttpResponse.json({
         results: [
           msg(4, "person", "Can I visit tomorrow?", "2026-12-02T09:00:00Z", { has_media: true }),
@@ -63,17 +90,6 @@ function mockApi() {
         next: "cursor-1",
       });
     }),
-    http.get(apiUrl("/leads/contacts/:id/"), ({ params }) =>
-      HttpResponse.json({ id: params.id, name: "Ali Khan", phone: "+923001112222", contact_withheld: false, whatsapp: true,
-        leads: [{ id: "L1", status: "warm", stage: { name: "New" }, score: 70, assigned_agent_name: "Sara Agent", intent: "buy" }] }),
-    ),
-    http.get(apiUrl("/leads/contacts/"), ({ request }) => {
-      const q = new URL(request.url).searchParams;
-      calls.push(`contacts ${q.toString()}`);
-      const term = q.get("search")?.toLowerCase();
-      const rows = term ? CONTACTS.filter((c) => c.name?.toLowerCase().includes(term)) : CONTACTS;
-      return HttpResponse.json({ organization: TEST_ORG_ID, count: rows.length, limit: 30, offset: 0, results: rows });
-    }),
     http.get(apiUrl("/threads/:id/messages/"), () =>
       HttpResponse.json([
         { id: "t2", side: "responder", body: "Yes, available.", attachments: [], warnings: [], created_at: "2026-12-01T09:00:00Z" },
@@ -82,16 +98,15 @@ function mockApi() {
     ),
     http.post(apiUrl("/threads/:id/read/"), ({ params }) => {
       calls.push(`read ${params.id}`);
-      return HttpResponse.json(thread(String(params.id)));
+      return HttpResponse.json(thread(String(params.id), { unread: false }));
     }),
-    http.get(apiUrl("/threads/"), () =>
-      HttpResponse.json(page([thread("T1", { unread: true }), thread("T2", { counterpart: { name: "Bilal", phone: null }, status: "closed", contacts_shared: true })])),
-    ),
+    http.get(apiUrl("/threads/:id/"), ({ params }) => HttpResponse.json(thread(String(params.id)))),
   );
   return calls;
 }
 
 const agent = () => ({ ...makeSession({ account: "agent", role: "agent", agentProfile: true }), timeZone: ZONE });
+const owner = () => ({ ...makeSession({ account: "developer", role: "owner" }), timeZone: ZONE });
 const renderInbox = (s = agent()) =>
   renderWithProviders(
     <ToastProvider>
@@ -99,30 +114,83 @@ const renderInbox = (s = agent()) =>
     </ToastProvider>,
     { session: s, orgId: TEST_ORG_ID },
   );
+const listRows = async () => {
+  const list = await screen.findByRole("region", { name: "Conversations" });
+  await within(list).findByText("Ali Khan");
+  return within(list).getAllByRole("listitem").map((li) => within(li).getByRole("button"));
+};
 
-describe("Inbox — conversations", () => {
-  it("lists the people among my leads; opening puts their id in the URL; no axe violations", async () => {
-    mockApi();
+describe("Inbox — unified list", () => {
+  it("lists WhatsApp conversations and enquiries with unread, needs reply, who handles it; no axe violations", async () => {
+    const calls = mockApi();
     const view = renderInbox();
-    const list = await screen.findByRole("region", { name: "Conversations" });
-    const rows = await within(list).findAllByRole("button", { name: /lead/ });
-    expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringContaining("Ali Khan"),
-      expect.stringContaining("Hina"),
-      expect.stringContaining("+92 300 9998888"),
-    ]);
-    expect(rows[0]).toHaveTextContent("+92 300 1112222 · 1 open lead");
-    expect(rows[1]).toHaveTextContent("phone not shared · 2 open leads");
-    expect(rows[2]).toHaveTextContent("No open lead");
+    const rows = await listRows();
+    expect(calls[0]).toBe("inbox limit=30");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("Ali Khan");
+    expect(rows[0]).toHaveTextContent("2 unread messages");
+    expect(rows[0]).toHaveTextContent("Needs reply");
+    expect(rows[0]).toHaveTextContent("Bilal is handling");
+    expect(rows[0]).toHaveTextContent("Agent: Sara Agent");
+    expect(rows[1]).toHaveTextContent("Name not shared yet");
+    expect(rows[1]).toHaveTextContent("4 bed house, DHA Phase 5");
+    expect(rows[1]).toHaveTextContent("Enquiry");
+    expect(rows[1]).toHaveTextContent("No agent");
+    expect(rows[2]).toHaveTextContent("+92 300 9998888");
+    expect(rows[2]).toHaveTextContent("Sent: Thanks! An agent will reply soon.");
+    expect(rows[2]).toHaveTextContent("Opted out");
+    expect(rows[2]).toHaveTextContent("AI assistant");
     expect(screen.getByText("Choose a conversation")).toBeInTheDocument();
     expect(await axe(view.container)).toHaveNoViolations();
     fireEvent.click(rows[0]!);
-    expect(mockReplace).toHaveBeenCalledWith("/w/org/inbox?open=U1", { scroll: false });
+    expect(mockReplace).toHaveBeenCalledWith("/w/org/inbox?wa=S1", { scroll: false });
+    fireEvent.click(rows[1]!);
+    expect(mockReplace).toHaveBeenLastCalledWith("/w/org/inbox?thread=T1", { scroll: false });
+    // Next page by cursor.
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Older Person")).toBeInTheDocument();
+    expect(calls).toContain("inbox limit=30&cursor=c1");
   });
 
-  it("shows the person's conversation oldest first, who wrote each message, and earlier pages", async () => {
+  it("filters: agents get no Unassigned; picking one asks the server and puts it in the URL", async () => {
     const calls = mockApi();
-    mockSearch = "open=U1";
+    mockSearch = "filter=needs_reply";
+    renderInbox();
+    const group = await screen.findByRole("group", { name: "Show" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Needs reply", "Mine", "AI handling", "Enquiries"]);
+    expect(within(group).getByRole("button", { name: "Needs reply" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(calls).toContain("inbox limit=30&filter=needs_reply"));
+    fireEvent.click(within(group).getByRole("button", { name: "Enquiries" }));
+    expect(mockReplace).toHaveBeenCalledWith("/w/org/inbox?filter=threads", { scroll: false });
+  });
+
+  it("staff see Unassigned; an empty filter says so", async () => {
+    mockApi([]);
+    mockSearch = "filter=unassigned";
+    renderInbox(owner());
+    const group = await screen.findByRole("group", { name: "Show" });
+    expect(within(group).getByRole("button", { name: "Unassigned" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("Every conversation has an agent.")).toBeInTheDocument();
+  });
+
+  it("searches by name from two characters (q=)", async () => {
+    const calls = mockApi();
+    renderInbox();
+    await listRows();
+    const box = screen.getByRole("searchbox", { name: "Search by name or phone" });
+    fireEvent.change(box, { target: { value: "a" } });
+    fireEvent.change(box, { target: { value: "ali" } });
+    await waitFor(() => expect(calls).toContain("inbox limit=30&q=ali"));
+    expect(calls.some((c) => c.endsWith("q=a"))).toBe(false);
+    const list = screen.getByRole("region", { name: "Conversations" });
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
+  });
+});
+
+describe("Inbox — open a WhatsApp conversation", () => {
+  it("shows the lead's log oldest first and earlier pages; marks it read once; links to the lead", async () => {
+    const calls = mockApi();
+    mockSearch = "wa=S1";
     renderInbox();
     const log = await screen.findByRole("log", { name: "Conversation" });
     await within(log).findByText("Can I visit tomorrow?");
@@ -133,41 +201,40 @@ describe("Inbox — conversations", () => {
     expect(within(log).getByText(/^Web ·/)).toBeInTheDocument();
     expect(within(log).getByText("Photo or file (open in WhatsApp)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads/L1`);
+    await waitFor(() => expect(calls).toContain("read wa S1"));
     fireEvent.click(within(log).getByRole("button", { name: "Show earlier messages" }));
     expect(await within(log).findByText("Hello, I saw your listing.")).toBeInTheDocument();
     expect(calls).toContain("messages cursor-1");
-    expect(within(log).queryByRole("button", { name: "Show earlier messages" })).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.filter((c) => c === "read wa S1")).toHaveLength(1);
   });
 
-  it("searches by name from two characters", async () => {
-    const calls = mockApi();
+  it("a conversation that isn't on the list says so", async () => {
+    mockApi();
+    mockSearch = "wa=S404";
     renderInbox();
-    const box = await screen.findByRole("searchbox", { name: "Search by name or phone" });
-    fireEvent.change(box, { target: { value: "h" } });
-    fireEvent.change(box, { target: { value: "hin" } });
-    await waitFor(() => expect(calls).toContain("contacts limit=30&offset=0&search=hin"));
-    expect(calls.some((c) => c.includes("search=h&") || c.endsWith("search=h"))).toBe(false);
-    const list = screen.getByRole("region", { name: "Conversations" });
-    await waitFor(() => expect(within(list).queryByText("Ali Khan")).not.toBeInTheDocument());
-    expect(within(list).getByText("Hina")).toBeInTheDocument();
+    expect(await screen.findAllByText("Conversation not found")).not.toHaveLength(0);
+  });
+
+  it("a conversation without a lead has no reply area", async () => {
+    mockApi([row("S5", { lead_id: null })]);
+    mockSearch = "wa=S5";
+    renderInbox();
+    expect(await screen.findByText("No lead for this person")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "WhatsApp reply" })).not.toBeInTheDocument();
   });
 });
 
 describe("Inbox — enquiries", () => {
-  it("lists enquiries with unread first-class; opening an unread one marks it read; warnings and photos shown", async () => {
+  it("old ?tab=enquiries&open= links open the thread; an unread one is marked read once; warnings and photos shown", async () => {
     const calls = mockApi();
     mockSearch = "tab=enquiries&open=T1";
     renderInbox();
-    const list = await screen.findByRole("region", { name: "Conversations" });
-    expect(await within(list).findByText("Name not shared yet")).toBeInTheDocument();
-    expect(within(list).getByText("Closed")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Enquiries/ })).toHaveTextContent("1");
     await waitFor(() => expect(calls).toContain("read T1"));
     const log = await screen.findByRole("log", { name: "Conversation" });
-    expect(within(log).getByText("Contains a link · Asks for payment")).toBeInTheDocument();
+    expect(await within(log).findByText("Contains a link · Asks for payment")).toBeInTheDocument();
     expect(within(log).getByText("2 photos")).toBeInTheDocument();
     expect(screen.getByText("Contact details stay hidden until both sides share them.")).toBeInTheDocument();
-    // The list refetch after marking still says unread here (mock): no second POST for the same message.
     await new Promise((r) => setTimeout(r, 50));
     expect(calls.filter((c) => c === "read T1")).toHaveLength(1);
   });

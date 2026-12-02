@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * FE-CRM-004 Tasks — `leads/tasks/` (LeadTaskViewSet, T-3020, backend pakpropai@0dc22d9).
+ * FE-CRM-004 Tasks — `leads/tasks/` (LeadTaskViewSet, T-3020, backend pakpropai@b25ddb2).
  *
  *   GET   leads/tasks/?due=today|overdue|upcoming   open tasks by due time (user's local day for "today")
  *   GET   leads/tasks/?status=done                  any status; &mine=true → assigned to me; &lead=<uuid>
@@ -10,11 +10,13 @@
  *
  * Scope is the active membership (not the legacy account type): staff see the
  * organization's tasks, agents the ones given to them or on their leads.
- * Rows carry the lead id only (FBG-056): names come from the lead options list.
+ * Rows name their lead (`lead_name`, FBG-056). Assignees: `leads/tasks/assignees/`
+ *   (every staff role, membership-aware — FBG-056; replaces `agents/team/`, KI-FE-068).
  * Ordered by due time ascending, 20 per page.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { api, newIdempotencyKey } from "@/lib/api";
+import { toApiError } from "@/lib/api/errors";
 import { adaptPageNumber, type Page } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -27,6 +29,9 @@ export type TaskTab = (typeof TASK_TABS)[number];
 export type Task = {
   id: string;
   lead: string;
+  /** FBG-056 (b25ddb2): the person's name, never the phone; null when unknown. */
+  lead_name?: string | null;
+  organization_id?: string | null;
   kind: TaskKind | string;
   title: string;
   notes: string;
@@ -97,18 +102,21 @@ export function useCreateTask(orgId: WorkspaceOrgId) {
 export type TeamAgent = { id: number; name: string };
 
 /**
- * Agents a manager can give tasks to. `agents/team/` is open to owners and
- * org admins only (FBG-037); null = this account can't list them, so the
- * assignee can't be changed here.
+ * Agents a manager can give tasks to: the organization's active agents and freelancers
+ * (`leads/tasks/assignees/`, every staff role — FBG-056). null = this person can't list
+ * them (403), so the assignee can't be changed here.
  */
 export function useTeamAgents(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery<TeamAgent[] | null>({
-    queryKey: orgKey(orgId, "agents", "team"),
+    queryKey: orgKey(orgId, "leads", "assignees", "task-picker"),
     queryFn: ({ signal }) =>
       api
-        .get<Array<{ id: number; name: string; is_active?: boolean }>>("/agents/team/", { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : []).filter((a) => a.is_active !== false).map(({ id, name }) => ({ id, name })))
-        .catch(() => null),
+        .get<Array<{ id: number; name: string }>>("/leads/tasks/assignees/", { signal })
+        .then((r) => (Array.isArray(r.data) ? r.data : []).map(({ id, name }) => ({ id, name })))
+        .catch((e: unknown) => {
+          if (toApiError(e).kind === "forbidden") return null;
+          throw e;
+        }),
     enabled,
     staleTime: 5 * 60_000,
   });

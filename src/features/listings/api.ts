@@ -56,6 +56,10 @@ export type ListingImage = { id: string; url: string | null; thumbnail_url: stri
 
 /** `PropertyDetailSerializer` fields this screen reads (pakpropai@0dc22d9). */
 export type ListingDetail = ListingRow & {
+  /** FBG-051 (b25ddb2): whether the caller manages this listing; absent from older backends. */
+  can_manage?: boolean;
+  /** FBG-051: transition targets the caller may choose ([] when not managing). */
+  allowed_transitions?: string[];
   description: string;
   legal_status: "unverified" | "verified" | "disputed" | "pending" | string;
   price_type: string | null;
@@ -106,19 +110,27 @@ export function useListing(orgId: WorkspaceOrgId, id: string, enabled = true) {
   });
 }
 
-/** null when the user can't manage this listing (403) — the screen is then read-only. */
-export function useListingLifecycle(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+/**
+ * null when the user can't manage this listing — the screen is then read-only. Pass the
+ * detail: when it says `can_manage: false` (FBG-051) nothing is requested (no 403 in the
+ * console, KI-FE-037); managers still fetch `transitions/` for the history. A 403 is still
+ * read as "can't manage" for backends without the flag.
+ */
+export function useListingLifecycle(orgId: WorkspaceOrgId, id: string, listing: Pick<ListingDetail, "can_manage"> | undefined) {
+  const canManage = listing?.can_manage;
   return useQuery<ListingLifecycle | null>({
-    queryKey: listingKeys.lifecycle(orgId, id),
+    queryKey: [...listingKeys.lifecycle(orgId, id), canManage === false ? "no" : "yes"],
     queryFn: ({ signal }) =>
-      api
+      canManage === false
+        ? Promise.resolve(null)
+        : api
         .get<ListingLifecycle>(`/properties/${encodeURIComponent(id)}/transitions/`, { signal })
         .then((r) => r.data)
         .catch((e: unknown) => {
           if (toApiError(e).kind === "forbidden") return null;
           throw e;
         }),
-    enabled,
+    enabled: listing !== undefined,
     staleTime: 30_000,
   });
 }
@@ -270,8 +282,8 @@ export class DraftNotFoundError extends Error {
 }
 
 /**
- * FBG-052: `POST properties/` answers with the create serializer, which has no
- * `id`. Find the new draft among the newest drafts: same title, created after
+ * Fallback for backends before FBG-052 (b25ddb2 answers `POST properties/` with the detail,
+ * `id` included): find the new draft among the newest drafts — same title, created after
  * the request started (2 s clock-skew allowance). Never guesses.
  */
 async function findNewDraft(title: string, startedAt: number): Promise<string> {

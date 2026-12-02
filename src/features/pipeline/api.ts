@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * FE-CRM-003 pipeline — `leads/pipeline/*` (pipeline_views.py, backend pakpropai@0dc22d9).
+ * FE-CRM-003 pipeline — `leads/pipeline/*` (pipeline_views.py, backend pakpropai@b25ddb2).
  *
- *   GET  leads/pipeline/board/?per_stage=1–50   {organization, stages:[{id,key,name,kind,position,count,leads:[card]}]}
- *        cards: highest priority, then score; no phone. No paging past per_stage (FBG-058).
+ *   GET  leads/pipeline/board/?per_stage=1–50&offset&stage&agent=<id|me|none>&q
+ *        {organization, stages:[{id,key,name,kind,position,count,offset,has_more,leads:[card]}]}
+ *        cards: highest priority, then score; no phone. `count` follows the filters. `stage` +
+ *        `offset` page one column (FBG-058).
  *   POST leads/{id}/move-stage/ {stage}          staff, or the lead's own agent; 400 {stage} / 409 {code}
  *   Stage settings (owner / org admin, `pipeline.configure`; 403 otherwise):
  *   POST  leads/pipeline/stages/ {name, kind, after?}          ≤ 20 stages, unique names (1–60 chars)
@@ -12,7 +14,7 @@
  *   POST  leads/pipeline/stages/reorder/ {order:[ids]}         every active stage once
  *   POST  leads/pipeline/stages/{id}/archive/ {move_to?}       move_to required when it has leads
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -41,24 +43,75 @@ export type Card = {
   stage_changed_at: string | null;
   created_at: string;
 };
-export type Column = { id: string; key: string; name: string; kind: StageKind | string; position: number; count: number; leads: Card[] };
+export type Column = {
+  id: string;
+  key: string;
+  name: string;
+  kind: StageKind | string;
+  position: number;
+  count: number;
+  /** FBG-058: more cards in this stage past the ones loaded (absent from older backends). */
+  has_more?: boolean;
+  leads: Card[];
+};
 export type Board = { organization: string; stages: Column[] };
 export type StageRow = { id: string; key: string; name: string; kind: StageKind | string; position: number; archived: boolean; count?: number };
 
 export const pipelineKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "pipeline"),
-  board: (orgId: WorkspaceOrgId, per: number) => orgKey(orgId, "pipeline", "board", per),
+  board: (orgId: WorkspaceOrgId, filters: BoardFilters, expanded: Expanded) => orgKey(orgId, "pipeline", "board", filters.q, filters.agent, expanded),
   stages: (orgId: WorkspaceOrgId) => orgKey(orgId, "pipeline", "stages"),
   settings: (orgId: WorkspaceOrgId) => orgKey(orgId, "pipeline", "settings"),
 };
 
-export function useBoard(orgId: WorkspaceOrgId, per: number, enabled = true) {
+/** `agent`: "" all, "me", "none" (unassigned) or an agent id. */
+export type BoardFilters = { q: string; agent: string };
+/** Cards wanted per stage id, for columns opened past the first page. */
+export type Expanded = Record<string, number>;
+
+export const boardParams = (f: BoardFilters) => ({ ...(f.q ? { q: f.q } : {}), ...(f.agent ? { agent: f.agent } : {}) });
+export const hasMore = (c: Column) => c.has_more ?? c.count > c.leads.length;
+
+/**
+ * The board's first page per stage, then for each expanded column the further pages
+ * (`stage` + `offset`) until it holds the wanted number of cards. Keeping the expansion in the
+ * query means the minute refresh and the refetch after a move keep the longer columns.
+ */
+async function fetchBoard(filters: BoardFilters, expanded: Expanded, signal?: AbortSignal): Promise<Board> {
+  const get = (params: Record<string, string | number>) => api.get<Board>("/leads/pipeline/board/", { params: { ...params, ...boardParams(filters) }, signal }).then((r) => r.data);
+  const base = await get({ per_stage: PER_STAGE });
+  const stages = await Promise.all(
+    base.stages.map(async (col) => {
+      const want = expanded[col.id] ?? 0;
+      if (want <= col.leads.length || !hasMore(col)) return col;
+      const leads = [...col.leads];
+      const seen = new Set(leads.map((l) => l.id));
+      let more = true;
+      while (more && leads.length < want) {
+        const page = (await get({ stage: col.id, offset: leads.length, per_stage: Math.min(PER_STAGE_MAX, want - leads.length) })).stages[0];
+        if (!page || page.leads.length === 0) break;
+        for (const l of page.leads) {
+          if (seen.has(l.id)) continue;
+          seen.add(l.id);
+          leads.push(l);
+        }
+        more = hasMore(page);
+      }
+      return { ...col, leads, has_more: more && leads.length < col.count };
+    }),
+  );
+  return { ...base, stages };
+}
+
+export function useBoard(orgId: WorkspaceOrgId, filters: BoardFilters, expanded: Expanded, enabled = true) {
   return useQuery<Board>({
-    queryKey: pipelineKeys.board(orgId, per),
-    queryFn: ({ signal }) => api.get<Board>("/leads/pipeline/board/", { params: { per_stage: per }, signal }).then((r) => r.data),
+    queryKey: pipelineKeys.board(orgId, filters, expanded),
+    queryFn: ({ signal }) => fetchBoard(filters, expanded, signal),
     enabled,
     staleTime: 15_000,
     refetchInterval: 60_000,
+    // Changing a filter or opening a column keeps the current board on screen until the new one arrives.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -88,9 +141,9 @@ function invalidateAfterMove(qc: QueryClient, orgId: WorkspaceOrgId, leadId?: st
   ]);
 }
 
-export function useMoveCard(orgId: WorkspaceOrgId, per: number) {
+export function useMoveCard(orgId: WorkspaceOrgId, filters: BoardFilters, expanded: Expanded) {
   const qc = useQueryClient();
-  const key = pipelineKeys.board(orgId, per);
+  const key = pipelineKeys.board(orgId, filters, expanded);
   return useMutation({
     mutationFn: (v: { leadId: string; stage: string; from: string }) =>
       api.post(`/leads/${encodeURIComponent(v.leadId)}/move-stage/`, { stage: v.stage }).then((r) => r.data),

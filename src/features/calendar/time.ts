@@ -40,3 +40,11 @@ export function isoToWall(iso: string | Date, timeZone?: string): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour % 24)}:${pad(p.minute)}`;
 }
+
+/** [start, end) of the calendar day containing `at`, as seen in `timeZone`, as ISO instants. */
+export function dayBounds(timeZone?: string, at: Date = new Date()): { start: string; end: string } {
+  const day = isoToWall(at, timeZone).slice(0, 10);
+  const [y, m, d] = day.split("-").map(Number);
+  const next = new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10);
+  return { start: wallToIso(`${day}T00:00`, timeZone)!, end: wallToIso(`${next}T00:00`, timeZone)! };
+}

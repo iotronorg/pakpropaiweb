@@ -9,8 +9,9 @@
  * staff see every lead, agents their own — the screen only adapts its labels,
  * filters and actions (`leads.view_all`, `leads.assign`).
  *
- * Not here yet: row selection + bulk assign (SCR-ORG-013 bulk), new lead
- * (SCR-ORG-012), saved views (P3), export (P2).
+ * Staff with `leads.assign` select rows (this page) and give them to one agent
+ * (`leads/bulk-assign/`, FE-CRM-008). Not here: new lead (SCR-ORG-012 — `POST leads/`
+ * can't take the person, phone or organization: FBG-065), saved views (P3), export (P2).
  */
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { Lock, MessageCircleReply, Search, SlidersHorizontal, UserPlus, UserRound, X } from "lucide-react";
@@ -33,6 +34,7 @@ import { useCan, useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { leadHref, useAssignees, useLeadList, useStages, type LeadRow, type Stage } from "./api";
+import { BulkAssignDialog } from "./BulkAssignDialog";
 import { AssignDialog } from "./LeadDetailPage";
 import {
   activeLeadFilters,
@@ -100,6 +102,7 @@ function LeadsScreen({ orgId }: { orgId: string }) {
   const filters = activeLeadFilters(query);
   const dateError = invalidDateRange(query);
   const [assigning, setAssigning] = useState<LeadRow | null>(null);
+  const [bulk, setBulk] = useState<{ rows: LeadRow[]; clear: () => void } | null>(null);
 
   const columns = useMemo(
     () => leadColumns({ t, tLead, locale, timeZone, orgId, orgWide, onAssign: canAssign ? setAssigning : null }),
@@ -184,7 +187,21 @@ function LeadsScreen({ orgId }: { orgId: string }) {
               renderCard={(r) => (
                 <LeadCard row={r} orgId={orgId} locale={locale} timeZone={timeZone} orgWide={orgWide} onAssign={canAssign ? setAssigning : null} />
               )}
-              labels={{ columns: t("columns") }}
+              selectable={canAssign}
+              rowLabel={(r) => r.name || tLead("unnamed")}
+              bulkActions={(selected, clear) => (
+                <Button size="sm" onClick={() => setBulk({ rows: selected, clear })}>
+                  <UserPlus aria-hidden className="size-4" />
+                  {t("bulk.open")}
+                </Button>
+              )}
+              labels={{
+                columns: t("columns"),
+                selectAll: t("bulk.selectAll"),
+                selectRow: t("bulk.selectRow"),
+                selected: (n) => t("bulk.selected", { count: n }),
+                clear: t("bulk.clear"),
+              }}
               // Source and Created start hidden so the row (and its Assign button) fits beside the sidebar.
               columnToggle
               initialColumnVisibility={{ source: false, created_at: false }}
@@ -213,6 +230,16 @@ function LeadsScreen({ orgId }: { orgId: string }) {
           )}
         </TabsContent>
       </Tabs>
+
+      {bulk && (
+        <BulkAssignDialog
+          orgId={orgId}
+          leads={bulk.rows}
+          open
+          onOpenChange={(open) => !open && setBulk(null)}
+          onDone={bulk.clear}
+        />
+      )}
 
       {assigning && (
         <AssignDialog orgId={orgId} lead={assigning} open onOpenChange={(open) => !open && setAssigning(null)} />

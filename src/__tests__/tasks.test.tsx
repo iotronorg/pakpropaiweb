@@ -1,7 +1,8 @@
 /**
  * FE-CRM-004 Tasks (SCR-ORG-015/016) against backend shapes
- * (pakpropai@0dc22d9, LeadTaskViewSet): tabs → params, lead names, tick to
- * complete with undo, create (agent / manager), edit an overdue task, cancel.
+ * (pakpropai@b25ddb2, LeadTaskViewSet): tabs → params, lead names (`lead_name`), tick to
+ * complete with undo, create (agent / manager; lead found by `leads/?q=`, assignees from
+ * `leads/tasks/assignees/`), edit an overdue task, cancel.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -38,7 +39,7 @@ const at = (h: number) => new Date(Math.round((Date.now() + h * HOUR) / 60_000) 
 
 function task(id: string, h: number, extra: Partial<Task> = {}): Task {
   return {
-    id, lead: "L1", kind: "call", title: `Task ${id}`, notes: "", due_at: at(h), remind_at: at(h - 0.25),
+    id, lead: "L1", lead_name: "Ali Khan", kind: "call", title: `Task ${id}`, notes: "", due_at: at(h), remind_at: at(h - 0.25),
     assignee: 7, assignee_name: "Sara Agent", status: "open", overdue: h < 0, completed_at: null,
     created_at: at(-50), updated_at: at(-50), ...extra,
   };
@@ -50,15 +51,26 @@ const agent = () => ({ ...makeSession({ account: "agent", role: "agent", agentPr
 
 function mockApi(rows: Task[] = [task("a", 2)]) {
   const lists: string[] = [];
+  const leadQueries: string[] = [];
   server.use(
     http.get(apiUrl("/leads/tasks/"), ({ request }) => {
       lists.push(new URL(request.url).searchParams.toString());
       return HttpResponse.json(page(rows));
     }),
-    http.get(apiUrl("/leads/"), () => HttpResponse.json(page(LEADS))),
-    http.get(apiUrl("/agents/team/"), () => HttpResponse.json([{ id: 7, name: "Sara Agent", is_active: true }, { id: 8, name: "Omar", is_active: true }, { id: 9, name: "Gone", is_active: false }])),
+    // `q`: name or phone prefix (FBG-015).
+    http.get(apiUrl("/leads/"), ({ request }) => {
+      const q = new URL(request.url).searchParams.get("q") ?? "";
+      leadQueries.push(q);
+      return HttpResponse.json(page(LEADS.filter((l) => !q || l.name.toLowerCase().startsWith(q.toLowerCase()) || (l.phone ?? "").startsWith(q))));
+    }),
+    http.get(apiUrl("/leads/:id/"), ({ params }) => {
+      const l = LEADS.find((x) => x.id === params.id);
+      return l ? HttpResponse.json(l) : apiError(404, "not_found", "Not found.");
+    }),
+    // Active agents and freelancers only, every staff role (FBG-056).
+    http.get(apiUrl("/leads/tasks/assignees/"), () => HttpResponse.json([{ id: 7, name: "Sara Agent", user_id: "u7", employment_type: "internal" }, { id: 8, name: "Omar", user_id: "u8", employment_type: "freelance" }])),
   );
-  return lists;
+  return Object.assign(lists, { leadQueries });
 }
 
 function renderTasks(session = owner()) {
@@ -78,11 +90,12 @@ it("maps tabs and filters to backend params", () => {
 
 describe("Tasks list", () => {
   it("staff: today's tasks with lead names and assignees; tabs and Only mine in the URL; no axe violations", async () => {
-    const lists = mockApi([task("a", 2), task("b", -1, { lead: "L2", assignee: null, assignee_name: null })]);
+    const lists = mockApi([task("a", 2), task("b", -1, { lead: "L2", lead_name: "Hina", assignee: null, assignee_name: null }), task("c", 3, { lead: "L9", lead_name: null, assignee: 8, assignee_name: "Omar" })]);
     const view = renderTasks();
     expect(await screen.findByText("Task a")).toBeInTheDocument();
     expect(await screen.findByText("Ali Khan")).toBeInTheDocument();
     expect(screen.getByText("Hina")).toBeInTheDocument();
+    expect(screen.getByText("A lead")).toBeInTheDocument(); // no name on the row
     expect(screen.getByText("Sara Agent")).toBeInTheDocument();
     expect(screen.getByText("unassigned", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("Overdue", { selector: "span" })).toBeInTheDocument();
@@ -166,7 +179,31 @@ describe("New / edit task", () => {
     expect(sent!.key).toBeTruthy();
   });
 
-  it("owner assigns from the team (inactive agents left out); lead refused → shown on the lead", async () => {
+  it("the lead is searched on the server, so leads past the first page can be found", async () => {
+    const calls = mockApi([]);
+    renderTasks(agent());
+    fireEvent.click(await screen.findByRole("button", { name: "New task" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Type a name or the start of a phone number/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: /Lead/ }));
+    fireEvent.change(await screen.findByPlaceholderText("Search by name or phone"), { target: { value: "hi" } });
+    expect(await screen.findByRole("option", { name: /Hina/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("option", { name: /Ali Khan/ })).not.toBeInTheDocument());
+    expect(calls.leadQueries).toContain("hi");
+    fireEvent.change(screen.getByPlaceholderText("Search by name or phone"), { target: { value: "zz" } });
+    expect(await screen.findByText("No lead matches that")).toBeInTheDocument();
+  });
+
+  it("a sales manager (not only owners) can give the task to someone", async () => {
+    mockApi([]);
+    renderTasks({ ...makeSession({ account: "developer", role: "sales_manager" }), timeZone: ZONE });
+    fireEvent.click(await screen.findByRole("button", { name: "New task" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Given to" }));
+    expect(await screen.findByRole("option", { name: "Omar" })).toBeInTheDocument();
+  });
+
+  it("owner assigns from the team; lead refused → shown on the lead", async () => {
     mockApi([]);
     let body: Record<string, unknown> | null = null;
     server.use(
@@ -180,7 +217,6 @@ describe("New / edit task", () => {
     const dialog = await screen.findByRole("dialog");
     const assignee = await within(dialog).findByRole("combobox", { name: "Given to" });
     fireEvent.click(assignee);
-    expect(screen.queryByRole("option", { name: "Gone" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("option", { name: "Omar" }));
     fireEvent.click(within(dialog).getByRole("combobox", { name: /Lead/ }));
     fireEvent.click(await screen.findByRole("option", { name: /Ali Khan/ }));

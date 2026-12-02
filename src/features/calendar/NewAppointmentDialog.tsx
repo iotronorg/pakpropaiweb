@@ -24,16 +24,16 @@ import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
-import { formatPhone, type AppLocale } from "@/lib/format";
+import { type AppLocale } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import {
   newIdempotencyKey,
   useCreateAppointment,
-  useLeadOptions,
   useListingOptions,
   useMyAgent,
   type Appointment,
 } from "./api";
+import { LeadPicker } from "@/features/leads/LeadPicker";
 import { isoToWall, wallToIso } from "./time";
 
 const DURATIONS = [30, 45, 60, 90, 120] as const;
@@ -96,10 +96,10 @@ function NewAppointmentForm({
   onCreated: (a: Appointment) => void;
 }) {
   const t = useTranslations("calendar.new");
+  const tp = useTranslations("leadPicker");
   const locale = useLocale() as AppLocale;
   const toast = useToast();
   const me = useMyAgent(true);
-  const leads = useLeadOptions(orgId, true);
   const [listingSearch, setListingSearch] = useState("");
   const listings = useListingOptions(orgId, listingSearch.trim(), true);
   const create = useCreateAppointment(orgId);
@@ -111,11 +111,6 @@ function NewAppointmentForm({
   const { register, control, handleSubmit, formState } = form;
   const errors = formState.errors;
 
-  const leadOptions = (leads.data?.items ?? []).map((l) => ({
-    value: l.id,
-    label: l.name || t("unnamedLead"),
-    description: l.phone ? formatPhone(l.phone) : undefined,
-  }));
   const listingOptions = (listings.data ?? []).map((p) => ({ value: p.id, label: p.title, description: [p.ref_no, p.location, p.city].filter(Boolean).join(" · ") }));
   const [pickedListing, setPickedListing] = useState<{ value: string; label: string } | null>(null);
 
@@ -163,22 +158,11 @@ function NewAppointmentForm({
       <FormErrorSummary errors={errors} />
       {noAgent && <Alert tone="warning" title={t("noAgent")} />}
 
-      <Field label={t("lead")} name="lead" required error={errors.lead?.message} helper={leads.data?.truncated ? t("leadsTruncated") : undefined}>
+      <Field label={t("lead")} name="lead" required error={errors.lead?.message} helper={tp("hint")}>
         <Controller
           control={control}
           name="lead"
-          render={({ field }) => (
-            <Combobox
-              value={field.value || null}
-              onChange={(v) => field.onChange(v ?? "")}
-              options={leadOptions}
-              loading={leads.isPending}
-              invalid={Boolean(errors.lead)}
-              placeholder={t("leadPlaceholder")}
-              searchPlaceholder={t("leadSearch")}
-              emptyText={leads.isPending ? t("loading") : t("noLeads")}
-            />
-          )}
+          render={({ field }) => <LeadPicker orgId={orgId} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} invalid={Boolean(errors.lead)} />}
         />
       </Field>
 

@@ -388,3 +388,62 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑CRM‑001 complete and verified; trackers updated; uncommitted (owner commits).
 
 **Next session starts with:** adopt shipped contracts in built screens (DEVELOPMENT_STATUS "Exact next action" 1), then FE‑CRM‑008.
+
+## Session 9 — 2026‑12‑02
+
+**Objective:** resume from the verified state and adopt the backend's shipped s46 contracts in built screens (DEVELOPMENT_STATUS "Exact next action" 1), starting with the In‑Progress FE‑CRM‑007.
+
+**Starting state:** `development` @ `cc64801` (owner commit "session 19" = frontend session 8 work: FE‑AUTH‑007, FE‑CRM‑001, trackers). Working tree clean. Backend `pakpropai` @ `b25ddb2` (unchanged). Trackers matched the code (session‑8 work present: leads list, bootstrap adapter, tests).
+
+**Verification of previous state:** spot‑checked the tracker against code — the `/w` routes listed as done exist; FE‑CRM‑007 part 1 present with no links (as recorded). Each contract was verified in the backend code before use: notification `path` values from every `notify_user` caller, `organization_id`; `PropertyDetailSerializer.can_manage/allowed_transitions`, create 201 detail; `verifications/` action and repeat‑request behaviour; `TaskSerializer.lead_name`, `tasks/assignees/`; `leads/?q=`; appointments `start`/`end`/`ordering`/`upcoming` (FBG‑055); `BoardView` `stage`/`offset`/`agent`/`q`/`has_more`.
+
+**Tasks worked on / completed:** FE‑CRM‑007 (part 2 → Completed); FE‑CRM‑009 (new, Completed). New Pending: FE‑CRM‑010 (contracts batch 2).
+
+**Files created:** `src/features/notifications/links.ts`, `src/features/leads/LeadPicker.tsx`; scratchpad only: `seed_s9.py`, `seed_s9b.py`, `live_s9.mjs`, screenshots.
+
+**Files modified:** `src/app/globals.css`, `src/app/w/[orgId]/notifications/page.tsx`; features `notifications/{api.ts,NotificationsPage.tsx,NotificationBell.tsx}`, `listings/{api.ts,insights.ts,ListingInsights.tsx,ListingDetailPage.tsx,EditListingPage.tsx,NewListingPage.tsx}`, `tasks/{api.ts,TasksPage.tsx,TaskDialog.tsx}`, `calendar/{api.ts,time.ts,index.ts,NewAppointmentDialog.tsx}`, `home/{api.ts,widgets.tsx}`, `leads/api.ts`, `pipeline/{api.ts,PipelinePage.tsx}`; messages en/ur/ar; tests `notifications`, `listing-detail`, `listing-form`, `listing-insights`, `tasks`, `calendar`, `home-dashboard`, `pipeline`. Docs: all eight trackers, API map, changelog.
+
+**Bugs fixed:** KI‑FE‑027, 037, 039, 043, 045, 046, 047, 051, 068 (workarounds replaced by shipped contracts); KI‑FE‑061 partly (links; realtime remains); KI‑FE‑069 new and fixed (double focus ring on boxed inputs — global `:focus-visible` moved to `@layer base`).
+
+**Tests executed:** `npx jest` 391/391 (36 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` ✔; live check on an isolated `b25ddb2` stack as owner, two‑org sales manager, viewer, Urdu 375 px (TESTING_STATUS session 9); stack and dev server removed.
+
+**Decisions:** FE‑ADR‑028 (notification paths mapped by known shapes, never followed raw). Contract adoption split into FE‑CRM‑009 / FE‑CRM‑010. Disputed verification outcome uses the danger tone, matching the listing's legal‑status badge.
+
+**Problems encountered:** first live script reported 5 failures that were its own timing (asserting before requests finished) — each re‑checked with a focused script and passed; `auth/csrf/` 429s on the 4th rapid login (backend anonymous rate limit hit by the script's full reloads, not a frontend change); seed script used a removed field name (`property_type`) — fixed in the seed.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑CRM‑007 and FE‑CRM‑009 complete and verified; trackers updated; all session‑9 work uncommitted (owner commits).
+
+**Next session starts with:** FE‑CRM‑010 (DEVELOPMENT_STATUS "Exact next action" 1) — verify `inbox/` and the lead `conversation` block in `apps/whatsapp`/`apps/leads`, then switch Inbox Conversations and the composer state.
+
+## Session 10 — 2026‑12‑02
+
+**Objective:** continue with FE‑CRM‑010 (DEVELOPMENT_STATUS "Exact next action" 1): move the Inbox and the reply area onto the shipped unified inbox and conversation‑state contracts.
+
+**Starting state:** `development` @ `cc64801` + uncommitted session‑9 work (owner had not committed it; preserved untouched). Backend `pakpropai` @ `b25ddb2` (unchanged).
+
+**Verification of previous state:** session‑9 results stood (jest 391/391 at start of the work). Each contract was verified in the backend code before use: `apps/whatsapp/inbox.py` (`FILTERS`, row shape, cursor, `mark_read`), `inbox_urls.py`/`inbox_views.py`, `LeadSerializer.get_conversation` + `control.state`, `LeadViewSet.send_message` + `leads/messaging.py` (Idempotency‑Key replay, 409/502 codes, nothing recorded on refusal), `contacts.message_dicts` (no `delivery_status`).
+
+**Tasks worked on / completed:** FE‑CRM‑010 → Completed (inbox + conversation state + send errors + notification links). Split out: FE‑CRM‑011 Pending (routing PATCH FBG‑061, lead detail follow‑ups KI‑FE‑049). Then (after the owner's "continue") FE‑CRM‑008 → Completed as bulk assign; New lead split into FE‑CRM‑012, Blocked on FBG‑065.
+
+**Files created:** `src/features/leads/BulkAssignDialog.tsx`; scratchpad only: `seed_s10.py`, `seed_s10b.py`, `live_s10.mjs`, `live_s10b.mjs`, `live_s11.mjs`, screenshots `s10-*.png`, `s11-*.png`.
+
+**Files modified:** `src/features/inbox/{api.ts,reply-api.ts,InboxPage.tsx,Reply.tsx}`, `src/features/leads/{api.ts,LeadsPage.tsx}`, test `leads-list.test.tsx`, screen inventory, `src/features/notifications/links.ts`, messages en/ur/ar; tests `inbox.test.tsx`, `inbox-reply.test.tsx`, `notifications.test.tsx`. Docs: all eight trackers, gap analysis, API map §15.5, changelog.
+
+**Bugs fixed:** KI‑FE‑055 (inbox order / no last message / no unread), KI‑FE‑057 (per‑page control and window state, refused sends). Found during the live check and fixed: filter chips clipped in a scroller without a hint (now wrap); the first‑load AI state used the "Handed back" sentence (now only right after a hand‑back); the hand‑off reason is a code (now translated, unknown codes get a general line).
+
+**Tests executed:** `npx jest` 395/395 after FE‑CRM‑010, 397/397 after FE‑CRM‑008 (36 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` ✔; live checks on isolated `b25ddb2` stacks: inbox as owner, agent, Urdu 375 px; bulk assign as owner, two‑org sales manager, agent, Urdu 375 px (TESTING_STATUS session 10 and cont.); stacks and dev server removed.
+
+**Decisions:** FE‑ADR‑029 (one inbox list, `?filter`/`?wa`/`?thread`, WhatsApp opened through its lead, reply state from `conversation`, Idempotency‑Key per message). FE‑CRM‑010 scope split (routing/lead follow‑ups → FE‑CRM‑011).
+
+**Problems encountered:** first live run's open‑conversation checks fired too early (row preview text = message text) — re‑checked with proper waits, pass; that run's take over / hand back cleared the seeded hand‑off (backend clears it by design), so it was re‑seeded for the re‑check.
+
+**Backend gaps recorded (not changed):** FBG‑063 (message log lacks `delivery_status` → KI‑FE‑070), FBG‑064 (no single inbox conversation read → KI‑FE‑071), FBG‑065 (`POST leads/` can't create a lead for a person → KI‑FE‑072, FE‑CRM‑012 Blocked).
+
+**Blockers:** FE‑CRM‑012 (new lead) on FBG‑065.
+
+**Stopped at:** FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) complete and verified; trackers updated; sessions 9 and 10 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ORG‑003 WhatsApp settings (DEVELOPMENT_STATUS "Exact next action" 1) — verify the `whatsapp/config/*` endpoints in `apps/whatsapp` first.
+

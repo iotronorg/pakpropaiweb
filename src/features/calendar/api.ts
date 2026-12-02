@@ -1,22 +1,23 @@
 "use client";
 
 /**
- * FE-CAL-001 Calendar — `leads/appointments/` (AppointmentViewSet, backend pakpropai@0dc22d9).
+ * FE-CAL-001 Calendar — `leads/appointments/` (AppointmentViewSet, backend pakpropai@b25ddb2).
  *
- *   GET  leads/appointments/?upcoming=true         scheduled + confirmed from now, soonest first (20/page)
- *   GET  leads/appointments/?status=<s>            any time, oldest first (model ordering); no date range (FBG-008)
+ *   GET  leads/appointments/?upcoming=true         active (scheduled, confirmed, rescheduled — FBG-055) from
+ *                                                  now, soonest first (20/page)
+ *   GET  leads/appointments/?end=<iso>&ordering=-scheduled_at[&status=<s>]
+ *                                                  before `end`, newest first (FBG-008: also `start`, `agent`)
  *   GET  leads/appointments/{id}/
  *   POST leads/appointments/                       Idempotency-Key; 409 viewing.* when the agent is busy
  *   POST …/{id}/confirm|cancel|complete|no-show/   400 "Cannot transition…" from other statuses
  *   POST …/{id}/reschedule/ {scheduled_at}         future only; status becomes `rescheduled`
  *   GET|POST …/{id}/feedback/                      both sides | the agent's own, after the viewing
  *
- * Scope (FBG-002): developer accounts → the org's appointments, agent accounts → their own.
- * `upcoming=true` leaves out `rescheduled` visits (FBG-055); they are fetched separately and merged.
+ * Scope (FBG-002): the membership role — staff see the organization's appointments, agents their own.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, newIdempotencyKey } from "@/lib/api";
-import { adaptPageNumber, type Page } from "@/lib/api/pagination";
+import { adaptPageNumber } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 
@@ -75,66 +76,30 @@ export const isActive = (a: Pick<Appointment, "status">) => ACTIVE_STATUSES.incl
 /** Still open although its time has passed: needs completed / no-show. */
 export const needsOutcome = (a: Appointment, now = new Date()) => isActive(a) && new Date(a.scheduled_at) < now;
 
-type AgendaPage = { items: Appointment[]; next: number | null };
+type AgendaPage = { items: Appointment[]; next: AgendaParam | null };
+/** `until`: Past's cut-off, taken when page 1 loads ("" = now) and kept for its later pages. */
+type AgendaParam = { page: number; until: string };
 
-/**
- * Upcoming: `upcoming=true` pages, soonest first; the first page also carries
- * future `rescheduled` visits (FBG-055), merged by time.
- */
-async function upcomingPage(page: number, signal?: AbortSignal): Promise<AgendaPage> {
-  const now = Date.now();
-  const [main, moved] = await Promise.all([
-    listPage({ upcoming: "true", page }, signal),
-    page === 1 ? allRescheduled(signal) : Promise.resolve([] as Appointment[]),
-  ]);
-  // Skip visits the main page already has, so nothing doubles once FBG-055 is fixed (KI-FE-053).
-  const seen = new Set(main.items.map((a) => a.id));
-  const future = moved.filter((a) => !seen.has(a.id) && new Date(a.scheduled_at).getTime() >= now);
-  const items = [...main.items, ...future].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
-  return { items, next: main.nextPage ?? null };
-}
-
-/** Rescheduled visits are few; read at most 5 pages. */
-async function allRescheduled(signal?: AbortSignal) {
-  const out: Appointment[] = [];
-  for (let page = 1; page <= 5; page++) {
-    const p = await listPage({ status: "rescheduled", page }, signal);
-    out.push(...p.items);
-    if (!p.hasMore) break;
-  }
-  return out;
+/** Upcoming: `upcoming=true` pages, soonest first (rescheduled visits included since FBG-055). */
+async function upcomingPage({ page }: AgendaParam, signal?: AbortSignal): Promise<AgendaPage> {
+  const p = await listPage({ upcoming: "true", page }, signal);
+  return { items: p.items, next: p.nextPage ? { page: p.nextPage, until: "" } : null };
 }
 
 /**
- * Past, newest first. The API orders oldest first with no date range
- * (FBG-008), so read pages from the last one backwards and skip future rows.
- * `page` 0 = "find the last page".
+ * Past, newest first: everything before the cut-off, optionally one status (FBG-008 `end` +
+ * `ordering`). The cut-off is fixed per load so later pages don't shift; a refetch takes a new one.
  */
-async function pastPage(page: number, status: PastFilter, signal?: AbortSignal): Promise<AgendaPage> {
-  const params: Record<string, string> = status ? { status } : {};
-  let p = page;
-  if (p === 0) {
-    const first = await listPage({ ...params, page: 1 }, signal);
-    p = Math.max(1, Math.ceil((first.total ?? first.items.length) / PAGE_SIZE));
-    if (p === 1) return { items: pastOnly(first.items), next: null };
-  }
-  // Keep going back until something past turns up (the last pages may be all future).
-  for (; p >= 1; p--) {
-    const items = pastOnly((await listPage({ ...params, page: p }, signal)).items);
-    if (items.length > 0 || p === 1) return { items, next: p > 1 ? p - 1 : null };
-  }
-  return { items: [], next: null };
+async function pastPage({ page, until }: AgendaParam, status: PastFilter, signal?: AbortSignal): Promise<AgendaPage> {
+  const end = until || new Date().toISOString();
+  const p = await listPage({ end, ordering: "-scheduled_at", page, ...(status ? { status } : {}) }, signal);
+  return { items: p.items, next: p.nextPage ? { page: p.nextPage, until: end } : null };
 }
-
-const pastOnly = (rows: Appointment[]) => {
-  const now = Date.now();
-  return rows.filter((a) => new Date(a.scheduled_at).getTime() < now).reverse();
-};
 
 export function useAgenda(orgId: WorkspaceOrgId, view: AgendaView, status: PastFilter) {
   return useInfiniteQuery({
     queryKey: appointmentKeys.agenda(orgId, view, view === "past" ? status : null),
-    initialPageParam: view === "upcoming" ? 1 : 0,
+    initialPageParam: { page: 1, until: "" } as AgendaParam,
     queryFn: ({ pageParam, signal }) => (view === "upcoming" ? upcomingPage(pageParam, signal) : pastPage(pageParam, status, signal)),
     getNextPageParam: (last) => last.next ?? undefined,
     staleTime: 30_000,
@@ -204,30 +169,6 @@ export function useMyAgent(enabled: boolean) {
         .catch(() => null),
     enabled,
     staleTime: 10 * 60_000,
-  });
-}
-
-export type LeadOption = { id: string; name: string | null; phone: string | null };
-
-/**
- * Leads to pick from. `leads/` has no search yet (FBG-015): read the first
- * 5 pages (100) and filter in the browser.
- */
-export function useLeadOptions(orgId: WorkspaceOrgId, enabled: boolean) {
-  return useQuery<{ items: LeadOption[]; truncated: boolean }>({
-    queryKey: orgKey(orgId, "leads", "options"),
-    queryFn: async ({ signal }) => {
-      const items: LeadOption[] = [];
-      let page: Page<LeadOption> | null = null;
-      for (let n = 1; n <= 5; n++) {
-        page = adaptPageNumber<LeadOption>((await api.get("/leads/", { params: { page: n }, signal })).data);
-        items.push(...page.items.map(({ id, name, phone }) => ({ id, name, phone })));
-        if (!page.hasMore) break;
-      }
-      return { items, truncated: Boolean(page?.hasMore) };
-    },
-    enabled,
-    staleTime: 60_000,
   });
 }
 

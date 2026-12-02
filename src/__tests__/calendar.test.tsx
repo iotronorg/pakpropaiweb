@@ -1,6 +1,6 @@
 /**
  * FE-CAL-001 Calendar (SCR-ORG-040/042/043) against backend shapes
- * (pakpropai@0dc22d9, AppointmentViewSet): agenda views, drawer actions,
+ * (pakpropai@b25ddb2, AppointmentViewSet): agenda views, drawer actions,
  * feedback, new appointment, zone-aware times.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -67,24 +67,19 @@ describe("zone-aware times", () => {
 });
 
 describe("Calendar · agenda", () => {
-  it("upcoming: grouped by day, rescheduled visits merged in (FBG-055), org scope read-only; no axe violations", async () => {
+  it("upcoming: one request, rescheduled visits included by the server (FBG-055), org scope read-only; no axe violations", async () => {
     const calls: string[] = [];
     server.use(
       http.get(apiUrl("/leads/appointments/"), ({ request }) => {
         const p = new URL(request.url).searchParams;
         calls.push(p.toString());
-        if (p.get("status") === "rescheduled") {
-          return HttpResponse.json(page([appt("moved", 26, { status: "rescheduled" }), appt("old", -30, { status: "rescheduled" })]));
-        }
-        return HttpResponse.json(page([appt("a", 2, { status: "confirmed" }), appt("b", 50)]));
+        return HttpResponse.json(page([appt("a", 2, { status: "confirmed" }), appt("moved", 26, { status: "rescheduled" }), appt("b", 50)]));
       }),
     );
     const view = renderCalendar();
     expect(await screen.findByText("Client a")).toBeInTheDocument();
     expect(screen.getByText("Client moved")).toBeInTheDocument();
-    expect(screen.queryByText("Client old")).not.toBeInTheDocument();
-    expect(calls).toEqual(expect.arrayContaining(["upcoming=true&page=1", "status=rescheduled&page=1"]));
-    // Order follows time; the merged row sits between the others.
+    expect(calls).toEqual(["upcoming=true&page=1"]);
     const names = screen.getAllByText(/^Client /).map((n) => n.textContent);
     expect(names).toEqual(["Client a", "Client moved", "Client b"]);
     expect(screen.getAllByText("with", { exact: false })[0]).toHaveTextContent("with Sara Agent");
@@ -96,30 +91,32 @@ describe("Calendar · agenda", () => {
     expect(mockReplace).toHaveBeenCalledWith("/w/org/calendar?open=b", { scroll: false });
   });
 
-  it("past: newest first by reading pages backwards, future rows skipped, needs-outcome flagged", async () => {
+  it("past: newest first from the server (end=now, -scheduled_at), same cut-off for later pages, needs-outcome flagged", async () => {
     mockSearch = "view=past";
-    const calls: string[] = [];
-    const all = [appt("p1", -72, { status: "completed" }), appt("p2", -48, { status: "no_show" }), appt("p3", -3), appt("f1", 5)];
+    const calls: URLSearchParams[] = [];
+    const before = Date.now();
     server.use(
       http.get(apiUrl("/leads/appointments/"), ({ request }) => {
         const p = new URL(request.url).searchParams;
-        calls.push(p.toString());
-        const n = Number(p.get("page"));
-        // 2 per "page" here would need PAGE_SIZE; emulate 25 rows: page 1 has 20, page 2 has the newest 5.
-        if (n === 1) return HttpResponse.json({ count: 25, next: "x?page=2", previous: null, results: [appt("p0", -200, { status: "completed" })] });
-        return HttpResponse.json({ count: 25, next: null, previous: "x?page=1", results: all });
+        calls.push(p);
+        if (p.get("page") === "1")
+          return HttpResponse.json({ count: 4, next: "x?page=2", previous: null, results: [appt("p3", -3), appt("p2", -48, { status: "no_show" }), appt("p1", -72, { status: "completed" })] });
+        return HttpResponse.json({ count: 4, next: null, previous: "x?page=1", results: [appt("p0", -200, { status: "completed" })] });
       }),
     );
     renderCalendar();
     expect(await screen.findByText("Client p3")).toBeInTheDocument();
-    expect(screen.queryByText("Client f1")).not.toBeInTheDocument();
     const names = screen.getAllByText(/^Client /).map((n) => n.textContent);
     expect(names).toEqual(["Client p3", "Client p2", "Client p1"]);
     expect(screen.getByText("Needs outcome")).toBeInTheDocument();
-    expect(calls).toEqual(["page=1", "page=2"]);
+    expect(calls[0]!.get("ordering")).toBe("-scheduled_at");
+    expect(Date.parse(calls[0]!.get("end")!)).toBeGreaterThanOrEqual(before - 1000);
+    expect(calls[0]!.has("status")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Show earlier viewings" }));
     expect(await screen.findByText("Client p0")).toBeInTheDocument();
+    expect(calls[1]!.get("page")).toBe("2");
+    expect(calls[1]!.get("end")).toBe(calls[0]!.get("end"));
   });
 
   it("empty upcoming and no access", async () => {

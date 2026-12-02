@@ -1,11 +1,21 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑02 (session 8, after FE‑CRM‑001). Only commands actually executed are recorded.
+Last updated: 2026‑12‑02 (session 10). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s10, after FE‑CRM‑008) | `npx jest` | ✔ 36 suites, 397/397 passed (`leads-list` +2: bulk assign) | 2026‑12‑02 (s10) |
+| Type check / lint / build (s10, after FE‑CRM‑008) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ | 2026‑12‑02 (s10) |
+| Unit/component tests (s10) | `npx jest` | ✔ 36 suites, 395/395 passed (`inbox` rewritten 9 incl. axe, `inbox-reply` rewritten 12 incl. axe, `notifications` link rules updated) | 2026‑12‑02 (s10) |
+| Type check (s10) | `npx tsc --noEmit -p .` | ✔ no errors | 2026‑12‑02 (s10) |
+| Lint (s10) | `npx eslint .` and `npx eslint <changed files>` | ✘ 52 problems project‑wide — unchanged baseline (KI‑FE‑001); changed files ✔ 0 | 2026‑12‑02 (s10) |
+| Production build (s10) | `npx next build` | ✔ compiled successfully | 2026‑12‑02 (s10) |
+| Unit/component tests (s9) | `npx jest` | ✔ 36 suites, 391/391 passed (notifications 10, pipeline 8, tasks 10, listing‑insights 8, listing‑form +1, listing‑detail +1, calendar and home updated to the s46 contracts) | 2026‑12‑02 (s9) |
+| Type check (s9) | `npx tsc --noEmit -p .` | ✔ no errors | 2026‑12‑02 (s9) |
+| Lint (s9) | `npx eslint .` and `npx eslint <changed files>` | ✘ 52 problems project‑wide — unchanged baseline (KI‑FE‑001); changed files ✔ 0 | 2026‑12‑02 (s9) |
+| Production build (s9) | `npx next build` | ✔ success | 2026‑12‑02 (s9) |
 | Unit/component tests (s8, after FE‑CRM‑001) | `npx jest` | ✔ 36 suites, 379/379 passed (new `leads-list.test.tsx` 14 incl. axe; migration redirect test; `tasks` clock fix KI‑FE‑067). Earlier in s8: 35 suites, 364/364 passed. Count is 4 lower than s7: tests that asserted the removed gap narrowing (FBG‑002/009/037/049) were rewritten to the product rules, and two FBG‑049 "no request" render tests were dropped (no org role is denied listings now). `act()` console warnings are the pre‑existing ones | 2026‑12‑02 (s8) |
 | Type check (s8) | `npx tsc --noEmit -p .` | ✔ no errors | 2026‑12‑02 (s8) |
 | Lint (s8) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — unchanged baseline (KI‑FE‑001); touched files 0 new (an unused import found and removed) | 2026‑12‑02 (s8) |
@@ -214,3 +224,35 @@ Fresh isolated `fecheck` stack on backend `b25ddb2`; base seed `seed_s8.py` plus
 - Owner: `/organization/leads` → `/w/<org>/leads`, 6 rows. Viewer: "You can't see leads".
 - Urdu 375 px: `dir=rtl`, cards render. 1280 px: Assign button inside the viewport after hiding Source/Created by default.
 - Console errors: none (sales manager, agent). Stack torn down; pre‑existing containers untouched.
+
+
+## Manual verification (session 9) — FE‑CRM‑007 part 2 + FE‑CRM‑009 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on backend `b25ddb2` (recipe above); seeds `seed_s8.py`, `seed_s8b.py` plus `seed_s9.py` (25 more leads for one agent; viewings at 01:00 PKT today (completed), 23:00 today (confirmed) and 3 days ago (confirmed → needs outcome); a task; notifications written by the backend's own `notify_user` with `path`/`organization_id`, incl. one in "Other Org" for the two‑org sales manager) and `seed_s9b.py` (published listing with legal status disputed and a disputed earlier check with a reason). All in the scratchpad, test data only. Playwright with system Chrome (`live_s9.mjs` + two focused re‑checks).
+- **Owner:** notification "Lead assigned: Bilal Ahmed" → `/w/<org>/leads/<id>` and opened it, `mark-read` posted; "Viewing needs an outcome" → `/w/<org>/calendar?open=<id>`, from the bell the drawer opened; "Saved search match" not a link. Home Today's viewings: both today's viewings (earlier completed + later), request `start=…&end=…&ordering=scheduled_at`. Calendar Past: `end=` + `ordering=-scheduled_at`, "Needs outcome" shown; Upcoming: no `status=rescheduled` request. Tasks: row names Bilal Ahmed; lead picker typed "Bulk Lead 2" → `leads/?q=Bulk…`, only matches listed; "Given to" picker shown. Pipeline: New column 20 cards + "Show more (11 left)" → `stage=<id>&offset=20&per_stage=20` → 31 cards, button gone; Agent = Unassigned → `agent=none`, 3 cards; search "Zara" → `q=Zara`, 1 card. Listing Verification: earlier disputed check with reason; Request → "Verification requested"; after reload still requested and no button (KI‑FE‑043).
+- **Sales manager (two orgs):** other org's notification labelled "In Other Org", link → `/w/<other>/leads/<id>`, opened that lead; New task shows "Given to" (from `leads/tasks/assignees/`, 200).
+- **Viewer:** listing detail shown with no `transitions/` request (KI‑FE‑037).
+- **Urdu 375 px:** notifications and pipeline render RTL; notification titles are backend English text (KI‑FE‑041 pattern).
+- **Focus ring (KI‑FE‑069):** after moving the global rule to `@layer base`: one ring on the board search box; Tab onto "Edit stages" still shows a 2 px outline.
+- **API errors/console:** only the known `agents/me/` 404 for the owner (KI‑FE‑034). The last run (4th login within a minute, dozens of full page loads) got `429` on `auth/csrf/` — the backend's anonymous limit (30/min per IP) hit by the script's rapid `page.goto` reloads (the app calls it once per full page load); not seen in normal navigation. First script run reported 5 ✘ that were timing in the script (checked before requests finished); each was re‑checked with a focused script and passed.
+- Stack and dev server removed afterwards; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.
+
+## Manual verification (session 10) — FE‑CRM‑010 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on backend `b25ddb2` (recipe in session 7); seeds `seed_s8.py`, `seed_s8b.py`, `seed_s9.py`, `seed_s9b.py` plus `seed_s10.py` (scratchpad: three WhatsApp sessions on the org's number — Bilal: AI‑handled, hand‑off requested (`price`), last inbound 1 h ago; Ayesha: held by the sales manager, last inbound 30 h ago; Zara: opted out). Next dev on :3000, Playwright with system Chrome.
+- **Owner:** list from `GET inbox/?limit=30` — Bilal (Needs reply, 2 unread, AI assistant, Agent Ali), Zara (Opted out, No agent), Ayesha ("Sana Manager is handling", outbound preview "Sent: …"); Unassigned chip shown. Needs reply → only Bilal (`filter=needs_reply`, in the URL); search "Ayes" → only Ayesha (`q=Ayes`).
+- **Open Bilal:** URL `?wa=<session>`, `POST inbox/whatsapp/<id>/read/` sent, row no longer unread afterwards; hand‑off alert; window line "allows replies until …". Take over → composer enabled; send → backend `502 whatsapp.send_failed` (no WhatsApp config in the test stack): danger alert, draft kept; Hand back → assistant; after reload the state comes from the server (AI, Take over).
+- **Ayesha:** "Sana Manager is handling this chat.", window closed alert; the lead page's Conversation tab shows the same closed window from `conversation`.
+- **Agent:** sees only Bilal (their lead), no Unassigned chip; no API errors, no console errors.
+- **Urdu 375 px:** list and conversation RTL; mixed Urdu label + English preview isolated correctly (checked at 3× zoom). Desktop: filter chips wrap to two rows (first run showed them clipped in a horizontal scroller — changed to wrap).
+- **Script timing:** the first run's open‑conversation checks fired early (the row preview has the same text as the message); re‑checked with waits on the message log — pass. The first run's take over / hand back cleared Bilal's hand‑off (backend behaviour), so the hand‑off was re‑seeded (`seed_s10b.py`) for the re‑check.
+- **API errors/console:** only the known owner `agents/me/` 404 (KI‑FE‑034) and the expected 502 from the send. Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.
+
+## Manual verification (session 10, continued) — FE‑CRM‑008 bulk assign against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2`; seeds `seed_s8.py`, `seed_s8b.py`, `seed_s9.py`, `seed_s9b.py`.
+- **Sales manager (two orgs), Fecheck Realty:** Unassigned view had Zara Malik, Ayesha Noor, Lead Unassigned; selected one → "1 lead selected" → Assign to agent → agents list "Agent Ali" → `POST leads/bulk-assign/` → toast; Unassigned 3 → 2. **Other Org** (team manager there): the dialog lists that organization's agents — none → "No agents in this organization yet." (membership scoping holds per workspace).
+- **Owner:** selected all (2) → assigned → toast "2 leads given to Agent Ali"; database check: 0 of 31 leads unassigned in the org. (The script's toast wait matched twice — toast + live region — a script issue; the result was confirmed in the database.)
+- **Agent:** no selection checkboxes. **Urdu 375 px:** cards show checkboxes on the start side, bulk bar "2 لیڈز منتخب" with the action, RTL correct.
+- **API errors/console:** only the known owner `agents/me/` 404 (KI‑FE‑034). Stack and dev server removed; pre‑existing containers untouched.
+
