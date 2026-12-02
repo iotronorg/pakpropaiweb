@@ -6,7 +6,7 @@
 | **Backend** | `pakpropai` @ `0dc22d9`. Routes read from `config/urls.py` and every `apps/*/urls*.py`; ViewSet actions from `@action` decorators; WebSockets from `apps/*/routing.py` |
 | **Related** | [FRONTEND_SCREEN_INVENTORY](FRONTEND_SCREEN_INVENTORY.md) · [FRONTEND_BACKEND_GAP_ANALYSIS](FRONTEND_BACKEND_GAP_ANALYSIS.md) · [FRONTEND_ARCHITECTURE §7](FRONTEND_ARCHITECTURE.md#7-api-integration-strategy) |
 
-**Status values:** `Ready` · `Partial` (exists; change needed, see FBG) · `Missing` (no endpoint; a **PROPOSED** contract is given in §15) · `Frozen` (feature flag off by product decision) · `Legacy` (works, but a newer endpoint replaces it).
+**Status values:** `Ready` · `Partial` (exists; change needed, see FBG) · `Missing` (no endpoint; §15 had the proposed contract) · `Frozen` (feature flag off by product decision) · `Legacy` (works, but a newer endpoint replaces it) · `Backend ready (s46)` (the gap was closed in backend session 46, 2026‑12‑02; the contract is in §15 or the OpenAPI schema; the frontend has not adopted it yet). Notes that cite an FBG in a Ready or Integrated row describe the old limitation: every FBG except 003, 019, 029, 031–033 is now closed.
 
 **Source of truth for shapes:** the OpenAPI 3.1 schema at `GET /api/v1/schema/` (staff‑only unless `OPENAPI_SCHEMA_PUBLIC`). The backend reports 0 generator errors and 0 warnings (T‑1091), so the frontend generates its types from it (FRONTEND_ARCHITECTURE §7.2). Payload notes below name the important fields only.
 
@@ -48,7 +48,7 @@
 | Recovery codes | SCR‑ACC‑005 | `auth/mfa/recovery-codes/` | POST | regenerate | Ready | — |
 | Refresh | interceptor | `auth/token/refresh/` | POST | cookie only | Ready | — |
 | Sign out | profile menu | `auth/logout/` | POST | clears cookies | Ready | — |
-| Current user | bootstrap | `auth/me/` | GET/PATCH | `{id, phone, name, email, role, is_filer, ntn, cnic, last_active, created_at, is_phone_verified}` | **Partial** | FBG‑001: add `platform_role`, `mfa_enabled`, memberships, moderated markets, feature flags (or new `auth/session/`). FBG‑035: locale/time zone |
+| Current user | bootstrap | `auth/me/` | GET/PATCH | `{id, phone, name, email, role, is_filer, ntn, cnic, last_active, created_at, is_phone_verified}` | **Backend ready (s46)**: FE to adopt | FBG‑001: add `platform_role`, `mfa_enabled`, memberships, moderated markets, feature flags (or new `auth/session/`). FBG‑035: locale/time zone |
 | Notification preferences | SCR‑ACC‑006 | `auth/me/notification-preferences/` | GET/PATCH | per event × channel | Ready | — |
 | Password reset | SCR‑AUTH‑003 | `auth/password/reset/request/`, `…/confirm/` | POST | `{phone}`; `{phone, code, new_password}` | Ready | — |
 | Change password | SCR‑ACC‑003 | `auth/password/change/` | POST | `{current_password, new_password}` | Ready | — |
@@ -59,13 +59,13 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| My orgs (switcher) | SCR‑ORG‑000, SCR‑AUTH‑007 | `organizations/` | GET | `admin` all; `developer` owned only | **Partial** | FBG‑001 (all active memberships with role) |
+| My orgs (switcher) | SCR‑ORG‑000, SCR‑AUTH‑007 | `organizations/` | GET | `admin` all; `developer` owned only | **Backend ready (s46)**: FE to adopt | FBG‑001 (all active memberships with role) |
 | Active org profile | SCR‑ORG‑100 | `organizations/me/` | GET/PATCH | name, type, market, logo, contact, `license_number`, operational mode | Ready | — |
-| Org dashboard | SCR‑ORG‑001 | `organizations/me/dashboard/` | GET | org KPIs (owner/org_admin only) | Partial | FBG‑009 |
+| Org dashboard | SCR‑ORG‑001 | `organizations/me/dashboard/` | GET | org KPIs (owner/org_admin only) | **Backend ready (s46)**: FE to adopt | FBG‑009 |
 | Org AI stats | SCR‑ORG‑083/120 | `organizations/me/ai-stats/` | GET | conversations, hand‑offs, … | Ready | — |
 | Org feature config | SCR‑ORG‑104 | `organizations/me/config/`, `…/{key}/` | GET/PATCH/DELETE | key/value flags; `platform_only_keys` refused (400) | Ready | — |
 | Theme | SCR‑ORG‑101 | `organizations/me/theme/` | GET/PUT | colours, logo; public read `theme/` | Ready | — |
-| Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** | Partial | FBG‑037 (read for non‑admin members) |
+| Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** | **Backend ready (s46)**: FE to adopt | FBG‑037 (read for non‑admin members) |
 | Member change/remove | SCR‑ORG‑093 | `organizations/me/members/{membership_id}/` | PATCH/DELETE | `{role, employment_type}`; owner never grantable; org_admin owner‑only | Ready | — |
 | Org invites | SCR‑ORG‑090 | `organizations/me/invites/`, `…/{invite_id}/` | GET/DELETE | pending invites; revoke | Ready | — |
 | My invites | SCR‑ACC‑008 | `organizations/invites/`, `…/{id}/accept/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
@@ -81,7 +81,7 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination; **no filter/sort params**; scope by `User.role` | **Partial** | FBG‑002 (membership scope), FBG‑015 (filters, sort, search) |
+| Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination; **no filter/sort params**; scope by `User.role` | **Backend ready (s46)**: FE to adopt | FBG‑002 (membership scope), FBG‑015 (filters, sort, search) |
 | Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
 | Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key | Ready | — |
 | Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` (+ `move-stage/` {stage}, `assign/` {agent_id} developer/admin accounts only, `suggest-agents/`, `activities/`, `score-history/` — lists not paginated; `pipeline/stages/`) | GET/PATCH/POST | Verified session 6; PATCH writes only `status`, `notes`;  `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |
@@ -100,27 +100,27 @@
 | Pipeline board | SCR‑ORG‑030 | `leads/pipeline/board/` + `leads/{id}/move-stage/` | GET/POST | `?per_stage=1–50` (default 20) → `{organization, stages:[{id,key,name,kind,position,count,leads:[card]}]}`; cards by priority then score, no phone; move by staff or the lead's agent | Ready | FBG‑058 (no paging/filters past 50) — verified session 6 |
 | Assignment rules | SCR‑ORG‑091 | `leads/assignment/rules/` | GET/**PATCH** (not PUT) | GET: `strategy` (best_match/round_robin/least_loaded), `match_city|area|language|specialization` (off/prefer/require), `only_available`, `max_open_leads` (1–1000 or null), `saved` (false = defaults, nothing stored), `choices`. PATCH: changed fields only; unknown fields 400; field errors `{field: msg}`. Read: org staff; write: owner, org admin, team manager (membership role via `X-Organization-ID`) | **Integrated** (FE‑CRM‑006, s7) | — |
 | Agent routing | SCR‑ORG‑091/085 | `leads/assignment/team/`, `…/team/{agent_id}/` | GET/PATCH | GET `{results: [{agent_id, name, employment_type, is_active, availability_status, cities, areas, languages, specializations, accepts_leads, max_open_leads (own), cap (in force), open_leads, receives_leads}]}`, no phones. PATCH only `accepts_leads`, `max_open_leads` → the row; areas/languages not editable here (FBG‑061) | **Integrated** (FE‑CRM‑006, s7) | FBG‑061 |
-| Contacts | SCR‑ORG‑050/051 | `leads/contacts/`, `…/{user_id}/`, `…/{user_id}/messages/` | GET | — | Partial | FBG‑002 (first gate by `User.role`) |
+| Contacts | SCR‑ORG‑050/051 | `leads/contacts/`, `…/{user_id}/`, `…/{user_id}/messages/` | GET | — | **Backend ready (s46)**: FE to adopt | FBG‑002 (first gate by `User.role`) |
 | Tasks | SCR‑ORG‑015/016 | `leads/tasks/`, `leads/tasks/{id}/` | GET/POST/PATCH/DELETE | membership visibility (staff → org, agents → assigned or on their leads); filters `due=today|overdue|upcoming` (open only), `status`, `mine=true`, `lead`; ordered by `due_at`, 20/page; no DELETE (cancel = `status: cancelled`); agents create only for themselves; due must be future and ≤ 1 year; `remind_at` ≤ due | Ready | Filters verified session 6; FBG‑056 (no lead name) |
 | Offers | SCR‑ORG‑055/056 | `leads/offers/`, `…/{id}/`, `…/{id}/decide/`, `…/summary/` | GET/POST | never edited; counter via new offer with `previous` | Ready | — |
 | Viewing hours | SCR‑ORG‑041 | `availability/` | GET/PUT | agent profile required (403 otherwise); rules `{weekday 0=Mon, start, end, timezone?, slot_minutes 15–240}`, exceptions `{date, available, start?, end?, timezone?}` (no times = all day; `available` needs times); PUT replaces all, ≤ 50 rules / 200 exceptions, no overlap within a weekday; missing zone → user's market zone; GET returns exceptions from yesterday on | Ready | Verified session 6 |
-| Appointments (professional) | SCR‑ORG‑040/042/043 | `leads/appointments/`, `…/{id}/`, `…/{id}/confirm/`, `reschedule/`, `cancel/`, `complete/`, `no-show/`, `feedback/` | GET/POST/PATCH | filters `status`, `lead`, `upcoming` (scheduled + confirmed only, FBG‑055); list ordered `scheduled_at` ascending, 20/page; `confirm` from scheduled/rescheduled, `complete`/`cancel` from any active, `no-show` only after start, `reschedule` future only → `rescheduled`; 409/429 `viewing.*` when the agent is busy; feedback sides `user` (visitor) and `agent`, after the viewing ends | Partial | FBG‑008 (date range, agent filter, ICS for agents), FBG‑055 |
+| Appointments (professional) | SCR‑ORG‑040/042/043 | `leads/appointments/`, `…/{id}/`, `…/{id}/confirm/`, `reschedule/`, `cancel/`, `complete/`, `no-show/`, `feedback/` | GET/POST/PATCH | filters `status`, `lead`, `upcoming` (scheduled + confirmed only, FBG‑055); list ordered `scheduled_at` ascending, 20/page; `confirm` from scheduled/rescheduled, `complete`/`cancel` from any active, `no-show` only after start, `reschedule` future only → `rescheduled`; 409/429 `viewing.*` when the agent is busy; feedback sides `user` (visitor) and `agent`, after the viewing ends | **Backend ready (s46)**: FE to adopt | FBG‑008 (date range, agent filter, ICS for agents), FBG‑055 |
 
 ## 5. Inbox, WhatsApp, threads, realtime
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| WhatsApp session list | SCR‑ORG‑020 | `whatsapp/history/` | GET | limit/offset; `phone`, `state` filters; scope by `User.role` | **Not usable** (returns nothing to agents/org accounts — FBG‑059, verified live session 7) | FBG‑005 (unified inbox list with unread, last message, assignment, hand‑off flag), FBG‑059 |
+| WhatsApp session list | SCR‑ORG‑020 | `whatsapp/history/` | GET | limit/offset; `phone`, `state` filters; scope by `User.role` | **Backend ready (s46)**: FE to adopt | FBG‑005 (unified inbox list with unread, last message, assignment, hand‑off flag), FBG‑059 |
 | Inbox · Conversations tab (built session 7) | SCR‑ORG‑020/021 | `leads/contacts/?search&limit&offset` → `{organization, count, results:[{id (user), name, phone\|null, contact_withheld, tags, leads, open_leads, last_lead_at, last_contacted_at}]}`; `…/{user_id}/` → `{…, whatsapp, leads:[{id, status, stage, score, assigned_agent_name, intent, …}]}`; `…/{user_id}/messages/?before&limit` → `{results:[{id, source, channel, direction, author: person\|team\|automated, sender_name, msg_type, body, has_media, lead_id, enquiry_id, created_at}], next}` newest first | GET | search: name substring, phone from 4 digits; caller's leads decide who is listed (agent: assigned) | Ready (verified live) | FBG‑005 (order by last message, unread) |
 | Session detail | SCR‑ORG‑021 | `whatsapp/history/{id}/` | GET | — | Ready | — |
 | Take / release control | SCR‑ORG‑021 | `whatsapp/sessions/{session_id}/take-control/`, `…/release-control/` | POST | `IsAgentOrAdmin` = User.role agent/developer/admin (owners included). Take → `{conversation_mode: "AGENT_MANAGED", lock_ttl: 180}`; 409 `{detail, held_by: <user id>}` (top level, also when the caller already holds it). Release → `{conversation_mode: "AI_MANAGED"}`; 403 for agents after the 180 s lock. Session id = lead `wa_session_id`. Used session 7 (verified live) | Ready | FBG‑016 (who holds control; expose on lead/session), FBG‑060 |
-| Send WhatsApp reply | SCR‑ORG‑011/021 | `leads/{id}/send-message/` | POST | `{body}` → 201 `{id, direction, channel, body, sender_phone, sender_name, wa_message_id, created_at}`; `wa_message_id: ""` = WhatsApp refused, still recorded; 409 when the person withheld contact details; 400 empty body. Suggestions: `leads/{id}/suggest-replies/` → `{suggestions: string[≤3]}` (`[]` without inbound messages or when the model fails). Used session 7 (verified live) | Partial | FBG‑060, FBG‑017 (templates), FBG‑018 (delivery status) |
+| Send WhatsApp reply | SCR‑ORG‑011/021 | `leads/{id}/send-message/` | POST | `{body}` → 201 `{id, direction, channel, body, sender_phone, sender_name, wa_message_id, created_at}`; `wa_message_id: ""` = WhatsApp refused, still recorded; 409 when the person withheld contact details; 400 empty body. Suggestions: `leads/{id}/suggest-replies/` → `{suggestions: string[≤3]}` (`[]` without inbound messages or when the model fails). Used session 7 (verified live) | **Backend ready (s46)**: FE to adopt | FBG‑060, FBG‑017 (templates), FBG‑018 (delivery status) |
 | Org WhatsApp config | SCR‑ORG‑102 | `whatsapp/config/`, `…/verify/`, `…/test-message/`, `…/sync/` | GET/PATCH/POST | credentials write‑only | Ready | — |
 | Provisioning | SCR‑ORG‑002/102 | `provisioning/status/`, `…/start/`, `…/retry/` | GET/POST | step, last step, error | Ready | — |
 | Threads (responder side) | SCR‑ORG‑020/022 | `threads/`, `threads/{id}/`, `…/messages/`, `…/read/`, `…/sharing/`, `…/close/`, `…/report/`, `…/block/`, `…/attachments/{attachment_id}/` | GET/POST | list returns consumer's own threads or responder threads. Used (session 7): `threads/?side=responder&page` (page‑number, newest first, `unread`, `counterpart` name/phone only when shared), `…/messages/?limit&offset` (plain array, newest first, `warnings`, `attachments`), `POST …/read/`; replies `POST …/messages/ {body}` with `Idempotency-Key` (201 message; 409 `enquiry.closed`; 429 limit/throttle; 403 blocked; body ≤ 2000) and `POST …/close/` (session 7, verified live). Agents see threads of leads assigned to them; managers the org's | Ready (verified live) | — |
-| Org realtime | SCR‑ORG‑000/021 | `ws/agent/org/{org_id}/` | WS | auth by `access_token` cookie on upgrade (or `?token=`); server → `connected`, `agent_message`, `pong`, `error`; client → `ping`, send | Partial | FBG‑006 (events: inbound message, new lead, assignment, hand‑off, notification) |
+| Org realtime | SCR‑ORG‑000/021 | `ws/agent/org/{org_id}/` | WS | auth by `access_token` cookie on upgrade (or `?token=`); server → `connected`, `agent_message`, `pong`, `error`; client → `ping`, send | **Backend ready (s46)**: FE to adopt | FBG‑006 (events: inbound message, new lead, assignment, hand‑off, notification) |
 | Copilot stream | SCR‑ORG‑021 | `ws/agent/copilot/session/{session_id}/` | WS | `copilot_update` events | Ready | — |
-| Template send | SCR‑ORG‑023 | — | — | — | **Missing** | FBG‑017 (PROPOSED §15.4) |
+| Template send | SCR‑ORG‑023 | `leads/{id}/send-template/`, `whatsapp/templates/` | POST/GET | Idempotency‑Key required; see §15.4 | **Backend ready (s46)**: FE to adopt | FBG‑017 (§15.4) |
 | Templates list | SCR‑ORG‑023/097 | `campaigns/templates/` | GET | approved templates | Ready | — |
 
 ## 6. Listings, media, AI assistant, insights
@@ -152,7 +152,7 @@
 | Compare (legacy) | — | `properties/compare/` | GET | agent‑only | Legacy | Use `compare/` |
 | NL search | SCR‑ORG‑068 | `search/` | POST | criteria or text → `{results:[{listing, match_score, reasons, tradeoffs, sponsored, also_listed, also_listed_count}], total, next_cursor, sort, facets?}`; 422 `location.ambiguous` with candidates | Ready | — |
 | Market trends | SCR‑ADM‑044 | `properties/market-trends/` | GET | asking‑price trend (label required) | Ready | — |
-| Market config | SCR‑ORG‑061/105, globalization | — | — | — | **Missing** | FBG‑004 (PROPOSED §15.2) |
+| Market config | SCR‑ORG‑061/105, globalization | `markets/`, `markets/{code}/` | GET | public, cached 1 h; see §15.2 | **Backend ready (s46)**: FE to adopt | FBG‑004 (§15.2) |
 
 ## 7. Viewings & availability
 
@@ -192,7 +192,7 @@
 | List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at}]}` | **Integrated without links** (FE‑CRM‑007, s7: `/w` bell polls `limit=6` every 30 s; page `limit=30` + offset; per person, no org id) | FBG‑007: add `event`, `path`, `entity {type, id}`, `organization_id` to the list item |
 | Mark read | SCR‑ORG‑004, bell | `notifications/mark-read/` | POST | `{ids:[…]}` or `{}` = all unread → `{marked_read}` | **Integrated** (FE‑CRM‑007, s7) | — |
 | Push devices | SCR‑ACC‑007 | `notifications/devices/` | GET/POST/DELETE | FCM token, platform `web` | Ready (needs Firebase) | — |
-| Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | Partial | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
+| Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | **Backend ready (s46)**: FE to adopt | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
 
 ## 10. Analytics & reports
 
@@ -235,7 +235,7 @@
 
 | Feature | Screen | Endpoint | Method | Status | Backend work |
 |---|---|---|---|---|---|
-| Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` | GET/POST/PATCH/DELETE | Partial | FBG‑021 (platform role write verify), FBG‑039 (memberships, MFA reset via API) |
+| Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` | GET/POST/PATCH/DELETE | **Backend ready (s46)**: FE to adopt | FBG‑021 (platform role write verify), FBG‑039 (memberships, MFA reset via API) |
 | Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
 | Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready | — |
 | Fraud | SCR‑ADM‑015…017 | `verification/fraud/stats/`, `alerts/`, `blacklist/`, `blacklist/{id}/`, `users/` | GET/POST/DELETE | Ready | — |
@@ -263,35 +263,39 @@
 
 The existing frontend calls all three; those screens move behind flags (SCR‑ORG‑900…902, SCR‑ADM‑900).
 
-## 15. PROPOSED contracts for missing functionality
+## 15. Contracts for the former gaps (shipped in backend session 46)
 
-> Everything in this section is **PROPOSED**. None of it exists in the backend today. Field names follow existing backend conventions. Each item maps to a gap in FRONTEND_BACKEND_GAP_ANALYSIS.
+> These were proposals; **backend session 46 (2026‑12‑02) shipped them all**. Each subsection now gives the contract as built and says where it differs from the proposal. The generated OpenAPI schema is the source of truth. Each item maps to a gap in FRONTEND_BACKEND_GAP_ANALYSIS (now Closed).
 
-### 15.1 Session bootstrap — FBG‑001 (PROPOSED)
+### 15.1 Session bootstrap — FBG‑001 (SHIPPED)
 
-Either extend `GET auth/me/` (additive fields) or add `GET auth/session/`. Recommended: additive fields on `auth/me/` so existing callers keep working.
+Additive fields on `GET auth/me/`; `PATCH auth/me/` also accepts `locale` (`en`/`ur`/`ar`) and `time_zone` (IANA name, FBG‑035).
 
 ```jsonc
-// GET /api/v1/auth/me/   (PROPOSED additive fields)
+// GET /api/v1/auth/me/
 {
   "id": "uuid", "phone": "+923001234567", "name": "…", "email": "…", "role": "agent",
+  "is_filer": false, "ntn": "", "cnic": "", "last_active": "iso", "created_at": "iso", "is_phone_verified": true,
   "platform_role": null,                 // or "super_admin" | "ops_admin" | …
   "mfa_enabled": true, "mfa_required": true,
-  "locale": "en", "time_zone": "Asia/Karachi",          // FBG-035
-  "has_agent_profile": true, "agent_id": 42,
-  "memberships": [
-    { "organization": { "id": "uuid", "name": "Acme Realty", "type": "agency", "market": "PK",
-                        "logo_url": "…", "operational_mode": "live", "is_suspended": false },
-      "role": "team_manager", "employment_type": "internal", "is_primary": true }
+  "locale": "en", "time_zone": "", "effective_time_zone": "Asia/Karachi",
+  "memberships": [                       // active memberships, primary first
+    { "id": 7, "organization_id": "uuid", "organization_name": "Acme Realty", "organization_slug": "acme-realty",
+      "org_type": "agency", "market": "PK", "country": "PK",
+      "role": "team_manager", "employment_type": "internal",
+      "is_primary": true, "is_active_organization": true, "joined_at": "iso",
+      "features": { "…": true } }        // the organization's features
   ],
-  "moderated_markets": ["AE"],          // MarketModerator rows
+  "active_organization_id": "uuid",      // follows X-Organization-ID, else the primary membership
+  "moderator_markets": ["AE"],
   "is_global_moderator": false,
-  "pending_invites": 1,
-  "features": { "feature_listing_assistant": true, "feature_deal_lock": false, … }   // effective platform flags
+  "features": { "feature_listing_assistant": true, "feature_deal_lock": false }   // platform flags
 }
 ```
 
-### 15.2 Market configuration — FBG‑004 (PROPOSED)
+Differs from the proposal: memberships are flat rows (no nested `organization`, `logo_url`, `operational_mode` or `is_suspended`); `moderated_markets` is named `moderator_markets`; `has_agent_profile`, `agent_id` and `pending_invites` were not added (keep `agents/me/` and the invitations list).
+
+### 15.2 Market configuration — FBG‑004 (SHIPPED)
 
 ```jsonc
 // GET /api/v1/markets/            (public, cacheable 1 h)
@@ -305,17 +309,22 @@ Either extend `GET auth/me/` (additive fields) or add `GET auth/session/`. Recom
   "number_format": { "grouping": "standard" },           // PK: "lakh_crore"
   "rent_period": "year", "rent_cheques": true,
   "listing_schema": { /* existing in-house attribute schema from Market.listing_schema */ },
-  "licence": { "required_for_publish": true, "fields": ["permit_number", "brn", "orn"], "formats": { … } },
+  "licence": { "required_for_publish": true,
+               "fields": [ { "kind": "permit", "field": "attributes.rera_permit_number", "label": "…", "pattern": "…", "example": "…" } ] },
   "disclaimers": { "price_context": "…", "investment": "…", "ai": "…" },
-  "phone": { "country_code": "+971", "example": "+971501234567" }
+  "phone": { "country_code": "+971" }
 }
 ```
 
-### 15.3 Lead list filters — FBG‑015 (PROPOSED query parameters on `GET leads/`)
+As built: also `currency_symbol` and `number_format.price_words`; licence `fields` are objects (`kind` = `permit` | `agent` | `org`); `phone` has no `example`. The list returns every market that is not inactive.
+
+### 15.3 Lead list filters — FBG‑015 (SHIPPED query parameters on `GET leads/`)
 
 `stage` (uuid, repeatable) · `status` · `intent` · `source` · `routing_state` · `assigned_agent` (id or `me` or `none`) · `score_min`/`score_max` · `created_after`/`created_before` · `last_activity_after` · `needs_reply` (bool, from FBG‑016) · `q` (name/phone prefix) · `ordering` (`-created_at`, `-score`, `-last_activity_at`, `stage`) · cursor pagination (`cursor`, `limit` ≤ 100). Response adds `last_activity_at` and `last_message_preview` (masked).
 
-### 15.4 Template send — FBG‑017 (PROPOSED)
+As built: `stage` may be repeated or comma separated; `ordering` also accepts the ascending forms; the default order is `-score,-created_at`. Page‑number paging stays the default; `cursor` (or `paginate=cursor`) switches to cursor paging (`limit` default 25, max 100). Bad values → 400 field errors.
+
+### 15.4 Template send — FBG‑017 (SHIPPED)
 
 ```jsonc
 // POST /api/v1/leads/{id}/send-template/        Idempotency-Key required
@@ -324,7 +333,9 @@ Either extend `GET auth/me/` (additive fields) or add `GET auth/session/`. Recom
 // 409 { "error_info": { "code": "whatsapp.template_not_approved" } }
 ```
 
-### 15.5 Unified inbox — FBG‑005 (PROPOSED)
+As built: a repeat with the same Idempotency‑Key returns 200 with the first message. Also 409 `whatsapp.opted_out` and 429 `whatsapp.rate_limited`. The allowed templates are listed by `GET whatsapp/templates/` (backend setting `WHATSAPP_AGENT_TEMPLATES`; empty = every template refused). Related: `POST leads/{id}/send-listing/ {property_id, note?}` sends a listing card inside the 24 h window (FBG‑025; 409 `whatsapp.window_closed`).
+
+### 15.5 Unified inbox — FBG‑005 (SHIPPED)
 
 ```jsonc
 // GET /api/v1/inbox/?filter=needs_reply|ai|mine|unassigned|threads&q=&cursor=
@@ -340,7 +351,9 @@ Either extend `GET auth/me/` (additive fields) or add `GET auth/session/`. Recom
   } ], "next_cursor": "…" }
 ```
 
-### 15.6 Realtime events — FBG‑006 (PROPOSED additions on `ws/agent/org/{org_id}/`)
+As built: also `filter=whatsapp`; rows add `window_open` and `opted_out`, and thread rows add `subject` and `status`. `unread_count` is per team member. Mark read: `POST inbox/whatsapp/{id}/read/` (threads: `POST threads/{id}/read/`). Presence: `GET inbox/whatsapp/{id}/presence/` (FBG‑026).
+
+### 15.6 Realtime events — FBG‑006 (SHIPPED on `ws/agent/org/{org_id}/`)
 
 Server → client messages, all with `{type, org_id, at, data}`:
 
@@ -355,10 +368,12 @@ Server → client messages, all with `{type, org_id, at, data}`:
 | `notification.created` | `{id, event, title, path}` | recipient only |
 | `viewing.changed` | `{appointment_id, status}` | agent + STAFF |
 
-### 15.7 Appointments range — FBG‑008 (PROPOSED)
+As built, two more types: `message.status` (delivery/read status from Meta, FBG‑018) and `presence.changed` (who is viewing or typing, FBG‑026). Events are sent after the transaction commits and are best effort: keep a refetch on reconnect.
 
-`GET leads/appointments/?start=<iso>&end=<iso>&agent=<id|me>&status=` and `GET leads/appointments/{id}/calendar.ics` for the agent; optional `GET agents/me/calendar.ics?token=` feed (signed, revocable).
+### 15.7 Appointments range — FBG‑008 (SHIPPED)
 
-### 15.8 Notification list item — FBG‑007 (PROPOSED additive fields)
+`GET leads/appointments/?start=<iso>&end=<iso>&agent=<id|me>&status=&ordering=scheduled_at|-scheduled_at` (start inclusive, end exclusive) and `GET leads/appointments/{id}/calendar.ics` for anyone who can see the appointment. The optional `agents/me/calendar.ics` feed was **not** built (calendar sync stays FBG‑031, Future).
+
+### 15.8 Notification list item — FBG‑007 (SHIPPED additive fields)
 
 `event` (string), `path` (frontend path already computed server‑side), `entity: {type, id}`, `organization_id`.

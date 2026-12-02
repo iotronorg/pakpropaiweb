@@ -9,6 +9,16 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+
+## 2026-12-02 — Backend session 46 closed the backend gaps
+
+- `FRONTEND_BACKEND_GAP_ANALYSIS.md` v1.1: FBG‑001…061 marked **Closed (backend session 46)** with the shipped contract, except the Future items 003, 019, 029, 031, 032, 033 (030 was already closed).
+- Owner decisions (2026‑12‑02): personal orgs for solo agents; plans from env until prices are set; membership‑first scoping when `X-Organization-ID` is sent; send‑message errors 409/502 with Idempotency‑Key; WhatsApp config owner/admin only; schema public on staging only.
+- FE to adopt: replace the KI workarounds for FBG‑052/053/055/056/058/059/060 with the new contracts.
+- Gap analysis §3 rewritten as "Formerly blocked: backend ready since session 46" (workaround to remove, contract to adopt per module); §4 delivery order marked delivered; §2 notes that its FBG references are now closed.
+- API map: §15 renamed "Contracts for the former gaps (shipped in backend session 46)", each subsection now gives the contract as built and its differences from the proposal (e.g. `auth/me/` memberships are flat rows, `moderator_markets`; no `agents/me/calendar.ics` feed). Rows that were Partial/Missing/Not usable because of a closed FBG are now `Backend ready (s46)`; template send and market config rows name their endpoints.
+- Known issues: 21 KI‑FE entries that waited on a backend gap now say "backend fixed (s46), FE to adopt" (KI‑FE‑028 reflects the FBG‑047 fix that overrides the s5 decision).
+
 ## v2.6 — 2026-12-02 — Notifications in /w (API map, screen inventory)
 
 - API map: notification list and mark‑read rows marked integrated (without links; FBG‑007 unchanged). Screen inventory SCR‑ORG‑004 built without links.
