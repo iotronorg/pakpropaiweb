@@ -11,11 +11,12 @@
  * Scope (FBG-002): staff on developer accounts see the organization's
  * viewings read-only; agents (and solo) see and manage their own.
  */
-import { CalendarDays, CalendarPlus, History, Lock } from "lucide-react";
+import { CalendarDays, CalendarPlus, Clock, History, Lock } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Select } from "@/components/ui/Select";
@@ -68,6 +69,7 @@ function CalendarScreen({ orgId }: { orgId: string }) {
   const timeZone = session?.timeZone ?? undefined;
   const orgWide = useCan("calendar.view_all");
   const canManage = useCan("calendar.manage_own");
+  const canSetHours = useCan("availability.manage_own");
 
   const view: AgendaView = (VIEWS as readonly string[]).includes(search.get("view") ?? "") ? (search.get("view") as AgendaView) : "upcoming";
   const rawStatus = search.get("status");
@@ -99,12 +101,20 @@ function CalendarScreen({ orgId }: { orgId: string }) {
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted">{orgWide ? t("subtitleOrg") : t("subtitleOwn")}</p>
         </div>
-        {canManage && (
-          <Button onClick={() => setCreating(true)}>
-            <CalendarPlus aria-hidden className="size-4" />
-            {t("new.button")}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canSetHours && (
+            <Link href={`/w/${orgId}/availability`} className={buttonClasses("secondary")}>
+              <Clock aria-hidden className="size-4" />
+              {t("hours")}
+            </Link>
+          )}
+          {canManage && (
+            <Button onClick={() => setCreating(true)}>
+              <CalendarPlus aria-hidden className="size-4" />
+              {t("new.button")}
+            </Button>
+          )}
+        </div>
       </header>
 
       <Tabs value={view} onValueChange={(v) => setParams({ view: v === "upcoming" ? null : v, status: null })}>

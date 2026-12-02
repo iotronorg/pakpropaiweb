@@ -36,10 +36,38 @@ export function workspacesFor(session: Session): Workspace[] {
  * Where to go after sign-in. A safe same-origin `next` wins when given;
  * platform staff land in the console; members in their primary org.
  */
+/** Same-origin path only: not `//host`, not `/\\host` (browsers read both as another site), not the login page. */
+export function safeNext(next?: string | null): string | null {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !next.startsWith("/login") ? next : null;
+}
+
 export function homePathFor(session: Session, next?: string | null): string {
-  if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login")) return next;
+  const safe = safeNext(next);
+  if (safe) return safe;
   const workspaces = workspacesFor(session);
   const admin = workspaces.find((w) => w.kind === "admin");
   if (admin) return admin.path;
   return workspaces[0]?.path ?? "/403";
+}
+
+/** Workspaces that have screens today. `/w/me`, `/moderation` and `/client` don't exist yet. */
+const BUILT: ReadonlyArray<Workspace["kind"]> = ["org", "admin"];
+
+/**
+ * Post-login destination during the migration (FE-AUTH-001, owner decision
+ * session 6): a safe `next`; else the admin console or the primary
+ * organization's /w workspace; else the legacy dashboard for the account type
+ * (solo agents, clients, moderators — their workspaces aren't built yet).
+ */
+export function loginDestination(session: Session | null, legacyHome: string, next?: string | null): string {
+  const safe = safeNext(next);
+  if (safe) return safe;
+  const built = session ? workspacesFor(session).filter((w) => BUILT.includes(w.kind)) : [];
+  return (built.find((w) => w.kind === "admin") ?? built[0])?.path ?? legacyHome;
+}
+
+/** The first organization workspace, for legacy → /w redirects. */
+export function primaryOrgId(session: Session | null): string | null {
+  const org = session ? workspacesFor(session).find((w) => w.kind === "org") : undefined;
+  return org && org.kind === "org" ? org.orgId : null;
 }

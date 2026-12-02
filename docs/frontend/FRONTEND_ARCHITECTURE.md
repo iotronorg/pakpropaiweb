@@ -163,6 +163,8 @@ Paths sent by the backend (`/appointments/{id}`, `/leads/{id}/tasks`, `/threads/
 
 Redirects live in `next.config.ts` (static) or a client redirect page (needs org) for one release, then are removed.
 
+**Status (session 6, FE‑ADR‑023):** a row redirects only once its `/w` screen fully replaces the legacy page. Today only `/agent/appointments` → `/w/{orgId}/calendar` does (`LegacyRedirect`); the others stay, and unbuilt `/w` items link to them ("Old version").
+
 ## 5. Permission system
 
 ### 5.1 Session bootstrap

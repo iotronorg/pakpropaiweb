@@ -32,7 +32,8 @@
     "myProfile": "My Profile",
     "signOut": "Sign out",
     "marketplace": "Marketplace",
-    "voice": "Voice"
+    "voice": "Voice",
+    "newWorkspace": "New workspace"
   },
   "roles": {
     "admin": "Administrator",
@@ -422,7 +423,8 @@
       "switchWorkspace": "Switch workspace",
       "accountMenu": "Account menu",
       "account": "Account",
-      "openDashboard": "Open current dashboard"
+      "openDashboard": "Open current dashboard",
+      "oldVersion": "Old version"
     }
   },
   "home": {
@@ -1225,7 +1227,8 @@
         "future": "Pick a time in the future.",
         "url": "Enter a full link starting with https://"
       }
-    }
+    },
+    "hours": "Viewing hours"
   },
   "tasks": {
     "title": "Tasks",
@@ -1321,5 +1324,323 @@
         "leadUnavailable": "You can't add tasks to this lead."
       }
     }
+  },
+  "availability": {
+    "back": "Calendar",
+    "title": "Viewing hours",
+    "subtitle": "When clients can book viewings with you, including on WhatsApp. Viewings already booked aren't changed.",
+    "noAccess": {
+      "title": "You can't set viewing hours",
+      "body": "Viewing hours belong to an agent profile."
+    },
+    "noProfile": {
+      "title": "No agent profile",
+      "body": "Your account has no active agent profile, so it has no viewing hours."
+    },
+    "zone": "Times in {zone}",
+    "minutes": "{count} min",
+    "weekly": {
+      "title": "Weekly hours",
+      "body": "Switch a day on and set the hours you can show properties.",
+      "slot": "Viewing length",
+      "closed": "Not available",
+      "from": "{day}, hours {n}, from",
+      "to": "{day}, hours {n}, to",
+      "remove": "Remove {day} hours {n}",
+      "add": "Add hours",
+      "copy": "Copy to Tuesday–Friday"
+    },
+    "dates": {
+      "title": "Days off and extra hours",
+      "body": "For holidays, leave or a one-off late day. These override the weekly hours on that date.",
+      "none": "No dates added.",
+      "date": "Date {n}",
+      "kind": "Date {n}, type",
+      "from": "Date {n}, from",
+      "to": "Date {n}, to",
+      "remove": "Remove date {n}",
+      "add": "Add a date",
+      "kinds": {
+        "off": "Off all day",
+        "offPart": "Off part of the day",
+        "extra": "Extra hours"
+      }
+    },
+    "errors": {
+      "tooMany": "Too many entries: at most 50 hour ranges and 200 dates.",
+      "server": "The hours weren't saved",
+      "overlap": "These hours overlap.",
+      "span": {
+        "order": "The end must be after the start.",
+        "empty": "Enter both times."
+      },
+      "date": {
+        "order": "The end must be after the start.",
+        "date": "Enter a date.",
+        "past": "This date has passed.",
+        "duplicate": "This date is already listed with the same type."
+      }
+    },
+    "unsaved": "You have unsaved changes",
+    "summary": "{hours} hours a week",
+    "discard": "Discard",
+    "save": "Save hours",
+    "saved": "Viewing hours saved."
+  },
+  "lead": {
+    "noAccess": {
+      "title": "You can't see leads",
+      "body": "Ask your organization's owner for access."
+    },
+    "notFound": {
+      "title": "Lead not found",
+      "body": "It may have been removed, or it isn't shared with you."
+    },
+    "tabsLabel": "Lead sections",
+    "tabs": {
+      "overview": "Overview",
+      "conversation": "Conversation",
+      "tasks": "Tasks",
+      "viewings": "Viewings",
+      "activity": "Activity",
+      "score": "Score history"
+    },
+    "failed": "That didn't work",
+    "unnamed": "Unnamed lead",
+    "phoneWithheld": "Phone not shared",
+    "noPhone": "No phone",
+    "score": "Score {score}",
+    "stage": "Stage",
+    "moved": "Moved to {stage}",
+    "noStage": "No stage",
+    "statusLabel": "Status",
+    "statusSaved": "Status updated",
+    "agent": "Agent",
+    "unassigned": "Not assigned",
+    "assign": "Assign",
+    "reassign": "Reassign",
+    "status": {
+      "new": "New",
+      "warm": "Warm",
+      "qualified": "Qualified",
+      "cold": "Cold",
+      "blocked_malicious": "Blocked"
+    },
+    "assignDialog": {
+      "title": "Assign an agent",
+      "body": "The best matches under your assignment rules.",
+      "none": "No agent matches this lead right now.",
+      "openLeads": "{count, plural, =1 {# open lead} other {# open leads}}",
+      "done": "Assigned to {name}",
+      "current": "Current",
+      "pick": "Assign"
+    },
+    "details": "Details",
+    "intent": "Looking to",
+    "intents": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "rent": "Rent",
+      "invest": "Invest",
+      "loan": "Loan",
+      "tax": "Tax advice"
+    },
+    "budget": "Budget",
+    "location": "Area",
+    "source": "Source",
+    "created": "Added",
+    "lastContact": "Last contact",
+    "unknown": "Not known",
+    "never": "Never",
+    "factors": {
+      "title": "What makes up the score",
+      "body": "Points from what we know about this lead.",
+      "intent": "Intent",
+      "budget": "Budget",
+      "location": "Area",
+      "engagement": "Messages",
+      "recency": "Recent contact",
+      "points": "{value} of {max}"
+    },
+    "summary": {
+      "title": "Conversation summary",
+      "ai": "AI",
+      "run": "Summarize",
+      "again": "Summarize again",
+      "intro": "Get a short AI summary of the latest messages with this lead.",
+      "basedOn": "{count, plural, =1 {Based on # message.} other {Based on the last # messages.}}",
+      "check": "AI can make mistakes; check before acting.",
+      "unavailable": "Summaries are unavailable right now",
+      "unavailableBody": "Try again in a few minutes.",
+      "failed": "The summary couldn't be made",
+      "noMessages": "No messages with this lead yet, so there's nothing to summarize."
+    },
+    "notes": {
+      "title": "Notes",
+      "body": "Visible to your team.",
+      "save": "Save notes",
+      "discard": "Discard",
+      "saved": "Notes saved",
+      "failed": "Notes weren't saved",
+      "none": "No notes yet."
+    },
+    "tasksTab": {
+      "title": "Open tasks",
+      "manage": "Manage in Tasks",
+      "empty": "No open tasks for this lead.",
+      "noAccess": "You can't see tasks."
+    },
+    "viewingsTab": {
+      "title": "Viewings",
+      "empty": "No viewings with this lead.",
+      "noAccess": "You can't see viewings."
+    },
+    "activity": {
+      "title": "Activity",
+      "empty": "Nothing yet.",
+      "by": "by <b>{name}</b>",
+      "system": "Automatic",
+      "types": {
+        "created": "Lead added",
+        "assigned": "Agent assigned",
+        "status": "Status changed",
+        "note": "Note",
+        "contacted": "Contacted",
+        "scored": "Score updated",
+        "deal_lock": "Deal lock",
+        "handover": "Handover",
+        "stage": "Stage changed",
+        "offer": "Offer"
+      }
+    },
+    "scoreTab": {
+      "title": "Score history",
+      "empty": "No changes yet."
+    },
+    "conversation": "Reply (old version)",
+    "conversationTab": {
+      "readOnly": "Replying from here comes next.",
+      "replyOld": "Reply in the old version"
+    }
+  },
+  "pipeline": {
+    "noAccess": {
+      "title": "You can't see the pipeline",
+      "body": "Ask your organization's owner for access."
+    },
+    "title": "Pipeline",
+    "subtitle": "Where each lead stands.",
+    "subtitleMove": "Where each lead stands. Drag a card by its handle, or use its menu, to move it.",
+    "editStages": "Edit stages",
+    "boardLabel": "Pipeline board",
+    "empty": {
+      "title": "No stages yet",
+      "body": "Your organization's owner can add stages."
+    },
+    "kinds": {
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "count": "{count, plural, =1 {# lead} other {# leads}}",
+    "noLeads": "No leads",
+    "more": "{count, plural, =1 {and # more} other {and # more}}",
+    "showMore": "Show up to {n} leads per stage",
+    "capped": "Only the first {n} leads of each stage are shown.",
+    "unnamed": "Unnamed lead",
+    "noDetails": "No budget or area yet",
+    "unassigned": "Not assigned",
+    "score": "Score {score}",
+    "since": "moved {when}",
+    "drag": "Move {name}",
+    "moveMenu": "Actions for {name}",
+    "moveTo": "Move to",
+    "moved": "{name} moved to {stage}",
+    "moveFailed": "{name} wasn't moved",
+    "undo": "Undo",
+    "dnd": {
+      "instructions": "To pick up a lead, press Space or Enter. Use the left and right arrow keys to choose a stage, then press Space or Enter to drop it there, or Escape to cancel.",
+      "start": "Picked up {name} from {stage}.",
+      "over": "Over {stage}.",
+      "end": "Dropped {name} in {stage}.",
+      "cancel": "Move cancelled."
+    },
+    "settings": {
+      "title": "Pipeline stages",
+      "body": "Changes are saved as you make them and apply to everyone in your organization.",
+      "failed": "That change wasn't saved",
+      "renamed": "Renamed to {name}",
+      "name": "Stage {n} name",
+      "kind": "{name} type",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "archive": "Archive {name}",
+      "archiveTitle": "Archive {name}?",
+      "archiveBody": "It disappears from the board. Its history stays.",
+      "archiveBodyLeads": "{count, plural, =1 {Its # lead moves to the stage you choose.} other {Its # leads move to the stage you choose.}}",
+      "archiveConfirm": "Archive stage",
+      "archived": "{count, plural, =0 {{name} archived} =1 {{name} archived; # lead moved} other {{name} archived; # leads moved}}",
+      "moveTo": "Move its leads to",
+      "addTitle": "Add a stage",
+      "newName": "New stage name",
+      "newKind": "New stage type",
+      "add": "Add",
+      "added": "{name} added",
+      "duplicate": "A stage with this name already exists.",
+      "full": "You have the most stages allowed ({n})."
+    }
+  },
+  "inbox": {
+    "noAccess": {
+      "title": "You can't see the inbox",
+      "body": "Ask your organization's owner for access."
+    },
+    "title": "Inbox",
+    "listLabel": "Conversations",
+    "conversationLabel": "Conversation",
+    "tabsLabel": "Inbox sections",
+    "tabs": {
+      "enquiries": "Enquiries",
+      "conversations": "Conversations"
+    },
+    "pick": {
+      "title": "Choose a conversation",
+      "body": "Messages appear here."
+    },
+    "loadMore": "Show more",
+    "loadEarlier": "Show earlier messages",
+    "emptySearch": "Nobody matches that search.",
+    "emptyEnquiries": "No enquiries to answer.",
+    "unknownPerson": "Unknown person",
+    "anonymous": "Name not shared yet",
+    "phoneWithheld": "phone not shared",
+    "unread": "Unread",
+    "threadStatus": {
+      "closed": "Closed"
+    },
+    "back": "Back to conversations",
+    "openLead": "Open lead",
+    "openLeadOf": "{count, plural, other {Open lead (# leads)}}",
+    "notShared": "Contact details stay hidden until both sides share them.",
+    "noMessages": "No messages yet.",
+    "assistant": "Assistant",
+    "team": "Your team",
+    "channels": {
+      "web": "Web",
+      "dashboard": "Note",
+      "in_app": "In app"
+    },
+    "media": "Photo or file (open in WhatsApp)",
+    "photos": "{count, plural, =1 {# photo} other {# photos}}",
+    "warnings": {
+      "external_link": "Contains a link",
+      "payment_request": "Asks for payment",
+      "verification_code": "Mentions a verification code"
+    },
+    "replySoonWhatsapp": "Replying from here comes next. For now, open the lead and use Reply (old version).",
+    "replySoonEnquiry": "Replying from here comes next.",
+    "search": "Search by name or phone",
+    "emptyConversations": "No conversations yet.",
+    "openLeads": "{count, plural, =0 {No open lead} =1 {# open lead} other {# open leads}}"
   }
 }

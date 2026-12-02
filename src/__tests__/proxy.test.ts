@@ -15,7 +15,9 @@ const location = (res: Response) => res.headers.get("location");
 
 describe("proxy", () => {
   it("keeps legacy role routing", () => {
-    expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/agent");
+    expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/w");
+    expect(location(proxy(request("/", { access_token: "t", user_role: "developer" })))).toBe("http://app.test/w");
+    expect(location(proxy(request("/", { access_token: "t", user_role: "admin" })))).toBe("http://app.test/admin");
     expect(location(proxy(request("/organization", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/agent");
     expect(location(proxy(request("/agent/leads")))).toBe("http://app.test/login");
     expect(location(proxy(request("/agent/leads", { access_token: "t", user_role: "agent" })))).toBeNull();
@@ -38,6 +40,7 @@ describe("proxy", () => {
   it("matches workspace paths exactly", () => {
     expect(isWorkspacePath("/w/me")).toBe(true);
     expect(isWorkspacePath("/403")).toBe(true);
+    expect(isWorkspacePath("/w")).toBe(true);
     expect(isWorkspacePath("/4031")).toBe(false);
     expect(isWorkspacePath("/work")).toBe(false);
   });

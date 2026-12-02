@@ -110,7 +110,9 @@ function Details({ orgId, a, timeZone, canManage }: { orgId: string; a: Appointm
           )}
         </Row>
         <Row label={t("client")}>
-          <p className="font-medium text-default">{a.lead_name ? <bdi>{a.lead_name}</bdi> : tc("unnamed")}</p>
+          <Link href={`/w/${orgId}/leads/${encodeURIComponent(a.lead)}`} className="font-medium text-brand-fg hover:underline">
+            {a.lead_name ? <bdi>{a.lead_name}</bdi> : tc("unnamed")}
+          </Link>
           {a.lead_phone ? (
             <a href={`tel:${a.lead_phone}`} className="inline-flex items-center gap-1 text-brand-fg hover:underline" dir="ltr">
               <Phone aria-hidden className="size-3.5" />

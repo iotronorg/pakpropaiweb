@@ -229,7 +229,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 ## Session 6 — 2026‑12‑02
 
-**Objective:** FE‑PROP‑007 AI listing assistant panel, FE‑PROP‑008 listing detail tabs, FE‑CAL‑001 Calendar, FE‑CRM‑004 Tasks.
+**Objective:** FE‑PROP‑007 AI listing assistant panel, FE‑PROP‑008 listing detail tabs, FE‑CAL‑001 Calendar, FE‑CRM‑004 Tasks, FE‑CAL‑002 Viewing hours, FE‑CRM‑002 Lead detail, FE‑CRM‑003 Pipeline, FE‑AUTH‑001 login switch, FE‑SHELL‑002.
 
 **Starting state:** `development` @ `e8c3d63`, clean tree (owner committed session 5 as "sessions 06–09"). Tracker claims re‑checked against code: FE‑PROP‑001/002/003/005/006 present with tests; FE‑PROP‑007 not started.
 
@@ -276,4 +276,49 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Stopped at:** FE‑PROP‑007, FE‑PROP‑008, FE‑CAL‑001, FE‑CRM‑004 complete and verified; work uncommitted (owner commits).
 
-**Next session starts with:** FE‑AUTH‑001 login switch + FE‑SHELL‑002 once the owner approves redirecting legacy pages; otherwise FE‑CAL‑002 (see DEVELOPMENT_STATUS "Exact next action").
+### Session 6 (continued) — FE‑CAL‑002
+- **Completed:** FE‑CAL‑002 Viewing hours — weekly ranges, viewing length, dated exceptions, save all. Files: new `src/features/availability/*`, `src/app/w/[orgId]/availability/page.tsx`, `src/__tests__/availability.test.tsx`; modified `CalendarPage.tsx` (link), messages (en/ur/ar).
+- **Tests:** `npx jest` 320/320 (28 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live: save/reload and slots generated from the saved hours; Urdu 375 px; stack torn down.
+
+### Session 6 (continued) — FE‑CRM‑002
+- **Completed:** FE‑CRM‑002 Lead detail (first version). Files: new `src/features/leads/*`, `src/app/w/[orgId]/leads/[leadId]/page.tsx`, `src/__tests__/lead-detail.test.tsx`; modified `TasksPage.tsx`, `AppointmentDrawer.tsx` (lead links), messages (en/ur/ar). Gap FBG‑057, issue KI‑FE‑049.
+- **Tests:** `npx jest` 326/326 (29 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live as owner, agent and Urdu 375 px; stack torn down.
+
+### Session 6 (continued) — FE‑CRM‑003
+- **Completed:** FE‑CRM‑003 Pipeline board and stage settings. Files: new `src/features/pipeline/*`, `src/app/w/[orgId]/pipeline/page.tsx`, `src/__tests__/pipeline.test.tsx`; modified `nav.ts`, `workspace-nav.test.ts`, messages (en/ur/ar). FE‑ADR‑022, FBG‑058, KI‑FE‑050 (fixed) / 051.
+- **Tests:** `npx jest` 332/332 (30 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live in Chrome: mouse drag, keyboard drag, Undo, stage add/rename; agent; Urdu 375 px; stack torn down.
+
+### Session 6 (continued) — FE‑AUTH‑001 + FE‑SHELL‑002 (owner approved)
+- **Completed:** login into `/w` for organization members; unbuilt `/w` items link to legacy pages ("Old version"); legacy sidebar "New workspace"; `/agent/appointments` → Calendar; lead page links to the legacy conversation. Pages that still do more than their `/w` counterpart were deliberately not redirected (FE‑ADR‑023). Files: see IMPLEMENTATION_LOG.
+- **Tests:** `npx jest` 340/340 (31 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live as owner and agent; stack torn down.
+
+**Stopped at:** FE‑PROP‑007/008, FE‑CAL‑001/002, FE‑CRM‑002/003/004, FE‑AUTH‑001, FE‑SHELL‑002 complete and verified; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑WA‑001 Inbox fallback (see DEVELOPMENT_STATUS "Exact next action").
+
+
+## Session 7 — 2026‑12‑02
+
+**Objective:** resume from the verified state; finish FE‑WA‑001 Inbox fallback (next task per the tracker); continue if capacity allows.
+
+**Starting state:** `development` @ `7f8536d` ("session 13" commit by the owner: includes calendar/tasks). Uncommitted: the rest of session 6 (availability, leads, pipeline, login switch, docs) **plus unrecorded FE‑WA‑001 inbox code** (api, page, route, messages, 5 tests, nav flipped to ready) written after the last tracker entry. Re‑checked: `tsc` clean, jest 345/345 (32 suites) incl. the inbox suite; one duplicate‑key warning in `calendar.test.tsx`. Tracker claims for session 6 match the code.
+
+**Tasks worked on:** FE‑WA‑001 (Completed), FE‑CRM‑002 (Conversation tab added), KI‑FE‑053, KI‑FE‑054.
+
+**Files created:** `src/features/inbox/MessageLog.tsx`. (Inbox files from the unrecorded start are also new/untracked: `src/features/inbox/{api.ts,InboxPage.tsx,index.ts}`, `src/app/w/[orgId]/inbox/page.tsx`, `src/__tests__/inbox.test.tsx`.)
+
+**Files modified:** `src/features/inbox/{api.ts,InboxPage.tsx,index.ts}`, `src/features/leads/LeadDetailPage.tsx`, `src/features/calendar/api.ts`, `src/messages/{en,ur,ar}.json`, `src/__tests__/{inbox,lead-detail}.test.tsx`; docs `FRONTEND_BACKEND_GAP_ANALYSIS.md` (FBG‑059, fallback row), `FRONTEND_API_INTEGRATION_MAP.md`, `FRONTEND_DOCUMENTATION_CHANGELOG.md` (v2.3), all trackers.
+
+**Bugs fixed:** KI‑FE‑053 (calendar would double rescheduled visits once FBG‑055 is fixed — seen as a test warning); KI‑FE‑054 (double `read/` POST — found live); confusing "Conversation (old version)" button next to the new Conversation tab → "Reply (old version)".
+
+**Tests executed:** `npx jest` 346/346 (32 suites); `npx tsc --noEmit` clean; `npx eslint .` 52 (baseline; touched files 0); `npm run build` ✔ (twice, last after all changes); live check against an isolated local backend as agent and owner, desktop + Urdu 375 px (TESTING_STATUS session 7, recipe recorded). Stack torn down; pre‑existing containers untouched.
+
+**Decisions:** FE‑ADR‑024 (Conversations = contacts, not sessions; one shared message log). Gap FBG‑059 recorded (no backend change, per owner policy).
+
+**Problems encountered:** a file cut during the log extraction briefly left `InboxPage.tsx` without the log components (restored from the read copy into `MessageLog.tsx`; tests and live check confirm); first Playwright pass misread the Enquiries tab (script race, not an app bug); backend throttled `auth/csrf/` after many test logins.
+
+**Blockers:** none for FE‑WA‑001. Full unified inbox still needs FBG‑005/006/016; FBG‑059 for a sessions list.
+
+**Stopped at:** FE‑WA‑001 complete and verified; all work uncommitted (owner commits).
+
+**Next session starts with:** FE‑WA‑002 replying in `/w` (see DEVELOPMENT_STATUS "Exact next action").

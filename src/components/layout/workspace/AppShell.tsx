@@ -106,6 +106,25 @@ function NavRow({
     showLabel ? "justify-start" : "justify-center",
   );
 
+  if (!item.ready && item.legacyHref) {
+    // Not built under /w yet: the legacy page does the job (FE-SHELL-002).
+    const legacy = (
+      <Link href={item.legacyHref} className={cn(base, focusRing, "text-default hover:bg-subtle")}>
+        <Icon aria-hidden className="size-[18px] shrink-0" />
+        <span className={cn(showLabel ? "flex-1 truncate" : "sr-only")}>
+          {label}
+          {!showLabel && ` · ${t("shell.oldVersion")}`}
+        </span>
+        {showLabel && (
+          <span className="rounded-badge border border-default px-1.5 py-0.5 text-[11px] font-medium text-muted">
+            {t("shell.oldVersion")}
+          </span>
+        )}
+      </Link>
+    );
+    return showLabel ? legacy : <Tooltip content={`${label} · ${t("shell.oldVersion")}`} side={tooltipSide}>{legacy}</Tooltip>;
+  }
+
   if (!item.ready) {
     // Development builds only: screen not built yet.
     return (
@@ -349,7 +368,7 @@ export function AppShell({
 
   if (!session) return null; // the guard only renders the shell with a session
 
-  const items = visibleNav(caps, { includePlanned: SHOW_PLANNED_NAV });
+  const items = visibleNav(caps, { includePlanned: SHOW_PLANNED_NAV, accountType: session.user.accountType });
   const expanded = isLg && !collapsedPref;
   const tooltipSide = rtl ? "left" : "right";
   const bottomItems = items.filter((i) => i.bottomBar).slice(0, 4);
@@ -468,9 +487,9 @@ export function AppShell({
                 "flex h-full flex-col items-center justify-center gap-1";
               return (
                 <li key={item.key} className="flex-1">
-                  {item.ready ? (
+                  {item.ready || item.legacyHref ? (
                     <Link
-                      href={navHref(orgId, item)}
+                      href={item.ready ? navHref(orgId, item) : item.legacyHref!}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         cls,

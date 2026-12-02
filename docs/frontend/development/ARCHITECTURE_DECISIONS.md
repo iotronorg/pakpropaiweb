@@ -140,3 +140,26 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Context:** Appointment links (`/w/{org}/calendar/{id}`, notifications) must open one viewing over the agenda; `<input type="datetime-local">` has no zone, while agents and properties may be in a different zone from the browser.
 - **Decision:** the open appointment is `?open=<id>` on `/calendar`; `/calendar/[appointmentId]` redirects there (server `redirect`). Times are typed as wall‑clock in a named IANA zone — the property's (`appointment.timezone`) for reschedule, the agent's session zone for new viewings — and converted with `features/calendar/time.ts` (`wallToIso` / `isoToWall`, DST‑safe); the zone is shown as field help. Display uses the property's zone and adds the viewer's own time when it differs.
 - **Consequences:** shareable, back‑button‑friendly drawers without a parallel route; no date library added.
+
+
+## FE‑ADR‑022 · Pipeline: handle‑only drag, keyboard column jumps, menu alternative
+- **Date:** 2026‑12‑02 (session 6)
+- **Context:** Cards hold a link (the lead page) and a menu; dragging the whole card would swallow Enter on the link and fight horizontal scrolling on phones. dnd‑kit's default keyboard sensor moves in pixels, which is useless across 300 px columns. WCAG 2.5.7 asks for a non‑drag way to do the same.
+- **Decision:** only the grip handle starts a drag (pointer after 6 px, touch after a 200 ms hold, keyboard Space). A custom `columnKeys` coordinate getter sends ←/→ to the neighbouring column by on‑screen position (so RTL needs no special case). Every card also has a "Move to" menu that calls the same move. Moves are optimistic on the board cache with rollback; Undo is sent with the original stage id captured at move time, never looked up from the (already changed) board.
+- **Consequences:** reliable on touch and with screen readers; jsdom tests use the menu path and test `columnKeys` directly; the drag path is verified in Chrome.
+
+
+## FE‑ADR‑023 · Migration: login into /w, redirect only full replacements, link the rest
+- **Date:** 2026‑12‑02 (session 6, owner approved)
+- **Context:** `/w` now has Home, Listings, Pipeline, Tasks, Calendar, Viewing hours and Lead detail, but not Inbox, the leads list, Team, Settings, Billing, AI, Deal Lock or messaging. Production builds hide unbuilt `/w` items, so switching login alone would strand those legacy screens; `/w/me`, `/moderation` and `/client` don't exist.
+- **Decision:** login uses `loginDestination` (safe `next` → admin console → primary org `/w` → legacy dashboard). Unbuilt `/w` nav items link to the legacy page for the account type, marked "Old version". Only `/agent/appointments` redirects (to Calendar) via a client `LegacyRedirect` that keeps the legacy page for users without an organization; every page that still does more stays. The legacy sidebar and signed‑in `/` go through `/w`, an entry page that picks the organization.
+- **Consequences:** nothing becomes unreachable; legacy and new screens coexist for a while. Each `legacy` entry / redirect is removed when its `/w` screen ships; the profile menu's "Open current dashboard" stays until all are gone.
+
+
+## FE‑ADR‑024 · Inbox fallback: people (contacts) instead of WhatsApp sessions; one shared message log
+- **Date:** 2026‑12‑02 (session 7)
+- **Context:** The unified inbox API (FBG‑005) doesn't exist. The planned fallback was `whatsapp/history/` (sessions) + `threads/`. `whatsapp/history/` returns nothing to agents and organization accounts (FBG‑059), while `leads/contacts/` lists the people among the caller's leads and `…/messages/` returns their CRM and WhatsApp messages together, matching both phone spellings.
+- **Decision:** Inbox tab **Conversations** = contacts (person = `Lead.user`), opened by user id (`?open=`); tab **Enquiries** = `threads/?side=responder`, opening an unread thread marks it read once per newest message. Both read‑only until FE‑WA‑002. Polling: lists 30 s, open conversation 10 s, only while visible/enabled. The message log and bubbles live in `features/inbox/MessageLog.tsx` and are reused by the lead detail's Conversation tab (`leads/{id}/messages/`), so the two can't drift. Lead → inbox deep links are not possible (the lead payload has no user id), so the lead page shows its own log.
+- **Alternatives:** sessions list via `whatsapp/history/` (empty — FBG‑059); per‑lead lists (one person with several leads would appear several times).
+- **Consequences:** the list is ordered by newest lead, not newest message, with no unread state for WhatsApp (KI‑FE‑055) until FBG‑005. Switching to `GET inbox/` later replaces only `useContacts`; the conversation pane and log stay.
+

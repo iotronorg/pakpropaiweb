@@ -16,6 +16,7 @@ import {
   ShieldCheck, Home, GitCompare, BadgeCheck, Lock, AlertOctagon,
   FileBarChart, FileText, FolderOpen, Bell, Settings2, Users, User,
   LogOut, ChevronRight, SlidersHorizontal, Bot, Megaphone, Award, Phone,
+  LayoutGrid,
 } from "lucide-react";
 
 type LucideIcon = React.ComponentType<{ size?: number; className?: string }>;
@@ -278,6 +279,10 @@ export function Sidebar() {
                 />
               </li>
             ))}
+            {/* FE-SHELL-002: back to the new workspace (/w picks the organization). */}
+            <li className="mt-3 border-t border-[var(--border)] pt-3">
+              <NavLink item={{ key: "newWorkspace", href: "/w", icon: LayoutGrid }} label={tNav("newWorkspace")} active={false} />
+            </li>
           </ul>
         )}
       </nav>

@@ -9,6 +9,30 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v2.3 — 2026-12-02 — Inbox fallback (FBG‑059, API map, FE‑ADR‑024)
+
+- **FBG‑059** added: `whatsapp/history/` returns nothing to agents and organization accounts (session phones `92…` vs user phones `+92…`). Confirmed in code and live. Record only; no backend change.
+- API map: `whatsapp/history/` marked not usable; new Inbox Conversations row (`leads/contacts/*` shapes); threads and `leads/{id}/messages/` rows record what the screens use, verified live.
+- Gap analysis §3 fallback row: Conversations are contacts, not sessions.
+
+## v2.2 — 2026-12-02 — Login into /w, migration scope (FE‑ADR‑023)
+
+- FRONTEND_ARCHITECTURE §4.5: status note. Owner approved the login switch; a legacy page redirects only once its `/w` screen fully replaces it. Until then, unbuilt `/w` items link to it.
+
+## v2.1 — 2026-12-02 — Pipeline board (FBG‑058, API map)
+
+- **FBG‑058** added: the board can't page or filter past 50 leads per stage.
+- API map: board and stage‑settings rows filled in with shapes and limits verified against a local backend.
+
+## v2.0 — 2026-12-02 — Lead detail (FBG‑057, API map)
+
+- **FBG‑057** added: lead PATCH (status, notes) writes no activity entry.
+- API map: lead detail row lists the sub‑endpoints the screen uses; summarize row records the no‑messages and 503 shapes.
+
+## v1.9 — 2026-12-02 — Viewing hours (API map)
+
+- API map: `availability/` row added (shapes and limits verified against `apps/viewings/views.py` and a local backend). No gaps found.
+
 ## v1.8 — 2026-12-02 — Tasks (gap analysis, API map)
 
 - **FBG‑056** task rows without lead name; assignee list limited to owners/org admins and approved agents (P2). API map tasks row: filters verified (`due`, `status`, `mine`, `lead`) — FBG‑015 note for tasks resolved. Record only; no backend change.

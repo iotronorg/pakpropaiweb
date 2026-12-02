@@ -176,3 +176,29 @@ Meaningful implementation changes, newest last.
 - New `features/tasks/`: `api.ts` (list infinite query, update with cache write‑through, create with Idempotency‑Key, team agents; keys under `['org', orgId, 'tasks', …]` shared with Home), `TasksPage.tsx`, `TaskDialog.tsx`, `index.ts`. Reuses calendar `time.ts` and `useLeadOptions`.
 - Route `app/w/[orgId]/tasks/page.tsx`; nav tasks `ready: true`. Messages `tasks.*` (en/ur/ar). Tests `tasks.test.tsx` (8); nav test updated.
 - Gap FBG‑056; KI‑FE‑047/048.
+
+### 2026‑12‑02 · FE‑CAL‑002 completed — Viewing hours editor (session 6)
+- New `features/availability/`: `model.ts` (API ↔ editor, validation, weekly minutes), `api.ts` (`['me','availability']`), `AvailabilityPage.tsx`, `index.ts`. Route `app/w/[orgId]/availability/page.tsx`. Calendar header link "Viewing hours".
+- Messages `availability.*`, `calendar.hours` (en/ur/ar). Tests `availability.test.tsx` (5).
+
+### 2026‑12‑02 · FE‑CRM‑002 completed (first version) — Lead detail (session 6)
+- New `features/leads/`: `api.ts` (lead, PATCH, move‑stage, assign, stages, suggest‑agents, summarize, activities, score history, the lead's tasks and viewings), `LeadDetailPage.tsx`, `index.ts`. Route `app/w/[orgId]/leads/[leadId]/page.tsx`.
+- Lead names now link to the page from task rows (`TasksPage.tsx`) and the viewing drawer (`AppointmentDrawer.tsx`).
+- Messages `lead.*` (en/ur/ar). Tests `lead-detail.test.tsx` (6). Gap FBG‑057.
+
+### 2026‑12‑02 · FE‑CRM‑003 completed — Pipeline board and stage settings (session 6)
+- New `features/pipeline/`: `api.ts` (board, optimistic move, stage add/rename/kind/reorder/archive), `PipelinePage.tsx` (dnd‑kit board, `columnKeys`, card menu), `StageSettings.tsx`, `index.ts`. Route `app/w/[orgId]/pipeline/page.tsx`; nav "Pipeline" `ready: true`.
+- Messages `pipeline.*` (en/ur/ar). Tests `pipeline.test.tsx` (6); `workspace-nav.test.ts` updated. FE‑ADR‑022, FBG‑058, KI‑FE‑050/051.
+
+### 2026‑12‑02 · FE‑AUTH‑001 + FE‑SHELL‑002 completed — login into /w, legacy links (session 6, owner OK)
+- `lib/session/workspaces.ts`: `safeNext` (also rejects `/\host`), `loginDestination`, `primaryOrgId`. `app/login/page.tsx`: loads the session into `['session']`, then routes with `loginDestination` (legacy dashboard on failure). New `app/w/page.tsx` entry; `proxy.ts` treats `/w` as a workspace path and sends signed‑in agents/developers on `/` to `/w`.
+- `nav.ts` `legacy` per item + `visibleNav({accountType})`; `AppShell.tsx` renders those as links marked "Old version" (sidebar, bottom bar, More sheet). Legacy `Sidebar.tsx`: "New workspace". `components/layout/LegacyRedirect.tsx`; `/agent/appointments` wrapped. Lead page: "Conversation (old version)".
+- Messages `workspace.shell.oldVersion`, `nav.newWorkspace`, `lead.conversation`. Tests `migration.test.tsx` (7) + updates. FE‑ADR‑023, KI‑FE‑052.
+
+### 2026‑12‑02 · FE‑WA‑001 completed — Inbox fallback + lead Conversation tab (session 7)
+- **Found at session start:** `features/inbox/{api.ts,InboxPage.tsx}`, route `app/w/[orgId]/inbox/page.tsx`, messages `inbox.*`, `inbox.test.tsx` and nav `inbox ready: true` already written after the last session‑6 tracker entry but not recorded or live‑checked. Verified against the backend code (`apps/leads/contact_views.py`, `contacts.py`, `apps/enquiries/views.py`) — shapes match.
+- **Session 7 changes:** message log and bubbles moved to `features/inbox/MessageLog.tsx` (shared); `api.ts` one cursor hook for contact and lead messages (`useLeadMessages`, `oldestFirst`); mark‑read guarded to once per newest message (KI‑FE‑054). Lead detail: **Conversation** tab (`leads/{id}/messages/`, enabled only while the tab is open) with "Reply in the old version"; header link renamed "Reply (old version)"; inbox footer copy aligned. Messages `lead.tabs.conversation`, `lead.conversationTab.*` (en/ur/ar).
+- **Calendar:** upcoming merge skips ids already on the page (KI‑FE‑053).
+- **API:** `leads/contacts/*`, `leads/{id}/messages/`, `threads/?side=responder`, `threads/{id}/messages/`, `POST threads/{id}/read/`. Not used: `whatsapp/history/` (FBG‑059).
+- **Architecture:** FE‑ADR‑024. **Docs:** FBG‑059, API map §4/§5, changelog v2.3.
+- **Verification:** jest 346/346 (32 suites), tsc clean, eslint baseline 52 (touched files 0), build ✔; live as agent and owner incl. Urdu 375 px (TESTING_STATUS session 7).

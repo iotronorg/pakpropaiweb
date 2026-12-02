@@ -2,12 +2,15 @@
 
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { sendOtp, verifyOtp, loginWithPassword } from "@/lib/api";
 import { parseLoginResponse, type LoginOutcome } from "@/lib/session/login-response";
 import { useAuthStore } from "@/store/auth";
 import { roleHomePath } from "@/lib/utils";
+import { fetchSession, SESSION_QUERY_KEY } from "@/lib/session/use-session";
+import { loginDestination } from "@/lib/session/workspaces";
 import {
   ArrowLeft,
   Shield,
@@ -30,6 +33,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setAuth } = useAuthStore();
+  const queryClient = useQueryClient();
   const prefersReduced = useReducedMotion();
 
   const [mode, setMode] = useState<Mode>("password");
@@ -66,8 +70,21 @@ function LoginForm() {
     const { user } = outcome;
     if (user.role === "client") { setMode("no-access"); return false; }
     setAuth(user);
-    router.replace(roleHomePath(user.role));
+    void goHome(user.role);
     return true;
+  }
+
+  /** FE-AUTH-001: members land in their /w workspace; the session is cached for the workspace guard. */
+  async function goHome(role: string) {
+    const legacy = roleHomePath(role);
+    let session = null;
+    try {
+      queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+      session = await queryClient.fetchQuery({ queryKey: SESSION_QUERY_KEY, queryFn: () => fetchSession() });
+    } catch {
+      // Session lookup failed: the legacy dashboard still works.
+    }
+    router.replace(loginDestination(session, legacy, searchParams.get("next")));
   }
 
   async function onPasswordLogin(e: React.FormEvent) {

@@ -10,7 +10,7 @@ const PUBLIC_PATHS = ["/login", "/register", "/payments/return", "/payments/deal
  * (account type) must not route these paths.
  */
 const WORKSPACE_PREFIXES = ["/w/"];
-const WORKSPACE_PAGES = ["/403"];
+const WORKSPACE_PAGES = ["/403", "/w"];
 
 export function isWorkspacePath(pathname: string): boolean {
   return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));
@@ -52,10 +52,12 @@ export function proxy(req: NextRequest) {
   const token = req.cookies.get("access_token")?.value;
   const role = req.cookies.get("user_role")?.value;
 
-  // Authenticated users on "/" → send to their dashboard
+  // Authenticated users on "/" → their home. Agents and developers go through
+  // /w, which picks their organization or falls back to the legacy dashboard
+  // (FE-AUTH-001 / FE-SHELL-002, owner decision session 6).
   if (pathname === "/" && token && role) {
-    const allowedBase = ROLE_PATHS[role];
-    if (allowedBase) return NextResponse.redirect(new URL(allowedBase, req.url));
+    const home = role === "agent" || role === "developer" ? "/w" : ROLE_PATHS[role];
+    if (home) return NextResponse.redirect(new URL(home, req.url));
   }
 
   // "/" is public — show landing page for unauthenticated visitors

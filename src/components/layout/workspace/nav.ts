@@ -52,30 +52,49 @@ export type NavItem = {
   ready: boolean;
   /** Shown in the mobile bottom bar (§9: Home, Inbox, Leads, Calendar, More). */
   bottomBar?: boolean;
+  /**
+   * Until the /w screen exists: the legacy page with the same job, per account
+   * type (the proxy only lets agents into /agent/* and developers into
+   * /organization/*). FE-SHELL-002; removed item by item as screens ship.
+   */
+  legacy?: Partial<Record<"agent" | "developer", string>>;
+  /** Set by `visibleNav`: where an unbuilt item goes for this account (legacy page). */
+  legacyHref?: string;
 };
 
 export const ORG_NAV: readonly NavItem[] = [
   // Personal mode (SOLO) has no org.view but has its own dashboard.
   { key: "home", segment: "", icon: Home, anyOf: ["org.view", "dashboard.self"], group: "work", ready: true, bottomBar: true },
-  { key: "inbox", segment: "inbox", icon: Inbox, anyOf: ["inbox.view_all", "inbox.view_assigned"], group: "work", ready: false, bottomBar: true },
-  { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: false, bottomBar: true },
-  { key: "pipeline", segment: "pipeline", icon: KanbanSquare, anyOf: ["pipeline.view"], group: "work", ready: false },
+  { key: "inbox", segment: "inbox", icon: Inbox, anyOf: ["inbox.view_all", "inbox.view_assigned"], group: "work", ready: true, bottomBar: true },
+  { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: false, bottomBar: true, legacy: { agent: "/agent/leads", developer: "/organization/leads" } },
+  { key: "pipeline", segment: "pipeline", icon: KanbanSquare, anyOf: ["pipeline.view"], group: "work", ready: true },
   { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: true },
   { key: "calendar", segment: "calendar", icon: CalendarDays, anyOf: ["calendar.view_all", "calendar.view_own"], group: "work", ready: true, bottomBar: true },
   { key: "listings", segment: "listings", icon: Building2, anyOf: ["listings.view_org", "listings.manage_own"], group: "work", ready: true },
-  { key: "analytics", segment: "analytics", icon: BarChart3, anyOf: ["reports.view_org", "reports.view_self"], group: "insights", ready: false },
-  { key: "team", segment: "team", icon: Users, anyOf: ["team.view", "team.manage"], group: "organization", ready: false },
+  { key: "analytics", segment: "analytics", icon: BarChart3, anyOf: ["reports.view_org", "reports.view_self"], group: "insights", ready: false, legacy: { agent: "/agent/analytics", developer: "/organization/analytics" } },
+  { key: "team", segment: "team", icon: Users, anyOf: ["team.view", "team.manage"], group: "organization", ready: false, legacy: { developer: "/organization/team" } },
   { key: "routing", segment: "routing", icon: Route, anyOf: ["routing.view", "routing.configure"], group: "organization", ready: false },
-  { key: "ai", segment: "ai", icon: Bot, anyOf: ["ai.configure", "ai.usage_view"], group: "organization", ready: false },
-  { key: "settings", segment: "settings", icon: Settings, anyOf: ["org.settings"], group: "organization", ready: false },
-  { key: "billing", segment: "billing", icon: CreditCard, anyOf: ["billing.manage"], group: "organization", ready: false },
+  { key: "ai", segment: "ai", icon: Bot, anyOf: ["ai.configure", "ai.usage_view"], group: "organization", ready: false, legacy: { developer: "/organization/ai-monitor" } },
+  { key: "settings", segment: "settings", icon: Settings, anyOf: ["org.settings"], group: "organization", ready: false, legacy: { developer: "/organization/settings" } },
+  { key: "billing", segment: "billing", icon: CreditCard, anyOf: ["billing.manage"], group: "organization", ready: false, legacy: { developer: "/organization/billing/invoices" } },
 ];
 
 export const NAV_GROUPS: readonly NavGroup[] = ["work", "insights", "organization"];
 
-/** Items the capabilities allow, optionally including planned (not yet built) screens. */
-export function visibleNav(caps: ReadonlySet<Capability>, { includePlanned }: { includePlanned: boolean }): NavItem[] {
-  return ORG_NAV.filter((item) => item.anyOf.some((c) => caps.has(c)) && (item.ready || includePlanned));
+/**
+ * Items the capabilities allow. Unbuilt items show when they have a legacy page
+ * for this account type (as a link there), or as disabled rows with `includePlanned`.
+ */
+export function visibleNav(
+  caps: ReadonlySet<Capability>,
+  { includePlanned, accountType }: { includePlanned: boolean; accountType?: string },
+): NavItem[] {
+  return ORG_NAV.filter((item) => item.anyOf.some((c) => caps.has(c)))
+    .map((item) => {
+      const legacyHref = !item.ready ? item.legacy?.[accountType as "agent" | "developer"] : undefined;
+      return legacyHref ? { ...item, legacyHref } : item;
+    })
+    .filter((item) => item.ready || item.legacyHref || includePlanned);
 }
 
 export function navHref(orgId: string, item: Pick<NavItem, "segment">): string {

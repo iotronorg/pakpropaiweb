@@ -1,0 +1,168 @@
+"use client";
+
+/**
+ * FE-CRM-002 lead detail — `leads/{id}/…` (LeadViewSet, backend pakpropai@0dc22d9).
+ *
+ *   GET   leads/{id}/                     scope by account type (FBG-002): developer → org, agent → assigned
+ *   PATCH leads/{id}/ {status?, notes?}   other fields are read-only
+ *   POST  leads/{id}/move-stage/ {stage, note?}   staff or the lead's agent; 409 pipeline.* / 400 {stage}
+ *   GET   leads/pipeline/stages/          {organization, results:[{id,key,name,kind,position,archived,count}]}
+ *   GET   leads/{id}/suggest-agents/      ≤ 3 agents with `assignment`
+ *   POST  leads/{id}/assign/ {agent_id}   developer/admin accounts only (403 otherwise)
+ *   POST  leads/{id}/summarize/           {summary, message_count?}; 503 when the model is unavailable
+ *   GET   leads/{id}/activities/          newest first, not paginated
+ *   GET   leads/{id}/score-history/       newest first, not paginated
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { adaptPageNumber } from "@/lib/api/pagination";
+import type { Appointment } from "@/features/calendar/api";
+import type { Task } from "@/features/tasks/api";
+import { orgKey } from "@/lib/api/query-keys";
+import type { WorkspaceOrgId } from "@/lib/session/types";
+
+export const LEAD_STATUSES = ["new", "warm", "qualified", "cold", "blocked_malicious"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export type Stage = { id: string; key: string; name: string; kind: "open" | "won" | "lost" | string };
+export type ScoreFactors = { intent: number; budget: number; location: number; engagement: number; recency: number; total: number };
+/** Each factor's maximum in `apps/leads/utils.compute_score_factors`. */
+export const FACTOR_MAX: Record<Exclude<keyof ScoreFactors, "total">, number> = { intent: 25, budget: 20, location: 15, engagement: 25, recency: 15 };
+
+export type Lead = {
+  id: string;
+  /** null: the person stopped sharing it. */
+  phone: string | null;
+  name: string | null;
+  intent: string | null;
+  intent_score: number | null;
+  location_interest: string;
+  budget_min: number | string | null;
+  budget_max: number | string | null;
+  budget_currency: string | null;
+  status: LeadStatus | string;
+  stage: Stage | null;
+  stage_changed_at: string | null;
+  priority: string | null;
+  routing_state: string | null;
+  notes: string;
+  source: string | null;
+  score_factors: ScoreFactors | Record<string, never> | null;
+  organization: string | null;
+  assigned_agent_id: number | null;
+  assigned_agent_name: string | null;
+  last_contacted_at: string | null;
+  created_at: string;
+  contact_withheld: boolean;
+};
+
+export type Activity = { id: string; action: string; notes: string; meta: Record<string, unknown> | null; actor_name: string | null; actor_phone: string | null; created_at: string };
+export type ScoreChange = { id: string; old_score: number; new_score: number; reason: string; changed_by_phone: string | null; created_at: string };
+export type SuggestedAgent = { id: number; name: string; availability_status?: string; assignment?: { strategy?: string; open_leads?: number; cap?: number | null; matched_rules?: unknown[] } | null };
+
+export const leadKeys = {
+  all: (orgId: WorkspaceOrgId) => orgKey(orgId, "leads"),
+  detail: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "leads", "detail", id),
+  part: (orgId: WorkspaceOrgId, id: string, part: string) => orgKey(orgId, "leads", "detail", id, part),
+};
+const one = (id: string) => `/leads/${encodeURIComponent(id)}/`;
+
+export function useLead(orgId: WorkspaceOrgId, id: string) {
+  return useQuery<Lead>({
+    queryKey: leadKeys.detail(orgId, id),
+    queryFn: ({ signal }) => api.get<Lead>(one(id), { signal }).then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+function useLeadMutation<TVars>(orgId: WorkspaceOrgId, id: string, fn: (v: TVars) => Promise<Lead>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (lead) => {
+      qc.setQueryData(leadKeys.detail(orgId, id), lead);
+      // Activity, Home's pipeline snapshot and KPIs change with it (the stage list itself doesn't).
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: leadKeys.part(orgId, id, "activities") }),
+        qc.invalidateQueries({ queryKey: orgKey(orgId, "pipeline", "snapshot") }),
+        qc.invalidateQueries({ queryKey: orgKey(orgId, "leads", "stats") }),
+      ]);
+    },
+  });
+}
+
+export const useUpdateLead = (orgId: WorkspaceOrgId, id: string) =>
+  useLeadMutation(orgId, id, (changes: { status?: string; notes?: string }) => api.patch<Lead>(one(id), changes).then((r) => r.data));
+
+export const useMoveStage = (orgId: WorkspaceOrgId, id: string) =>
+  useLeadMutation(orgId, id, (v: { stage: string; note?: string }) => api.post<Lead>(`${one(id)}move-stage/`, v).then((r) => r.data));
+
+export const useAssignLead = (orgId: WorkspaceOrgId, id: string) =>
+  useLeadMutation(orgId, id, (agentId: number) => api.post<Lead>(`${one(id)}assign/`, { agent_id: agentId }).then((r) => r.data));
+
+export function useStages(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery<Stage[]>({
+    queryKey: orgKey(orgId, "pipeline", "stages"),
+    queryFn: ({ signal }) =>
+      api.get<{ results: Array<Stage & { archived: boolean; position: number }> }>("/leads/pipeline/stages/", { signal }).then((r) =>
+        r.data.results.filter((s) => !s.archived).sort((a, b) => a.position - b.position),
+      ),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useSuggestedAgents(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<SuggestedAgent[]>({
+    queryKey: leadKeys.part(orgId, id, "suggest-agents"),
+    queryFn: ({ signal }) => api.get<SuggestedAgent[]>(`${one(id)}suggest-agents/`, { signal }).then((r) => r.data),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useSummarize(id: string) {
+  return useMutation({
+    mutationFn: () => api.post<{ summary: string; message_count?: number }>(`${one(id)}summarize/`, {}).then((r) => r.data),
+  });
+}
+
+export function useActivities(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<Activity[]>({
+    queryKey: leadKeys.part(orgId, id, "activities"),
+    queryFn: ({ signal }) => api.get<Activity[]>(`${one(id)}activities/`, { signal }).then((r) => r.data),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useScoreHistory(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<ScoreChange[]>({
+    queryKey: leadKeys.part(orgId, id, "score-history"),
+    queryFn: ({ signal }) => api.get<ScoreChange[]>(`${one(id)}score-history/`, { signal }).then((r) => r.data),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export const leadHref = (orgId: string, id: string) => `/w/${orgId}/leads/${encodeURIComponent(id)}`;
+
+/* ── This lead's open tasks and viewings (one page each; the full lists live in Tasks / Calendar) ── */
+
+export function useLeadTasks(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "tasks", "lead", id),
+    queryFn: ({ signal }) => api.get("/leads/tasks/", { params: { lead: id, status: "open" }, signal }).then((r) => adaptPageNumber<Task>(r.data)),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useLeadAppointments(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "appointments", "lead", id),
+    queryFn: ({ signal }) => api.get("/leads/appointments/", { params: { lead: id }, signal }).then((r) => adaptPageNumber<Appointment>(r.data)),
+    enabled,
+    staleTime: 30_000,
+  });
+}

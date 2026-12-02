@@ -10,6 +10,7 @@
  */
 import { AlarmClock, CheckSquare, ListChecks, Lock, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -249,7 +250,9 @@ function TaskRow({
         <p className="mt-0.5 text-sm text-muted">
           {kind}
           {" · "}
-          {leadName ? <bdi>{leadName}</bdi> : t("aLead")}
+          <Link href={`/w/${orgId}/leads/${encodeURIComponent(task.lead)}`} className="hover:text-brand-fg hover:underline">
+            {leadName ? <bdi>{leadName}</bdi> : t("aLead")}
+          </Link>
           {showAssignee && (
             <>
               {" · "}

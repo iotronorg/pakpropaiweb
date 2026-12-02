@@ -73,14 +73,16 @@ function asRole(role: OrgRole, extra: Partial<Session> = {}): Session {
 }
 
 describe("AppShell sidebar", () => {
-  it("marks the current page and shows planned screens disabled (development)", () => {
+  it("marks the current page; unbuilt screens link to the legacy page or show disabled (development)", () => {
     renderShell(asRole("owner"));
     const nav = within(sidebar());
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}`);
-    // Planned items are not links.
-    expect(nav.queryByRole("link", { name: "Leads" })).not.toBeInTheDocument();
-    expect(nav.getByText("Billing").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    // Unbuilt items with a legacy page link there, marked "Old version" (FE-SHELL-002)…
+    expect(nav.getByRole("link", { name: /^Leads.*Old version$/ })).toHaveAttribute("href", "/organization/leads");
+    expect(nav.getByRole("link", { name: /^Billing.*Old version$/ })).toHaveAttribute("href", "/organization/billing/invoices");
+    // …the rest are disabled rows in development builds.
+    expect(nav.getByText("Routing").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("main")).toHaveTextContent("Page content");
   });
 

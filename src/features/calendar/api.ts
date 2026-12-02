@@ -87,7 +87,9 @@ async function upcomingPage(page: number, signal?: AbortSignal): Promise<AgendaP
     listPage({ upcoming: "true", page }, signal),
     page === 1 ? allRescheduled(signal) : Promise.resolve([] as Appointment[]),
   ]);
-  const future = moved.filter((a) => new Date(a.scheduled_at).getTime() >= now);
+  // Skip visits the main page already has, so nothing doubles once FBG-055 is fixed (KI-FE-053).
+  const seen = new Set(main.items.map((a) => a.id));
+  const future = moved.filter((a) => !seen.has(a.id) && new Date(a.scheduled_at).getTime() >= now);
   const items = [...main.items, ...future].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
   return { items, next: main.nextPage ?? null };
 }

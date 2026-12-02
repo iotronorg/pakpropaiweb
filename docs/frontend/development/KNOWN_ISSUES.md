@@ -2,7 +2,7 @@
 
 Severity: Critical · High · Medium · Low. Backend gaps are tracked in [FRONTEND_BACKEND_GAP_ANALYSIS](../FRONTEND_BACKEND_GAP_ANALYSIS.md); only their frontend impact is listed here.
 
-Last updated: 2026‑12‑01 (session 5, incl. live backend check).
+Last updated: 2026‑12‑02 (session 7, incl. live backend check).
 
 | ID | Description | Severity | Module | Status | Related task |
 |---|---|---|---|---|---|
@@ -48,6 +48,14 @@ Last updated: 2026‑12‑01 (session 5, incl. live backend check).
 | KI‑FE‑041 | AI assistant texts from the backend are English only: missing‑info sentences, describe's removal reasons, and the generated title/description (the prompt asks for English). Field names are translated by the frontend; backend sentences are shown with `lang="en" dir="auto"` | Low | `ListingAssistant.tsx` | Open — backend enhancement (localized messages / output language per market) | FE‑PROP‑007 |
 | KI‑FE‑047 | Task rows name the lead only when it is among the first 100 leads ("A lead" otherwise); team managers/sales managers can't change a task's assignee in the UI | Low | `features/tasks/*` | Open — needs FBG‑056 / FBG‑037 | FE‑CRM‑004 |
 | KI‑FE‑048 | A controlled checkbox flipped back for a moment before the save started (React re‑applies `checked`) | Low | `TasksPage.tsx` | **Fixed** (session 6) — local tick state set in the handler + saved task written into cached lists | FE‑CRM‑004 |
+| KI‑FE‑049 | Lead detail: status and notes changes don't appear in the Activity tab; the stage Select is blank if the lead sits in an archived stage; `source` shows the raw value (e.g. `whatsapp`) | Low | `features/leads/*` | Open — first needs FBG‑057; the others are small FE follow‑ups |
+| KI‑FE‑050 | Pipeline: Undo in the move toast did nothing (it looked up the card's stage after the board had already changed) | Medium | `PipelinePage.tsx` | **Fixed** (session 6, found by the test before release) — Undo sends the stage captured at move time |
+| KI‑FE‑051 | Pipeline: busy stages show only the first 50 leads; the board can't be filtered by agent or search | Low | `features/pipeline/*` | Open — needs FBG‑058 |
+| KI‑FE‑052 | Two workspaces coexist: messaging, the leads list, Deal Lock, Team, Settings, Billing and AI are still legacy pages (reached via "Old version" links); solo agents, clients and moderators still log in to legacy dashboards | Medium | shell, login | Open — by design until the `/w` screens ship (FE‑ADR‑023) |
+| KI‑FE‑053 | Calendar: a viewing returned by both the upcoming page and the separate `rescheduled` fetch would show twice (latent until FBG‑055 is fixed; showed as a duplicate‑key warning in `calendar.test.tsx`) | Low | `features/calendar/api.ts` | **Fixed** (session 7) — merge skips ids already on the page | FE‑CAL‑001 |
+| KI‑FE‑054 | Inbox: opening an unread enquiry posted `threads/{id}/read/` twice (effect re‑run in dev, and again on every refetch while the list still said unread) | Low | `features/inbox/InboxPage.tsx` | **Fixed** (session 7, found live) — once per thread + newest message; test asserts one POST | FE‑WA‑001 |
+| KI‑FE‑055 | Inbox Conversations are ordered by newest lead, not newest message, and show no last message or unread state; replying (WhatsApp and enquiries) is not possible in `/w` yet — WhatsApp replies via the legacy lead page ("Reply (old version)"), enquiry threads have no reply screen anywhere | Medium | `features/inbox/*` | Open — FBG‑005 / FBG‑059 for ordering; replies are FE‑WA‑002 | FE‑WA‑001, FE‑WA‑002 |
+| KI‑FE‑056 | Inbox polls (lists 30 s, open conversation 10 s); no realtime | Low | `features/inbox/api.ts` | Open (accepted for MVP) — FBG‑006 | FE‑WA‑001 |
 | KI‑FE‑045 | Calendar Upcoming reads at most 5 pages (100) of rescheduled viewings to merge them; Past walks pages backwards and can't jump to a date | Low | `features/calendar/api.ts` | Open — needs FBG‑055 / FBG‑008 | FE‑CAL‑001 |
 | KI‑FE‑046 | New‑viewing lead picker lists only the first 100 leads (no search on `leads/`) | Low | `NewAppointmentDialog.tsx` | Open — needs FBG‑015 | FE‑CAL‑001 |
 | KI‑FE‑043 | A verification request is remembered only for the browser session; after a reload the button is offered again and a second request creates a duplicate | Low | `ListingInsights.tsx` VerificationTab | Open — needs FBG‑053 | FE‑PROP‑008 |

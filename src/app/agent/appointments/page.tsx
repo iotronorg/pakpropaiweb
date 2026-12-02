@@ -1,5 +1,6 @@
 "use client";
 
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -212,7 +213,7 @@ function CreateModal({
 
 // ── Main page ──────────────────────────────────────────────────────────────────
 
-export default function AgentAppointmentsPage() {
+function AgentAppointmentsPage() {
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
@@ -441,5 +442,14 @@ export default function AgentAppointmentsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** FE-SHELL-002: the /w Calendar replaces this page for members of an organization. */
+export default function AgentAppointmentsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/calendar`}>
+      <AgentAppointmentsPage />
+    </LegacyRedirect>
   );
 }
