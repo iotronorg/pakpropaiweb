@@ -50,6 +50,7 @@ import {
   type ListingFormValues,
   type ListingPayload,
 } from "./form";
+import { ListingAssistant } from "./ListingAssistant";
 import { ListingPhotos } from "./ListingPhotos";
 import { DetailsSection, LocationSection, PriceSection, TypeSection } from "./ListingFormSections";
 import { ListingReview } from "./ListingReview";
@@ -156,10 +157,15 @@ function Wizard({ orgId }: { orgId: string }) {
     };
   }, [draftId, form, save]);
 
-  function goTo(i: number) {
+  function goTo(i: number, field?: string) {
     setFormError(null);
     setStep(i);
-    requestAnimationFrame(() => heading.current?.focus());
+    requestAnimationFrame(() => {
+      heading.current?.focus();
+      // From the assistant's checklist: land on the field itself once the step is drawn.
+      const name = field ? formFieldOfServerField(field) : null;
+      if (name) requestAnimationFrame(() => form.setFocus(name));
+    });
   }
 
   async function next() {
@@ -242,8 +248,24 @@ function Wizard({ orgId }: { orgId: string }) {
         }))}
       />
       <Card className="p-4 md:p-6">
-        <h2 ref={heading} tabIndex={-1} className="mb-1 text-lg font-semibold text-default outline-none">{t(`steps.${stepId}`)}</h2>
-        <p className="mb-5 text-sm text-muted">{t(`help.${stepId}`)}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 ref={heading} tabIndex={-1} className="mb-1 text-lg font-semibold text-default outline-none">{t(`steps.${stepId}`)}</h2>
+            <p className="mb-5 text-sm text-muted">{t(`help.${stepId}`)}</p>
+          </div>
+          {/* The assistant needs a saved listing: available once the draft exists. */}
+          {draftId && (
+            <ListingAssistant
+              orgId={orgId}
+              listingId={draftId}
+              form={form}
+              taxonomy={taxonomy.data}
+              beforeRun={save}
+              autosaves
+              onGoTo={(s, field) => goTo(STEPS.indexOf(s), field)}
+            />
+          )}
+        </div>
         {formError && <Alert tone="danger" title={formError} className="mb-4" />}
         <form
           noValidate

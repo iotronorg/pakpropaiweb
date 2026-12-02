@@ -27,10 +27,12 @@ import {
   formToPayload,
   listingFormSchema,
   listingToForm,
+  formFieldOfServerField,
   payloadDiff,
   type ListingFormValues,
   type ListingPayload,
 } from "./form";
+import { ListingAssistant } from "./ListingAssistant";
 import { DetailsSection, LocationSection, PriceSection, TypeSection } from "./ListingFormSections";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
 import { useOrgMarket } from "./NewListingPage";
@@ -139,7 +141,23 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       {back}
-      <h1 className="text-2xl font-semibold text-default">{t("title", { title: detail.title })}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold text-default">{t("title", { title: detail.title })}</h1>
+        <ListingAssistant
+          orgId={orgId}
+          listingId={listingId}
+          form={form}
+          taxonomy={taxonomy.data}
+          autosaves={false}
+          unsaved={dirty}
+          onGoTo={(s, field) => {
+            if (s === "photos") return router.push(`${detailHref}?tab=photos`);
+            document.getElementById(`section-${s}`)?.scrollIntoView({ block: "start" });
+            const name = field ? formFieldOfServerField(field) : null;
+            if (name) requestAnimationFrame(() => form.setFocus(name));
+          }}
+        />
+      </div>
       <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label={t("sections")} className="lg:sticky lg:top-4 lg:self-start">
           <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">

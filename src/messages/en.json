@@ -910,6 +910,81 @@
       "saved": "Listing saved",
       "noAccessTitle": "You can't edit this listing",
       "noAccessBody": "Only the listing's owner, its agent and organization managers can edit it."
+    },
+    "assistant": {
+      "open": "AI assistant",
+      "title": "AI assistant",
+      "aiChip": "AI",
+      "intro": "Suggestions only. Nothing changes until you use a suggestion and the listing is saved.",
+      "tabsLabel": "Assistant tools",
+      "tabs": {
+        "missing": "Missing info",
+        "describe": "Write description",
+        "extract": "Find details"
+      },
+      "unsavedTitle": "You have unsaved changes",
+      "unsavedBody": "The assistant reads the last saved version of this listing. Save first if you want it to see your changes.",
+      "completeness": "{pct} of what buyers look for",
+      "completenessLabel": "Listing completeness",
+      "ready": "Ready to publish",
+      "notReady": "Not ready to publish",
+      "nothingMissing": "Nothing is missing. Nice work.",
+      "severity": {
+        "required": "Needed to publish",
+        "recommended": "Recommended",
+        "optional": "Market details"
+      },
+      "notInFormYet": "Can't be added here yet.",
+      "recheck": "Check again",
+      "regenerate": "Try again",
+      "dismiss": "Dismiss",
+      "retry": "Try again",
+      "addedAutosave": "Added. The draft saves automatically.",
+      "addedSave": "Added to the form. Save changes to keep it.",
+      "describe": {
+        "help": "Writes a title and description using only this listing's saved details and your notes. Sentences it can't back up are removed.",
+        "notes": "Notes for the assistant (optional)",
+        "notesHelp": "Things the fields don't cover, e.g. \"corner plot, park facing\". Up to {max} characters.",
+        "generate": "Write description",
+        "working": "Writing… this can take a few seconds.",
+        "suggestedTitle": "Suggested title",
+        "titleReplaced": "The generated title broke a rule, so a plain title is suggested instead.",
+        "useTitle": "Use this title",
+        "current": "Current description",
+        "currentEmpty": "No description yet.",
+        "suggested": "Suggested description",
+        "useDescription": "Use this description",
+        "allRemoved": "Every sentence was removed. Add notes with more detail and try again.",
+        "removed": "{count, plural, one {# sentence removed} other {# sentences removed}}",
+        "removedHelp": "These sentences said something the listing's details don't support, so they were left out.",
+        "removedBecause": "Removed because:"
+      },
+      "extract": {
+        "help": "Finds details such as rooms, size and amenities in text you paste, like the owner's message. Each suggestion shows the words it came from.",
+        "text": "Text to read",
+        "textHelp": "Leave empty to read the saved description. Up to {max} characters.",
+        "run": "Find details",
+        "working": "Reading…",
+        "none": "No new details found.",
+        "found": "{count, plural, one {# suggestion} other {# suggestions}}",
+        "acceptAll": "Accept all ({count})",
+        "accept": "Accept",
+        "accepted": "Accepted",
+        "becomes": "becomes",
+        "empty": "Not set",
+        "notApplicable": "This detail can't be set in this form yet.",
+        "rejected": "{count, plural, one {# detail was left out because the text doesn't clearly say it.} other {# details were left out because the text doesn't clearly say them.}}",
+        "addAmenities": "Add: {names}"
+      },
+      "errors": {
+        "off": "The AI assistant is turned off. The missing-info check still works.",
+        "throttled": "You've used the assistant a lot in a short time.",
+        "retryIn": "Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "retryNow": "You can try again now.",
+        "paused": "The assistant is paused right now. Try again later.",
+        "unavailable": "The assistant isn't available right now. Try again later.",
+        "notFound": "This listing wasn't found, or you can't manage it."
+      }
     }
   }
 }

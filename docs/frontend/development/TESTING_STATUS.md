@@ -1,15 +1,17 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑01 (session 5). Only commands actually executed are recorded.
+Last updated: 2026‑12‑02 (session 6). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 23 suites, 282/282 passed (test provider fails on missing i18n messages) | 2026‑12‑01 (s5) |
-| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑01 (s5) |
-| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 5 | 2026‑12‑01 (s5) |
+| Unit/component tests | `npx jest` | ✔ 24 suites, 292/292 passed (test provider fails on missing i18n messages) | 2026‑12‑02 (s6) |
+| Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑02 (s6) |
+| Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 6 | 2026‑12‑02 (s6) |
 | Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
+| Production build (s6) | `npm run build` | ✔ success after the session‑6 changes (incl. `DirectionProvider`) | 2026‑12‑02 (s6) |
+| Lint (s6 files) | `npx eslint src/features/listings src/app/providers.tsx src/__tests__/listing-assistant.test.tsx` | ✔ 0 problems | 2026‑12‑02 (s6) |
 | Production build | `npm run build` (Next 16.4.6) | ✔ success (re‑run after live‑check fixes); client bundle has no `area_marla`, other v1 names only in the two marked non‑listing places | 2026‑12‑01 (s5) |
 | Accessibility (axe, jsdom) | in Jest | ✔ batch 1 + 2 primitives, inputs, AccessDenied, app shell, Home dashboard (owner, all widgets) | 2026‑12‑01 (s5) |
 | Visual (Playwright screenshots, `next dev`) | ad‑hoc script, API stubbed with `page.route`, system Chrome | ✔ Home reviewed — see Manual verification (session 5) | 2026‑12‑01 (s5) |
@@ -39,6 +41,7 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 | `app-shell.test.tsx` | 8 | Active item, planned items, capability filtering, collapse persistence, switcher, sign out, mobile bar + More, personal mode, axe |
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
 | `listing-form.test.tsx` | 12 | Form model (detail ↔ v2 payload, no deprecated aliases, price on request, rental‑only deposit, diff, autosave leaves out client‑invalid fields, price types per purpose, server field → section); wizard: step validation, city/area pickers (area within city), axe, create after location + draft lookup without `id` (FBG‑052) + URL `?draft=`, autosave PATCH of only the changed field; typed area (location_id null) + trial‑limit 403 shown; unidentifiable draft → Drafts tab (no duplicate); review offers only allowed targets, 400 list + Fix → step; no access; edit form: all sections, PATCH diff only, server errors on fields (size_value → size), read‑only viewers |
+| `listing-assistant.test.tsx` | 10 | Suggestion → form mapping (ints, enums, size, amenities added not replaced, deposit only for rentals, attributes/instalments not applicable), applied check, gap → section; edit form: missing‑info groups + completeness + Fix (photos link, sheet closes) + no Fix for market attributes + axe; describe: notes sent, fallback title + reason, removed sentences, current vs suggested, editable draft → Use writes the form only (no PATCH), unsaved warning, Save sends it; extract: empty text → `{}`, quotes, amenity add, not applicable row, rejected count, Accept / Accept all, no PATCH; errors: 429 Retry‑After countdown disables the button, 503 `ai.stopped`, 400 on the text field, 403 `feature_disabled`; flag off → only Missing info; wizard: no assistant before the draft exists, autosave PATCH before the missing‑info GET, Fix → step, accepted text autosaves |
 | `listing-photos.test.tsx` | 9 | Client pre‑check (type, size, 20 limit); order + cover + missing alt flagged, axe; multipart `images` upload, local rejections listed; server `images[i]` reasons; Move later → optimistic order + all ids sent; failed reorder rolls back + toast; alt text PATCH; delete cover with warning; no tab when read‑only |
 | `listing-detail.test.tsx` | 8 | Lifecycle option naming/order; detail facts, price, description, gallery placeholder, activity + creation event, axe; read‑only on 403; only allowed moves offered; 400 field list (incl. unknown licence field); success (detail updated, dialog closes, toast); 409 kept open; 404; FBG‑049 no request |
 | `listings-page.test.tsx` | 17 | URL ↔ query ↔ API params (all filters, invalid values dropped, price range), FBG‑049 capability narrowing, rendered rows (v2 size, status, price on request) + axe, tab/sort/page/search/more‑filters → URL, empty per tab vs filtered, error retry, grid, subtitle by scope, hidden accounts make no request |
@@ -69,7 +72,18 @@ Last updated: 2026‑12‑01 (session 5). Only commands actually executed are re
 - Home dashboard screenshots (`next dev`, system Chrome via Playwright, every API call stubbed with `page.route`, console errors collected): owner 1440 px (unhealthy WhatsApp), agent 1440 px, owner 375 px, owner Arabic RTL 1280 px (healthy WhatsApp → no banner), agent Urdu 375 px. Defects found and fixed: KI‑FE‑024 (missing message in the profile menu → console error), Latin user text reordered inside RTL lines (now `<bdi>`). Final run: no console errors in any view.
 - Live backend check (after owner approval): isolated `fecheck-*` containers, backend repo mounted read‑only, seeded test org (owner, agent, 4 leads, 2 viewings, 2 tasks, 1 listing) and a platform admin. Found and fixed: password sign‑in broken (KI‑FE‑030), agent listings always empty (KI‑FE‑031), legacy sidebar raw keys (KI‑FE‑032). Found, backend: admin create 500 (FBG‑048). Home numbers matched the seeded data for owner (org scope) and agent (own scope). Stack removed afterwards; pre‑existing containers untouched.
 
+## Manual verification (session 6) — FE‑PROP‑007 against a local backend
+Isolated `fecheck` stack (backend `0dc22d9` image, repo mounted read‑only, test data only) + a **fake OpenAI‑compatible model** container (fixed JSON answers, no network, no cost) so the backend's real grounding and validation ran on known model output. Playwright with system Chrome. Stack torn down afterwards; the pre‑existing `pakpropai-test-*` / `rt-load-*` containers were not touched.
+- API: missing‑info 200 (20 %, 15 gaps); describe → superlative title replaced by the fallback, 2 of 5 sentences removed with reasons (superlative + no source; wrong bathroom count + unknown source); extract → 4 suggestions, 1 rejected.
+- Edit form (owner, 1440 px): missing‑info, describe with notes, Use title + Use description, extract on pasted text, Accept all → form updated, **0 PATCH until Save**, then one PATCH with title, description, bedrooms 5, year 2019, parking 3, semi‑furnished; re‑read via API ✔. No console errors.
+- Wizard (draft): typed Bathrooms → PATCH `{"bathrooms":2}` sent **before** the missing‑info GET; Fix: Year built → Details step with the year field focused.
+- Urdu at 375 px: found KI‑FE‑042 (Radix LTR) and bidi reordering of English backend sentences — both fixed and re‑checked; completeness "30%" isolated in RTL.
+- Model down (fake model stopped): describe → 503 → "The assistant isn't available right now"; missing‑info still works.
+- Fixed during the check: year shown as "2,019"; amenities suggestion read like a replacement (now "Add: …").
+- Re‑running extract after saving → backend returns no suggestions (values already set), as designed; the "No new details found" text was not screenshotted.
+
 ## Known untested areas
+- FE‑PROP‑007 with a real model (only the fake model locally); the 429 path live (unit‑tested only); Arabic screenshots of the assistant (Urdu checked).
 
 - Real backend integration beyond the session‑5 live check (provisioning/inventory/SLA paths; roles other than owner/agent/admin — the adapter can't see their orgs until FBG‑001).
 - `useTabParam` (`?tab=` sync) — no page uses it yet.

@@ -147,3 +147,13 @@ Meaningful implementation changes, newest last.
 - Messages `listings.form.*`, `listings.wizard.*`, `listings.edit.*`, `listings.new`, `detail.edit/continueDraft` (en/ur/ar).
 - **Verification:** 12 new tests (+ link assertions); live check (see TESTING_STATUS).
 
+
+### 2026‑12‑02 · FE‑PROP‑007 completed — AI listing assistant panel (session 6)
+- New `features/listings/assistant.ts` (hooks `useMissingInfo` — GET, optional `before` flush; `useDescribeListing`, `useExtractListing`; pure `suggestionToForm`, `suggestionApplied`, `sectionOfGap`) and `ListingAssistant.tsx` (button + Sheet, tabs Missing info / Write description / Find details; AIPanel styling: violet chip and outline).
+- Wizard: assistant offered once the draft exists; `beforeRun = save` (autosave flush) before each call; Fix → step and field focus (`goTo(i, field)`). Edit form: assistant in the header; unsaved‑changes warning (assistant reads the saved listing); Fix → section scroll + field focus, photos → detail Photos tab.
+- Human approval: Use / Accept write into the form only; saving stays with autosave (wizard) or Save (edit). Describe drafts are editable before use; removed sentences listed with backend reasons; current vs suggested side by side.
+- Errors: 403 `feature_disabled`, 429 with `Retry‑After` countdown (button disabled), 503 `ai.stopped` / `ai.unavailable`, 404, 400 on notes/text. Capability `listings.ai_assist` (flag `feature_listing_assistant`) gates describe/extract; missing‑info (no model, no flag) always shown to managers.
+- `api.ts`: listing PATCH invalidates the missing‑info query.
+- **App‑wide fix KI‑FE‑042:** `DirectionProvider` (`@radix-ui/react-direction` 1.2.0, already installed transitively; Radix approved) in `app/providers.tsx`.
+- Messages `listings.assistant.*` (en/ur/ar).
+- **Verification:** 10 new tests; live check with a fake model (TESTING_STATUS session 6).

@@ -138,7 +138,7 @@
 | Recommended for lead | SCR‑ORG‑011 | `properties/recommended/?lead={id}` | GET | listings with match info | Ready | — |
 | Request verification | SCR‑ORG‑062 | `properties/{id}/request_verification/` | POST | — | Ready | — |
 | Rescore | SCR‑ADM‑011 | `properties/{id}/rescore/`, `properties/rescore-all/` | POST | staff | Ready | — |
-| AI missing info | SCR‑ORG‑065 | `properties/{id}/ai/missing-info/` | POST | → missing fields per market schema | Ready (flag `feature_listing_assistant`) | — |
+| AI missing info | SCR‑ORG‑065 | `properties/{id}/ai/missing-info/` | GET | → `{ready_to_publish, completeness_pct, missing[{field,label,severity,message}]}` (no model; not behind the flag) | Ready | — |
 | AI describe | SCR‑ORG‑065 | `properties/{id}/ai/describe/` | POST | → title, description, flagged sentences | Ready (flag, throttle) | — |
 | AI extract | SCR‑ORG‑065 | `properties/{id}/ai/extract/` | POST | `{text}` → field suggestions | Ready (flag, throttle) | — |
 | Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | impressions, views, saves, enquiries, conversion | Ready | verify per‑listing filter (FBG‑030) |

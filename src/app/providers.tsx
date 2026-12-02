@@ -1,8 +1,10 @@
 "use client";
 
+import { DirectionProvider } from "@radix-ui/react-direction";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { useEffect, useState } from "react";
+import { isRTL } from "@/i18n/config";
 import { api } from "@/lib/api";
 
 export function Providers({
@@ -24,9 +26,12 @@ export function Providers({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
+      {/* Radix primitives (Tabs, Select, menus, radio groups) default to LTR; follow the page (KI-FE-042). */}
+      <DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}>
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </DirectionProvider>
     </NextIntlClientProvider>
   );
 }

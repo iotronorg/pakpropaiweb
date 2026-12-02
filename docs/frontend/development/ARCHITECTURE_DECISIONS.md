@@ -121,3 +121,16 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** a pure module per list (`features/listings/query.ts`) parses URL params (dropping values the backend would reject), writes them back without defaults, and builds API params; the page only calls `router.replace`. Any change except paging resets to page 1. Text search updates after 350 ms. Query keys use the API params under `['org', orgId, …]`.
 - **Consequences:** the next lists (leads, tasks) follow the same shape; state isn't duplicated in component state or stores.
 
+
+## FE‑ADR‑019 · AI suggestions write into the form, never to the API; the assistant reads the saved listing
+- **Date:** 2026‑12‑02 (session 6)
+- **Context:** Master spec §8 requires explicit human approval for AI output. The backend assistant (T‑3050) saves nothing and works on the stored listing, while the wizard autosaves and the edit form saves on demand.
+- **Decision:** "Use"/"Accept" only call `form.setValue` (dirty + validated); persistence is the screen's normal path (wizard autosave, edit Save). Before each AI call the wizard flushes autosave; the edit form shows an "unsaved changes" warning instead of saving silently. Results live in the parent component so closing the Sheet keeps them; "Dismiss" clears them. Suggestions the form can't hold (market attributes — FBG‑004, instalments) are shown but not applicable rather than being PATCHed around the form.
+- **Alternatives:** sending the backend's ready `patch` body directly (bypasses the form's validation and the person's Save); auto‑saving before AI calls in the edit form (would save changes the person hadn't confirmed).
+- **Consequences:** later AI panels (lead summaries, reply drafts) follow the same rule. When FBG‑004 lands, `suggestionToForm` gains the attribute fields.
+
+## FE‑ADR‑020 · One Radix `DirectionProvider` at the app root
+- **Date:** 2026‑12‑02 (session 6)
+- **Context:** Radix primitives don't read `<html dir>`; without a provider they render and navigate LTR in Urdu/Arabic (KI‑FE‑042).
+- **Decision:** `DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}` in `app/providers.tsx`; primitives don't take a `dir` prop individually. `@radix-ui/react-direction` declared as a direct dependency (it was already installed by the other Radix packages).
+- **Consequences:** every Radix‑based component follows the locale; the `/dev/ui` gallery's local `dir` switch only affects non‑Radix layout (acceptable for a dev page).

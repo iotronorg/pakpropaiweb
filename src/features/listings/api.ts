@@ -302,6 +302,8 @@ export function useUpdateListing(orgId: WorkspaceOrgId, id: string) {
       api.patch<ListingDetail>(`/properties/${encodeURIComponent(id)}/`, body).then((r) => r.data),
     onSuccess: (detail) => {
       qc.setQueryData(listingKeys.detail(orgId, id), detail);
+      // The AI missing-info checklist reads the saved listing (FE-PROP-007).
+      void qc.invalidateQueries({ queryKey: [...listingKeys.all(orgId), "assistant", id] });
       return qc.invalidateQueries({ queryKey: [...listingKeys.all(orgId), "list"] });
     },
   });

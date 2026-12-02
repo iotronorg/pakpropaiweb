@@ -226,3 +226,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Also completed:** FE‑PROP‑003 listing wizard + edit form — verified live; new FBG‑052 (create response has no `id`, workaround), KI‑FE‑039/040, KI‑FE‑038 closed. Verification: jest 282/282 (23 suites), tsc clean, eslint 52 (baseline), build ✔.
 - **Next session starts with:** FE‑PROP‑007 AI listing assistant panel.
 
+
+## Session 6 — 2026‑12‑02
+
+**Objective:** FE‑PROP‑007 AI listing assistant panel (next task in the trackers).
+
+**Starting state:** `development` @ `e8c3d63`, clean tree (owner committed session 5 as "sessions 06–09"). Tracker claims re‑checked against code: FE‑PROP‑001/002/003/005/006 present with tests; FE‑PROP‑007 not started.
+
+**Tasks worked on:** FE‑PROP‑007 (Completed). KI‑FE‑042 found and fixed on the way.
+
+**Files created:** `src/features/listings/{assistant.ts,ListingAssistant.tsx}`, `src/__tests__/listing-assistant.test.tsx`.
+
+**Files modified:** `src/features/listings/{NewListingPage.tsx,EditListingPage.tsx,api.ts,index.ts}`, `src/app/providers.tsx`, `src/messages/{en,ur,ar}.json` (`listings.assistant.*`), `package.json` + `package-lock.json` (`@radix-ui/react-direction` declared; no new download); docs `FRONTEND_API_INTEGRATION_MAP.md`, `FRONTEND_MASTER_SPECIFICATION.md` (missing‑info is GET), `FRONTEND_DOCUMENTATION_CHANGELOG.md`, all trackers.
+
+**Bugs fixed:** KI‑FE‑042 (Radix primitives LTR in Urdu/Arabic — app‑wide); during the live check: year shown as "2,019", amenities suggestion read like a replacement, English backend sentences reordered in RTL, "30%" shown as "%30" in Urdu; 3 new lint errors (`set-state-in-effect`) fixed by restructuring, not suppressed.
+
+**Tests executed:** `npx jest` 292/292 (24 suites; 10 new); `npx tsc --noEmit` clean; `npx eslint .` 52 (baseline, pre‑existing; new files 0); `npm run build` ✔ (twice, last after all changes); live check against the local stack with a fake model — see TESTING_STATUS session 6.
+
+**Decisions:** FE‑ADR‑019 (AI suggestions only fill the form; assistant reads the saved listing), FE‑ADR‑020 (root `DirectionProvider`). Doc correction: missing‑info is `GET` in the backend.
+
+**Problems encountered:** Radix Tabs need `mouseDown` in jsdom tests; the first live wizard run returned nothing while `next dev` compiled (re‑run fine); a re‑run of extract after saving correctly found nothing new.
+
+**Blockers:** none for this task. Known: KI‑FE‑041 (backend assistant texts English only), FE‑PROP‑004 still blocked by FBG‑004.
+
+**Stopped at:** FE‑PROP‑007 complete and verified; local stack and dev server torn down; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑PROP‑008 rest — Insights, Verification, Similar tabs on the listing detail (see DEVELOPMENT_STATUS "Exact next action").

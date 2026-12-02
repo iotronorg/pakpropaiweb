@@ -297,7 +297,7 @@ Each journey lists the screens (inventory IDs) and endpoints. Steps that depend 
 ### J4 — Create and publish a listing (agent or org admin)
 1. `/w/{orgId}/listings/new` (SCR‑ORG‑061): step 1 purpose/category/subtype (`GET properties/taxonomy/?market=`), step 2 location (`GET locations/?q=`, map pin with privacy precision), step 3 details (beds, baths, size + unit, floors, year, parking, furnishing, pets; market attributes from the market listing schema — **FBG‑004**), step 4 price (amount, currency, price type, negotiable, on request, deposit, service charge; AE rent cheques), step 5 photos (`POST properties/{id}/upload-images/`, reorder, alt text).
 2. Draft is created at step 1 (`POST properties/` with `status=draft`) so photos and AI can attach.
-3. AI assistant panel: **Check missing info** (`POST properties/{id}/ai/missing-info/`), **Write description** (`POST …/ai/describe/` → editable draft with unsupported sentences flagged), **Extract from notes** (`POST …/ai/extract/` → field suggestions to accept one by one).
+3. AI assistant panel: **Check missing info** (`GET properties/{id}/ai/missing-info/`), **Write description** (`POST …/ai/describe/` → editable draft with unsupported sentences flagged), **Extract from notes** (`POST …/ai/extract/` → field suggestions to accept one by one).
 4. Submit: `POST properties/{id}/transitions/` to `published` or `pending_review` (market `listing_review_required`). 400 lists unmet preconditions inline; 409 shows the allowed transitions.
 5. If moderated: status `pending_review` badge; moderation decision notifies the lister with `/listings/{id}`.
 
