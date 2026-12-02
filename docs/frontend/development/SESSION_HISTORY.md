@@ -229,7 +229,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 ## Session 6 — 2026‑12‑02
 
-**Objective:** FE‑PROP‑007 AI listing assistant panel, then FE‑PROP‑008 listing detail tabs.
+**Objective:** FE‑PROP‑007 AI listing assistant panel, FE‑PROP‑008 listing detail tabs, then FE‑CAL‑001 Calendar.
 
 **Starting state:** `development` @ `e8c3d63`, clean tree (owner committed session 5 as "sessions 06–09"). Tracker claims re‑checked against code: FE‑PROP‑001/002/003/005/006 present with tests; FE‑PROP‑007 not started.
 
@@ -259,4 +259,12 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Stopped at:** FE‑PROP‑007 and FE‑PROP‑008 complete and verified; Phase 2 has only FE‑PROP‑004 left (blocked by FBG‑004); work uncommitted (owner commits).
 
-**Next session starts with:** the first CRM screen in `/w` (Tasks or Calendar), then the FE‑AUTH‑001 login switch (see DEVELOPMENT_STATUS "Exact next action").
+### Session 6 (continued) — FE‑CAL‑001
+- **Completed:** FE‑CAL‑001 Calendar — agenda (Upcoming/Past), appointment drawer (details, confirm/reschedule/complete/no‑show/cancel, feedback), new viewing dialog; nav item live. Files: new `src/features/calendar/*`, `src/app/w/[orgId]/calendar/**`, `src/__tests__/calendar.test.tsx`; modified `nav.ts`, `lib/format/index.ts`, messages (en/ur/ar), `workspace-nav.test.ts`.
+- **Bugs found and fixed before release:** feedback side is `user`, not `client` (found in the live seed); RTL listing titles cut at their start; time/zone order in the drawer.
+- **Gaps:** FBG‑055 (upcoming omits rescheduled; no ordering — confirmed live). KI‑FE‑045/046. ADR FE‑ADR‑021.
+- **Tests:** `npx jest` 307/307 (26 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live check agent desktop (all actions, 409 then 201 booking), owner read‑only, agent Urdu 375 px; stack torn down (pre‑existing containers untouched).
+
+**Stopped at:** FE‑PROP‑007, FE‑PROP‑008, FE‑CAL‑001 complete and verified; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑001 login switch + FE‑SHELL‑002 redirects (owner condition met), then FE‑CRM‑004 Tasks (see DEVELOPMENT_STATUS "Exact next action").

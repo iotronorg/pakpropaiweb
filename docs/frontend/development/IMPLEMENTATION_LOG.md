@@ -165,3 +165,9 @@ Meaningful implementation changes, newest last.
 - Messages `listings.insights.*`, `detail.tabs.{insights,verification,similar}` (en/ur/ar).
 - Gaps recorded: FBG‑053, FBG‑054; FBG‑030 closed.
 - **Verification:** 7 new tests; live check (TESTING_STATUS session 6).
+
+### 2026‑12‑02 · FE‑CAL‑001 completed — Calendar agenda, appointment drawer, new viewing (session 6)
+- New `features/calendar/`: `api.ts` (agenda infinite query with upcoming merge and backwards past paging, detail, actions, feedback, agent profile, lead/listing options, create with Idempotency‑Key; keys under `['org', orgId, 'appointments', …]` shared with Home), `time.ts` (zone conversion), `CalendarPage.tsx`, `AppointmentDrawer.tsx`, `NewAppointmentDialog.tsx`, `index.ts`.
+- Routes `app/w/[orgId]/calendar/page.tsx`, `calendar/[appointmentId]/page.tsx` (redirect). Nav: calendar `ready: true`. `lib/format`: `formatDayLong`.
+- Messages `calendar.*` (en/ur/ar). Tests: `calendar.test.tsx` (8); `workspace-nav.test.ts` expects calendar among ready items.
+- Gaps: FBG‑055. KI‑FE‑045/046. ADR FE‑ADR‑021.

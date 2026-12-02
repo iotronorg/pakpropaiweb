@@ -1,0 +1,42 @@
+/**
+ * Wall-clock ↔ instant in an IANA zone, for `<input type="datetime-local">`
+ * (which has no zone). The agent picks a time "in Asia/Karachi" whatever the
+ * browser's zone is.
+ */
+
+const PARTS = { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" } as const;
+
+function partsIn(ms: number, timeZone?: string) {
+  const out: Record<string, number> = {};
+  for (const p of new Intl.DateTimeFormat("en-US", { ...PARTS, timeZone }).formatToParts(new Date(ms))) {
+    if (p.type !== "literal") out[p.type] = Number(p.value);
+  }
+  return out;
+}
+
+/** Milliseconds the zone is ahead of UTC at that instant. */
+function offset(ms: number, timeZone?: string) {
+  const p = partsIn(ms, timeZone);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
+}
+
+const WALL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/** "2026-12-05T15:30" in `timeZone` → ISO instant; null when not a valid value. */
+export function wallToIso(wall: string, timeZone?: string): string | null {
+  const m = WALL.exec(wall);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  if (!timeZone) return new Date(y, mo - 1, d, h, mi).toISOString();
+  let ms = guess - offset(guess, timeZone);
+  ms = guess - offset(ms, timeZone); // second pass settles DST edges
+  return new Date(ms).toISOString();
+}
+
+/** ISO instant → "2026-12-05T15:30" as seen in `timeZone`. */
+export function isoToWall(iso: string | Date, timeZone?: string): string {
+  const p = partsIn(new Date(iso).getTime(), timeZone);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour % 24)}:${pad(p.minute)}`;
+}

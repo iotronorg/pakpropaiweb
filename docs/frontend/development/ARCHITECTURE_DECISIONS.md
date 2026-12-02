@@ -134,3 +134,9 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Context:** Radix primitives don't read `<html dir>`; without a provider they render and navigate LTR in Urdu/Arabic (KI‑FE‑042).
 - **Decision:** `DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}` in `app/providers.tsx`; primitives don't take a `dir` prop individually. `@radix-ui/react-direction` declared as a direct dependency (it was already installed by the other Radix packages).
 - **Consequences:** every Radix‑based component follows the locale; the `/dev/ui` gallery's local `dir` switch only affects non‑Radix layout (acceptable for a dev page).
+
+## FE‑ADR‑021 · Calendar: drawer in the URL, times entered in a named zone
+- **Date:** 2026‑12‑02 (session 6)
+- **Context:** Appointment links (`/w/{org}/calendar/{id}`, notifications) must open one viewing over the agenda; `<input type="datetime-local">` has no zone, while agents and properties may be in a different zone from the browser.
+- **Decision:** the open appointment is `?open=<id>` on `/calendar`; `/calendar/[appointmentId]` redirects there (server `redirect`). Times are typed as wall‑clock in a named IANA zone — the property's (`appointment.timezone`) for reschedule, the agent's session zone for new viewings — and converted with `features/calendar/time.ts` (`wallToIso` / `isoToWall`, DST‑safe); the zone is shown as field help. Display uses the property's zone and adds the viewer's own time when it differs.
+- **Consequences:** shareable, back‑button‑friendly drawers without a parallel route; no date library added.

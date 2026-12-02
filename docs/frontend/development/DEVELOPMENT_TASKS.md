@@ -17,7 +17,7 @@ Last updated: 2026‑12‑01 (session 5).
 | M‑FE‑0 Foundation | 0 | 22 | 15 | 0 | 2 | 5 |
 | M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 7 | 0 | 1 | 0 |
-| M‑FE‑3 Agent workspace pilot | 3 | 12 | 0 | 0 | 3 | 9 |
+| M‑FE‑3 Agent workspace pilot | 3 | 12 | 1 | 0 | 3 | 8 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 1 | 6 |
 | M‑FE‑MVP | 8 | 5 | 0 | 0 | 1 | 4 |
@@ -216,7 +216,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | FE-WA-001 | Inbox (two‑tab fallback: WhatsApp sessions + threads), polling | P0 | Pending (full version Blocked FBG‑005/016) | FE‑FOUND‑017 |
 | FE-WA-002 | Take/release control, composer, suggested replies, 24 h window | P0 | Pending | FE‑WA‑001 |
 | FE-WA-003 | Template send after 24 h | P1 | Blocked (FBG‑017) | FE‑WA‑002 |
-| FE-CAL-001 | Calendar agenda, appointment drawer actions, new appointment | P0 | Pending | FE‑FOUND‑008 |
+| FE-CAL-001 | Calendar agenda, appointment drawer actions, new appointment | P0 | **Completed** (session 6) | FE‑FOUND‑008 | `/w/[orgId]/calendar` (+ `/calendar/[id]` → `?open=id`). Agenda grouped by day (Today/Tomorrow), views Upcoming (soonest first; rescheduled merged in — FBG‑055) and Past (newest first by reading pages backwards; status filter; "Needs outcome" for past active viewings). Drawer: time in the property's zone (+ the viewer's when different), client phone (`tel:`) or "not shared", listing link, agent, place, video link, participants, notes; agent actions confirm / reschedule (zone‑aware, 409 shown) / complete / no‑show / cancel (confirm dialog); feedback after the viewing (visitor's shown, agent's saved/edited). New viewing dialog (agents): lead (first 100, FBG‑015), listing search, time in the agent's zone, length, place, link, notes; agent id from `agents/me/`; Idempotency‑Key reused for an unchanged retry. Staff see the org calendar read‑only (matrix §4.1). Nav item enabled. `features/calendar/*`; tests `calendar.test.tsx` (8). Verified live (agent, owner, Urdu 375 px). Not included: Day/Week grid and agent filter (FBG‑008), ICS. |
 | FE-CAL-002 | Availability editor | P1 | Pending | FE‑FOUND‑009 |
 | FE-CRM-006 | Routing rules and agent routing | P1 | Pending | FE‑SHELL‑001 |
 | FE-CRM-007 | Clickable notifications | P1 | Pending (links need FBG‑007) | FE‑SHELL‑001 |

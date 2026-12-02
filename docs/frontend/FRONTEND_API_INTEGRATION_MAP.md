@@ -103,7 +103,7 @@
 | Contacts | SCR‑ORG‑050/051 | `leads/contacts/`, `…/{user_id}/`, `…/{user_id}/messages/` | GET | — | Partial | FBG‑002 (first gate by `User.role`) |
 | Tasks | SCR‑ORG‑015/016 | `leads/tasks/`, `leads/tasks/{id}/` | GET/POST/PATCH/DELETE | membership visibility; reminders by beat job | Ready | FBG‑015 (verify filters `status`, `assignee`, `lead`, `due_before`) |
 | Offers | SCR‑ORG‑055/056 | `leads/offers/`, `…/{id}/`, `…/{id}/decide/`, `…/summary/` | GET/POST | never edited; counter via new offer with `previous` | Ready | — |
-| Appointments (professional) | SCR‑ORG‑040/042/043 | `leads/appointments/`, `…/{id}/`, `…/{id}/confirm/`, `reschedule/`, `cancel/`, `complete/`, `no-show/`, `feedback/` | GET/POST/PATCH | filters `status`, `lead`, `upcoming` | Partial | FBG‑008 (date range, agent filter, ICS for agents) |
+| Appointments (professional) | SCR‑ORG‑040/042/043 | `leads/appointments/`, `…/{id}/`, `…/{id}/confirm/`, `reschedule/`, `cancel/`, `complete/`, `no-show/`, `feedback/` | GET/POST/PATCH | filters `status`, `lead`, `upcoming` (scheduled + confirmed only, FBG‑055); list ordered `scheduled_at` ascending, 20/page; `confirm` from scheduled/rescheduled, `complete`/`cancel` from any active, `no-show` only after start, `reschedule` future only → `rescheduled`; 409/429 `viewing.*` when the agent is busy; feedback sides `user` (visitor) and `agent`, after the viewing ends | Partial | FBG‑008 (date range, agent filter, ICS for agents), FBG‑055 |
 
 ## 5. Inbox, WhatsApp, threads, realtime
 

@@ -167,6 +167,19 @@ export function formatTime(value: string | Date | null | undefined, opts: Omit<D
   }).format(d);
 }
 
+/** "Friday, 5 Dec 2026" — day headings in agendas. */
+export function formatDayLong(value: string | Date | null | undefined, opts: Omit<DateTimeOptions, "dateOnly" | "withZone"> = {}): string {
+  const d = toDate(value);
+  if (!d) return EMPTY;
+  return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
+    timeZone: opts.timeZone,
+    weekday: "long",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(d);
+}
+
 /** Calendar day key ("2026-12-01") of an instant in a time zone; for "is it today?" checks. */
 export function dayKey(value: string | Date, timeZone?: string): string {
   const d = value instanceof Date ? value : new Date(value);

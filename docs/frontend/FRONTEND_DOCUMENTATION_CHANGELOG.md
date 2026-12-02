@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v1.7 — 2026-12-02 — Calendar (gap analysis, API map)
+
+- **FBG‑055** `upcoming=true` drops rescheduled viewings and lists can't be ordered (P2). API map appointments row: feedback sides are `user` (visitor) and `agent`; transitions and their allowed source statuses recorded. Record only; no backend change (owner decision).
+
 ## v1.6 — 2026-12-02 — Listing detail tabs (gap analysis)
 
 - **FBG‑030** closed: per‑listing performance filter exists (`?listing=`) and was verified on a local backend. **FBG‑053** verification requests can't be read back and repeat (P2). **FBG‑054** similar rows carry no organization (P3). Record only; no backend change (owner decision).
