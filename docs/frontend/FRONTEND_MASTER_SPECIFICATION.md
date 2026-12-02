@@ -283,7 +283,7 @@ Each journey lists the screens (inventory IDs) and endpoints. Steps that depend 
 1. `/register/organization` → `POST organizations/register/` → OTP `organizations/register/verify-otp/`.
 2. `/w/{orgId}/onboarding` wizard: org profile (`PATCH organizations/me/`), market/country, branding (`PUT organizations/me/theme/`).
 3. WhatsApp: start provisioning (`POST provisioning/start/`), poll `provisioning/status/` (existing `useProvisioningStatus`), retry on failure; or manual credentials (`PATCH whatsapp/config/`, `POST whatsapp/config/verify/`, `test-message/`).
-4. Invite team (`POST organizations/me/members/` → pending invite), set routing (`PUT leads/assignment/rules/`), pipeline stages (defaults created on first read).
+4. Invite team (`POST organizations/me/members/` → pending invite), set routing (`PATCH leads/assignment/rules/`), pipeline stages (defaults created on first read).
 5. Go‑live checklist (`/w/{orgId}/onboarding/go-live`): number verified, test message delivered, ≥1 agent with availability, ≥1 published listing, plan active.
 
 ### J3 — AI lead to human reply (agent)
@@ -307,8 +307,8 @@ Each journey lists the screens (inventory IDs) and endpoints. Steps that depend 
 3. Calendar (SCR‑ORG‑040): day/week/list; confirm (`POST leads/appointments/{id}/confirm/`), reschedule (`…/reschedule/`), cancel, complete, no‑show, record feedback (`GET/POST …/feedback/`). `.ics` via `viewings/{id}/calendar.ics` is consumer‑scoped; agents get calendar export after FBG‑008.
 
 ### J6 — Team lead distribution (team manager)
-1. Routing page (SCR‑ORG‑091): strategy (best match / round robin / least loaded), city/area/language/specialization matching (off/prefer/require), caps, availability rule (`GET/PUT leads/assignment/rules/`).
-2. Per‑agent routing: pause, caps, areas, languages (`leads/assignment/team/{agent_id}/`).
+1. Routing page (SCR‑ORG‑091): strategy (best match / round robin / least loaded), city/area/language/specialization matching (off/prefer/require), caps, availability rule (`GET/PATCH leads/assignment/rules/`).
+2. Per‑agent routing: pause and own lead limit (`leads/assignment/team/{agent_id}/`); areas, languages and specializations are shown from the agent's own profile (editing them here needs FBG‑061).
 3. Leads table: filter unassigned (**FBG‑015**), select many → **Assign** (`POST leads/bulk-assign/`) or per lead **Suggest agents** (`GET leads/{id}/suggest-agents/`) → assign.
 4. Pipeline board: drag card → `POST leads/{id}/move-stage/`.
 

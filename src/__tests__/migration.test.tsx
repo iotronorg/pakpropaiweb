@@ -53,7 +53,7 @@ describe("login destination", () => {
 });
 
 describe("unbuilt /w items link to the legacy page for the account type", () => {
-  it("developer owner: Leads, Analytics, Team, AI, Settings, Billing → /organization/*; Routing stays hidden", () => {
+  it("developer owner: Leads, Analytics, Team, AI, Settings, Billing → /organization/*; Routing is built", () => {
     const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID, openGaps: new Set() });
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
     expect(Object.fromEntries(items.filter((i) => !i.ready).map((i) => [i.key, i.legacyHref]))).toEqual({
@@ -64,7 +64,7 @@ describe("unbuilt /w items link to the legacy page for the account type", () => 
       settings: "/organization/settings",
       billing: "/organization/billing/invoices",
     });
-    expect(items.map((i) => i.key)).not.toContain("routing"); // unbuilt, no legacy page
+    expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
   });
 
   it("agent: Leads and Analytics → /agent/*; no legacy for other account types", () => {

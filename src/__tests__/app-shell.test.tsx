@@ -81,8 +81,8 @@ describe("AppShell sidebar", () => {
     // Unbuilt items with a legacy page link there, marked "Old version" (FE-SHELL-002)…
     expect(nav.getByRole("link", { name: /^Leads.*Old version$/ })).toHaveAttribute("href", "/organization/leads");
     expect(nav.getByRole("link", { name: /^Billing.*Old version$/ })).toHaveAttribute("href", "/organization/billing/invoices");
-    // …the rest are disabled rows in development builds.
-    expect(nav.getByText("Routing").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    // Built screens link into the workspace (Routing: FE-CRM-006).
+    expect(nav.getByRole("link", { name: "Routing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/routing`);
     expect(screen.getByRole("main")).toHaveTextContent("Page content");
   });
 

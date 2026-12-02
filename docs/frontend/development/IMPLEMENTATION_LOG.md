@@ -209,3 +209,10 @@ Meaningful implementation changes, newest last.
 - Messages `inbox.reply.*` (en/ur/ar); removed `inbox.replySoon*`, `lead.conversation*`.
 - FE‑ADR‑025, FBG‑060, KI‑FE‑057/058. Tests `inbox-reply.test.tsx` (12); inbox/lead‑detail tests updated.
 - **Verification:** jest 357/357 (33 suites), tsc clean, eslint baseline 52 (touched 0), build ✔; live as agent + owner, Urdu 375 px.
+
+### 2026‑12‑02 · FE‑CRM‑006 completed — Routing (session 7)
+- New `features/routing/api.ts` (`useRules`, `useTeam`, `useSaveRules` — PATCH with changed fields only, `useUpdateAgentRouting`; helpers `parseCap`, `rulesDiff`, `blockReason`), `features/routing/RoutingPage.tsx` (rules form: strategy radios, four off/prefer/require criteria, only‑available switch, team lead limit; sticky Save/Discard bar, unsaved‑changes warning, server field errors on fields; team list with "gets new leads" or the reason not, pause switch, own‑limit dialog), route `app/w/[orgId]/routing/page.tsx`, nav item Routing `ready: true`.
+- `CardHeader` gains optional `level` (2 | 3, default 3) so page‑level cards keep heading order (axe).
+- Messages `routing.*` (en/ur/ar). Tests `routing.test.tsx` (6); nav/app‑shell/migration tests updated (Routing is now a built link).
+- Backend findings: rules are PATCH not PUT (spec fixed); per‑agent routing takes only pause/limit (FBG‑061). KI‑FE‑059/060.
+- **Verification:** jest 363/363 (34 suites), tsc clean, eslint on touched files 0, build ✔ (`/w/[orgId]/routing`); live as owner + agent, Urdu 375 px.

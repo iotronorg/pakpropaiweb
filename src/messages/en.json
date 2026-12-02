@@ -1678,5 +1678,125 @@
       "cancel": "Cancel",
       "closed": "Enquiry closed"
     }
+  },
+  "routing": {
+    "noAccess": {
+      "title": "You can't see lead routing",
+      "body": "Ask your organization's owner for access."
+    },
+    "title": "Routing",
+    "subtitle": "How new leads are given to your agents.",
+    "readOnly": "Only the owner, admins and team managers can change routing.",
+    "defaults": {
+      "title": "Using the default rules",
+      "body": "Nothing has been saved yet: best match, city required, specialization preferred, no limit. Saving here replaces them."
+    },
+    "strategy": {
+      "title": "Who gets the lead",
+      "body": "Among the agents who pass the checks below.",
+      "best_match": {
+        "label": "Best match",
+        "body": "The agent who fits best: rating, verification, city and current load."
+      },
+      "least_loaded": {
+        "label": "Fewest open leads",
+        "body": "The agent with the fewest open leads right now."
+      },
+      "round_robin": {
+        "label": "Round robin",
+        "body": "Agents take turns, in the order they joined."
+      }
+    },
+    "match": {
+      "title": "Matching",
+      "body": "What an agent must have in common with the lead.",
+      "match_city": {
+        "label": "City",
+        "body": "The lead's city is one of the agent's cities."
+      },
+      "match_area": {
+        "label": "Area",
+        "body": "The area of the listing they asked about is one of the agent's areas."
+      },
+      "match_language": {
+        "label": "Language",
+        "body": "The language the person writes in is one of the agent's languages."
+      },
+      "match_specialization": {
+        "label": "Specialization",
+        "body": "What they want (buy, rent, invest…) fits the agent's specializations."
+      },
+      "modes": {
+        "off": "Ignore",
+        "prefer": "Prefer",
+        "require": "Require"
+      },
+      "note": "Require keeps the lead waiting in the queue when no agent matches. Prefer uses matching agents when there are any, otherwise everyone. A lead that doesn't say (for example, no city) skips that check."
+    },
+    "limits": {
+      "title": "Availability and limits",
+      "onlyAvailable": "Only agents marked available",
+      "onlyAvailableBody": "Busy or offline agents get no new leads.",
+      "cap": "Open leads per agent",
+      "capBody": "Agents at the limit get no new leads. Leave empty for no limit. An agent's own limit replaces it.",
+      "capInvalid": "A whole number from {min} to {max}, or empty for no limit.",
+      "noLimit": "No limit"
+    },
+    "saved": "Routing saved",
+    "failed": "Couldn't save routing",
+    "unsaved": "Unsaved changes",
+    "upToDate": "All changes saved",
+    "discard": "Discard",
+    "save": "Save",
+    "team": {
+      "title": "Team",
+      "body": "Who gets new leads now. Areas, languages and specializations come from each agent's own profile.",
+      "empty": "No agents in this organization yet.",
+      "freelance": "Freelance",
+      "receives": "Gets new leads",
+      "reasons": {
+        "inactive": "Inactive",
+        "paused": "Paused",
+        "at_cap": "At limit",
+        "unavailable": "Not available"
+      },
+      "availability": {
+        "available": "Available",
+        "busy": "Busy",
+        "offline": "Offline",
+        "unknown": "Status not known"
+      },
+      "load": "{open} of {cap} open leads",
+      "loadNoCap": "{open, plural, =1 {# open lead} other {# open leads}}, no limit",
+      "ownCap": "own limit",
+      "cities": "Cities",
+      "areas": "Areas",
+      "languages": "Languages",
+      "specializationsLabel": "Specializations",
+      "specializations": {
+        "residential_buy": "Residential buy/sell",
+        "residential_rent": "Residential rent",
+        "commercial": "Commercial",
+        "plots": "Plots and land",
+        "new_projects": "New projects",
+        "luxury": "Luxury"
+      },
+      "noProfile": "No cities, areas, languages or specializations on their profile.",
+      "accepts": "Accepts new leads",
+      "resumed": "{name} gets new leads again",
+      "paused": "{name} is paused",
+      "failed": "That didn't work",
+      "editCap": "Limit",
+      "editCapFor": "Lead limit for {name}",
+      "capTitle": "Lead limit for {name}",
+      "capBody": "Their own limit replaces the team limit.",
+      "capInvalid": "A whole number from {min} to {max}, or empty to use the team limit.",
+      "capSaved": "Limit saved for {name}",
+      "capLabel": "Open leads at most",
+      "capHelp": "Leave empty to use the team limit.",
+      "useTeamLimit": "Team limit",
+      "cancel": "Cancel",
+      "saveCap": "Save limit"
+    }
   }
 }

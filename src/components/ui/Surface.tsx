@@ -58,11 +58,12 @@ export function Card({
   );
 }
 
-export function CardHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function CardHeader({ title, description, actions, level = 3 }: { title: string; description?: string; actions?: ReactNode; level?: 2 | 3 }) {
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <div className="flex items-start gap-3 border-b border-default px-4 py-3">
       <div className="min-w-0 flex-1">
-        <h3 className="text-base font-semibold text-default">{title}</h3>
+        <Heading className="text-base font-semibold text-default">{title}</Heading>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

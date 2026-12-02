@@ -334,3 +334,12 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑WA‑001 and FE‑WA‑002 complete and verified; work uncommitted (owner commits).
 
 **Next session starts with:** FE‑CRM‑006 routing rules (DEVELOPMENT_STATUS "Exact next action").
+
+### Session 7 (continued) — FE‑CRM‑006 Routing
+- **Completed:** FE‑CRM‑006 — `/w/[orgId]/routing`: how leads are given out (strategy, matching, availability, team limit) and who gets them now (pause, own limit, reason an agent gets none).
+- **Files:** new `src/features/routing/{api.ts,RoutingPage.tsx,index.ts}`, `src/app/w/[orgId]/routing/page.tsx`, `src/__tests__/routing.test.tsx`; modified `src/components/layout/workspace/nav.ts`, `src/components/ui/Surface.tsx` (`CardHeader level`), `src/messages/{en,ur,ar}.json`, `src/__tests__/{workspace-nav,app-shell,migration}.test.*`; docs gap analysis (FBG‑061), API map, master spec, screen inventory, changelog v2.5, trackers.
+- **Found:** spec said `PUT rules/` — backend is `PATCH`; managers can't edit an agent's areas/languages (FBG‑061); non‑owner staff can't reach `/w` at all yet (FBG‑001 — read‑only view verified only in tests, KI‑FE‑059).
+- **Problems:** first live run saved rules, so re‑runs reset `AssignmentRules`/`AgentRouting` in the test DB; toast text matched twice (toast + live region) in the script.
+- **Tests:** `npx jest` 363/363 (34 suites); `tsc` clean; eslint touched files 0; `npm run build` ✔; live owner + agent, Urdu 375 px; stack torn down.
+
+**Next session starts with:** FE‑CRM‑007 clickable notifications (DEVELOPMENT_STATUS "Exact next action").

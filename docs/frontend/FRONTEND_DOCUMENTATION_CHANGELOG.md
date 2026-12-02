@@ -9,6 +9,11 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v2.5 — 2026-12-02 — Routing (FBG‑061, API map, spec PUT → PATCH)
+
+- **FBG‑061** added (P2, optional): per‑agent routing accepts only pause and limit; the spec's "edit areas, languages" needs the backend or a spec change.
+- API map, master spec §routing, screen inventory SCR‑ORG‑091: rules are `PATCH` (changed fields only), not `PUT`; response shapes recorded; SCR‑ORG‑091 built.
+
 ## v2.4 — 2026-12-02 — Replying in the inbox (FBG‑060, API map, FE‑ADR‑025)
 
 - **FBG‑060** added: `send-message` reports success when WhatsApp refused (201, empty `wa_message_id`); agents can't hand back after the 180 s control lock. Confirmed live. Record only; no backend change.
