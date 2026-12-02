@@ -382,7 +382,6 @@
       "admin": "Platform admin",
       "client": "Client"
     },
-    "adapterWarning": "Workspace access is computed from limited account data in this build. Some roles may not see their organization yet.",
     "orgRole": {
       "owner": "Owner",
       "org_admin": "Admin",
@@ -612,8 +611,8 @@
       "next": "Next"
     },
     "noAccess": {
-      "title": "Listings aren't available for your account yet",
-      "body": "Your organization's owner can still see and manage listings. This changes when your account can be scoped to this organization."
+      "title": "Your role doesn't include listings here",
+      "body": "Ask an owner or admin of this organization for access."
     },
     "verification": {
       "verified": "Verified",
@@ -1829,5 +1828,93 @@
       "body": "No unread notifications."
     },
     "more": "Show older"
+  },
+  "leadList": {
+    "title": "Leads",
+    "subtitleOrg": "Every lead in your organization.",
+    "subtitleOwn": "The leads assigned to you.",
+    "noAccess": {
+      "title": "You can't see leads",
+      "body": "Ask an owner or admin of this organization for access."
+    },
+    "viewsLabel": "Lead views",
+    "views": {
+      "all": "All",
+      "needs_reply": "Needs reply",
+      "unassigned": "Unassigned"
+    },
+    "tableCaption": "Leads",
+    "columns": "Columns",
+    "col": {
+      "lead": "Lead",
+      "intent": "Looking to",
+      "score": "Score",
+      "stage": "Stage",
+      "source": "Source",
+      "agent": "Agent",
+      "activity": "Last activity",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "needsReply": "Needs reply",
+    "assign": "Assign",
+    "reassign": "Reassign",
+    "assignFor": "Assign an agent to {name}",
+    "source": {
+      "whatsapp": "WhatsApp",
+      "referral": "Referral",
+      "referral_viral": "Shared referral",
+      "web": "Website",
+      "manual": "Added by hand"
+    },
+    "filters": {
+      "search": "Search leads",
+      "searchPlaceholder": "Name or phone number",
+      "stage": "Stage",
+      "anyStage": "Any stage",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "more": "More filters",
+      "moreCount": "More filters ({count})",
+      "intent": "Looking to",
+      "anyIntent": "Anything",
+      "source": "Source",
+      "anySource": "Any source",
+      "agent": "Agent",
+      "anyAgent": "Anyone",
+      "mine": "Assigned to me",
+      "agentOffHint": "Not used in the Unassigned view.",
+      "scoreMin": "Minimum score (1–100)",
+      "scoreError": "Enter a whole number from 1 to 100.",
+      "createdFrom": "Created from",
+      "createdTo": "Created to",
+      "dateRangeError": "The start date is after the end date.",
+      "apply": "Apply",
+      "reset": "Reset",
+      "clear": "Clear filters"
+    },
+    "empty": {
+      "filteredTitle": "No leads match these filters",
+      "filteredBody": "Try fewer filters or a different search.",
+      "all": {
+        "title": "No leads yet",
+        "body": "Leads appear here when people message your WhatsApp number or are added by your team."
+      },
+      "mineBody": "Leads appear here when they are assigned to you.",
+      "needs_reply": {
+        "title": "Nobody is waiting for a reply",
+        "body": "Leads whose newest message is from the person show up here."
+      },
+      "unassigned": {
+        "title": "Every lead has an agent",
+        "body": "New leads without an agent show up here."
+      }
+    },
+    "pager": {
+      "label": "Pages",
+      "summary": "{from}–{to} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    }
   }
 }

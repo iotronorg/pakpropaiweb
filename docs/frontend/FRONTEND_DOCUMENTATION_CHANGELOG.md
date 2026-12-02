@@ -9,6 +9,20 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-02 — Frontend session 8: Leads list built (FE‑CRM‑001)
+
+- Screen inventory SCR‑ORG‑010 built; API map lead‑list row integrated (filters as shipped in FBG‑015). New follow‑up task FE‑CRM‑008 (new lead, bulk assign).
+
+## 2026-12-02 — Frontend session 8: viewers get totals only (FBG‑062 decided)
+
+- Owner decision: viewers get aggregate totals, no pipeline board. ROLE_AND_PERMISSION_MATRIX §4 `pipeline.view` and §5.1 sidebar: viewer → —; FBG‑062 closed as a decision (no backend change). Home shows viewers the organization's lead totals.
+
+## 2026-12-02 — Frontend session 8: session bootstrap adopted, FBG‑062
+
+- Gap analysis: new **FBG‑062** (pipeline board returns no leads to viewers; matrix grants them a read‑only board). Frontend hides Pipeline for viewers until decided (KI‑FE‑064).
+- Development trackers: tasks blocked only by gaps closed in backend s46 moved to Pending (FE‑FOUND‑011/012, FE‑PROP‑004, FE‑CRM‑001/005, FE‑WA‑003, FE‑ORG‑004, FE‑ADMIN‑002, FE‑QA‑005); FE‑CRM‑007 In Progress; new FE‑AUTH‑007 Completed.
+- FRONTEND_ARCHITECTURE §5.1: the temporary session adapter is gone; the session is mapped from `auth/me/` (plus the `agents/me/` probe for agent profiles).
+
 
 ## 2026-12-02 — Backend session 46 closed the backend gaps
 

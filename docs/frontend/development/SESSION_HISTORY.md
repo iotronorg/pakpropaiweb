@@ -351,3 +351,40 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Tests:** `npx jest` 368/368 (35 suites); `tsc` clean; eslint touched files 0; `npm run build` ✔; live as owner, Urdu 375 px; stack torn down.
 
 **Next session starts with:** FE‑ORG‑003 WhatsApp settings (DEVELOPMENT_STATUS "Exact next action") — every remaining Phase 3 task is blocked.
+
+## Session 8 — 2026‑12‑02
+
+**Objective:** resume from the verified state and advance the next priority task.
+
+**Starting state:** `development` @ `9ce4a07` (owner commit "session 18": docs only — backend session 46 closed FBG‑001…061 except Future items; gap analysis, API map §15, KNOWN_ISSUES statuses updated). Working tree clean. Backend repo @ `b25ddb2`. The development trackers still showed the session‑7 state (nine tasks Blocked on now‑closed gaps; next action FE‑ORG‑003).
+
+**Verification of previous state:** tracker status vs code matched for sessions 1–7. New finding while verifying the s46 contract against the code: the frontend's bootstrap mapping expected nested `organization` objects, the backend ships flat rows → against the current backend every member would get "No access" (KI‑FE‑062, Critical). This re‑prioritised the session: adopting FBG‑001 came before FE‑ORG‑003.
+
+**Tasks worked on:** FE‑AUTH‑007 (new, Completed); tracker re‑triage after backend s46 (nine tasks Blocked → Pending, FE‑CRM‑007 → In Progress).
+
+**Files created:** none in `src/` (scratchpad only: `seed_s8.py`, `live_s8.mjs`, screenshots).
+
+**Files modified:** `src/lib/session/{adapter,types,use-session}.ts`, `src/lib/permissions/{capabilities,index}.ts`, `src/app/login/page.tsx`, `src/features/home/HomeDashboard.tsx`, `src/messages/{en,ur,ar}.json`, `src/test/fixtures.ts`, 11 test files (`session`, `permissions`, `workspace-guard`, `workspace-nav`, `migration`, `home-dashboard`, `app-shell`, `pipeline`, `listings-page`, `listing-detail`, `listing-form`). Docs: all eight trackers, `FRONTEND_BACKEND_GAP_ANALYSIS.md` (FBG‑062), `FRONTEND_ARCHITECTURE.md` §5.1/5.2, `FRONTEND_DOCUMENTATION_CHANGELOG.md`.
+
+**Bugs fixed:** KI‑FE‑062 (bootstrap shape mismatch — Critical); KI‑FE‑063 (client‑account members couldn't sign in — found live); KI‑FE‑005 closed (adapter replaced). Display time zone now follows `effective_time_zone` (the zone the backend uses for "today") instead of only a usually‑empty saved preference.
+
+**Tests executed:** `npx jest` 364/364 (35 suites); `npx tsc --noEmit -p .` clean; `npx eslint` 52 (baseline, 0 new); `npx next build` ✔; live check on an isolated backend stack (`b25ddb2`) with owner, agent, client‑account sales manager (2 orgs), client‑account viewer and a WhatsApp‑only client, desktop + viewer at 375 px; stack and dev server torn down.
+
+**Decisions:** FE‑ADR‑026 (session from the bootstrap only; capabilities trust membership scoping; `OPEN_BACKEND_GAPS` kept for FBG‑062). New gap **FBG‑062** recorded (viewers' pipeline board is empty; frontend hides Pipeline for viewers) — no backend change, per owner policy.
+
+**Problems encountered:** first Playwright runs: login didn't navigate (the KI‑FE‑063 bug itself); a selector used the wrong label; at 375 px the legacy cookie banner covered Sign in (KI‑FE‑066, pre‑existing). The first viewer screenshot caught the AI card before `next dev` compiled the route (confirmed loaded on re‑run).
+
+**Blockers:** none. Open product question for the owner/backend: FBG‑062 (should viewers see the board read‑only or stage counts only?).
+
+**Stopped at:** FE‑AUTH‑007 complete and verified; trackers updated; all work uncommitted (owner commits).
+
+**Continued (same day, after the owner's "ask me with best option and continue"):** owner decided FBG‑062 → viewers get totals only (no board); FE‑CRM‑001 built.
+
+- **Files created:** `src/features/leads/{LeadsPage.tsx,list-query.ts}`, `src/app/w/[orgId]/leads/page.tsx`, `src/__tests__/leads-list.test.tsx`.
+- **Files modified:** `src/features/leads/{api.ts,index.ts,LeadDetailPage.tsx}` (list + assignees hooks; `AssignDialog` exported), `src/components/layout/workspace/nav.ts` (Leads ready), `src/app/{organization,agent}/leads/page.tsx` (LegacyRedirect), messages `leadList` en/ur/ar, tests `app-shell`, `workspace-nav`, `migration` (+ redirect test), `tasks` (clock fix).
+- **Bugs fixed:** KI‑FE‑067 (tasks test failed after 16:00 PKT). Found: KI‑FE‑068 (`agents/team/` not membership‑aware; Leads uses `leads/tasks/assignees/`).
+- **Tests executed:** `npx jest` 379/379 (36 suites); `tsc` clean; `eslint` 52 baseline (new files 0); `next build` ✔; live check (isolated `fecheck` stack, `b25ddb2`) — see TESTING_STATUS session 8 (cont.).
+- **Problems:** first live assign found no agents — seed artefact (agent `is_active` false, normally set by approval); fixed in the test DB only. At 1280 px the full column set pushed Assign off‑screen → Source/Created hidden by default behind Columns.
+- **Stopped at:** FE‑CRM‑001 complete and verified; trackers updated; uncommitted (owner commits).
+
+**Next session starts with:** adopt shipped contracts in built screens (DEVELOPMENT_STATUS "Exact next action" 1), then FE‑CRM‑008.

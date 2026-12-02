@@ -85,9 +85,10 @@ describe("AppShell sidebar", () => {
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}`);
     // Unbuilt items with a legacy page link there, marked "Old version" (FE-SHELL-002)…
-    expect(nav.getByRole("link", { name: /^Leads.*Old version$/ })).toHaveAttribute("href", "/organization/leads");
+    expect(nav.getByRole("link", { name: /^Analytics.*Old version$/ })).toHaveAttribute("href", "/organization/analytics");
     expect(nav.getByRole("link", { name: /^Billing.*Old version$/ })).toHaveAttribute("href", "/organization/billing/invoices");
-    // Built screens link into the workspace (Routing: FE-CRM-006).
+    // Built screens link into the workspace (Routing: FE-CRM-006, Leads: FE-CRM-001).
+    expect(nav.getByRole("link", { name: "Leads" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads`);
     expect(nav.getByRole("link", { name: "Routing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/routing`);
     expect(screen.getByRole("main")).toHaveTextContent("Page content");
   });
@@ -95,11 +96,11 @@ describe("AppShell sidebar", () => {
   it("follows capabilities: a viewer gets no Inbox, Leads, Settings or Billing", () => {
     renderShell(asRole("viewer"));
     const nav = within(sidebar());
-    // Analytics is also hidden today: FBG-009 (reports scoped by legacy role) narrows reports.view_org.
-    for (const hidden of ["Inbox", "Leads", "Tasks", "Calendar", "Settings", "Billing", "Analytics"]) {
+    // Viewers get totals only: no Pipeline (owner decision, FBG-062).
+    for (const hidden of ["Inbox", "Leads", "Tasks", "Calendar", "Settings", "Billing", "Pipeline"]) {
       expect(nav.queryByText(hidden)).not.toBeInTheDocument();
     }
-    for (const shown of ["Home", "Pipeline", "Listings"]) {
+    for (const shown of ["Home", "Listings"]) {
       expect(nav.getByText(shown)).toBeInTheDocument();
     }
   });

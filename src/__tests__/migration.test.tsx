@@ -34,6 +34,9 @@ describe("login destination", () => {
     expect(loginDestination(makeSession({ account: "developer" }), "/organization")).toBe("/organization");
     // Session lookup failed.
     expect(loginDestination(null, "/agent")).toBe("/agent");
+    // Client accounts: members enter /w (FBG-001); WhatsApp-only clients get "/login" (the page shows no-access).
+    expect(loginDestination(makeSession({ account: "client", role: "sales_manager" }), "/login")).toBe(`/w/${TEST_ORG_ID}`);
+    expect(loginDestination(makeSession({ account: "client" }), "/login")).toBe("/login");
   });
 
   it("honours only a safe same-origin next", () => {
@@ -53,11 +56,10 @@ describe("login destination", () => {
 });
 
 describe("unbuilt /w items link to the legacy page for the account type", () => {
-  it("developer owner: Leads, Analytics, Team, AI, Settings, Billing → /organization/*; Routing is built", () => {
-    const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID, openGaps: new Set() });
+  it("developer owner: Analytics, Team, AI, Settings, Billing → /organization/*; Leads and Routing are built", () => {
+    const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID });
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
     expect(Object.fromEntries(items.filter((i) => !i.ready).map((i) => [i.key, i.legacyHref]))).toEqual({
-      leads: "/organization/leads",
       analytics: "/organization/analytics",
       team: "/organization/team",
       ai: "/organization/ai-monitor",
@@ -67,11 +69,10 @@ describe("unbuilt /w items link to the legacy page for the account type", () => 
     expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
   });
 
-  it("agent: Leads and Analytics → /agent/*; no legacy for other account types", () => {
-    const caps = capabilitiesFor(makeSession({ account: "agent", role: "agent", agentProfile: true }), { orgId: TEST_ORG_ID, openGaps: new Set() });
+  it("agent: Analytics → /agent/*; no legacy for other account types", () => {
+    const caps = capabilitiesFor(makeSession({ account: "agent", role: "agent", agentProfile: true }), { orgId: TEST_ORG_ID });
     const legacy = visibleNav(caps, { includePlanned: false, accountType: "agent" }).filter((i) => !i.ready);
     expect(legacy.map((i) => [i.key, i.legacyHref])).toEqual([
-      ["leads", "/agent/leads"],
       ["analytics", "/agent/analytics"],
     ]);
     expect(visibleNav(caps, { includePlanned: false, accountType: "client" }).every((i) => i.ready)).toBe(true);
@@ -87,6 +88,17 @@ describe("LegacyRedirect", () => {
     });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/calendar`));
     expect(screen.queryByText("Old appointments page")).not.toBeInTheDocument();
+  });
+
+  it("legacy leads lists redirect to /w Leads for members (FE-CRM-001)", async () => {
+    const { default: OrgLeadsRoute } = await import("@/app/organization/leads/page");
+    const { default: AgentLeadsRoute } = await import("@/app/agent/leads/page");
+    const first = renderWithProviders(<OrgLeadsRoute />, { session: makeSession({ account: "developer", role: "owner" }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/leads`));
+    first.unmount();
+    mockReplace.mockReset();
+    renderWithProviders(<AgentLeadsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/leads`));
   });
 
   it("without an organization the legacy page stays", async () => {

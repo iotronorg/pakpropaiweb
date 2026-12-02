@@ -171,3 +171,20 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** let anyone type without taking over (the AI could answer at the same time); trust the 201 (would hide failed deliveries); disable sending entirely until FBG‑016/060 (would keep teams on the legacy page).
 - **Consequences:** state is per page (KI‑FE‑057). The legacy "Reply (old version)" link is gone; the legacy lead pages stay reachable via Leads "Old version" because they still have the copilot stream (FE‑ADR‑023: no redirect).
 
+
+## FE‑ADR‑026 · Session from the bootstrap only; capabilities trust membership scoping
+- **Date:** 2026‑12‑02 (session 8)
+- **Context:** Backend session 46 shipped FBG‑001 (`auth/me/` memberships) and made every `/w` request (which carries `X-Organization-ID`) scope by the membership role (`apps/core/scope.py`). The frontend still had a temporary adapter and narrowed capabilities by account type for FBG‑002/005/009/037/049; its bootstrap mapping expected a nested shape that was never shipped.
+- **Decision:** (1) `composeSession` maps only the shipped bootstrap; the `organizations/`‑based adapter is deleted. `agents/me/` stays as a best‑effort probe because the bootstrap has no `has_agent_profile`. (2) Account‑type narrowing is removed; the `OPEN_BACKEND_GAPS` mechanism stays for real remaining gaps (now only FBG‑062) so the matrix parity tests can still compare against the product rules. (3) Feature flags resolve from the route organization's membership `features`, falling back to platform `features`. (4) `Session.timeZone` is the display zone (`effective_time_zone`); the saved preference is `savedTimeZone`. (5) Login lets the session decide for every account type — client accounts that are members enter `/w`.
+- **Alternatives:** Keep the adapter as a fallback for an older backend (dead code against the backend we ship with, and it masked the shape mismatch); hard‑code the viewer narrowing (breaks the parity tests' ability to check product rules).
+- **Consequences:** A backend without the bootstrap yields no memberships (members see "No access") rather than a degraded session. Suspended organizations show "No access" (they are not in the bootstrap — KI‑FE‑065). The guard's "suspended" screen remains for when the backend reports suspension.
+- **Update (same session):** the owner settled FBG‑062 (viewers: totals only) in the matrix, so no gap remained and the `OPEN_BACKEND_GAPS` mechanism was removed. Re‑add it only for a real future gap.
+- **Modules:** `src/lib/session/*`, `src/lib/permissions/capabilities.ts`, `src/app/login/page.tsx`
+
+## FE‑ADR‑027 · Lead list: URL‑held state, scope‑aware params, assignees from the tasks endpoint
+- **Date:** 2026‑12‑02 (session 8)
+- **Context:** FE‑CRM‑001 needed server filters/sort/paging (FBG‑015) for staff and agents; the backend rejects malformed params with 400 and scopes rows by membership role. `agents/team/` is not membership‑aware (KI‑FE‑068).
+- **Decision:** (1) The list's whole state lives in the URL, parsed and written by a pure module (`list-query.ts`) that drops malformed values, so links are shareable and the server never sees bad input. (2) Params depend on scope: agents never send `assigned_agent` or the Unassigned view (the server already limits them). (3) The agent picker uses `leads/tasks/assignees/`. (4) Assigning from a row reuses the lead page's dialog rather than a second implementation.
+- **Alternatives:** Local component state (loses filters on reload/share); cursor paging (no page counts; page numbers match the listings list); `agents/team/` (fails for client‑account managers).
+- **Consequences:** Same pattern as the Listings list (FE‑PROP‑002). Bulk assign (FE‑CRM‑008) will add row selection on top.
+- **Modules:** `src/features/leads/{list-query.ts,api.ts,LeadsPage.tsx}`

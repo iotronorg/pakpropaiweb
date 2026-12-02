@@ -9,16 +9,15 @@
  * invite acceptance, org switch and profile save. Resolves to `null` when the
  * user is signed out.
  *
- * Until FBG-001 ships, `fetchSession` makes up to three calls (auth/me/,
- * organizations/, agents/me/) and composes the session with the temporary
- * adapter. Secondary calls are best-effort: a failure there yields a session
- * with fewer memberships, never a crash.
+ * One `GET auth/me/` call carries the session bootstrap (FBG-001). Agent and
+ * developer accounts also probe `agents/me/` to learn whether they have an
+ * agent profile (not part of the bootstrap); the probe is best-effort: a
+ * failure means "no profile", never a crash.
  */
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 import { api, logout } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
-import { adaptPageNumber } from "@/lib/api/pagination";
 import { setActiveOrganization } from "@/lib/api/request-context";
 import { useAuthStore } from "@/store/auth";
 import { composeSession } from "./adapter";
@@ -37,25 +36,14 @@ export async function fetchSession(client: Pick<AxiosInstance, "get"> = api): Pr
     if (toApiError(error).kind === "unauthenticated") return null;
     throw error;
   }
-
-  if (Array.isArray(me.memberships)) return composeSession({ me });
-
-  const role = me.role;
-  const [organizations, agentProfile] = await Promise.all([
-    role === "developer"
-      ? client
-          .get("/organizations/")
-          .then((r) => adaptPageNumber(r.data as Json[]).items as Json[])
-          .catch(() => [] as Json[])
-      : Promise.resolve([] as Json[]),
-    role === "agent" || role === "developer"
-      ? client
-          .get("/agents/me/")
-          .then((r) => r.data as Json)
-          .catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  return composeSession({ me, organizations, agentProfile });
+  const hasAgentProfile =
+    me.role === "agent" || me.role === "developer"
+      ? await client.get("/agents/me/").then(
+          () => true,
+          () => false,
+        )
+      : false;
+  return composeSession({ me, hasAgentProfile });
 }
 
 export function useSession() {

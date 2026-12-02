@@ -115,12 +115,12 @@ function baseHandlers() {
   );
 }
 
-function renderWizard(account: "developer" | "client" = "developer") {
+function renderWizard(role: "owner" | "viewer" = "owner") {
   return renderWithProviders(
     <ToastProvider>
       <NewListingPage orgId={TEST_ORG_ID} />
     </ToastProvider>,
-    { session: makeSession({ account, role: "owner" }), orgId: TEST_ORG_ID },
+    { session: makeSession({ account: "developer", role }), orgId: TEST_ORG_ID },
   );
 }
 
@@ -251,9 +251,9 @@ describe("New listing wizard", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Price" })).toBeInTheDocument();
   });
 
-  it("accounts without listings.manage_own can't open it", () => {
-    renderWizard("client");
-    expect(screen.getByText("Listings aren't available for your account yet")).toBeInTheDocument();
+  it("roles without listings.manage_own (viewer) can't open it", () => {
+    renderWizard("viewer");
+    expect(screen.getByText("Your role doesn't include listings here")).toBeInTheDocument();
   });
 });
 

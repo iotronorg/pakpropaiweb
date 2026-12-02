@@ -90,7 +90,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `leads.create` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | `POST leads/` (idempotent) |
 | `leads.assign` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `assign`, `auto-assign`, `bulk-assign` (refuse agents outside the lead's org). UI restricts to STAFF |
 | `leads.merge` | ✔ | ✔ | ✔ | — | ✔ | — | — | — | `leads/merge/`, `leads/duplicates/` |
-| `pipeline.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | ✔ | — | `leads/pipeline/board/` (membership actor) |
+| `pipeline.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `leads/pipeline/board/` (membership actor). Viewers: totals only, no board (owner decision 2026‑12‑02, FBG‑062) — they see org lead totals on Home (`leads/stats/`) |
 | `pipeline.move` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `POST leads/{id}/move-stage/` |
 | `pipeline.configure` | ✔ | ✔ | — | — | — | — | — | — | `pipeline/stages/*` writes: `ADMINS` |
 | `routing.view` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `assignment/*` read: `STAFF` |
@@ -172,7 +172,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | Home | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Inbox | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
 | Leads | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
-| Pipeline | ✔ | ✔ | ✔ | ✔ | ✔ | own | ✔ (read) | — |
+| Pipeline | ✔ | ✔ | ✔ | ✔ | ✔ | own | — (totals on Home, FBG‑062) | — |
 | Tasks | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | — |
 | Calendar | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
 | Listings | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (manage own) | ✔ (read) | own |
@@ -211,7 +211,7 @@ These views still decide scope by the legacy account type, so the product rule "
 |---|---|---|---|
 | `GET leads/`, `leads/{id}/…` (LeadViewSet) | `admin` all · `developer` → active org · `agent` → assigned only · others none | STAFF → org; AGENTS → assigned | FBG‑002 (blocking for manager/CRM roles) |
 | `leads/contacts/*` | First gate `User.role ∈ (admin, agent, developer)` | Membership | FBG‑002 |
-| `leads/pipeline/board/`, `leads/pipeline/stages/` (counts) | Read through LeadViewSet's queryset → same split as `leads/` (empty for non‑admin/agent/developer accounts) | Membership | FBG‑002 — frontend removes `pipeline.view`/`.move` for those accounts |
+| `leads/pipeline/board/`, `leads/pipeline/stages/` (counts) | Read through LeadViewSet's queryset → same split as `leads/` (empty for non‑admin/agent/developer accounts) | Membership | FBG‑002 closed (backend s46: membership scoping with `X-Organization-ID`); viewers get no leads (aggregates only) — see FBG‑062 decision |
 | `leads/appointments/` (AppointmentViewSet) | `IsDashboardUser` (User.role) · `developer` → org · `agent` → own | STAFF → org; AGENTS → own | FBG‑002 — frontend narrows `calendar.view_all` → `view_own` for staff on agent accounts, removes both for other accounts |
 | `whatsapp/history/` (session list) | `admin` all · `agent` → assigned · `developer` → org | Membership | FBG‑005 |
 | `whatsapp/sessions/*/take-control/` | `_IsDashboard` (User.role) | Membership + lead visibility | FBG‑005 |

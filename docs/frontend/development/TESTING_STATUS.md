@@ -1,11 +1,15 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑02 (session 7). Only commands actually executed are recorded.
+Last updated: 2026‑12‑02 (session 8, after FE‑CRM‑001). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s8, after FE‑CRM‑001) | `npx jest` | ✔ 36 suites, 379/379 passed (new `leads-list.test.tsx` 14 incl. axe; migration redirect test; `tasks` clock fix KI‑FE‑067). Earlier in s8: 35 suites, 364/364 passed. Count is 4 lower than s7: tests that asserted the removed gap narrowing (FBG‑002/009/037/049) were rewritten to the product rules, and two FBG‑049 "no request" render tests were dropped (no org role is denied listings now). `act()` console warnings are the pre‑existing ones | 2026‑12‑02 (s8) |
+| Type check (s8) | `npx tsc --noEmit -p .` | ✔ no errors | 2026‑12‑02 (s8) |
+| Lint (s8) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — unchanged baseline (KI‑FE‑001); touched files 0 new (an unused import found and removed) | 2026‑12‑02 (s8) |
+| Production build (s8) | `npx next build` | ✔ compiled successfully | 2026‑12‑02 (s8) |
 | Unit/component tests | `npx jest` | ✔ 35 suites, 368/368 passed (FE‑CRM‑007 run); no duplicate‑key warning any more (KI‑FE‑053). Radix Select `act()` warnings in `lead-detail.test.tsx` are pre‑existing noise | 2026‑12‑02 (s7) |
 | Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑02 (s7) |
 | Lint (project) | `npx eslint .` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 7 | 2026‑12‑02 (s7) |
@@ -158,6 +162,14 @@ Same recipe (fresh stack), plus `seed_notifications.py` (scratchpad): 3 notifica
 - Header bell "Notifications, 3 unread"; opening it posted nothing; 4 rows with relative times. Mark read on one → `POST mark-read/ {ids:[…]}` → bell "2 unread". See all → `/w/…/notifications`: day headings Wed 2 / Tue 1 Dec / Sun 29 Nov, no links; Unread (2) tab → 2 rows; Mark all → `POST {}` → "You're all caught up", bell count gone; reload: still all read.
 - Urdu 375 px: `dir=rtl`, 0 px overflow, bell panel fits (x 8, width 359). Failed requests: only the known owner `agents/me/` 404. Stack torn down; pre‑existing containers untouched.
 
+## Manual verification (session 8) — FE‑AUTH‑007 session bootstrap against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack (recipe above) on backend **`b25ddb2`** (session 46 contracts; all migrations applied incl. `*_fbg_session46`). Seed (`seed_s8.py`, scratchpad, test data only): org "Fecheck Realty" with a developer‑account owner, an approved internal agent, a **client‑account sales manager** (also team manager of "Other Org") and a **client‑account viewer**; 2 leads (one assigned to the agent). Stack and dev server removed afterwards; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.
+- API probe: `auth/me/` returns flat membership rows exactly as mapped (primary first, per‑org `features`, `active_organization_id`). With `X-Organization-ID`: sales manager `leads/` 2, board 2; agent 1/1; viewer `leads/` 0, **board 0** (→ FBG‑062), `leads/stats/` org totals.
+- Before the login fix the sales manager could not sign in at all (stayed on `/login`; client accounts were stopped before the session was read — KI‑FE‑063). After: sales manager, viewer, agent and owner all land in `/w/{org}`. Sales manager nav: Home, Inbox, Pipeline, Tasks, Calendar, Listings, Routing (+ Soon items, no legacy links for client accounts); Home shows org scope (2 new, 1 unassigned, pipeline New 2); Pipeline shows both leads; `/w/{OtherOrg}` opens as team manager. Viewer: Home + Listings; Home shows the AI assistant card (ai‑stats + token‑budget 200); `/pipeline` shows "You can't see the pipeline" with no board request; 375 px screenshot reviewed. Owner: `/w/{OtherOrg}` → "No access to this workspace". WhatsApp‑only client → "Use WhatsApp to continue".
+- Console errors: none for sales manager, viewer, agent; owner only the known `agents/me/` 404 (KI‑FE‑034).
+- Found: at 375 px the legacy cookie banner covers Sign in until dismissed (KI‑FE‑066, pre‑existing).
+
 ## Known untested areas
 - FE‑CRM‑007: more than 200 notifications (server max per request; the page pages by 30); a notification arriving while the panel is open (appears on the next 30 s poll).
 - FE‑CRM‑006: read‑only and team‑manager views live (FBG‑001); round robin's actual assignment order (backend behaviour, not shown in the UI); Arabic screenshots.
@@ -194,3 +206,11 @@ Same recipe (fresh stack), plus `seed_notifications.py` (scratchpad): 3 notifica
 ### Live check FE‑PROP‑003 wizard + edit (session 5)
 - Same local stack. Owner: empty title blocked; City "Lah" → Lahore, Area "DH" → DHA (Punjab › Lahore); "Save draft and continue" → `POST properties/` 201 **without `id`** (FBG‑052) → draft found → `?draft=`; details autosaved ("Draft saved", PATCH 200); price; 1 photo; review showed all sections; Publish → 200 → detail. Edit → bedrooms 5 → PATCH 200 → detail shows 5. Phone width (390 px): rental purpose → price types per month/year/total; typed area "Sector Z9" accepted with the "match later" note; reload resumed the draft (bedrooms kept); "Save and finish later" → detail → "Continue draft" reopened it. Trial plan limit (10) 403 shown in the wizard (test org then set to professional). Moderation sometimes offers only "Send for review" (backend `needs_review`) — shown as offered. Found and fixed: Publish didn't navigate (review step unmounted when the cache flipped to published), typed area showed as `Use "…"`, raw slug hints, tall stepper on phones. Edit form now waits for the manage check (unit‑tested, not re‑run live). No console errors. Stack removed.
 
+## Manual verification (session 8, continued) — FE‑CRM‑001 Leads list against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on backend `b25ddb2`; base seed `seed_s8.py` plus `seed_s8b.py` (scratchpad: 4 more leads with intents, scores, statuses, sources, inbound/outbound messages). Agent `is_active` set true in the test DB (seed artefact). Next dev on :3000, Playwright with system Chrome.
+- Client‑account sales manager: 6 rows by score (`ordering=-score`); Bilal row shows Needs reply, phone, Buy, 85, stage New / Warm, agent, message preview. Needs reply → 2 rows (`needs_reply=true`); Unassigned → 3 (`assigned_agent=none`); search "bil" → 1 (`q=bil`); `status=cold` → Hamza; stage select → `stage=<uuid>`; `sort=-created_at` → newest first. Assign Zara from the Unassigned row → toast, row leaves the view.
+- Agent: own 4 leads (incl. Zara just assigned), no Agent column, no Unassigned tab; `/agent/leads` → `/w/<org>/leads`.
+- Owner: `/organization/leads` → `/w/<org>/leads`, 6 rows. Viewer: "You can't see leads".
+- Urdu 375 px: `dir=rtl`, cards render. 1280 px: Assign button inside the viewport after hiding Source/Created by default.
+- Console errors: none (sales manager, agent). Stack torn down; pre‑existing containers untouched.

@@ -36,6 +36,5 @@ export function makeSession(opts: SessionOptions = {}): Session {
     moderatedMarkets: opts.markets ?? [],
     isGlobalModerator: false,
     features: opts.features ?? {},
-    source: "bootstrap",
   };
 }

@@ -1,6 +1,6 @@
 /**
  * FE-PROP-002: Listings list (SCR-ORG-060) — URL state, API params, scope
- * narrowing for FBG-049, and the rendered screen against backend shapes.
+ * per role, and the rendered screen against backend shapes.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -77,18 +77,20 @@ describe("listing query ↔ URL ↔ API", () => {
   });
 });
 
-describe("listings capability with FBG-049 (properties/ scoped by account type)", () => {
-  const can = (account: "developer" | "agent" | "client" | "admin", role: "owner" | "sales_manager" | "agent") =>
-    capabilitiesFor(makeSession({ account, role }), { orgId: TEST_ORG_ID }).has("listings.view_org");
+describe("listings capability (membership scoping, backend s46)", () => {
+  const caps = (account: "developer" | "agent" | "client", role: "owner" | "sales_manager" | "agent" | "viewer") =>
+    capabilitiesFor(makeSession({ account, role }), { orgId: TEST_ORG_ID });
 
-  it("org (developer) and agent accounts keep the screen", () => {
-    expect(can("developer", "owner")).toBe(true);
-    expect(can("agent", "agent")).toBe(true);
+  it("every org role sees the organization's listings, whatever the account type", () => {
+    expect(caps("developer", "owner").has("listings.view_org")).toBe(true);
+    expect(caps("agent", "agent").has("listings.view_org")).toBe(true);
+    expect(caps("client", "sales_manager").has("listings.view_org")).toBe(true);
+    expect(caps("client", "viewer").has("listings.view_org")).toBe(true);
   });
 
-  it("other account types would see the public market or every org: hidden", () => {
-    expect(can("client", "sales_manager")).toBe(false);
-    expect(can("admin", "owner")).toBe(false);
+  it("viewers can't add or edit listings", () => {
+    expect(caps("client", "viewer").has("listings.manage_own")).toBe(false);
+    expect(caps("client", "sales_manager").has("listings.manage_own")).toBe(true);
   });
 });
 
@@ -217,12 +219,4 @@ describe("ListingsPage", () => {
     expect(screen.getByText("Live listings in your organization, plus the ones you manage in any status.")).toBeInTheDocument();
   });
 
-  it("accounts hidden by FBG-049 get an explanation and no request", async () => {
-    const hit = jest.fn();
-    server.use(http.get(apiUrl("/properties/"), () => { hit(); return HttpResponse.json(page(ROWS)); }));
-    renderPage("client");
-    expect(screen.getByText("Listings aren't available for your account yet")).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(hit).not.toHaveBeenCalled();
-  });
 });

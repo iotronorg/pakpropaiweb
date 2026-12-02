@@ -1,5 +1,6 @@
 "use client";
 
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { formatCurrency } from "@/lib/utils";
 
 const STATUS_TABS = ["all", "new", "warm", "qualified", "cold"] as const;
 
-export default function OrgLeadsPage() {
+function OrgLeadsPage() {
   const qc = useQueryClient();
   const [tab,    setTab]    = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -236,5 +237,14 @@ export default function OrgLeadsPage() {
         onPage={setPage}
       />
     </div>
+  );
+}
+
+/** FE-SHELL-002: the /w Leads list replaces this page for members of an organization (FE-CRM-001). */
+export default function OrgLeadsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/leads`}>
+      <OrgLeadsPage />
+    </LegacyRedirect>
   );
 }

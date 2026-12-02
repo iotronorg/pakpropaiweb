@@ -1,5 +1,6 @@
 "use client";
 
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -39,7 +40,7 @@ const STATUSES = [
 
 const STATUS_OPTS = STATUSES.filter((s) => s.value !== "");
 
-export default function AgentLeadsPage() {
+function AgentLeadsPage() {
   const qc = useQueryClient();
   const [openLead, setOpenLead]       = useState<Lead | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
@@ -242,5 +243,14 @@ export default function AgentLeadsPage() {
         <ConversationPanel lead={openLead} onClose={() => setOpenLead(null)} />
       )}
     </div>
+  );
+}
+
+/** FE-SHELL-002: the /w Leads list replaces this page for members of an organization (FE-CRM-001). */
+export default function AgentLeadsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/leads`}>
+      <AgentLeadsPage />
+    </LegacyRedirect>
   );
 }

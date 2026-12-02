@@ -227,7 +227,8 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
   );
 }
 
-function AssignDialog({ orgId, lead, open, onOpenChange }: { orgId: string; lead: Lead; open: boolean; onOpenChange: (o: boolean) => void }) {
+/** Assign one lead from the suggested agents (SCR-ORG-013 single lead); also used by the leads list. */
+export function AssignDialog({ orgId, lead, open, onOpenChange }: { orgId: string; lead: Pick<Lead, "id" | "assigned_agent_id">; open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useTranslations("lead.assignDialog");
   const toast = useToast();
   const suggested = useSuggestedAgents(orgId, lead.id, open);

@@ -1,6 +1,6 @@
 /**
  * FE-ORG-001: Home dashboard v1 — widget selection per role (capabilities with
- * today's backend gaps) and the rendered widgets against MSW backend shapes.
+ * membership scoping, backend s46) and the rendered widgets against MSW backend shapes.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -8,10 +8,10 @@ import { axe } from "jest-axe";
 import { capabilitiesFor } from "@/lib/permissions/capabilities";
 import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import type { Session } from "@/lib/session/types";
-import { HomeDashboard, homeLayout, hasAnyWidget } from "@/features/home";
+import { HomeDashboard, homeLayout } from "@/features/home";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
-import { TEST_ORG_ID, makeSession, type SessionOptions } from "@/test/fixtures";
+import { OTHER_ORG_ID, TEST_ORG_ID, makeSession, type SessionOptions } from "@/test/fixtures";
 
 setupMswServer();
 
@@ -20,7 +20,7 @@ function layoutFor(opts: SessionOptions, orgId: string = TEST_ORG_ID) {
   return homeLayout(capabilitiesFor(session, { orgId }), { hasAgentProfile: session.hasAgentProfile });
 }
 
-describe("homeLayout (with today's backend gaps)", () => {
+describe("homeLayout", () => {
   it("owner on an org account: every v1 widget, org scope", () => {
     expect(layoutFor({ account: "developer", role: "owner" })).toEqual({
       whatsAppBanner: true,
@@ -55,14 +55,15 @@ describe("homeLayout (with today's backend gaps)", () => {
     });
   });
 
-  it("team manager on a legacy agent account sees their own leads and viewings (FBG-002)", () => {
+  it("team manager on any account type gets the organization scope", () => {
     const l = layoutFor({ account: "agent", role: "team_manager", agentProfile: true });
-    expect(l).toMatchObject({ kpis: "mine", viewings: "mine", attentionUnassigned: false, attentionTasks: "org" });
+    expect(l).toMatchObject({ kpis: "org", viewings: "org", attentionUnassigned: true, attentionTasks: "org" });
   });
 
-  it("viewer: pipeline only, and nothing at all on a client account (board is empty for them, FBG-002)", () => {
-    expect(layoutFor({ account: "developer", role: "viewer" })).toMatchObject({ pipeline: "org", kpis: null, viewings: null, aiHealth: false });
-    expect(hasAnyWidget(layoutFor({ account: "client", role: "viewer" }))).toBe(false);
+  it("viewer: organization totals and AI usage; no board or lead lists (totals only, FBG-062 decision)", () => {
+    expect(layoutFor({ account: "client", role: "viewer" })).toMatchObject({
+      kpis: "org", attentionUnassigned: false, pipeline: null, viewings: null, myTasks: false, aiHealth: true,
+    });
   });
 
   it("independent agent (/w/me): own leads, viewings; no pipeline or tasks (no organization)", () => {
@@ -232,7 +233,8 @@ describe("HomeDashboard", () => {
   });
 
   it("a role with no home widgets gets an explanation instead of a blank page", () => {
-    renderHome(makeSession({ account: "client", role: "viewer" }));
+    // No role has an empty home today; a session without capabilities in this org stands in.
+    renderHome(makeSession({ account: "client", role: "viewer" }), OTHER_ORG_ID);
     expect(screen.getByText("Nothing to show on your home yet")).toBeInTheDocument();
   });
 });

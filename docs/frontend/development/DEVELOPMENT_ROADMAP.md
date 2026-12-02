@@ -2,16 +2,16 @@
 
 Execution view of [FRONTEND_DEVELOPMENT_ROADMAP](../FRONTEND_DEVELOPMENT_ROADMAP.md) — that document holds the full objectives, module lists and acceptance criteria per phase; this file tracks sequence, status and changes. Task detail: [DEVELOPMENT_TASKS](DEVELOPMENT_TASKS.md).
 
-Last updated: 2026‑12‑02 (session 7).
+Last updated: 2026‑12‑02 (session 8). Backend session 46 closed the blocking gaps listed below (except FBG‑003/019/029/031/032/033, Future); the "must close" column is kept for history.
 
 ## Phases and milestones
 
 | Order | Phase | Milestone | Priority | Depends on | Backend gaps that must close | Status |
 |---|---|---|---|---|---|---|
-| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (13/22) |
-| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (2/15 — app shell, home v1) |
-| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **In Progress** (7/8) — FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008 Completed (verified live); FE‑PROP‑004 Blocked (FBG‑004) — **must ship before backend T‑1070g‑2** |
-| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (8/12: FE‑CAL‑001, FE‑CRM‑004, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑WA‑001, FE‑WA‑002, FE‑CRM‑006) |
+| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (15/22; nothing blocked) |
+| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (5/16 — shell, home v1, login switch, legacy links, session bootstrap adopted s8) |
+| 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **In Progress** (7/8) — FE‑PROP‑004 now Pending (FBG‑004 shipped s46) |
+| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (9/13; FE‑CRM‑001 done s8; FE‑CRM‑007 In Progress; FE‑CRM‑005/008, FE‑WA‑003 Pending — unblocked s46) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
 | 6 | 8 QA & production readiness | M‑FE‑MVP | P0 | all MVP phases | FBG‑028 | Pending |
@@ -21,7 +21,7 @@ Last updated: 2026‑12‑02 (session 7).
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `npm run api:generate` produces types; CI fails on drift | Blocked (FBG‑027) — FE‑FOUND‑012 |
+| 1 | `npm run api:generate` produces types; CI fails on drift | Pending — FE‑FOUND‑012 (FBG‑027 shipped s46) |
 | 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | Partly — listing v1 fields guarded by a Jest source scan (`listing-v2.test.ts`, session 5); the rest is FE‑FOUND‑013 (scoped rollout) |
 | 3 | Every primitive has tests incl. keyboard and axe | Met for batches 1–2 and inputs; batch 3 (FE‑FOUND‑021) pending |
 | 4 | Capability matrix unit test matches ROLE_AND_PERMISSION_MATRIX §4 | **Met** (doc‑parity test) |
@@ -29,11 +29,12 @@ Last updated: 2026‑12‑02 (session 7).
 
 ## Planned sequence for the next sessions
 
-1. FE‑ORG‑003 WhatsApp settings (P0, Phase 1) — Phase 3's remaining tasks are all blocked (FE‑CRM‑001/005/007, FE‑WA‑003).
-2. Enquiry photo replies (FE‑WA‑002 follow‑up); FE‑CRM‑007 links when FBG‑007 closes.
-3. FE‑PROP‑004 when FBG‑004 closes — the last Phase 2 task.
-4. Remaining CRM screens in `/w` (leads list blocked by FBG‑002/015); retire each legacy link/redirect as its screen ships (FE‑ADR‑023).
-5. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
+1. ~~FE‑CRM‑001 Leads table~~ — **done s8** (legacy lead lists now redirect to `/w`). Follow‑up FE‑CRM‑008 (new lead, bulk assign).
+2. Adopt the shipped contracts in built screens (each removes a KI workaround): unified `inbox/` + lead `conversation{…}` + 409/502 send errors (KI‑FE‑055/057), notification `path` links (FE‑CRM‑007 part 2, KI‑FE‑061), appointments `start`/`end` (KI‑FE‑027/045), task `lead_name` + assignees (KI‑FE‑047), board filters/`has_more` (KI‑FE‑051), listing `can_manage`/create `id` (KI‑FE‑037/039), verification list (KI‑FE‑043).
+3. FE‑ORG‑003 WhatsApp settings (P0; FBG‑047 fixed: owner/admin only, `configured:false`).
+4. FE‑PROP‑004 + FE‑FOUND‑011 market config (`markets/{code}/`) — the last Phase 2 task.
+5. FE‑WA‑003 templates, FE‑CRM‑005 notes, realtime (FBG‑006) replacing polling.
+6. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
 
 ## Deferred features
 
@@ -59,3 +60,5 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑02 (s6) | FE‑PROP‑007 diff view is side‑by‑side (current vs editable suggestion), not word‑level | No diff dependency needed; the person edits the suggestion before using it |
 | 2026‑12‑02 (s7) | FE‑WA‑001 Conversations tab lists contacts (people), not WhatsApp sessions; lead detail got a read‑only Conversation tab | `whatsapp/history/` is empty for organizations (FBG‑059); contacts' messages cover CRM + WhatsApp (FE‑ADR‑024) |
 | 2026‑12‑02 (s7) | FE‑WA‑002 done in the same session; replies require Take over when a WhatsApp chat exists; refused sends shown as not delivered | Spec J3; backend hides control/window state and reports refused sends as success (FBG‑016, FBG‑060; FE‑ADR‑025) |
+| 2026‑12‑02 (s8) | Backend s46 closed the gaps: nine Blocked tasks moved to Pending; new FE‑AUTH‑007 (adopt the session bootstrap) done first; next is FE‑CRM‑001 instead of FE‑ORG‑003 | Session/workspace correctness was launch‑critical (the old mapping would have locked members out); the leads list is the largest remaining CRM gap and retires a legacy link |
+| 2026‑12‑02 (s8, cont.) | FE‑CRM‑001 done; new FE‑CRM‑008 split out (new lead, bulk assign); next is adopting shipped contracts in built screens | Leads list scope stayed at P0 table + per‑row assign |

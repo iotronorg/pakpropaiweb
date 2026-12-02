@@ -169,15 +169,18 @@ Redirects live in `next.config.ts` (static) or a client redirect page (needs org
 
 ### 5.1 Session bootstrap
 
-On app load (and after login, org switch, invite acceptance) the client loads `GET auth/me/` (with the FBG‑001 fields) into the query cache under `['session']`. Until FBG‑001 ships, a **temporary adapter** composes the session from what exists:
+On app load (and after login, org switch, invite acceptance) the client loads `GET auth/me/` (FBG‑001, shipped in backend session 46) into the query cache under `['session']` (`lib/session/use-session.ts`, mapped by `lib/session/adapter.ts`):
 
-| Field | Temporary source | Limitation |
+| Field | Source | Note |
 |---|---|---|
-| user basics | `auth/me/` | — |
-| platform role | not available | Admin console treats every `role=admin` as `super_admin` UI‑wise; server still enforces → some 403s. Acceptable only in development |
-| memberships | `organizations/` (developer: owned orgs), `agents/me/` (agent's org) | Members with other roles cannot see their orgs → **blocking for launch** |
-| moderated markets | none | Moderation workspace hidden except for admins |
-| feature flags | `config/` (admin only) / org `me/config/` | Partial |
+| user basics, `platform_role` (admin accounts only), MFA state, locale | `auth/me/` | — |
+| memberships | `auth/me/` `memberships` — flat rows (`organization_id`, `organization_name`, `org_type`, `market`, `role`, `is_primary`, per‑org `features`), primary first | Inactive/suspended organizations are not listed |
+| moderated markets | `auth/me/` `moderator_markets`, `is_global_moderator` | — |
+| feature flags | `auth/me/` `features` (platform) + membership `features` (effective per org) | In `/w/[orgId]` the org's flags win |
+| display time zone | `effective_time_zone` (saved, else the market's) | Same zone the backend uses for "today" |
+| agent profile | `agents/me/` probe for agent/developer accounts | Not part of the bootstrap (KI‑FE‑034) |
+
+Session 8 removed the temporary adapter (`organizations/` + `agents/me/` composition) that stood in until FBG‑001 shipped.
 
 ### 5.2 Capability computation
 
@@ -188,8 +191,9 @@ type Capability = 'leads.view_all' | 'leads.assign' | 'pipeline.configure' | /* 
 function capabilitiesFor(session: Session, orgId: string | 'me'): Set<Capability> {
   // 1. platform staff: from platform_role (matrix §4.3)
   // 2. moderators: from moderated_markets / is_global_moderator (§4.2)
-  // 3. org: from membership.role in orgId (§4.1), intersected with known backend behaviour (⚠ rows)
-  // 4. remove capabilities whose feature flag is off
+  // 3. org: from membership.role in orgId (§4.1)
+  // 4. open backend gaps (OPEN_BACKEND_GAPS; since session 8 only FBG‑062)
+  // 5. remove capabilities whose feature flag is off (route org's flags, else platform)
 }
 ```
 

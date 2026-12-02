@@ -1,21 +1,21 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑02 · end of session 7 · branch `development` @ `7f8536d` (owner commits; part of session 6 is committed) + uncommitted session‑6/7 work. **Claude never commits** (owner instruction).
+Last updated: 2026‑12‑02 · end of session 8 · branch `development` @ `9ce4a07` (owner commits) + uncommitted session‑8 work. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (session 46 closed FBG‑001…061 except Future items).
 
 ## Snapshot
 
 | | |
 |---|---|
-| **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2 started early (listing v1 removal, deadline) |
+| **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
-| **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
-| **Phase 3 progress** | 8 of 12 Completed (FE‑CAL‑001, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑CRM‑004, FE‑WA‑001, FE‑WA‑002, FE‑CRM‑006); 4 Blocked (FE‑CRM‑001, FE‑CRM‑005, FE‑WA‑003, FE‑CRM‑007 — its bell + page part is done); 0 Pending |
-| **Phase 2 progress** | 7 of 8 Completed (FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008); FE‑PROP‑004 Blocked (FBG‑004) — the only Phase 2 task left |
-| **Phase 1 progress** | 4 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001, FE‑AUTH‑001, FE‑SHELL‑002), 1 Blocked, 10 Pending |
-| **MVP progress** | 34 of 75 tracked MVP tasks Completed (45 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑CRM‑007 part 1 — notifications bell + page in `/w` (session 7, verified live; links blocked by FBG‑007); before it FE‑CRM‑006 Routing; before it FE‑WA‑002 replying in `/w`; before it FE‑WA‑001 Inbox fallback + lead Conversation tab; before it FE‑AUTH‑001 login switch + FE‑SHELL‑002 legacy links/redirect (owner OK, verified against a local backend); before it FE‑CRM‑003 Pipeline, FE‑CRM‑002 Lead detail, FE‑CAL‑002 Viewing hours, FE‑CRM‑004 Tasks, FE‑CAL‑001 Calendar |
-| **Current task** | — (next: FE‑ORG‑003 WhatsApp settings, see below) |
-| **Current module** | Phase 3 CRM & WhatsApp (Calendar, Tasks, Viewing hours, Lead detail, Pipeline, Inbox with replies, Routing, Notifications done; the rest blocked) |
+| **Phase 0 progress** | 15 of 22 Completed (68 %), 0 Blocked, 7 Pending |
+| **Phase 1 progress** | 5 of 16 Completed (FE‑SHELL‑001, FE‑ORG‑001, FE‑AUTH‑001, FE‑SHELL‑002, FE‑AUTH‑007), 0 Blocked, 11 Pending |
+| **Phase 2 progress** | 7 of 8 Completed; FE‑PROP‑004 Pending (FBG‑004 shipped) |
+| **Phase 3 progress** | 9 of 13 Completed (FE‑CRM‑001 done s8); FE‑CRM‑007 In Progress (part 2 unblocked); FE‑CRM‑005, FE‑CRM‑008, FE‑WA‑003 Pending (unblocked) |
+| **MVP progress** | 36 of 77 tracked MVP tasks Completed (47 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑CRM‑001 — Leads list at `/w/[orgId]/leads` (server filters/sort/search/paging, per‑row assign; session 8, verified live); before it FE‑AUTH‑007 — session bootstrap (FBG‑001) adopted, membership scoping trusted, client‑account members can sign in (session 8, verified live); before it FE‑CRM‑007 part 1, FE‑CRM‑006, FE‑WA‑002, FE‑WA‑001 (session 7) |
+| **Current task** | — (next: adopt shipped contracts, see below) |
+| **Current module** | Session/permissions (done); Phase 3 CRM next |
 
 ## Completed features (verified)
 
@@ -44,50 +44,37 @@ Last updated: 2026‑12‑02 · end of session 7 · branch `development` @ `7f85
 - Radix primitives follow RTL in Urdu/Arabic (`DirectionProvider`, KI‑FE‑042 fixed, session 6).
 - Pipeline board, Lead detail, Viewing hours, login into `/w` with "Old version" links (session 6, verified live).
 - Inbox `/w/[orgId]/inbox`: Conversations (people among my leads, CRM + WhatsApp messages) and Enquiries (listing threads, unread, mark read); lead detail Conversation tab (session 7, verified live as agent/owner and Urdu 375 px).
+- Leads list `/w/[orgId]/leads` (FE‑CRM‑001): views, search, filters, sort, paging in the URL; staff see every lead + Unassigned + agent filter + assign; agents their own; viewers no access; legacy lead lists redirect (verified live, session 8).
+- Session bootstrap from `auth/me/` (FBG‑001): every membership role and account type gets its workspace (owner, agent, client‑account sales manager in two orgs, viewer — verified live, session 8); per‑org feature flags; display time zone from `effective_time_zone`.
 - Replying in `/w` (session 7, verified live): WhatsApp take over / hand back, composer with 24 h window estimate, suggested replies, honest "not delivered" warning; enquiry replies and close. No more "Reply (old version)" link.
 
 ## In progress
 
-- None.
+- FE‑CRM‑007 Clickable notifications — part 1 (bell + page) done in session 7; part 2 (open a notification's target via the shipped `path`/`entity`, scope by `organization_id`) is unblocked and not started.
 
 ## Blocked
 
-| Task | Blocked by |
-|---|---|
-| FE‑FOUND‑011 Market config from API | FBG‑004 |
-| FE‑FOUND‑012 Generated typed client | FBG‑027; local generation needs a staff session |
-| FE‑CRM‑001 Leads table | FBG‑002, FBG‑015 |
-| FE‑ORG‑004 Team (non‑admin read) | FBG‑037 |
-| FE‑PROP‑004 Market attributes | FBG‑004 |
-| FE‑WA‑003 Template send | FBG‑017 |
-| FE‑CRM‑005 Notes timeline | FBG‑045 |
-| FE‑ADMIN‑002 Users / platform roles | FBG‑021, FBG‑039 |
-| FE‑QA‑005 Production deploy | FBG‑028 |
+None. Tasks that waited on backend gaps were moved to Pending after backend session 46 (verify each shipped contract in the backend code before building — API map §15 lists differences from the proposals). FBG‑062 was decided by the owner (viewers: totals only, matrix updated) — no open backend gap affects the UI.
 
 ## Frontend / backend readiness
 
-- Backend `pakpropai` @ `0dc22d9` is Ready for most MVP domains (gap analysis §2).
-- Blocking gaps for launch: FBG‑001 (session bootstrap — adapter is development‑only), FBG‑002, FBG‑015, FBG‑004, FBG‑027, FBG‑028.
-- Session 5 found more endpoints that scope by `User.role` (pipeline board, appointments → FBG‑002; ai‑stats/token‑budget → FBG‑009). Session 7: `whatsapp/history/` returns nothing to agents/org accounts (FBG‑059) — the inbox uses contacts instead (FE‑ADR‑024). `send-message` reports refused WhatsApp sends as success and agents can't hand back after 3 minutes (FBG‑060, worked around — FE‑ADR‑025). Documented in matrix §6 v1.2; the frontend narrows capabilities. FBG‑047 (WhatsApp config read scope) and FBG‑048 (admin listing create → 500) recorded for the backend owner (owner decision: gap only). No backend change made.
+- Backend `pakpropai` @ `b25ddb2`: session 46 shipped the contracts for FBG‑001…061 (except Future FBG‑003/019/029/031/032/033). Verified in code and live this session: FBG‑001 (bootstrap), FBG‑002/009/049 membership scoping with `X-Organization-ID`. The rest are documented (API map §15) but not yet adopted by the frontend — each built screen still uses its workaround until adopted (KNOWN_ISSUES "backend fixed (s46), FE to adopt").
+- FBG‑062 decided (viewers: totals only). Production deploy needs backend env config (FBG‑028: `AUTH_COOKIE_DOMAIN`, `ALLOWED_FRONTEND_ORIGINS`).
 
 ## Current known state
 
-- Typecheck clean; 357/357 Jest tests pass (33 suites); production build passes (session 7).
-- Listing detail and status changes checked live (owner, agent; session 5).
-- Listings list in `/w` checked live for owner and agent (session 5).
-- Nonce CSP enforced on every page; no violations in production or dev (session 5).
-- Checked against a running backend (local isolated stack, session 5): login, Home (owner + agent), listing edit (agent, admin), listing create payload.
+- Typecheck clean; 379/379 Jest tests pass (36 suites); production build passes (session 8, after FE‑CRM‑001).
 - Lint: 52 problems (20 errors / 32 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
-- Login lands organization members in `/w/[orgId]` (session 6). Unbuilt `/w` items link to their legacy page ("Old version"); the legacy sidebar links back ("New workspace").
-- Test provider now fails tests on missing/invalid i18n messages (FE‑ADR‑015).
-- `npm audit`: 0 vulnerabilities (session 4; no dependency changes in session 5).
-- Session‑6 (partly) and session‑7 work is uncommitted (owner commits). New direct dependency entry: `@radix-ui/react-direction` 1.2.0 (already installed transitively; Radix approved).
+- Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
+- Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
+- `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
+- Sessions 6 (part), 7 and 8 work is uncommitted (owner commits).
 
 ## Exact next action
 
-1. **FE‑ORG‑003 WhatsApp settings, provisioning, onboarding, go‑live** (P0, Phase 1; all remaining Phase 3 tasks are blocked). Start with the settings part: SCR‑ORG‑102 in FRONTEND_SCREEN_INVENTORY and the API map rows for `whatsapp/config/*` and `provisioning/*`. Read first in the backend: `apps/whatsapp/urls.py` + config views (what an org can read/write, how a number is connected, test message, status), who may write (membership role vs `User.role`, cf. FBG‑002), and what the legacy `organization/settings` WhatsApp section does (secrets must never be echoed back). Build `/w/[orgId]/settings/whatsapp` (or the inventory's route) and point the home "Open WhatsApp settings" action at it; tests with MSW; live check with the recipe in TESTING_STATUS session 7. Split onboarding/go‑live into a follow‑up if large.
-2. Enquiry photo replies (multipart `files`, FE‑WA‑002 follow‑up), or the agent's own routing profile in `/w` (SCR‑ORG‑005, `agents/me/` — KI‑FE‑060).
-3. FE‑PROP‑004 when FBG‑004 closes.
+1. Adopt shipped contracts in built screens (DEVELOPMENT_ROADMAP "Planned sequence" step 2): unified `inbox/`, notification `path` links (finishes FE‑CRM‑007), appointments `start`/`end`, board filters, listing `can_manage`/create `id`; Tasks' assignee picker → `leads/tasks/assignees/` (KI‑FE‑068) and the 100‑lead pickers → `leads/?q=` (KI‑FE‑046/047).
+2. FE‑CRM‑008 new lead + bulk assign on the Leads list (P1).
+3. FE‑ORG‑003 WhatsApp settings (FBG‑047 fixed: owner/org admin only; GET answers `configured:false` without creating a row).
 
-Local backend recipe (sessions 5–7; exact commands in TESTING_STATUS session 7): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`.
+Local backend recipe (sessions 5–8; exact commands in TESTING_STATUS session 7; session‑8 seed with client‑account members described in TESTING_STATUS session 8): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`.

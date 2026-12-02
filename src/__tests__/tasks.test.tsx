@@ -151,7 +151,10 @@ describe("New / edit task", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Hina/ }));
     fireEvent.change(within(dialog).getByLabelText(/What needs doing/), { target: { value: "  Send floor plan " } });
     const due = within(dialog).getByLabelText(/^Due/) as HTMLInputElement;
-    fireEvent.change(due, { target: { value: due.value.slice(0, 11) + "16:00" } });
+    // Tomorrow 16:00: "today 16:00" is in the past after 16:00 Karachi time and the form refuses it.
+    const tomorrow = new Date(`${due.value.slice(0, 10)}T00:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    fireEvent.change(due, { target: { value: `${tomorrow.toISOString().slice(0, 10)}T16:00` } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add task" }));
 
     expect(await screen.findByText("Task added.")).toBeInTheDocument();

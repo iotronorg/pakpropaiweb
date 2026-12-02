@@ -59,7 +59,7 @@ function navFor(role: OrgRole | "solo"): NavKey[] {
     role === "solo"
       ? makeSession({ account: "agent" })
       : makeSession({ account: role === "agent" ? "agent" : "developer", role });
-  const caps = capabilitiesFor(session, { orgId: role === "solo" ? "me" : TEST_ORG_ID, openGaps: new Set() });
+  const caps = capabilitiesFor(session, { orgId: role === "solo" ? "me" : TEST_ORG_ID });
   return visibleNav(caps, { includePlanned: true }).map((i) => i.key);
 }
 
@@ -78,16 +78,20 @@ describe("WS-ORG sidebar matches ROLE_AND_PERMISSION_MATRIX §5.1", () => {
 });
 
 describe("nav helpers", () => {
-  it("with today's backend gaps, non-admin roles don't get the Team item (FBG-037)", () => {
-    for (const role of ["team_manager", "sales_manager", "crm_operator", "viewer"] as const) {
+  it("staff roles get the Team item; agents and viewers don't (matrix v1.1, backend s46)", () => {
+    for (const role of ["team_manager", "sales_manager", "crm_operator"] as const) {
+      const caps = capabilitiesFor(makeSession({ account: "client", role }), { orgId: TEST_ORG_ID });
+      expect(visibleNav(caps, { includePlanned: true }).map((i) => i.key)).toContain("team");
+    }
+    for (const role of ["agent", "viewer"] as const) {
       const caps = capabilitiesFor(makeSession({ account: "developer", role }), { orgId: TEST_ORG_ID });
       expect(visibleNav(caps, { includePlanned: true }).map((i) => i.key)).not.toContain("team");
     }
   });
 
   it("hides planned screens unless requested", () => {
-    const caps = capabilitiesFor(makeSession({ role: "owner" }), { orgId: TEST_ORG_ID, openGaps: new Set() });
-    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "pipeline", "tasks", "calendar", "listings", "routing"]);
+    const caps = capabilitiesFor(makeSession({ role: "owner" }), { orgId: TEST_ORG_ID });
+    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "routing"]);
   });
 
   it("builds hrefs and active state", () => {

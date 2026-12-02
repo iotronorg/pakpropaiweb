@@ -81,7 +81,7 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination; **no filter/sort params**; scope by `User.role` | **Backend ready (s46)**: FE to adopt | FBG‑002 (membership scope), FBG‑015 (filters, sort, search) |
+| Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination (20); FBG‑015 filters `stage`, `status`, `intent`, `source`, `assigned_agent` (id/`me`/`none`), `score_min`, `created_after`/`created_before` (exclusive), `needs_reply`, `q`, `ordering`; membership scope with `X-Organization-ID` | **Integrated** (FE‑CRM‑001, s8, verified live) | Agent picker uses `leads/tasks/assignees/` (`agents/team/` is still developer/admin only) |
 | Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
 | Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key | Ready | — |
 | Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` (+ `move-stage/` {stage}, `assign/` {agent_id} developer/admin accounts only, `suggest-agents/`, `activities/`, `score-history/` — lists not paginated; `pipeline/stages/`) | GET/PATCH/POST | Verified session 6; PATCH writes only `status`, `notes`;  `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |

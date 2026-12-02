@@ -173,12 +173,4 @@ describe("ListingDetailPage", () => {
     expect(screen.getByRole("link", { name: "All listings" })).toBeInTheDocument();
   });
 
-  it("accounts hidden by FBG-049 make no request", async () => {
-    const hit = jest.fn();
-    server.use(http.get(apiUrl(`/properties/${ID}/`), () => { hit(); return HttpResponse.json(DETAIL); }));
-    renderDetail("client");
-    expect(screen.getByText("Listings aren't available for your account yet")).toBeInTheDocument();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(hit).not.toHaveBeenCalled();
-  });
 });

@@ -1,7 +1,6 @@
 /**
  * Which home widgets a person sees (FRONTEND_MASTER_SPECIFICATION §5.1.3),
- * from capabilities only — never role names. Capabilities already carry the
- * open backend gaps (capabilities.ts), so a widget never asks for data the
+ * from capabilities only — never role names. A widget never asks for data the
  * server would refuse or silently scope to nothing.
  *
  * v1 (FE-ORG-001) builds the widgets whose data source is Ready. Deferred to
@@ -34,7 +33,9 @@ export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfil
 
   return {
     whatsAppBanner: has("whatsapp.configure"),
-    kpis: leads,
+    // Viewers (dashboard.org without lead access) get the organization's totals:
+    // `leads/stats/` returns aggregates to them (owner decision, FBG-062).
+    kpis: leads ?? (has("dashboard.org") ? "org" : null),
     attentionUnassigned: leads === "org",
     attentionTasks: tasks,
     attentionViewings: calendar,

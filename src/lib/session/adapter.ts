@@ -1,19 +1,12 @@
 /**
- * Session composition (FRONTEND_ARCHITECTURE §5.1).
+ * Session mapping (FRONTEND_ARCHITECTURE §5.1, FRONTEND_API_INTEGRATION_MAP §15.1).
  *
- * When `GET auth/me/` carries the FBG-001 bootstrap fields, they are mapped
- * directly (`source: "bootstrap"`). Until then a TEMPORARY adapter composes a
- * session from what exists today (`source: "adapter"`):
+ * Maps the `GET auth/me/` session bootstrap (FBG-001, shipped in backend
+ * session 46) to the frontend `Session`. Memberships are flat rows, primary
+ * first; suspended/inactive organizations are not returned by the backend.
  *
- *   field            temporary source                         limitation
- *   user basics      auth/me/                                 —
- *   platform role    auth/me/ platform_role if present,       admin → super_admin in the UI;
- *                    else assumed super_admin for role=admin  server still enforces (403s)
- *   memberships      organizations/ (developer: owned orgs    other member roles cannot see
- *                    → owner), agents/me/ organization        their orgs — BLOCKING for launch
- *                    (→ agent)
- *   moderated mkts   none                                     moderation hidden for non-admins
- *   feature flags    none                                     flag-gated items rely on 403s
+ * The bootstrap has no `has_agent_profile`, so the caller passes the result of
+ * the `agents/me/` probe (it gates "AP" matrix cells such as own availability).
  */
 import type { AccountType, Membership, OrgRole, PlatformRole, Session } from "./types";
 
@@ -36,103 +29,66 @@ function platformRole(v: unknown): PlatformRole | null {
   return (PLATFORM_ROLES as readonly unknown[]).includes(v) ? (v as PlatformRole) : null;
 }
 
-function mapBootstrapMembership(raw: unknown, index: number): Membership | null {
+/** Only boolean values; anything else is dropped (missing key = unknown). */
+function flags(v: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const [k, value] of Object.entries(obj(v) ?? {})) if (typeof value === "boolean") out[k] = value;
+  return out;
+}
+
+function mapMembership(raw: unknown, index: number): Membership | null {
   const m = obj(raw);
-  const org = obj(m?.organization);
-  const id = str(org?.id);
+  const id = str(m?.organization_id);
   const role = m?.role;
-  if (!m || !org || !id || !(ORG_ROLES as readonly unknown[]).includes(role)) return null;
+  if (!m || !id || !(ORG_ROLES as readonly unknown[]).includes(role)) return null;
   return {
     organization: {
       id,
-      name: str(org.name) ?? "",
-      type: str(org.type),
-      market: str(org.market),
-      logoUrl: str(org.logo_url) ?? null,
-      operationalMode: str(org.operational_mode),
-      isSuspended: bool(org.is_suspended) ?? false,
+      name: str(m.organization_name) ?? "",
+      slug: str(m.organization_slug),
+      type: str(m.org_type),
+      market: str(m.market) ?? str(m.country),
     },
     role: role as OrgRole,
     employmentType: str(m.employment_type),
     isPrimary: bool(m.is_primary) ?? index === 0,
+    features: flags(m.features),
   };
 }
 
-export type AdapterInputs = {
+export type SessionInputs = {
   /** `GET auth/me/` body. */
   me: Json;
-  /** `GET organizations/` results (developer accounts: owned orgs). */
-  organizations?: Json[] | null;
-  /** `GET agents/me/` body, or null when the user has no agent profile. */
-  agentProfile?: Json | null;
+  /** Whether `GET agents/me/` found an agent profile. */
+  hasAgentProfile?: boolean;
 };
 
-export function composeSession({ me, organizations, agentProfile }: AdapterInputs): Session {
+export function composeSession({ me, hasAgentProfile = false }: SessionInputs): Session {
   const type = accountType(me.role);
-  const user = {
-    id: str(me.id) ?? "",
-    name: str(me.name) ?? "",
-    phone: str(me.phone) ?? "",
-    email: str(me.email) ?? null,
-    accountType: type,
-  };
-
-  // FBG-001 shipped: the bootstrap is authoritative.
-  if (Array.isArray(me.memberships)) {
-    const features: Record<string, boolean> = {};
-    for (const [k, v] of Object.entries(obj(me.features) ?? {})) if (typeof v === "boolean") features[k] = v;
-    return {
-      user,
-      platformRole: type === "admin" ? platformRole(me.platform_role) : null,
-      mfaEnabled: bool(me.mfa_enabled),
-      locale: str(me.locale) ?? null,
-      timeZone: str(me.time_zone) ?? null,
-      hasAgentProfile: bool(me.has_agent_profile) ?? false,
-      memberships: arr(me.memberships).map(mapBootstrapMembership).filter((m): m is Membership => m !== null),
-      moderatedMarkets: arr(me.moderated_markets).map(str).filter((s): s is string => !!s),
-      isGlobalModerator: bool(me.is_global_moderator) ?? false,
-      pendingInvites: typeof me.pending_invites === "number" ? me.pending_invites : undefined,
-      features,
-      source: "bootstrap",
-    };
-  }
-
-  // Temporary adapter.
-  const memberships: Membership[] = [];
-  if (type === "developer") {
-    for (const org of organizations ?? []) {
-      const id = str(org.id);
-      if (!id) continue;
-      memberships.push({
-        organization: {
-          id,
-          name: str(org.name) ?? "",
-          type: str(org.org_type),
-          market: str(org.country),
-          isSuspended: bool(org.is_active) === false,
-        },
-        role: "owner",
-        isPrimary: memberships.length === 0,
-      });
-    }
-  }
-  const agentOrgId = str(agentProfile?.organization);
-  if (agentProfile && agentOrgId && !memberships.some((m) => m.organization.id === agentOrgId)) {
-    memberships.push({
-      organization: { id: agentOrgId, name: str(agentProfile.organization_name) ?? "" },
-      role: str(agentProfile.employment_type) === "freelance" ? "freelance_agent" : "agent",
-      isPrimary: memberships.length === 0,
-    });
-  }
-
+  const memberships = arr(me.memberships)
+    .map(mapMembership)
+    .filter((m): m is Membership => m !== null);
+  const activeId = str(me.active_organization_id);
   return {
-    user,
-    platformRole: type === "admin" ? platformRole(me.platform_role) ?? "super_admin" : null,
-    hasAgentProfile: !!agentProfile,
+    user: {
+      id: str(me.id) ?? "",
+      name: str(me.name) ?? "",
+      phone: str(me.phone) ?? "",
+      email: str(me.email) ?? null,
+      accountType: type,
+    },
+    // Only admin accounts carry a platform role; elsewhere the field is ignored.
+    platformRole: type === "admin" ? platformRole(me.platform_role) : null,
+    mfaEnabled: bool(me.mfa_enabled),
+    mfaRequired: bool(me.mfa_required),
+    locale: str(me.locale) || null,
+    timeZone: str(me.effective_time_zone) || str(me.time_zone) || null,
+    savedTimeZone: str(me.time_zone) || null,
+    hasAgentProfile,
     memberships,
-    moderatedMarkets: [],
-    isGlobalModerator: false,
-    features: {},
-    source: "adapter",
+    activeOrganizationId: activeId && memberships.some((m) => m.organization.id === activeId) ? activeId : null,
+    moderatedMarkets: arr(me.moderator_markets).map(str).filter((s): s is string => !!s),
+    isGlobalModerator: bool(me.is_global_moderator) ?? false,
+    features: flags(me.features),
   };
 }

@@ -2,9 +2,8 @@
  * Session model used for routing and capability computation
  * (FRONTEND_ARCHITECTURE §5.1, FRONTEND_API_INTEGRATION_MAP §15.1).
  *
- * The shape follows the PROPOSED `GET auth/me/` bootstrap (FBG-001). Until the
- * backend ships it, `source: "adapter"` sessions are composed from what exists
- * (lib/session/adapter.ts) and are incomplete for non-owner members.
+ * Mapped from the `GET auth/me/` session bootstrap (FBG-001, shipped in backend
+ * session 46) by lib/session/adapter.ts.
  */
 
 /** Legacy coarse account type, `User.role`. */
@@ -33,10 +32,10 @@ export type OrgRole =
 export type SessionOrganization = {
   id: string;
   name: string;
+  slug?: string;
   type?: string;
   market?: string;
-  logoUrl?: string | null;
-  operationalMode?: string;
+  /** The backend leaves suspended organizations out of the bootstrap; kept for fixtures and guards. */
   isSuspended?: boolean;
 };
 
@@ -45,6 +44,8 @@ export type Membership = {
   role: OrgRole;
   employmentType?: string;
   isPrimary: boolean;
+  /** The organization's effective feature flags (org override, else platform). */
+  features?: Record<string, boolean>;
 };
 
 export type SessionUser = {
@@ -59,17 +60,26 @@ export type Session = {
   user: SessionUser;
   platformRole: PlatformRole | null;
   mfaEnabled?: boolean;
+  mfaRequired?: boolean;
+  /** Saved preference (`en`/`ur`/`ar`), null when unset. */
   locale?: string | null;
+  /**
+   * Zone to display dates in: the saved one, else the market's
+   * (`effective_time_zone`, the zone the backend uses for "today"). null → browser.
+   */
   timeZone?: string | null;
+  /** Saved IANA time zone preference (`time_zone`), null when unset. */
+  savedTimeZone?: string | null;
   hasAgentProfile: boolean;
+  /** Active memberships, primary first. */
   memberships: Membership[];
+  /** The organization the backend acts for without `X-Organization-ID`. */
+  activeOrganizationId?: string | null;
+  /** Markets this user moderates (`moderator_markets`). */
   moderatedMarkets: string[];
   isGlobalModerator: boolean;
-  pendingInvites?: number;
-  /** Effective feature flags; missing key = unknown. */
+  /** Platform feature flags; missing key = unknown. Org flags live on the membership. */
   features: Record<string, boolean>;
-  /** "bootstrap" = FBG-001 endpoint; "adapter" = temporary composition. */
-  source: "bootstrap" | "adapter";
 };
 
 /** `/w/[orgId]` value: organization UUID or personal mode. */

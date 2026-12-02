@@ -10,7 +10,7 @@ import { getActiveOrganization } from "@/lib/api/request-context";
 import { useCan } from "@/lib/permissions/react";
 import { OrgWorkspaceGuard, isValidWorkspaceOrgId } from "@/features/workspace";
 import { renderWithProviders } from "@/test/render";
-import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { OTHER_ORG_ID, TEST_ORG_ID } from "@/test/fixtures";
 
 const replace = jest.fn();
@@ -23,13 +23,16 @@ jest.mock("next/navigation", () => ({
 setupMswServer();
 afterEach(() => replace.mockReset());
 
-const developerMe = { id: "u1", name: "Owner", phone: "+923001234567", role: "developer" };
-const orgs = page([{ id: TEST_ORG_ID, name: "Acme Realty", country: "PK", is_active: true }]);
+/** `auth/me/` session bootstrap (FBG-001): flat membership rows. */
+const developerMe = {
+  id: "u1", name: "Owner", phone: "+923001234567", role: "developer",
+  memberships: [{ id: 1, organization_id: TEST_ORG_ID, organization_name: "Acme Realty", market: "PK", role: "owner", is_primary: true }],
+  active_organization_id: TEST_ORG_ID,
+};
 
 function asDeveloperOwner() {
   server.use(
     http.get(apiUrl("/auth/me/"), () => HttpResponse.json(developerMe)),
-    http.get(apiUrl("/organizations/"), () => HttpResponse.json(orgs)),
     http.get(apiUrl("/agents/me/"), () => apiError(404, "not_found", "Not found.")),
   );
 }
@@ -94,14 +97,14 @@ describe("OrgWorkspaceGuard", () => {
     expect(isValidWorkspaceOrgId("../admin")).toBe(false);
   });
 
-  it("shows suspended organizations as suspended", async () => {
+  it("an organization missing from the bootstrap (e.g. suspended) shows no access", async () => {
     server.use(
-      http.get(apiUrl("/auth/me/"), () => HttpResponse.json(developerMe)),
-      http.get(apiUrl("/organizations/"), () => HttpResponse.json(page([{ id: TEST_ORG_ID, name: "Acme Realty", is_active: false }]))),
+      http.get(apiUrl("/auth/me/"), () => HttpResponse.json({ ...developerMe, memberships: [], active_organization_id: null })),
       http.get(apiUrl("/agents/me/"), () => apiError(404, "not_found", "Not found.")),
     );
     renderWithProviders(<OrgWorkspaceGuard orgId={TEST_ORG_ID}>child</OrgWorkspaceGuard>);
-    expect(await screen.findByRole("heading", { name: "This organization is suspended" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No access to this workspace" })).toBeInTheDocument();
+    expect(screen.queryByText("child")).toBeNull();
   });
 
   it("redirects signed-out users to login with the current path as next", async () => {

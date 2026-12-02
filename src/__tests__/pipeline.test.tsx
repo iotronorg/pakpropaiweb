@@ -152,13 +152,11 @@ describe("Pipeline board", () => {
     await waitFor(() => expect(within(column("Won")).getByRole("link", { name: "Hina" })).toBeInTheDocument());
   });
 
-  it("viewer sees the board read-only; agent can move but not edit stages", async () => {
+  it("viewer gets no board (totals only); agent can move but not edit stages", async () => {
     mockApi();
     const first = renderBoard(makeSession({ account: "developer", role: "viewer" }));
-    expect(await screen.findByRole("link", { name: "Ali Khan" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Move Ali Khan" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Actions for Ali Khan" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit stages" })).not.toBeInTheDocument();
+    expect(screen.getByText("You can't see the pipeline")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ali Khan" })).not.toBeInTheDocument();
     first.unmount();
 
     renderBoard(makeSession({ account: "agent", role: "agent", agentProfile: true }));

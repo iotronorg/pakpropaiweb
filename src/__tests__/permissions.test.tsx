@@ -90,11 +90,9 @@ function session(opts: {
     moderatedMarkets: opts.markets ?? [],
     isGlobalModerator: false,
     features: opts.features ?? {},
-    source: "bootstrap",
   };
 }
 
-const NO_GAPS = new Set<never>();
 
 describe("capabilitiesFor", () => {
   it("grants org capabilities only for the route's org", () => {
@@ -105,40 +103,27 @@ describe("capabilitiesFor", () => {
     expect(capabilitiesFor(session({ role: "owner", suspended: true }), { orgId: ORG }).size).toBe(0);
   });
 
-  it("follows the product rule when backend gaps are closed", () => {
-    const tm = capabilitiesFor(session({ account: "agent", role: "team_manager" }), { orgId: ORG, openGaps: NO_GAPS });
+  it("follows the product rule for every account type (membership scoping, backend s46)", () => {
+    const tm = capabilitiesFor(session({ account: "agent", role: "team_manager" }), { orgId: ORG });
     expect(tm.has("leads.view_all")).toBe(true);
+    expect(tm.has("inbox.view_all")).toBe(true);
     expect(tm.has("routing.configure")).toBe(true);
     expect(tm.has("pipeline.configure")).toBe(false);
     expect(tm.has("team.view")).toBe(true);
-  });
-
-  it("FBG-002/005: a team manager with an agent account sees only assigned leads today", () => {
-    const tm = capabilitiesFor(session({ account: "agent", role: "team_manager" }), { orgId: ORG });
-    expect(tm.has("leads.view_all")).toBe(false);
-    expect(tm.has("leads.view_assigned")).toBe(true);
-    expect(tm.has("inbox.view_all")).toBe(false);
-    expect(tm.has("inbox.view_assigned")).toBe(true);
-    // a developer-account owner keeps org-wide scope
-    expect(capabilitiesFor(session({ account: "developer", role: "owner" }), { orgId: ORG }).has("leads.view_all")).toBe(true);
-  });
-
-  it("FBG-002: a client-account CRM operator cannot use leads or contacts yet", () => {
     const crm = capabilitiesFor(session({ account: "client", role: "crm_operator" }), { orgId: ORG });
-    for (const cap of ["leads.view_all", "leads.edit", "leads.assign", "contacts.view", "inbox.take_control"] as const) {
-      expect(crm.has(cap)).toBe(false);
-    }
+    for (const cap of ["leads.view_all", "leads.edit", "contacts.view", "pipeline.view"] as const) expect(crm.has(cap)).toBe(true);
+    const viewer = capabilitiesFor(session({ account: "client", role: "viewer" }), { orgId: ORG });
+    expect(viewer.has("dashboard.org")).toBe(true);
+    expect(viewer.has("reports.view_org")).toBe(true);
+    expect(viewer.has("leads.edit")).toBe(false);
   });
 
-  it("FBG-009/037: org dashboard, org reports and roster are owner/org_admin only today", () => {
-    const viewer = capabilitiesFor(session({ role: "viewer" }), { orgId: ORG });
-    expect(viewer.has("dashboard.org")).toBe(false);
-    expect(viewer.has("reports.view_org")).toBe(false);
-    expect(viewer.has("team.view")).toBe(false);
-    expect(viewer.has("pipeline.view")).toBe(true);
-    const admin = capabilitiesFor(session({ role: "org_admin" }), { orgId: ORG });
-    expect(admin.has("dashboard.org")).toBe(true);
-    expect(admin.has("team.view")).toBe(true);
+  it("uses the route organization's feature flags over the platform's", () => {
+    const s = session({ role: "owner", features: { feature_listing_assistant: true } });
+    s.memberships[0]!.features = { feature_listing_assistant: false };
+    expect(capabilitiesFor(s, { orgId: ORG }).has("listings.ai_assist")).toBe(false);
+    s.memberships[0]!.features = {};
+    expect(capabilitiesFor(s, { orgId: ORG }).has("listings.ai_assist")).toBe(true);
   });
 
   it("applies agent-profile and feature-flag cells", () => {
@@ -206,34 +191,44 @@ describe("<Can> and useCan", () => {
 /* ── Session adapter and workspaces ──────────────────────────────────────── */
 
 describe("composeSession", () => {
-  it("maps the FBG-001 bootstrap when present", () => {
+  it("maps the FBG-001 bootstrap (flat membership rows)", () => {
     const s = composeSession({
       me: {
         id: "u1", name: "Sara", phone: "+971500000000", role: "agent", platform_role: "super_admin",
-        has_agent_profile: true, moderated_markets: ["AE"], features: { feature_deal_lock: false, junk: "x" },
+        moderator_markets: ["AE"], features: { feature_deal_lock: false, junk: "x" },
+        locale: "", time_zone: "", effective_time_zone: "Asia/Dubai", mfa_required: false,
+        active_organization_id: ORG,
         memberships: [
-          { organization: { id: ORG, name: "Acme", market: "AE" }, role: "team_manager", is_primary: true },
-          { organization: { id: OTHER_ORG, name: "Bad" }, role: "pope" },
+          { id: 7, organization_id: ORG, organization_name: "Acme", organization_slug: "acme", org_type: "agency",
+            market: "AE", country: "AE", role: "team_manager", is_primary: true, is_active_organization: true,
+            features: { feature_listing_assistant: true } },
+          { id: 8, organization_id: OTHER_ORG, organization_name: "Bad", role: "pope" },
         ],
       },
+      hasAgentProfile: true,
     });
-    expect(s.source).toBe("bootstrap");
     expect(s.platformRole).toBeNull(); // only admins carry a platform role
     expect(s.memberships).toHaveLength(1);
-    expect(s.memberships[0]).toMatchObject({ role: "team_manager", isPrimary: true, organization: { market: "AE" } });
+    expect(s.memberships[0]).toMatchObject({
+      role: "team_manager", isPrimary: true,
+      organization: { id: ORG, name: "Acme", slug: "acme", type: "agency", market: "AE" },
+      features: { feature_listing_assistant: true },
+    });
+    expect(s.activeOrganizationId).toBe(ORG);
+    expect(s.moderatedMarkets).toEqual(["AE"]);
     expect(s.features).toEqual({ feature_deal_lock: false });
+    expect(s.hasAgentProfile).toBe(true);
+    expect(s.locale).toBeNull();
+    expect(s.timeZone).toBe("Asia/Dubai"); // display zone: saved, else the market's
+    expect(s.savedTimeZone).toBeNull();
   });
 
-  it("composes developer orgs and the agent's org in the temporary adapter", () => {
-    const dev = composeSession({ me: { id: "u2", role: "developer" }, organizations: [{ id: ORG, name: "Acme", country: "PK", is_active: true }] });
-    expect(dev.source).toBe("adapter");
-    expect(dev.memberships[0]).toMatchObject({ role: "owner", isPrimary: true, organization: { id: ORG, market: "PK" } });
-
-    const agent = composeSession({ me: { id: "u3", role: "agent" }, agentProfile: { organization: OTHER_ORG, organization_name: "Beta", employment_type: "freelance" } });
-    expect(agent.hasAgentProfile).toBe(true);
-    expect(agent.memberships[0]).toMatchObject({ role: "freelance_agent", organization: { id: OTHER_ORG } });
-
-    expect(composeSession({ me: { id: "u4", role: "admin" } }).platformRole).toBe("super_admin");
+  it("keeps a platform role for admins only and tolerates a missing memberships list", () => {
+    expect(composeSession({ me: { id: "u4", role: "admin", platform_role: "ops_admin" } }).platformRole).toBe("ops_admin");
+    expect(composeSession({ me: { id: "u4", role: "admin", platform_role: "pope" } }).platformRole).toBeNull();
+    const old = composeSession({ me: { id: "u5", role: "developer", active_organization_id: ORG } });
+    expect(old.memberships).toEqual([]);
+    expect(old.activeOrganizationId).toBeNull();
   });
 });
 

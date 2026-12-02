@@ -68,8 +68,9 @@ function LoginForm() {
       return false;
     }
     const { user } = outcome;
-    if (user.role === "client") { setMode("no-access"); return false; }
-    setAuth(user);
+    // Client accounts have no legacy dashboard (so no legacy store), but they can be
+    // organization members (FBG-001): the session decides where they go.
+    if (user.role !== "client") setAuth(user);
     void goHome(user.role);
     return true;
   }
@@ -84,7 +85,13 @@ function LoginForm() {
     } catch {
       // Session lookup failed: the legacy dashboard still works.
     }
-    router.replace(loginDestination(session, legacy, searchParams.get("next")));
+    const destination = loginDestination(session, legacy, searchParams.get("next"));
+    // No workspace and no legacy dashboard: a WhatsApp-only client.
+    if (destination === "/login") {
+      setMode("no-access");
+      return;
+    }
+    router.replace(destination);
   }
 
   async function onPasswordLogin(e: React.FormEvent) {

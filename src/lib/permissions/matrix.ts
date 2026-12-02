@@ -34,7 +34,7 @@ export const ORG_MATRIX = {
   "leads.create":                   ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N",  "Y"],
   "leads.assign":                   ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N",  "N"],
   "leads.merge":                    ["Y",  "Y",  "Y",  "N",  "Y",  "N",  "N",  "N"],
-  "pipeline.view":                  ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N"],
+  "pipeline.view":                  ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N"], // viewer: totals only (FBG-062 decision)
   "pipeline.move":                  ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N"],
   "pipeline.configure":             ["Y",  "Y",  "N",  "N",  "N",  "N",  "N",  "N"],
   "routing.view":                   ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N",  "N"],

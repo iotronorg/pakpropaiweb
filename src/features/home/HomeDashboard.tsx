@@ -13,7 +13,7 @@ import { orgColumnForRoute } from "@/lib/permissions/capabilities";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { roleHomePath } from "@/lib/utils";
-import { Alert, Card } from "@/components/ui/Surface";
+import { Card } from "@/components/ui/Surface";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { hasAnyWidget, hasAttention, homeLayout } from "./layout";
 import { AiHealth, KpiStrip, MyTasksToday, NeedsAttention, PipelineSnapshot, TodaysViewings, WhatsAppBanner } from "./widgets";
@@ -48,7 +48,6 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
         </p>
       </header>
 
-      {session.source === "adapter" && <Alert tone="warning" title={tw("adapterWarning")} />}
       {layout.whatsAppBanner && <WhatsAppBanner {...ctx} settingsHref={whatsAppSettings} />}
       {layout.kpis && <KpiStrip {...ctx} scope={layout.kpis} />}
 

@@ -1,5 +1,5 @@
 /**
- * Session bootstrap: fetchSession (bootstrap + adapter paths), useSession, signOut.
+ * Session bootstrap: fetchSession (FBG-001 bootstrap + agent probe), useSession, signOut.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -49,38 +49,36 @@ describe("fetchSession", () => {
     await expect(fetchSession()).rejects.toBeInstanceOf(AxiosError);
   });
 
-  it("uses the FBG-001 bootstrap without extra calls", async () => {
-    routes({ "/auth/me/": { id: "u1", role: "agent", memberships: [{ organization: { id: ORG, name: "Acme" }, role: "sales_manager" }] } });
+  it("maps the FBG-001 bootstrap; clients make one call", async () => {
+    routes({ "/auth/me/": { id: "u1", role: "client", memberships: [{ organization_id: ORG, organization_name: "Acme", role: "sales_manager", is_primary: true }] } });
     const s = await fetchSession();
-    expect(s?.source).toBe("bootstrap");
-    expect(s?.memberships[0]?.role).toBe("sales_manager");
+    expect(s?.memberships[0]).toMatchObject({ role: "sales_manager", organization: { id: ORG, name: "Acme" } });
+    expect(s?.hasAgentProfile).toBe(false);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
-  it("composes a developer's owned orgs and agent profile", async () => {
+  it("probes agents/me/ for agent and developer accounts", async () => {
     routes({
-      "/auth/me/": { id: "u2", role: "developer" },
-      "/organizations/": { count: 1, next: null, results: [{ id: ORG, name: "Acme", country: "PK", is_active: true }] },
+      "/auth/me/": { id: "u2", role: "developer", memberships: [{ organization_id: ORG, organization_name: "Acme", role: "owner" }] },
       "/agents/me/": { id: 7, organization: ORG },
     });
     const s = await fetchSession();
-    expect(s?.source).toBe("adapter");
-    expect(s?.memberships).toHaveLength(1);
     expect(s?.memberships[0]?.role).toBe("owner");
     expect(s?.hasAgentProfile).toBe(true);
+    expect(get).toHaveBeenCalledWith("/agents/me/");
   });
 
-  it("treats secondary-call failures as missing data", async () => {
-    routes({ "/auth/me/": { id: "u3", role: "agent" }, "/agents/me/": httpError(500) });
+  it("treats a failed agent probe as no profile", async () => {
+    routes({ "/auth/me/": { id: "u3", role: "agent", memberships: [] }, "/agents/me/": httpError(500) });
     const s = await fetchSession();
     expect(s?.hasAgentProfile).toBe(false);
     expect(s?.memberships).toEqual([]);
   });
 
-  it("makes no org/agent calls for clients and admins", async () => {
-    routes({ "/auth/me/": { id: "u4", role: "client" } });
+  it("never calls the removed adapter sources", async () => {
+    routes({ "/auth/me/": { id: "u4", role: "developer", memberships: [] }, "/agents/me/": httpError(404) });
     await fetchSession();
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalledWith("/organizations/");
   });
 });
 

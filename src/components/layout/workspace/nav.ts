@@ -66,7 +66,7 @@ export const ORG_NAV: readonly NavItem[] = [
   // Personal mode (SOLO) has no org.view but has its own dashboard.
   { key: "home", segment: "", icon: Home, anyOf: ["org.view", "dashboard.self"], group: "work", ready: true, bottomBar: true },
   { key: "inbox", segment: "inbox", icon: Inbox, anyOf: ["inbox.view_all", "inbox.view_assigned"], group: "work", ready: true, bottomBar: true },
-  { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: false, bottomBar: true, legacy: { agent: "/agent/leads", developer: "/organization/leads" } },
+  { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: true, bottomBar: true },
   { key: "pipeline", segment: "pipeline", icon: KanbanSquare, anyOf: ["pipeline.view"], group: "work", ready: true },
   { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: true },
   { key: "calendar", segment: "calendar", icon: CalendarDays, anyOf: ["calendar.view_all", "calendar.view_own"], group: "work", ready: true, bottomBar: true },

@@ -1,21 +1,25 @@
 "use client";
 
 /**
- * FE-CRM-002 lead detail — `leads/{id}/…` (LeadViewSet, backend pakpropai@0dc22d9).
+ * FE-CRM-002 lead detail and FE-CRM-001 list — `leads/…` (LeadViewSet, backend pakpropai@b25ddb2).
  *
- *   GET   leads/{id}/                     scope by account type (FBG-002): developer → org, agent → assigned
+ *   GET   leads/                          FBG-015 filters (see list-query.ts); scope by membership with
+ *                                         X-Organization-ID (FBG-002): staff → org, agents → assigned
+ *   GET   leads/{id}/                     same scope
  *   PATCH leads/{id}/ {status?, notes?}   other fields are read-only
  *   POST  leads/{id}/move-stage/ {stage, note?}   staff or the lead's agent; 409 pipeline.* / 400 {stage}
  *   GET   leads/pipeline/stages/          {organization, results:[{id,key,name,kind,position,archived,count}]}
  *   GET   leads/{id}/suggest-agents/      ≤ 3 agents with `assignment`
- *   POST  leads/{id}/assign/ {agent_id}   developer/admin accounts only (403 otherwise)
+ *   POST  leads/{id}/assign/ {agent_id}   organization staff (403 otherwise)
+ *   GET   leads/tasks/assignees/          the org's active agents and freelancers; staff only (FBG-056)
  *   POST  leads/{id}/summarize/           {summary, message_count?}; 503 when the model is unavailable
  *   GET   leads/{id}/activities/          newest first, not paginated
  *   GET   leads/{id}/score-history/       newest first, not paginated
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { adaptPageNumber } from "@/lib/api/pagination";
+import { adaptPageNumber, type Page } from "@/lib/api/pagination";
+import { invalidDateRange, leadApiParams, type LeadListQuery } from "./list-query";
 import type { Appointment } from "@/features/calendar/api";
 import type { Task } from "@/features/tasks/api";
 import { orgKey } from "@/lib/api/query-keys";
@@ -58,12 +62,22 @@ export type Lead = {
   wa_session_id?: string | null;
 };
 
+/** A `GET leads/` row: the lead plus the list annotations (FBG-015/016). */
+export type LeadRow = Lead & {
+  last_activity_at: string | null;
+  /** First 120 characters of the newest message. */
+  last_message_preview: string | null;
+  /** The newest message is from the person. */
+  needs_reply: boolean | null;
+};
+
 export type Activity = { id: string; action: string; notes: string; meta: Record<string, unknown> | null; actor_name: string | null; actor_phone: string | null; created_at: string };
 export type ScoreChange = { id: string; old_score: number; new_score: number; reason: string; changed_by_phone: string | null; created_at: string };
 export type SuggestedAgent = { id: number; name: string; availability_status?: string; assignment?: { strategy?: string; open_leads?: number; cap?: number | null; matched_rules?: unknown[] } | null };
 
 export const leadKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "leads"),
+  list: (orgId: WorkspaceOrgId) => orgKey(orgId, "leads", "list"),
   detail: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "leads", "detail", id),
   part: (orgId: WorkspaceOrgId, id: string, part: string) => orgKey(orgId, "leads", "detail", id, part),
 };
@@ -89,6 +103,7 @@ function useLeadMutation<TVars>(orgId: WorkspaceOrgId, id: string, fn: (v: TVars
         qc.invalidateQueries({ queryKey: leadKeys.part(orgId, id, "activities") }),
         qc.invalidateQueries({ queryKey: orgKey(orgId, "pipeline", "snapshot") }),
         qc.invalidateQueries({ queryKey: orgKey(orgId, "leads", "stats") }),
+        qc.invalidateQueries({ queryKey: leadKeys.list(orgId) }),
       ]);
     },
   });
@@ -167,5 +182,30 @@ export function useLeadAppointments(orgId: WorkspaceOrgId, id: string, enabled: 
     queryFn: ({ signal }) => api.get("/leads/appointments/", { params: { lead: id }, signal }).then((r) => adaptPageNumber<Appointment>(r.data)),
     enabled,
     staleTime: 30_000,
+  });
+}
+
+/* ── List (SCR-ORG-010, FE-CRM-001) ─────────────────────────────────────── */
+
+export function useLeadList(orgId: WorkspaceOrgId, query: LeadListQuery, { orgWide }: { orgWide: boolean }) {
+  const params = leadApiParams(query, { orgWide });
+  return useQuery<Page<LeadRow>>({
+    queryKey: [...leadKeys.list(orgId), params],
+    queryFn: ({ signal }) => api.get("/leads/", { params, signal }).then((r) => adaptPageNumber<LeadRow>(r.data)),
+    enabled: !invalidDateRange(query),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+}
+
+export type Assignee = { id: number; name: string; employment_type?: string };
+
+/** Agents work can be given to in this organization (staff only — FBG-056). */
+export function useAssignees(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery<Assignee[]>({
+    queryKey: orgKey(orgId, "leads", "assignees"),
+    queryFn: ({ signal }) => api.get<Assignee[]>("/leads/tasks/assignees/", { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    enabled,
+    staleTime: 5 * 60_000,
   });
 }
