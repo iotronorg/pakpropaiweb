@@ -627,7 +627,10 @@
       "tabs": {
         "overview": "Overview",
         "activity": "Activity",
-        "photos": "Photos ({count})"
+        "photos": "Photos ({count})",
+        "insights": "Insights",
+        "verification": "Verification",
+        "similar": "Similar"
       },
       "pendingTitle": "Waiting for review",
       "pendingBody": "A moderator checks this listing before clients can see it.",
@@ -984,6 +987,102 @@
         "paused": "The assistant is paused right now. Try again later.",
         "unavailable": "The assistant isn't available right now. Try again later.",
         "notFound": "This listing wasn't found, or you can't manage it."
+      }
+    },
+    "insights": {
+      "performance": {
+        "title": "Performance",
+        "period": "{from} – {to}",
+        "notAvailable": "Performance isn't available for this listing.",
+        "impressions": "Shown in results",
+        "detail_views": "Opened",
+        "saves": "Saved",
+        "enquiries": "Enquiries",
+        "rate": {
+          "detail_views": "{pct} of times shown",
+          "saves": "{pct} of opens",
+          "enquiries": "{pct} of opens"
+        },
+        "dailyTitle": "Opened per day",
+        "hoverHint": "Point at a day to see its count",
+        "dayValue": "{day}: {count, plural, one {# open} other {# opens}}",
+        "noViews": "Nobody has opened this listing in this period.",
+        "day": "Day"
+      },
+      "context": {
+        "title": "Price context",
+        "subtitle": "Asking prices per m² of comparable listings on the platform.",
+        "busy": "Too many requests right now. Try again in a minute.",
+        "noSize": "Add the size to see how the price compares.",
+        "tooFew": "Not enough comparable listings yet ({n} of the {min} needed).",
+        "unavailable": "Price context isn't available for this listing.",
+        "confidence": {
+          "high": "High confidence",
+          "medium": "Medium confidence",
+          "low": "Low confidence"
+        },
+        "basis": "Based on {n} listings in {place}, as of {date}",
+        "p25": "Lower quarter",
+        "median": "Middle",
+        "p75": "Upper quarter",
+        "thisListing": "This listing",
+        "position": {
+          "below_middle_half": "This listing asks {price} per m², below the middle half of comparable asking prices (percentile {pct}).",
+          "within_middle_half": "This listing asks {price} per m², within the middle half of comparable asking prices (percentile {pct}).",
+          "above_middle_half": "This listing asks {price} per m², above the middle half of comparable asking prices (percentile {pct})."
+        },
+        "noSubject": "This listing's own price isn't compared: only sale listings with a total price are.",
+        "reasonsLead": "Why the confidence isn't higher:",
+        "reason": {
+          "few_comparables": "few comparable listings",
+          "wide_spread": "prices vary widely",
+          "moderate_spread": "prices vary",
+          "older_listings": "many listings are older"
+        },
+        "notValuation": "Not a valuation"
+      },
+      "history": {
+        "title": "Price history",
+        "empty": "No price changes recorded yet.",
+        "date": "Date",
+        "price": "Price",
+        "change": "Change",
+        "source": "Changed by",
+        "first": "First price",
+        "termsChanged": "Terms changed",
+        "same": "No change",
+        "up": "Up {pct}",
+        "down": "Down {pct}",
+        "sources": {
+          "api": "Lister",
+          "admin": "Platform staff",
+          "ai_tool": "AI assistant",
+          "system": "System",
+          "backfill": "Imported"
+        }
+      },
+      "verification": {
+        "title": "Verification",
+        "about": {
+          "verified": "A moderator checked this listing's documents. Clients see a verified badge.",
+          "pending": "A moderator is checking this listing's documents.",
+          "disputed": "A problem was found with this listing's documents. Contact support or request a new check.",
+          "unverified": "Verified listings get a badge clients trust. A moderator checks the ownership documents."
+        },
+        "certificate": "Open trust certificate",
+        "newTab": "(opens in a new tab)",
+        "certificateGenerating": "The trust certificate is being prepared.",
+        "requestedTitle": "Verification requested",
+        "requestedBody": "A moderator will review the documents. The status here changes once they have.",
+        "requestHelp": "Ask a moderator to check this listing's documents.",
+        "request": "Request verification",
+        "requestOnce": "Request once: earlier requests aren't shown here yet."
+      },
+      "similar": {
+        "title": "Similar listings",
+        "intro": "Comparable listings on the platform, including other agencies'. For comparison only.",
+        "empty": "No similar listings yet.",
+        "beds": "{count, plural, one {# bed} other {# beds}}"
       }
     }
   }

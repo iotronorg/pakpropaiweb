@@ -141,7 +141,7 @@
 | AI missing info | SCR‑ORG‑065 | `properties/{id}/ai/missing-info/` | GET | → `{ready_to_publish, completeness_pct, missing[{field,label,severity,message}]}` (no model; not behind the flag) | Ready | — |
 | AI describe | SCR‑ORG‑065 | `properties/{id}/ai/describe/` | POST | → title, description, flagged sentences | Ready (flag, throttle) | — |
 | AI extract | SCR‑ORG‑065 | `properties/{id}/ai/extract/` | POST | `{text}` → field suggestions | Ready (flag, throttle) | — |
-| Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | impressions, views, saves, enquiries, conversion | Ready | verify per‑listing filter (FBG‑030) |
+| Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | `?listing=<id>` → `totals` (impressions, detail_views, saves, enquiries + rates) and `daily[]`; default last 30 local days | Ready | FBG‑030 closed (session 6) |
 | Price context | SCR‑ORG‑062 | `price-context/` | GET | quartiles, N, spread, confidence, provenance, disclaimer | Ready | — |
 | Investment | SCR‑ORG‑062, SCR‑PUB‑018 | `investment/calculate/`, `investment/commentary/` | POST | figures with formulas and sourced assumptions; commentary flag‑gated | Ready / commentary Frozen‑by‑flag | — |
 | Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | — |

@@ -6,8 +6,8 @@
  * Shows what the backend returns for `properties/{id}/`. Managing actions
  * appear only when `GET transitions/` succeeds (owner, listing agent, org
  * owner/admin, staff); its `allowed` list is the only source of which status
- * changes are offered. Tabs: Overview, Activity (managers). Insights,
- * Verification, Similar and editing come with later tasks.
+ * changes are offered. Tabs: Overview, Photos (managers), Insights,
+ * Verification (managers), Similar, Activity (managers) — FE-PROP-008.
  */
 import { ArrowLeft, ImageOff, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale }
 import { listingSize } from "@/lib/listings";
 import { useListing, useListingLifecycle, useTransitionListing, type ListingDetail, type ListingTransitionRow } from "./api";
 import { lifecycleOptions, PUBLISH_FIELDS, type LifecycleOption } from "./lifecycle";
+import { InsightsTab, SimilarTab, VerificationTab } from "./ListingInsights";
 import { ListingPhotos } from "./ListingPhotos";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
 
@@ -47,6 +48,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const listing = useListing(orgId, listingId);
   const lifecycle = useListingLifecycle(orgId, listingId, listing.isSuccess);
   const [changing, setChanging] = useState(false);
+  const [tab, setTab] = useState<string | null>(null);
   const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)
   const back = (
     <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
@@ -108,10 +110,14 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
       {p.status === "pending_review" && <Alert tone="warning" title={t("detail.pendingTitle")}>{t("detail.pendingBody")}</Alert>}
       {p.status === "suspended" && <Alert tone="danger" title={t("detail.suspendedTitle")}>{t("detail.suspendedBody")}</Alert>}
 
-      <Tabs defaultValue={manage && (initialTab === "photos" || initialTab === "activity") ? initialTab : "overview"} key={manage ? "m" : "r"}>
+      {/* Controlled: a tab picked before the manage check finishes stays picked. */}
+      <Tabs value={tabFor(tab ?? initialTab, Boolean(manage))} onValueChange={setTab}>
         <TabsList aria-label={t("detail.sections")}>
           <TabsTrigger value="overview">{t("detail.tabs.overview")}</TabsTrigger>
           {manage && <TabsTrigger value="photos">{t("detail.tabs.photos", { count: p.images?.length ?? 0 })}</TabsTrigger>}
+          <TabsTrigger value="insights">{t("detail.tabs.insights")}</TabsTrigger>
+          {manage && <TabsTrigger value="verification">{t("detail.tabs.verification")}</TabsTrigger>}
+          <TabsTrigger value="similar">{t("detail.tabs.similar")}</TabsTrigger>
           {manage && <TabsTrigger value="activity">{t("detail.tabs.activity")}</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="mt-4">
@@ -122,6 +128,17 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
             <ListingPhotos orgId={orgId} listingId={listingId} images={p.images ?? []} />
           </TabsContent>
         )}
+        <TabsContent value="insights" className="mt-4">
+          <InsightsTab orgId={orgId} listing={p} manage={Boolean(manage)} />
+        </TabsContent>
+        {manage && (
+          <TabsContent value="verification" className="mt-4">
+            <VerificationTab orgId={orgId} listing={p} />
+          </TabsContent>
+        )}
+        <TabsContent value="similar" className="mt-4">
+          <SimilarTab orgId={orgId} listingId={listingId} />
+        </TabsContent>
         {manage && (
           <TabsContent value="activity" className="mt-4">
             <Activity rows={manage.history} t={t} locale={locale} />
@@ -141,6 +158,15 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
       )}
     </div>
   );
+}
+
+const MANAGER_TABS = ["photos", "verification", "activity"];
+const ALL_TABS = ["overview", "insights", "similar", ...MANAGER_TABS];
+
+/** `?tab=` → a tab this viewer has; anything else opens Overview. */
+function tabFor(tab: string | null, manage: boolean): string {
+  if (!tab || !ALL_TABS.includes(tab)) return "overview";
+  return MANAGER_TABS.includes(tab) && !manage ? "overview" : tab;
 }
 
 function statusLabel(t: T, status: string): string {

@@ -229,7 +229,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 ## Session 6 — 2026‑12‑02
 
-**Objective:** FE‑PROP‑007 AI listing assistant panel (next task in the trackers).
+**Objective:** FE‑PROP‑007 AI listing assistant panel, then FE‑PROP‑008 listing detail tabs.
 
 **Starting state:** `development` @ `e8c3d63`, clean tree (owner committed session 5 as "sessions 06–09"). Tracker claims re‑checked against code: FE‑PROP‑001/002/003/005/006 present with tests; FE‑PROP‑007 not started.
 
@@ -249,6 +249,14 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Blockers:** none for this task. Known: KI‑FE‑041 (backend assistant texts English only), FE‑PROP‑004 still blocked by FBG‑004.
 
-**Stopped at:** FE‑PROP‑007 complete and verified; local stack and dev server torn down; work uncommitted (owner commits).
+**Stopped at (part 1):** FE‑PROP‑007 complete and verified.
 
-**Next session starts with:** FE‑PROP‑008 rest — Insights, Verification, Similar tabs on the listing detail (see DEVELOPMENT_STATUS "Exact next action").
+### Session 6 (continued) — FE‑PROP‑008
+- **Completed:** FE‑PROP‑008 Insights (performance, price context, price history), Verification (request, certificate), Similar. Files: new `src/features/listings/{insights.ts,ListingInsights.tsx}`, `src/__tests__/listing-insights.test.tsx`; modified `ListingDetailPage.tsx`, messages (en/ur/ar).
+- **Bugs fixed:** KI‑FE‑044 (tab reset when the manage check finished); Urdu: horizontal overflow from an sr‑only table, duplicate tab name, percent order; heading order (h3 under h1, caught by axe).
+- **Gaps recorded:** FBG‑053 (verification requests not readable, duplicates — confirmed live), FBG‑054 (similar rows without organization); FBG‑030 closed. New KI‑FE‑043.
+- **Tests:** `npx jest` 299/299 (25 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live check desktop + Urdu 375 px; stack torn down (pre‑existing containers untouched).
+
+**Stopped at:** FE‑PROP‑007 and FE‑PROP‑008 complete and verified; Phase 2 has only FE‑PROP‑004 left (blocked by FBG‑004); work uncommitted (owner commits).
+
+**Next session starts with:** the first CRM screen in `/w` (Tasks or Calendar), then the FE‑AUTH‑001 login switch (see DEVELOPMENT_STATUS "Exact next action").

@@ -9,12 +9,12 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2 started early (listing v1 removal, deadline) |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
-| **Phase 2 progress** | 6 of 8 Completed (FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007), FE‑PROP‑008 In Progress, FE‑PROP‑004 Blocked (FBG‑004) |
+| **Phase 2 progress** | 7 of 8 Completed (FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008); FE‑PROP‑004 Blocked (FBG‑004) — the only Phase 2 task left |
 | **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
-| **MVP progress** | 23 of 75 tracked MVP tasks Completed (31 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑PROP‑007 AI listing assistant panel (verified against a local backend with a fake model) |
-| **Current task** | FE‑PROP‑008 listing detail — v1 done; Insights, Verification, Similar remain |
-| **Current module** | Phase 2 listing v2 |
+| **MVP progress** | 24 of 75 tracked MVP tasks Completed (32 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑PROP‑008 listing detail Insights / Verification / Similar (verified against a local backend) |
+| **Current task** | — (next: first CRM screens in `/w`, see below) |
+| **Current module** | Phase 2 done except FBG‑004‑blocked work → Phase 1/3 CRM screens |
 
 ## Completed features (verified)
 
@@ -38,6 +38,7 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 - Matrix v1.1 (Team access) applied in code; parity tests have no exceptions (session 5).
 - Listings in `/w`: list, wizard with autosave, edit form, photos, status changes, detail v1 — verified live (session 5).
 - AI listing assistant (missing info, write description, find details) in the wizard and edit form; suggestions only fill the form (session 6, verified live with a fake model).
+- Listing detail Insights (performance, price context, price history), Verification (request, certificate), Similar (session 6, verified live).
 - Radix primitives follow RTL in Urdu/Arabic (`DirectionProvider`, KI‑FE‑042 fixed, session 6).
 
 ## In progress
@@ -66,7 +67,7 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 
 ## Current known state
 
-- Typecheck clean; 292/292 Jest tests pass (24 suites); production build passes (session 6).
+- Typecheck clean; 299/299 Jest tests pass (25 suites); production build passes (session 6).
 - Listing detail and status changes checked live (owner, agent; session 5).
 - Listings list in `/w` checked live for owner and agent (session 5).
 - Nonce CSP enforced on every page; no violations in production or dev (session 5).
@@ -80,8 +81,8 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 
 ## Exact next action
 
-1. **FE‑PROP‑008 rest** — listing detail tabs: Insights (price history `properties/{id}/price-history/`, price context, performance), Verification (request + status), Similar. Verify each endpoint's shape and scope in the backend first (`apps/properties`), check FBG‑049 scope, then build tabs on the existing `ListingDetailPage` (`useTabParam`).
-2. FE‑PROP‑004 market attributes (blocked by FBG‑004) — when it unblocks, also extend `suggestionToForm` and missing‑info Fix links for `attributes.*`.
-3. First CRM screens in `/w` (Calendar/Tasks are Ready; Leads blocked by FBG‑002/015), then FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
+1. **First CRM screens in `/w`** (unblocks the owner's login‑switch decision): Calendar/Tasks are Ready in the backend (Leads blocked by FBG‑002/015). Start with **FE‑CAL‑001** (calendar agenda + appointment drawer) or **FE‑CRM‑004** (Tasks), verify `leads/tasks`/`appointments` endpoints and their scope (FBG‑002 notes in matrix §6), then build the list screen like `/w/[orgId]/listings` (URL state per FE‑ADR‑018).
+2. Then FE‑AUTH‑001 login switch to `homePathFor` + FE‑SHELL‑002 legacy redirects (owner decision: once the first CRM screen exists).
+3. FE‑PROP‑004 when FBG‑004 closes (also extend `suggestionToForm` and missing‑info Fix for `attributes.*`).
 
 Local backend recipe (sessions 5–6): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`.

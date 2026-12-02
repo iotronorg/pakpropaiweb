@@ -157,3 +157,11 @@ Meaningful implementation changes, newest last.
 - **App‑wide fix KI‑FE‑042:** `DirectionProvider` (`@radix-ui/react-direction` 1.2.0, already installed transitively; Radix approved) in `app/providers.tsx`.
 - Messages `listings.assistant.*` (en/ur/ar).
 - **Verification:** 10 new tests; live check with a fake model (TESTING_STATUS session 6).
+
+### 2026‑12‑02 · FE‑PROP‑008 completed — listing detail Insights, Verification, Similar (session 6)
+- New `features/listings/insights.ts` (performance, price history, price context, similar, certificate, request‑verification hooks; keys under `['org', orgId, 'listings', 'insights', id, …]`) and `ListingInsights.tsx` (InsightsTab, VerificationTab, SimilarTab).
+- `ListingDetailPage.tsx`: tabs Overview · Photos* · Insights · Verification* · Similar · Activity* (*managers); controlled tab state (KI‑FE‑044); `tabFor()` maps `?tab=`.
+- Chart: single‑series daily bars per the dataviz method (brand hue, 4 px rounded ends on the baseline, 2 px gaps, hover readout, no legend, screen‑reader table).
+- Messages `listings.insights.*`, `detail.tabs.{insights,verification,similar}` (en/ur/ar).
+- Gaps recorded: FBG‑053, FBG‑054; FBG‑030 closed.
+- **Verification:** 7 new tests; live check (TESTING_STATUS session 6).

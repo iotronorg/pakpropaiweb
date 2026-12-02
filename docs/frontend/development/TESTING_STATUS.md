@@ -6,7 +6,7 @@ Last updated: 2026‑12‑02 (session 6). Only commands actually executed are re
 
 | Check | Command | Result | Date |
 |---|---|---|---|
-| Unit/component tests | `npx jest` | ✔ 24 suites, 292/292 passed (test provider fails on missing i18n messages) | 2026‑12‑02 (s6) |
+| Unit/component tests | `npx jest` | ✔ 25 suites, 299/299 passed (test provider fails on missing i18n messages) | 2026‑12‑02 (s6, end) |
 | Type check | `npx tsc --noEmit` | ✔ no errors | 2026‑12‑02 (s6) |
 | Lint (project) | `npx eslint` | ✘ 52 problems (20 errors / 32 warnings) — all pre‑existing (KI‑FE‑001); unchanged in session 6 | 2026‑12‑02 (s6) |
 | Lint (new/changed files) | `npx eslint src/features/home src/lib/listings.ts src/lib/permissions src/test src/components/layout/workspace` + new tests | ✔ 0 problems (touched legacy pages keep only their pre‑existing findings) | 2026‑12‑01 (s5) |
@@ -42,6 +42,7 @@ Last updated: 2026‑12‑02 (session 6). Only commands actually executed are re
 | `home-dashboard.test.tsx` | 11 | `homeLayout` for owner, CRM operator, agent, manager on agent account, viewer (developer/client), solo; rendered Home with MSW: KPIs, attention, today filter, pipeline order, AI meter, WhatsApp banner + link, axe; agent scope (no WhatsApp/AI calls); 403 hides, 503 retry with request ID; healthy/empty states; no‑widget explanation |
 | `listing-form.test.tsx` | 12 | Form model (detail ↔ v2 payload, no deprecated aliases, price on request, rental‑only deposit, diff, autosave leaves out client‑invalid fields, price types per purpose, server field → section); wizard: step validation, city/area pickers (area within city), axe, create after location + draft lookup without `id` (FBG‑052) + URL `?draft=`, autosave PATCH of only the changed field; typed area (location_id null) + trial‑limit 403 shown; unidentifiable draft → Drafts tab (no duplicate); review offers only allowed targets, 400 list + Fix → step; no access; edit form: all sections, PATCH diff only, server errors on fields (size_value → size), read‑only viewers |
 | `listing-assistant.test.tsx` | 10 | Suggestion → form mapping (ints, enums, size, amenities added not replaced, deposit only for rentals, attributes/instalments not applicable), applied check, gap → section; edit form: missing‑info groups + completeness + Fix (photos link, sheet closes) + no Fix for market attributes + axe; describe: notes sent, fallback title + reason, removed sentences, current vs suggested, editable draft → Use writes the form only (no PATCH), unsaved warning, Save sends it; extract: empty text → `{}`, quotes, amenity add, not applicable row, rejected count, Accept / Accept all, no PATCH; errors: 429 Retry‑After countdown disables the button, 503 `ai.stopped`, 400 on the text field, 403 `feature_disabled`; flag off → only Missing info; wizard: no assistant before the draft exists, autosave PATCH before the missing‑info GET, Fix → step, accepted text autosaves |
+| `listing-insights.test.tsx` | 7 | Insights for a manager: performance tiles + rates, `?listing=` param, daily table rows; price context confidence/basis/position/reasons/disclaimer, `?listing=`; price history change (down 9.1 %), no change, first price, source; axe. Read‑only viewer: no performance request, no Verification tab, below‑sample message. Verification: one request then success + button gone; verified → certificate link (`noopener`); 403 hides link, 202 "being prepared". Similar: cards without links, empty state |
 | `listing-photos.test.tsx` | 9 | Client pre‑check (type, size, 20 limit); order + cover + missing alt flagged, axe; multipart `images` upload, local rejections listed; server `images[i]` reasons; Move later → optimistic order + all ids sent; failed reorder rolls back + toast; alt text PATCH; delete cover with warning; no tab when read‑only |
 | `listing-detail.test.tsx` | 8 | Lifecycle option naming/order; detail facts, price, description, gallery placeholder, activity + creation event, axe; read‑only on 403; only allowed moves offered; 400 field list (incl. unknown licence field); success (detail updated, dialog closes, toast); 409 kept open; 404; FBG‑049 no request |
 | `listings-page.test.tsx` | 17 | URL ↔ query ↔ API params (all filters, invalid values dropped, price range), FBG‑049 capability narrowing, rendered rows (v2 size, status, price on request) + axe, tab/sort/page/search/more‑filters → URL, empty per tab vs filtered, error retry, grid, subtitle by scope, hidden accounts make no request |
@@ -82,7 +83,15 @@ Isolated `fecheck` stack (backend `0dc22d9` image, repo mounted read‑only, tes
 - Fixed during the check: year shown as "2,019"; amenities suggestion read like a replacement (now "Add: …").
 - Re‑running extract after saving → backend returns no suggestions (values already set), as designed; the "No new details found" text was not screenshotted.
 
+## Manual verification (session 6) — FE‑PROP‑008 against a local backend
+Same isolated `fecheck` stack (no model needed). Seeded 9 published comparables (another org), 30 days of `ListingDailyStat`, one price change.
+- API shapes match: performance totals + 30‑day `daily`; price context `available` (n 9, city scope, low confidence); price history 2 rows; similar 5 rows; certificate 404 (none).
+- UI desktop (owner): Insights tiles 1,545 / 90 / 5 / 3 with rates, daily bars, range strip with this listing, disclaimer, history "Down 6%"; Verification → Request → 201 + "Verification requested"; Similar cards with 0 links. No console errors.
+- Urdu 375 px: found horizontal overflow (sr‑only `<table>` ignores width — fixed by a wrapping div; scrollWidth 375), duplicate tab name "جائزہ" (Insights now "بصیرت"), "%5.8" (percent isolated). Re‑checked.
+- FBG‑053 confirmed: a second request → 2 pending rows, `legal_status` unchanged.
+
 ## Known untested areas
+- FE‑PROP‑008: certificate link with a real passed verification (unit‑tested only); price context `no_size` and 429 live; Arabic screenshots.
 - FE‑PROP‑007 with a real model (only the fake model locally); the 429 path live (unit‑tested only); Arabic screenshots of the assistant (Urdu checked).
 
 - Real backend integration beyond the session‑5 live check (provisioning/inventory/SLA paths; roles other than owner/agent/admin — the adapter can't see their orgs until FBG‑001).

@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v1.6 — 2026-12-02 — Listing detail tabs (gap analysis)
+
+- **FBG‑030** closed: per‑listing performance filter exists (`?listing=`) and was verified on a local backend. **FBG‑053** verification requests can't be read back and repeat (P2). **FBG‑054** similar rows carry no organization (P3). Record only; no backend change (owner decision).
+
 ## v1.5 — 2026-12-02 — Listing assistant method (API map, master spec §5)
 
 - `properties/{id}/ai/missing-info/` is **GET** in the backend (`apps/properties/assistant_views.py` @ 0dc22d9), not POST; it needs no model and is not behind `feature_listing_assistant`. API map row (with response shape) and master spec §5 step 3 corrected. Found while building FE‑PROP‑007.
