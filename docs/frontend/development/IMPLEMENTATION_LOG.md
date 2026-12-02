@@ -216,3 +216,10 @@ Meaningful implementation changes, newest last.
 - Messages `routing.*` (en/ur/ar). Tests `routing.test.tsx` (6); nav/app‑shell/migration tests updated (Routing is now a built link).
 - Backend findings: rules are PATCH not PUT (spec fixed); per‑agent routing takes only pause/limit (FBG‑061). KI‑FE‑059/060.
 - **Verification:** jest 363/363 (34 suites), tsc clean, eslint on touched files 0, build ✔ (`/w/[orgId]/routing`); live as owner + agent, Urdu 375 px.
+
+### 2026‑12‑02 · FE‑CRM‑007 part 1 — notifications in `/w` (session 7; task Blocked on FBG‑007 for links)
+- New `features/notifications/api.ts` (`useBell` — newest 6 + unread count, polls 30 s; `useNotificationList` — infinite limit/offset by 30, All/Unread; `useMarkRead` — ids or all, patches cached rows at once, then refetches; user‑level keys `["me","notifications",…]`), `NotificationsPage.tsx` (SCR‑ORG‑004: day groups in the viewer's zone, All/Unread tabs in `?tab=`, mark one/all, Show older; shared `NotificationRow`), `NotificationBell.tsx` (header popover; opening marks nothing, unlike the legacy bell), route `app/w/[orgId]/notifications/page.tsx`; bell added to the `AppShell` header.
+- Messages under `notificationCenter.*` (en/ur/ar) — the legacy `notifications.*` namespace is left for the old page.
+- No row is a link: list items carry no target (FBG‑007). KI‑FE‑061.
+- Tests `notifications.test.tsx` (5); `app-shell.test.tsx` now uses MSW with a notifications handler and checks the bell label.
+- **Verification:** jest 368/368 (35 suites), tsc clean, eslint touched files 0, build ✔ (`/w/[orgId]/notifications`); live as owner, Urdu 375 px.

@@ -11,6 +11,12 @@ import type { OrgRole, Session } from "@/lib/session/types";
 import { useShellStore } from "@/store/shell";
 import { makeSession, OTHER_ORG_ID, TEST_ORG_ID } from "@/test/fixtures";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
+import { http, HttpResponse } from "msw";
+import { apiUrl, server, setupMswServer } from "@/test/server";
+
+setupMswServer();
+// The header bell (FE-CRM-007) polls the person's notifications.
+beforeEach(() => server.use(http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 2, results: [] }))));
 
 const push = jest.fn();
 const replace = jest.fn();
@@ -151,6 +157,7 @@ describe("AppShell mobile bar", () => {
 describe("AppShell accessibility", () => {
   it("has no axe violations", async () => {
     const { container } = renderShell(asRole("owner"));
+    expect(await screen.findByRole("button", { name: "Notifications, 2 unread" })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

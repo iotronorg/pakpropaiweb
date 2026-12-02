@@ -343,3 +343,11 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Tests:** `npx jest` 363/363 (34 suites); `tsc` clean; eslint touched files 0; `npm run build` ✔; live owner + agent, Urdu 375 px; stack torn down.
 
 **Next session starts with:** FE‑CRM‑007 clickable notifications (DEVELOPMENT_STATUS "Exact next action").
+
+### Session 7 (continued) — FE‑CRM‑007 part 1: notifications in `/w`
+- **Done:** header bell (unread count, newest 6, mark read / all) and `/w/[orgId]/notifications` (by day, All/Unread, mark one/all, load older). **Not done:** opening a notification's object — list rows have no `event`/`path`/entity (FBG‑007), so FE‑CRM‑007 is marked Blocked with part 1 delivered (not counted as Completed).
+- **Files:** new `src/features/notifications/{api.ts,NotificationsPage.tsx,NotificationBell.tsx,index.ts}`, `src/app/w/[orgId]/notifications/page.tsx`, `src/__tests__/notifications.test.tsx`; modified `src/components/layout/workspace/AppShell.tsx`, `src/messages/{en,ur,ar}.json`, `src/__tests__/app-shell.test.tsx`; docs API map, screen inventory, changelog v2.6, trackers, KI‑FE‑061.
+- **Problems:** a legacy `notifications` message namespace already existed (new texts under `notificationCenter`); first bell screenshot caught the fade‑in (re‑shot: opaque).
+- **Tests:** `npx jest` 368/368 (35 suites); `tsc` clean; eslint touched files 0; `npm run build` ✔; live as owner, Urdu 375 px; stack torn down.
+
+**Next session starts with:** FE‑ORG‑003 WhatsApp settings (DEVELOPMENT_STATUS "Exact next action") — every remaining Phase 3 task is blocked.

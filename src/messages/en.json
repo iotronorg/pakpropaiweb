@@ -1798,5 +1798,36 @@
       "cancel": "Cancel",
       "saveCap": "Save limit"
     }
+  },
+  "notificationCenter": {
+    "title": "Notifications",
+    "subtitle": "Updates sent to you. Opening the thing a notification is about isn't possible yet.",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, =1 {Notifications, 1 unread} other {Notifications, # unread}}",
+    "recent": "Recent notifications",
+    "seeAll": "See all notifications",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load notifications.",
+    "markAll": "Mark all as read",
+    "allMarked": "All notifications marked as read",
+    "failed": "That didn't work",
+    "markOne": "Mark read",
+    "markOneFor": "Mark \"{title}\" as read",
+    "unreadPrefix": "Unread:",
+    "tabsLabel": "Which notifications",
+    "tabs": {
+      "all": "All",
+      "unread": "Unread",
+      "unreadCount": "Unread ({count})"
+    },
+    "empty": {
+      "title": "No notifications yet",
+      "body": "New leads, enquiries and reminders will show up here."
+    },
+    "emptyUnread": {
+      "title": "You're all caught up",
+      "body": "No unread notifications."
+    },
+    "more": "Show older"
   }
 }

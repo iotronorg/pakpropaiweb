@@ -189,8 +189,8 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at}]}` | **Partial** | FBG‑007: add `event`, `path`, `entity {type, id}`, `organization_id` to the list item |
-| Mark read | bell | `notifications/mark-read/` | POST | ids or all | Ready | — |
+| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at}]}` | **Integrated without links** (FE‑CRM‑007, s7: `/w` bell polls `limit=6` every 30 s; page `limit=30` + offset; per person, no org id) | FBG‑007: add `event`, `path`, `entity {type, id}`, `organization_id` to the list item |
+| Mark read | SCR‑ORG‑004, bell | `notifications/mark-read/` | POST | `{ids:[…]}` or `{}` = all unread → `{marked_read}` | **Integrated** (FE‑CRM‑007, s7) | — |
 | Push devices | SCR‑ACC‑007 | `notifications/devices/` | GET/POST/DELETE | FCM token, platform `web` | Ready (needs Firebase) | — |
 | Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | Partial | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
 

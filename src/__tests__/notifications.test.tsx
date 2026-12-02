@@ -1,0 +1,123 @@
+/**
+ * FE-CRM-007 notifications in /w against pakpropai@0dc22d9 apps/notifications/views.py
+ * (GET notifications/?limit&offset&unread, POST notifications/mark-read/ {ids?}).
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { axe } from "jest-axe";
+import { ToastProvider } from "@/components/ui/Toast";
+import { NotificationBell, NotificationsPage, type Notification } from "@/features/notifications";
+import { renderWithProviders } from "@/test/render";
+import { apiUrl, server, setupMswServer } from "@/test/server";
+import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => `/w/${TEST_ORG_ID}/notifications`,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+setupMswServer();
+
+const n = (id: string, created_at: string, is_read = false, extra: Partial<Notification> = {}): Notification => ({
+  id, title: `Title ${id}`, message: `Message ${id}`, channel: "whatsapp", status: "sent", is_read, created_at, sent_at: null, ...extra,
+});
+
+function mockApi(rows: Notification[]) {
+  let data = rows.map((r) => ({ ...r }));
+  const calls: Array<{ path: string; query?: string; body?: unknown }> = [];
+  server.use(
+    http.get(apiUrl("/notifications/"), ({ request }) => {
+      const u = new URL(request.url);
+      calls.push({ path: "list", query: u.search });
+      const limit = Number(u.searchParams.get("limit") ?? 50);
+      const offset = Number(u.searchParams.get("offset") ?? 0);
+      const list = u.searchParams.get("unread") === "true" ? data.filter((r) => !r.is_read) : data;
+      return HttpResponse.json({ count: list.length, unread_count: data.filter((r) => !r.is_read).length, results: list.slice(offset, offset + limit) });
+    }),
+    http.post(apiUrl("/notifications/mark-read/"), async ({ request }) => {
+      const body = (await request.json()) as { ids?: string[] };
+      calls.push({ path: "mark", body });
+      let marked = 0;
+      data = data.map((r) => (!r.is_read && (!body.ids || body.ids.includes(r.id)) ? (marked++, { ...r, is_read: true }) : r));
+      return HttpResponse.json({ marked_read: marked });
+    }),
+  );
+  return calls;
+}
+
+const session = { ...makeSession({ account: "developer", role: "owner" }), timeZone: "Asia/Karachi" };
+const render = (ui: React.ReactElement) => renderWithProviders(<ToastProvider>{ui}</ToastProvider>, { session, orgId: TEST_ORG_ID });
+
+describe("Notifications page", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+
+  it("groups by day, marks one and all read, no links pretended; no axe violations", async () => {
+    const calls = mockApi([
+      n("a", "2026-12-02T09:00:00Z", false, { title: "New enquiry", message: "Omar asked about Corner house" }),
+      n("b", "2026-12-02T05:00:00Z", true),
+      n("c", "2026-11-30T10:00:00Z", false),
+    ]);
+    const view = render(<NotificationsPage />);
+    expect(await screen.findByText("New enquiry")).toBeInTheDocument();
+    const days = screen.getAllByRole("heading", { level: 2 });
+    expect(days).toHaveLength(2);
+    expect(days[0]).toHaveTextContent("Wednesday, 2 Dec 2026");
+    expect(screen.getByRole("tab", { name: "Unread (2)" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(await axe(view.container)).toHaveNoViolations();
+
+    fireEvent.click(screen.getByRole("button", { name: 'Mark "New enquiry" as read' }));
+    await waitFor(() => expect(calls.find((c) => c.path === "mark")?.body).toEqual({ ids: ["a"] }));
+    expect(await screen.findByRole("tab", { name: "Unread (1)" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+    expect(await screen.findByText("All notifications marked as read")).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === "mark").at(-1)?.body).toEqual({});
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mark all as read" })).toBeDisabled());
+    expect(screen.queryByRole("button", { name: /^Mark ".*" as read$/ })).not.toBeInTheDocument();
+  });
+
+  it("unread tab asks the server for unread only; empty states", async () => {
+    const calls = mockApi([n("a", "2026-12-02T09:00:00Z", true)]);
+    window.history.replaceState(null, "", "/?tab=unread"); // the tab lives in the URL
+    render(<NotificationsPage />);
+    expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
+    expect(calls.some((c) => c.query?.includes("unread=true"))).toBe(true);
+  });
+
+  it("loads older notifications page by page (limit/offset)", async () => {
+    const rows = Array.from({ length: 35 }, (_, i) => n(`r${i}`, new Date(Date.UTC(2026, 11, 2, 12) - i * 60_000).toISOString(), true));
+    const calls = mockApi(rows);
+    render(<NotificationsPage />);
+    await screen.findByText("Title r0");
+    expect(screen.queryByText("Title r34")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show older" }));
+    expect(await screen.findByText("Title r34")).toBeInTheDocument();
+    expect(calls.some((c) => c.query?.includes("offset=30"))).toBe(true);
+    expect(screen.queryByRole("button", { name: "Show older" })).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state", async () => {
+    mockApi([]);
+    render(<NotificationsPage />);
+    expect(await screen.findByText("No notifications yet")).toBeInTheDocument();
+  });
+});
+
+describe("Notification bell", () => {
+  it("shows the unread count; opening marks nothing; mark all; link to the full page", async () => {
+    const calls = mockApi([n("a", new Date().toISOString(), false, { title: "Viewing tomorrow" }), n("b", new Date().toISOString(), true)]);
+    render(<NotificationBell orgId={TEST_ORG_ID} />);
+    const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
+    fireEvent.click(bell);
+    const pop = await screen.findByRole("dialog");
+    expect(within(pop).getByText("Viewing tomorrow")).toBeInTheDocument();
+    expect(calls.some((c) => c.path === "mark")).toBe(false);
+    expect(within(pop).getByRole("link", { name: "See all notifications" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/notifications`);
+    fireEvent.click(within(pop).getByRole("button", { name: "Mark all as read" }));
+    expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    expect(calls.find((c) => c.path === "mark")?.body).toEqual({});
+  });
+});

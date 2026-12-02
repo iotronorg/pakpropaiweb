@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v2.6 — 2026-12-02 — Notifications in /w (API map, screen inventory)
+
+- API map: notification list and mark‑read rows marked integrated (without links; FBG‑007 unchanged). Screen inventory SCR‑ORG‑004 built without links.
+
 ## v2.5 — 2026-12-02 — Routing (FBG‑061, API map, spec PUT → PATCH)
 
 - **FBG‑061** added (P2, optional): per‑agent routing accepts only pause and limit; the spec's "edit areas, languages" needs the backend or a spec change.

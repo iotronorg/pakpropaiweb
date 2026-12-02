@@ -9,13 +9,13 @@ Last updated: 2026‑12‑02 · end of session 7 · branch `development` @ `7f85
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2 started early (listing v1 removal, deadline) |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
-| **Phase 3 progress** | 8 of 12 Completed (FE‑CAL‑001, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑CRM‑004, FE‑WA‑001, FE‑WA‑002, FE‑CRM‑006); 3 Blocked (FE‑CRM‑001, FE‑CRM‑005, FE‑WA‑003); 1 Pending (FE‑CRM‑007) |
+| **Phase 3 progress** | 8 of 12 Completed (FE‑CAL‑001, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑CRM‑004, FE‑WA‑001, FE‑WA‑002, FE‑CRM‑006); 4 Blocked (FE‑CRM‑001, FE‑CRM‑005, FE‑WA‑003, FE‑CRM‑007 — its bell + page part is done); 0 Pending |
 | **Phase 2 progress** | 7 of 8 Completed (FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008); FE‑PROP‑004 Blocked (FBG‑004) — the only Phase 2 task left |
 | **Phase 1 progress** | 4 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001, FE‑AUTH‑001, FE‑SHELL‑002), 1 Blocked, 10 Pending |
 | **MVP progress** | 34 of 75 tracked MVP tasks Completed (45 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑CRM‑006 Routing (session 7, owner flow verified live); before it FE‑WA‑002 replying in `/w`; before it FE‑WA‑001 Inbox fallback + lead Conversation tab; before it FE‑AUTH‑001 login switch + FE‑SHELL‑002 legacy links/redirect (owner OK, verified against a local backend); before it FE‑CRM‑003 Pipeline, FE‑CRM‑002 Lead detail, FE‑CAL‑002 Viewing hours, FE‑CRM‑004 Tasks, FE‑CAL‑001 Calendar |
-| **Current task** | — (next: FE‑CRM‑007 clickable notifications, see below) |
-| **Current module** | Phase 3 CRM & WhatsApp (Calendar, Tasks, Viewing hours, Lead detail, Pipeline, Inbox with replies, Routing done) |
+| **Last completed task** | FE‑CRM‑007 part 1 — notifications bell + page in `/w` (session 7, verified live; links blocked by FBG‑007); before it FE‑CRM‑006 Routing; before it FE‑WA‑002 replying in `/w`; before it FE‑WA‑001 Inbox fallback + lead Conversation tab; before it FE‑AUTH‑001 login switch + FE‑SHELL‑002 legacy links/redirect (owner OK, verified against a local backend); before it FE‑CRM‑003 Pipeline, FE‑CRM‑002 Lead detail, FE‑CAL‑002 Viewing hours, FE‑CRM‑004 Tasks, FE‑CAL‑001 Calendar |
+| **Current task** | — (next: FE‑ORG‑003 WhatsApp settings, see below) |
+| **Current module** | Phase 3 CRM & WhatsApp (Calendar, Tasks, Viewing hours, Lead detail, Pipeline, Inbox with replies, Routing, Notifications done; the rest blocked) |
 
 ## Completed features (verified)
 
@@ -86,7 +86,7 @@ Last updated: 2026‑12‑02 · end of session 7 · branch `development` @ `7f85
 
 ## Exact next action
 
-1. **FE‑CRM‑007 clickable notifications** (P1). Read first: the task row in DEVELOPMENT_TASKS, FBG‑007 (notification targets) in the gap analysis, the backend `apps/notifications` views/serializer (what a notification carries: type, object ids, `data`), and the existing `NotificationBell` (`components/ui/NotificationBell.tsx`). Build the link map for types whose target is known from the payload (lead, task, viewing, enquiry thread → `/w/[orgId]/…`), leave the rest unlinked; tests with MSW; live check with the recipe in TESTING_STATUS session 7.
+1. **FE‑ORG‑003 WhatsApp settings, provisioning, onboarding, go‑live** (P0, Phase 1; all remaining Phase 3 tasks are blocked). Start with the settings part: SCR‑ORG‑102 in FRONTEND_SCREEN_INVENTORY and the API map rows for `whatsapp/config/*` and `provisioning/*`. Read first in the backend: `apps/whatsapp/urls.py` + config views (what an org can read/write, how a number is connected, test message, status), who may write (membership role vs `User.role`, cf. FBG‑002), and what the legacy `organization/settings` WhatsApp section does (secrets must never be echoed back). Build `/w/[orgId]/settings/whatsapp` (or the inventory's route) and point the home "Open WhatsApp settings" action at it; tests with MSW; live check with the recipe in TESTING_STATUS session 7. Split onboarding/go‑live into a follow‑up if large.
 2. Enquiry photo replies (multipart `files`, FE‑WA‑002 follow‑up), or the agent's own routing profile in `/w` (SCR‑ORG‑005, `agents/me/` — KI‑FE‑060).
 3. FE‑PROP‑004 when FBG‑004 closes.
 
