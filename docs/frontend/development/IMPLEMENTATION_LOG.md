@@ -202,3 +202,10 @@ Meaningful implementation changes, newest last.
 - **API:** `leads/contacts/*`, `leads/{id}/messages/`, `threads/?side=responder`, `threads/{id}/messages/`, `POST threads/{id}/read/`. Not used: `whatsapp/history/` (FBG‑059).
 - **Architecture:** FE‑ADR‑024. **Docs:** FBG‑059, API map §4/§5, changelog v2.3.
 - **Verification:** jest 346/346 (32 suites), tsc clean, eslint baseline 52 (touched files 0), build ✔; live as agent and owner incl. Urdu 375 px (TESTING_STATUS session 7).
+
+### 2026‑12‑02 · FE‑WA‑002 completed — replying in `/w` (session 7)
+- New `features/inbox/reply-api.ts` (send‑message, suggest‑replies, take/release control incl. own‑lock 409 and expired‑lock re‑take, thread reply with Idempotency‑Key, close; `whatsappWindow`), `features/inbox/Reply.tsx` (`Composer`, `WhatsAppReply`, `ThreadReply`). (`reply-api.ts`, not `reply.ts`: macOS treats `Reply.tsx`/`reply.ts` as the same name.)
+- `InboxPage.tsx`: person pane replies for the newest lead with a "Reply for lead" picker (lead fetched via `features/leads/api` `useLead`, now with `enabled`); thread pane gets Close enquiry + `ThreadReply`; `useThread` fallback when the opened thread isn't on the list page. `LeadDetailPage.tsx`: composer in the Conversation tab; legacy "Reply (old version)" button removed. `Lead` type gains `wa_session_id`.
+- Messages `inbox.reply.*` (en/ur/ar); removed `inbox.replySoon*`, `lead.conversation*`.
+- FE‑ADR‑025, FBG‑060, KI‑FE‑057/058. Tests `inbox-reply.test.tsx` (12); inbox/lead‑detail tests updated.
+- **Verification:** jest 357/357 (33 suites), tsc clean, eslint baseline 52 (touched 0), build ✔; live as agent + owner, Urdu 375 px.

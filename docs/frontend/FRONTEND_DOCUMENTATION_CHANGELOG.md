@@ -9,6 +9,11 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v2.4 — 2026-12-02 — Replying in the inbox (FBG‑060, API map, FE‑ADR‑025)
+
+- **FBG‑060** added: `send-message` reports success when WhatsApp refused (201, empty `wa_message_id`); agents can't hand back after the 180 s control lock. Confirmed live. Record only; no backend change.
+- API map: take/release control shapes (409 `held_by`), new send‑message row, thread reply/close details.
+
 ## v2.3 — 2026-12-02 — Inbox fallback (FBG‑059, API map, FE‑ADR‑024)
 
 - **FBG‑059** added: `whatsapp/history/` returns nothing to agents and organization accounts (session phones `92…` vs user phones `+92…`). Confirmed in code and live. Record only; no backend change.

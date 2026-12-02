@@ -11,7 +11,7 @@ Last updated: 2026‑12‑02 (session 7).
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (13/22) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (2/15 — app shell, home v1) |
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **In Progress** (7/8) — FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008 Completed (verified live); FE‑PROP‑004 Blocked (FBG‑004) — **must ship before backend T‑1070g‑2** |
-| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045, 055, 059 | **In Progress** (6/12: FE‑CAL‑001, FE‑CRM‑004, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑WA‑001) |
+| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045, 055, 059, 060 | **In Progress** (7/12: FE‑CAL‑001, FE‑CRM‑004, FE‑CAL‑002, FE‑CRM‑002, FE‑CRM‑003, FE‑WA‑001, FE‑WA‑002) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
 | 6 | 8 QA & production readiness | M‑FE‑MVP | P0 | all MVP phases | FBG‑028 | Pending |
@@ -29,8 +29,8 @@ Last updated: 2026‑12‑02 (session 7).
 
 ## Planned sequence for the next sessions
 
-1. FE‑WA‑002 replying in `/w`: WhatsApp composer + take/release control + suggested replies on the inbox and lead Conversation, and enquiry thread replies (FE‑WA‑001 done session 7, read‑only). Retires the "Reply (old version)" link when done.
-2. FE‑CRM‑006 routing rules (`leads/assignment/rules/`, `…/team/`) — unblocked, P1.
+1. FE‑CRM‑006 routing rules (`leads/assignment/rules/`, `…/team/`) — P1, unblocked (FE‑WA‑001/002 done session 7).
+2. FE‑CRM‑007 clickable notifications (links need FBG‑007 — build what's linkable), or enquiry photo replies (FE‑WA‑002 follow‑up).
 3. FE‑PROP‑004 when FBG‑004 closes — the last Phase 2 task.
 4. Remaining CRM screens in `/w` (leads list blocked by FBG‑002/015); retire each legacy link/redirect as its screen ships (FE‑ADR‑023).
 5. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
@@ -58,3 +58,4 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑02 (s6) | FE‑PROP‑008: Similar cards are not links; Investment tab stays P2 (Phase 5) | Rows don't say which org owns them (FBG‑054); investment commentary flag is off in the backend |
 | 2026‑12‑02 (s6) | FE‑PROP‑007 diff view is side‑by‑side (current vs editable suggestion), not word‑level | No diff dependency needed; the person edits the suggestion before using it |
 | 2026‑12‑02 (s7) | FE‑WA‑001 Conversations tab lists contacts (people), not WhatsApp sessions; lead detail got a read‑only Conversation tab | `whatsapp/history/` is empty for organizations (FBG‑059); contacts' messages cover CRM + WhatsApp (FE‑ADR‑024) |
+| 2026‑12‑02 (s7) | FE‑WA‑002 done in the same session; replies require Take over when a WhatsApp chat exists; refused sends shown as not delivered | Spec J3; backend hides control/window state and reports refused sends as success (FBG‑016, FBG‑060; FE‑ADR‑025) |

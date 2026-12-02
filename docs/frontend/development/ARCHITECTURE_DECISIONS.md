@@ -163,3 +163,11 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** sessions list via `whatsapp/history/` (empty — FBG‑059); per‑lead lists (one person with several leads would appear several times).
 - **Consequences:** the list is ordered by newest lead, not newest message, with no unread state for WhatsApp (KI‑FE‑055) until FBG‑005. Switching to `GET inbox/` later replaces only `useContacts`; the conversation pane and log stay.
 
+
+## FE‑ADR‑025 · Replying: take over first, honest delivery, window estimate
+- **Date:** 2026‑12‑02 (session 7)
+- **Context:** The backend can send WhatsApp replies, take/release control and suggest replies, but exposes neither who controls a chat nor the 24 h window (FBG‑016), and reports refused sends as success (FBG‑060). Spec J3: take control → AI pauses → reply → release.
+- **Decision:** One `WhatsAppReply` (inbox person pane + lead Conversation tab). When the lead has a WhatsApp session, the composer opens only after **Take over** (a 409 naming the caller counts as theirs; another holder → "someone else"); **Hand back** releases, retrying once via take‑then‑release when an agent's lock expired. Without a session the composer is open (nothing to pause). Free text is blocked when the window, estimated from the newest inbound WhatsApp message, is known to be closed. An empty `wa_message_id` shows "Saved, but WhatsApp didn't accept it" — never "sent". Suggestions only fill the composer. Enquiry replies use one Idempotency‑Key per message across retries; Close asks first. The person pane replies for the newest lead, with a picker when there are several.
+- **Alternatives:** let anyone type without taking over (the AI could answer at the same time); trust the 201 (would hide failed deliveries); disable sending entirely until FBG‑016/060 (would keep teams on the legacy page).
+- **Consequences:** state is per page (KI‑FE‑057). The legacy "Reply (old version)" link is gone; the legacy lead pages stay reachable via Leads "Old version" because they still have the copilot stream (FE‑ADR‑023: no redirect).
+

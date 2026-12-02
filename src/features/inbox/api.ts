@@ -15,6 +15,7 @@
  * Enquiries tab (listing enquiries the caller may answer)
  *   GET  threads/?side=responder&page             newest first, `unread`
  *   GET  threads/{id}/messages/?limit&offset      newest first
+ *   GET  threads/{id}/                            when the opened thread isn't on the loaded page
  *   POST threads/{id}/read/
  * Scope today follows the legacy account type (FBG-002): agents see their leads' sessions,
  * developer accounts their administered organization's.
@@ -138,6 +139,16 @@ export function useThreads(orgId: WorkspaceOrgId, enabled: boolean) {
     getNextPageParam: (last) => last.nextPage ?? undefined,
     enabled,
     refetchInterval: POLL_LIST,
+  });
+}
+
+/** A thread not on the loaded list page (deep link). */
+export function useThread(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<Thread>({
+    queryKey: [...inboxKeys.threads(orgId), "one", id],
+    queryFn: ({ signal }) => api.get<Thread>(`/threads/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
+    enabled,
+    retry: false,
   });
 }
 

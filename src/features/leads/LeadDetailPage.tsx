@@ -7,12 +7,12 @@
  * Actions: move stage (`pipeline.move`), change status / notes (`leads.edit`),
  * assign from the suggested agents (`leads.assign`, developer accounts — FBG-002).
  * Tabs: Overview (AI summary, score factors, preferences, notes) · Conversation
- * (read-only, FE-WA-001) · Tasks · Viewings · Activity · Score history. Tab in `?tab=`.
+ * (FE-WA-001/002: messages, take over, reply) · Tasks · Viewings · Activity · Score history. Tab in `?tab=`.
  *
- * Not here yet: replying (FE-WA-002 — the legacy lead page still replies), Matches, Offers (P2).
+ * Not here yet: Matches, Offers (P2), WhatsApp templates (FBG-017).
  * Reached from Tasks and the Calendar; the leads list is blocked (FBG-002/015).
  */
-import { CalendarDays, Lock, MessageSquare, Phone, Sparkles, UserPlus } from "lucide-react";
+import { CalendarDays, Lock, Phone, Sparkles, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -32,7 +32,7 @@ import { formatDate, formatDateTime, formatMoney, formatNumber, formatPhone, typ
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { statusLabel } from "@/features/calendar/CalendarPage";
-import { Bubble, MessageLog, oldestFirst, useLeadMessages } from "@/features/inbox";
+import { Bubble, MessageLog, WhatsAppReply, oldestFirst, useLeadMessages } from "@/features/inbox";
 import {
   FACTOR_MAX,
   LEAD_STATUSES,
@@ -108,7 +108,7 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
           <Overview orgId={orgId} lead={lead} />
         </TabsContent>
         <TabsContent value="conversation" className="mt-4 focus-visible:outline-none">
-          <ConversationTab orgId={orgId} leadId={lead.id} active={tab === "conversation"} />
+          <ConversationTab orgId={orgId} lead={lead} active={tab === "conversation"} />
         </TabsContent>
         <TabsContent value="tasks" className="mt-4 focus-visible:outline-none">
           <TasksTab orgId={orgId} leadId={lead.id} active={tab === "tasks"} />
@@ -129,12 +129,7 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
 
-/** Replying still happens on the legacy lead page until FE-WA-002 (FE-SHELL-002). */
-function useLegacyLeadHref(leadId: string) {
-  const accountType = useSession().data?.user.accountType;
-  const id = encodeURIComponent(leadId);
-  return accountType === "agent" ? `/agent/leads/${id}` : accountType === "developer" ? `/organization/leads/${id}` : null;
-}
+
 
 function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
   const t = useTranslations("lead");
@@ -149,7 +144,6 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
   const update = useUpdateLead(orgId, lead.id);
   const [assigning, setAssigning] = useState(false);
   const score = lead.intent_score;
-  const conversationHref = useLegacyLeadHref(lead.id);
 
   const fail = (e: unknown) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
 
@@ -170,12 +164,6 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {conversationHref && (
-            <Link href={conversationHref} className={buttonClasses("secondary", "sm")}>
-              <MessageSquare aria-hidden className="size-4" />
-              {t("conversation")}
-            </Link>
-          )}
           {score != null && <StatusBadge tone={scoreTone(score)} label={t("score", { score })} />}
           <StatusBadge tone={statusTone("lead", lead.status)} label={tStatus.has(lead.status) ? tStatus(lead.status) : lead.status} />
         </div>
@@ -599,14 +587,12 @@ function TabBody<T>({ query, empty, children }: { query: Listish<T>; empty: stri
 
 /* ── Conversation ────────────────────────────────────────────────────────── */
 
-function ConversationTab({ orgId, leadId, active }: { orgId: string; leadId: string; active: boolean }) {
-  const t = useTranslations("lead.conversationTab");
+function ConversationTab({ orgId, lead, active }: { orgId: string; lead: Lead; active: boolean }) {
   // Fetched (and polled) only while the tab is open.
-  const log = useLeadMessages(orgId, leadId, active);
+  const log = useLeadMessages(orgId, lead.id, active);
   const messages = useMemo(() => oldestFirst(log.data?.pages), [log.data]);
-  const replyHref = useLegacyLeadHref(leadId);
   return (
-    <Card className="flex max-h-[70dvh] min-h-64 flex-col overflow-hidden bg-canvas">
+    <Card className="flex max-h-[75dvh] min-h-64 flex-col overflow-hidden bg-canvas">
       <MessageLog
         loading={!active || log.isPending}
         error={log.error}
@@ -615,14 +601,9 @@ function ConversationTab({ orgId, leadId, active }: { orgId: string; leadId: str
         older={log.hasNextPage ? { loading: log.isFetchingNextPage, load: () => log.fetchNextPage() } : null}
         render={(m) => <Bubble m={m} />}
       />
-      <p className="border-t border-default bg-surface px-4 py-3 text-xs text-muted">
-        {t("readOnly")}{" "}
-        {replyHref && (
-          <Link href={replyHref} className="font-medium text-brand-fg hover:underline">
-            {t("replyOld")}
-          </Link>
-        )}
-      </p>
+      {active && (
+        <WhatsAppReply orgId={orgId} lead={lead} messages={messages} hasOlder={Boolean(log.hasNextPage)} loading={log.isPending} />
+      )}
     </Card>
   );
 }

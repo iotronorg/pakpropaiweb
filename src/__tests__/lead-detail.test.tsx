@@ -218,16 +218,8 @@ it("no messages yet: plain note instead of an AI summary", async () => {
   expect(screen.queryByText(/AI can make mistakes/)).not.toBeInTheDocument();
 });
 
-it("links to the legacy lead page for replying, per account type", async () => {
-  mockApi();
-  const first = renderLead(agent());
-  expect(await screen.findByRole("link", { name: "Reply (old version)" })).toHaveAttribute("href", "/agent/leads/L1");
-  first.unmount();
-  renderLead(owner());
-  expect(await screen.findByRole("link", { name: "Reply (old version)" })).toHaveAttribute("href", "/organization/leads/L1");
-});
 
-it("Conversation tab: the lead's messages oldest first (read-only), earlier pages, link to reply in the old version; fetched only when open", async () => {
+it("Conversation tab: the lead's messages oldest first, earlier pages, a reply area; fetched only when open", async () => {
   mockApi();
   const calls: string[] = [];
   server.use(
@@ -257,9 +249,10 @@ it("Conversation tab: the lead's messages oldest first (read-only), earlier page
   expect(within(log).getAllByText(/\.$/).map((e) => e.textContent)).toEqual(["Yes, it is available.", "Visit at 5pm works."]);
   expect(within(log).getByText("Assistant")).toBeInTheDocument();
   expect(within(log).getByText("Sara Agent")).toBeInTheDocument();
-  expect(screen.getByText(/Replying from here comes next/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Reply in the old version" })).toHaveAttribute("href", "/agent/leads/L1");
-  expect(screen.queryByRole("textbox", { name: /message/i })).not.toBeInTheDocument();
+  // A reply area under the log (window and take-over rules: inbox-reply.test.tsx); no legacy link any more.
+  expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /old version/ })).not.toBeInTheDocument();
   expect(await axe(view.container)).toHaveNoViolations();
 
   fireEvent.click(within(log).getByRole("button", { name: "Show earlier messages" }));

@@ -1516,11 +1516,6 @@
     "scoreTab": {
       "title": "Score history",
       "empty": "No changes yet."
-    },
-    "conversation": "Reply (old version)",
-    "conversationTab": {
-      "readOnly": "Replying from here comes next.",
-      "replyOld": "Reply in the old version"
     }
   },
   "pipeline": {
@@ -1637,10 +1632,51 @@
       "payment_request": "Asks for payment",
       "verification_code": "Mentions a verification code"
     },
-    "replySoonWhatsapp": "Replying from here comes next. For now, open the lead and use Reply (old version).",
-    "replySoonEnquiry": "Replying from here comes next.",
     "search": "Search by name or phone",
     "emptyConversations": "No conversations yet.",
-    "openLeads": "{count, plural, =0 {No open lead} =1 {# open lead} other {# open leads}}"
+    "openLeads": "{count, plural, =0 {No open lead} =1 {# open lead} other {# open leads}}",
+    "reply": {
+      "send": "Send",
+      "tooLong": "Too long: at most {max} characters.",
+      "remaining": "{count} characters left",
+      "shortcut": "Ctrl+Enter or ⌘+Enter to send",
+      "readOnly": "You can read this conversation but not reply.",
+      "loading": "Loading…",
+      "withheld": "This person stopped sharing contact details, so WhatsApp replies are off. Answer in their enquiry thread.",
+      "noLead": "No lead to reply for.",
+      "forLead": "Reply for lead",
+      "failed": "Not sent",
+      "control": {
+        "unknown": "The AI assistant answers this chat unless someone takes over.",
+        "ai": "Handed back. The AI assistant answers this chat again.",
+        "mine": "You're handling this chat. The assistant stays paused until you hand it back.",
+        "other": "Someone else on your team is handling this chat."
+      },
+      "takeOver": "Take over",
+      "handBack": "Hand back to assistant",
+      "tryAgain": "Try again",
+      "windowOpen": "WhatsApp allows replies until {time} (24 hours after their last message).",
+      "windowClosed": "The 24-hour WhatsApp window is closed",
+      "windowClosedBody": "WhatsApp only allows free messages within 24 hours of the person's last message. Approved message templates will make it possible to write first — not available yet.",
+      "whatsappLabel": "WhatsApp reply",
+      "placeholder": "Write a reply…",
+      "placeholderTakeOver": "Take over to reply",
+      "placeholderClosed": "Replies are closed until they write again",
+      "undelivered": "Saved, but WhatsApp didn't accept it",
+      "undeliveredBody": "The message is in the conversation here, but the person may not have received it. Try again later, or call them.",
+      "suggest": "Suggest replies",
+      "suggestAgain": "Suggest again",
+      "noSuggestions": "No suggestions right now.",
+      "suggestionsLabel": "Suggested replies — pick one to edit it",
+      "enquiryLabel": "Reply to enquiry",
+      "placeholderEnquiry": "Write a reply…",
+      "blocked": "This conversation is blocked.",
+      "closedThread": "This enquiry is closed. No more messages can be sent.",
+      "close": "Close enquiry",
+      "closeTitle": "Close this enquiry?",
+      "closeBody": "Neither side can send messages after it's closed.",
+      "cancel": "Cancel",
+      "closed": "Enquiry closed"
+    }
   }
 }

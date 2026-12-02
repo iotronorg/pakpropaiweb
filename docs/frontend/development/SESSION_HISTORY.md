@@ -322,3 +322,15 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑WA‑001 complete and verified; all work uncommitted (owner commits).
 
 **Next session starts with:** FE‑WA‑002 replying in `/w` (see DEVELOPMENT_STATUS "Exact next action").
+
+### Session 7 (continued) — FE‑WA‑002 replying in `/w`
+- **Completed:** FE‑WA‑002 — WhatsApp take over / hand back, composer with 24 h window estimate, suggested replies, "not delivered" warning, lead picker; enquiry replies (Idempotency‑Key) and close. Legacy "Reply (old version)" link removed (legacy lead pages stay, not redirected).
+- **Files:** new `src/features/inbox/{reply-api.ts,Reply.tsx}`, `src/__tests__/inbox-reply.test.tsx`; modified `src/features/inbox/{InboxPage.tsx,api.ts,index.ts}`, `src/features/leads/{LeadDetailPage.tsx,api.ts}`, `src/messages/{en,ur,ar}.json`, `src/__tests__/{inbox,lead-detail}.test.tsx`; docs gap analysis (FBG‑060), API map, changelog v2.4, trackers.
+- **Corrected:** the session‑7 handoff said owners can't take control — wrong: `IsAgentOrAdmin` admits `developer` (verified live: owner took over).
+- **Found:** FBG‑060 (refused sends reported as 201; agent hand‑back 403 after the 180 s lock). KI‑FE‑057/058.
+- **Problems:** `Reply.tsx` vs `reply.ts` collided on the case‑insensitive filesystem (renamed `reply-api.ts`); cookie banner covered the composer in the test browser (consent preset in localStorage); first live script used the wrong dialog role.
+- **Tests:** `npx jest` 357/357 (33 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live check as agent + owner, Urdu 375 px; stack torn down.
+
+**Stopped at:** FE‑WA‑001 and FE‑WA‑002 complete and verified; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑CRM‑006 routing rules (DEVELOPMENT_STATUS "Exact next action").

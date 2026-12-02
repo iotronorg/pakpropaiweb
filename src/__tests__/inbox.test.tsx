@@ -6,6 +6,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
+import { ToastProvider } from "@/components/ui/Toast";
 import { InboxPage, type Message, type Thread } from "@/features/inbox";
 import { renderWithProviders } from "@/test/render";
 import { apiUrl, page, server, setupMswServer } from "@/test/server";
@@ -47,6 +48,7 @@ const thread = (id: string, extra: Partial<Thread> = {}): Thread => ({
 function mockApi() {
   const calls: string[] = [];
   server.use(
+    http.get(apiUrl("/leads/L1/"), () => HttpResponse.json({ id: "L1", contact_withheld: false, wa_session_id: "S1" })),
     http.get(apiUrl("/leads/contacts/:id/messages/"), ({ request }) => {
       const before = new URL(request.url).searchParams.get("before");
       calls.push(`messages ${before ?? "first"}`);
@@ -90,7 +92,13 @@ function mockApi() {
 }
 
 const agent = () => ({ ...makeSession({ account: "agent", role: "agent", agentProfile: true }), timeZone: ZONE });
-const renderInbox = (s = agent()) => renderWithProviders(<InboxPage orgId={TEST_ORG_ID} />, { session: s, orgId: TEST_ORG_ID });
+const renderInbox = (s = agent()) =>
+  renderWithProviders(
+    <ToastProvider>
+      <InboxPage orgId={TEST_ORG_ID} />
+    </ToastProvider>,
+    { session: s, orgId: TEST_ORG_ID },
+  );
 
 describe("Inbox — conversations", () => {
   it("lists the people among my leads; opening puts their id in the URL; no axe violations", async () => {

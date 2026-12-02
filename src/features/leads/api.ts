@@ -54,6 +54,8 @@ export type Lead = {
   last_contacted_at: string | null;
   created_at: string;
   contact_withheld: boolean;
+  /** The person's newest WhatsApp session with this organization; null when none or withheld. */
+  wa_session_id?: string | null;
 };
 
 export type Activity = { id: string; action: string; notes: string; meta: Record<string, unknown> | null; actor_name: string | null; actor_phone: string | null; created_at: string };
@@ -67,11 +69,12 @@ export const leadKeys = {
 };
 const one = (id: string) => `/leads/${encodeURIComponent(id)}/`;
 
-export function useLead(orgId: WorkspaceOrgId, id: string) {
+export function useLead(orgId: WorkspaceOrgId, id: string, enabled = true) {
   return useQuery<Lead>({
     queryKey: leadKeys.detail(orgId, id),
     queryFn: ({ signal }) => api.get<Lead>(one(id), { signal }).then((r) => r.data),
     staleTime: 30_000,
+    enabled,
   });
 }
 
