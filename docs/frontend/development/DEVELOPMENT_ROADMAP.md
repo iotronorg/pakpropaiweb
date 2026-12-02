@@ -11,7 +11,7 @@ Last updated: 2026‑12‑02 (session 6).
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (13/22) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (2/15 — app shell, home v1) |
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **In Progress** (7/8) — FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008 Completed (verified live); FE‑PROP‑004 Blocked (FBG‑004) — **must ship before backend T‑1070g‑2** |
-| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045, 055 | **In Progress** (1/12: FE‑CAL‑001) |
+| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015 (blocking); 016, 005, 017, 041, 045, 055 | **In Progress** (2/12: FE‑CAL‑001, FE‑CRM‑004) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
 | 6 | 8 QA & production readiness | M‑FE‑MVP | P0 | all MVP phases | FBG‑028 | Pending |
@@ -29,7 +29,7 @@ Last updated: 2026‑12‑02 (session 6).
 
 ## Planned sequence for the next sessions
 
-1. FE‑AUTH‑001 login switch + FE‑SHELL‑002 (Calendar, the first CRM screen in `/w`, done session 6), then FE‑CRM‑004 Tasks.
+1. FE‑AUTH‑001 login switch + FE‑SHELL‑002 (waiting for the owner's OK on redirecting legacy pages; Calendar and Tasks done session 6).
 2. FE‑PROP‑004 when FBG‑004 closes — the last Phase 2 task.
 3. First CRM screens in `/w` (leads list blocked by FBG‑002/015 — Calendar/Tasks are Ready), then FE‑AUTH‑001 login switch + FE‑SHELL‑002 (owner decision).
 4. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).

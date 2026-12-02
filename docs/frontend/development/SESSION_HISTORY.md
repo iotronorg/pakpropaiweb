@@ -229,7 +229,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 ## Session 6 — 2026‑12‑02
 
-**Objective:** FE‑PROP‑007 AI listing assistant panel, FE‑PROP‑008 listing detail tabs, then FE‑CAL‑001 Calendar.
+**Objective:** FE‑PROP‑007 AI listing assistant panel, FE‑PROP‑008 listing detail tabs, FE‑CAL‑001 Calendar, FE‑CRM‑004 Tasks.
 
 **Starting state:** `development` @ `e8c3d63`, clean tree (owner committed session 5 as "sessions 06–09"). Tracker claims re‑checked against code: FE‑PROP‑001/002/003/005/006 present with tests; FE‑PROP‑007 not started.
 
@@ -267,4 +267,13 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Stopped at:** FE‑PROP‑007, FE‑PROP‑008, FE‑CAL‑001 complete and verified; work uncommitted (owner commits).
 
-**Next session starts with:** FE‑AUTH‑001 login switch + FE‑SHELL‑002 redirects (owner condition met), then FE‑CRM‑004 Tasks (see DEVELOPMENT_STATUS "Exact next action").
+### Session 6 (continued) — FE‑CRM‑004
+- **Why this task:** the login switch (next in line) redirects legacy pages, which needs the owner's explicit OK; Tasks needed none.
+- **Completed:** FE‑CRM‑004 Tasks — tabs, Only mine, lead filter, tick/undo/reopen, new/edit/cancel dialog. Files: new `src/features/tasks/*`, `src/app/w/[orgId]/tasks/page.tsx`, `src/__tests__/tasks.test.tsx`; modified `nav.ts`, messages (en/ur/ar), `workspace-nav.test.ts`.
+- **Bugs fixed:** KI‑FE‑048 (checkbox flip‑back, found live); editing an overdue task no longer forces a new due time.
+- **Gaps:** FBG‑056. KI‑FE‑047.
+- **Tests:** `npx jest` 315/315 (27 suites); `tsc` clean; `eslint .` 52 (baseline); `npm run build` ✔; live check owner, agent, owner Urdu 375 px; stack torn down (pre‑existing containers untouched).
+
+**Stopped at:** FE‑PROP‑007, FE‑PROP‑008, FE‑CAL‑001, FE‑CRM‑004 complete and verified; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑001 login switch + FE‑SHELL‑002 once the owner approves redirecting legacy pages; otherwise FE‑CAL‑002 (see DEVELOPMENT_STATUS "Exact next action").

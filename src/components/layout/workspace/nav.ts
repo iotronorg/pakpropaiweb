@@ -60,7 +60,7 @@ export const ORG_NAV: readonly NavItem[] = [
   { key: "inbox", segment: "inbox", icon: Inbox, anyOf: ["inbox.view_all", "inbox.view_assigned"], group: "work", ready: false, bottomBar: true },
   { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: false, bottomBar: true },
   { key: "pipeline", segment: "pipeline", icon: KanbanSquare, anyOf: ["pipeline.view"], group: "work", ready: false },
-  { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: false },
+  { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: true },
   { key: "calendar", segment: "calendar", icon: CalendarDays, anyOf: ["calendar.view_all", "calendar.view_own"], group: "work", ready: true, bottomBar: true },
   { key: "listings", segment: "listings", icon: Building2, anyOf: ["listings.view_org", "listings.manage_own"], group: "work", ready: true },
   { key: "analytics", segment: "analytics", icon: BarChart3, anyOf: ["reports.view_org", "reports.view_self"], group: "insights", ready: false },

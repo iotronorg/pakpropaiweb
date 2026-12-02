@@ -17,7 +17,7 @@ Last updated: 2026‑12‑01 (session 5).
 | M‑FE‑0 Foundation | 0 | 22 | 15 | 0 | 2 | 5 |
 | M‑FE‑1 Workspace usable | 1 | 15 | 2 | 1 | 1 | 11 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 7 | 0 | 1 | 0 |
-| M‑FE‑3 Agent workspace pilot | 3 | 12 | 1 | 0 | 3 | 8 |
+| M‑FE‑3 Agent workspace pilot | 3 | 12 | 2 | 0 | 3 | 7 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 1 | 6 |
 | M‑FE‑MVP | 8 | 5 | 0 | 0 | 1 | 4 |
@@ -211,7 +211,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | FE-CRM-001 | Leads table (server filters/sort/search) | P0 | Blocked (FBG‑002, FBG‑015) | FE‑FOUND‑008 |
 | FE-CRM-002 | Lead detail (overview, AI summary, score factors, tabs) | P0 | Pending | FE‑SHELL‑001 |
 | FE-CRM-003 | Pipeline board (keyboard drag) and stage settings | P0 | Pending | dnd‑kit |
-| FE-CRM-004 | Tasks | P1 | Pending | FE‑SHELL‑001 |
+| FE-CRM-004 | Tasks | P1 | **Completed** (session 6) | FE‑SHELL‑001 | `/w/[orgId]/tasks`: tabs Due today · Overdue · Upcoming · Done, Only mine (staff), `?lead=` chip, all in the URL; rows with kind, lead name (first 100 leads — FBG‑056), assignee (staff), due/overdue, notes; tick to complete with Undo (shown at once), untick in Done to reopen; New/Edit dialog (lead, title, type, due in the agent's zone, reminder before, assignee for owners/org admins from `agents/team/`, notes; overdue tasks editable without moving; Cancel task with confirmation); Idempotency‑Key on create. Nav item enabled. `features/tasks/*`; tests `tasks.test.tsx` (8). Verified live (owner, agent, Urdu 375 px). |
 | FE-CRM-005 | Notes timeline | P1 | Blocked (FBG‑045) | FE‑CRM‑002 |
 | FE-WA-001 | Inbox (two‑tab fallback: WhatsApp sessions + threads), polling | P0 | Pending (full version Blocked FBG‑005/016) | FE‑FOUND‑017 |
 | FE-WA-002 | Take/release control, composer, suggested replies, 24 h window | P0 | Pending | FE‑WA‑001 |

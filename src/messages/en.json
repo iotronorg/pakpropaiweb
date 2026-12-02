@@ -1226,5 +1226,100 @@
         "url": "Enter a full link starting with https://"
       }
     }
+  },
+  "tasks": {
+    "title": "Tasks",
+    "subtitleOrg": "Follow-ups across your organization.",
+    "subtitleOwn": "Your follow-ups.",
+    "noAccess": {
+      "title": "You can't see tasks",
+      "body": "Ask an owner or admin of this organization for access."
+    },
+    "new": "New task",
+    "tabsLabel": "Task lists",
+    "tabs": {
+      "today": "Due today",
+      "overdue": "Overdue",
+      "upcoming": "Upcoming",
+      "done": "Done"
+    },
+    "onlyMine": "Only mine",
+    "forLead": "For {name}",
+    "aLead": "A lead",
+    "clearLead": "Show tasks for all leads",
+    "empty": {
+      "today": "Nothing due today",
+      "todayBody": "Add a follow-up so a lead doesn't go quiet.",
+      "overdue": "Nothing overdue",
+      "upcoming": "No upcoming tasks",
+      "done": "No completed tasks yet"
+    },
+    "more": "Show more",
+    "kind": {
+      "call": "Call",
+      "message": "Message",
+      "meeting": "Meeting",
+      "documents": "Documents",
+      "other": "Task"
+    },
+    "assignedTo": "for <b>{name}</b>",
+    "unassigned": "unassigned",
+    "dueToday": "Today {time}",
+    "dueOn": "{date} {time}",
+    "doneOn": "Done {date}",
+    "overdue": "Overdue",
+    "markDone": "Mark “{title}” done",
+    "markOpen": "Reopen “{title}”",
+    "completed": "Done: {title}",
+    "reopened": "Reopened: {title}",
+    "undo": "Undo",
+    "failed": "That didn't work",
+    "edit": "Edit",
+    "editNamed": "Edit “{title}”",
+    "form": {
+      "newTitle": "New task",
+      "editTitle": "Edit task",
+      "lead": "Lead",
+      "leadPlaceholder": "Choose a lead",
+      "leadSearch": "Search by name or phone",
+      "leadsTruncated": "Showing the first 100 leads.",
+      "noLeads": "No leads found",
+      "unnamedLead": "Unnamed lead",
+      "loading": "Loading…",
+      "title": "What needs doing",
+      "titlePlaceholder": "e.g. Call back about the DHA house",
+      "kind": "Type",
+      "assignee": "Given to",
+      "leadsAgent": "The lead's agent",
+      "nobody": "Nobody",
+      "due": "Due",
+      "zoneHelper": "Time in {zone}",
+      "remind": "Remind",
+      "remindBefore": {
+        "0": "At the due time",
+        "15": "15 minutes before",
+        "60": "1 hour before",
+        "1440": "1 day before"
+      },
+      "notes": "Notes",
+      "notesHelper": "Only your team sees this.",
+      "close": "Close",
+      "create": "Add task",
+      "save": "Save",
+      "created": "Task added.",
+      "saved": "Task saved.",
+      "cancelTask": "Cancel task",
+      "cancelTitle": "Cancel this task?",
+      "cancelBody": "“{title}” is removed from the lists. The lead's history keeps a note.",
+      "keep": "Keep",
+      "cancelled": "Task cancelled.",
+      "errors": {
+        "leadNeeded": "Choose a lead.",
+        "titleNeeded": "Say what needs doing.",
+        "timeNeeded": "Pick a date and time.",
+        "future": "Pick a time in the future.",
+        "leadUnavailable": "You can't add tasks to this lead."
+      }
+    }
   }
 }

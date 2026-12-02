@@ -171,3 +171,8 @@ Meaningful implementation changes, newest last.
 - Routes `app/w/[orgId]/calendar/page.tsx`, `calendar/[appointmentId]/page.tsx` (redirect). Nav: calendar `ready: true`. `lib/format`: `formatDayLong`.
 - Messages `calendar.*` (en/ur/ar). Tests: `calendar.test.tsx` (8); `workspace-nav.test.ts` expects calendar among ready items.
 - Gaps: FBG‑055. KI‑FE‑045/046. ADR FE‑ADR‑021.
+
+### 2026‑12‑02 · FE‑CRM‑004 completed — Tasks (session 6)
+- New `features/tasks/`: `api.ts` (list infinite query, update with cache write‑through, create with Idempotency‑Key, team agents; keys under `['org', orgId, 'tasks', …]` shared with Home), `TasksPage.tsx`, `TaskDialog.tsx`, `index.ts`. Reuses calendar `time.ts` and `useLeadOptions`.
+- Route `app/w/[orgId]/tasks/page.tsx`; nav tasks `ready: true`. Messages `tasks.*` (en/ur/ar). Tests `tasks.test.tsx` (8); nav test updated.
+- Gap FBG‑056; KI‑FE‑047/048.

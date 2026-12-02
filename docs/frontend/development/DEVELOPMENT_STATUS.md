@@ -11,10 +11,10 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 | **Phase 0 progress** | 15 of 22 Completed (68 %), 2 Blocked, 5 Pending |
 | **Phase 2 progress** | 7 of 8 Completed (FE‑PROP‑001, ‑002, ‑003, ‑005, ‑006, ‑007, ‑008); FE‑PROP‑004 Blocked (FBG‑004) — the only Phase 2 task left |
 | **Phase 1 progress** | 2 of 15 Completed (FE‑SHELL‑001, FE‑ORG‑001), 1 In Progress (FE‑AUTH‑001), 1 Blocked, 11 Pending |
-| **MVP progress** | 25 of 75 tracked MVP tasks Completed (33 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑CAL‑001 Calendar — agenda, appointment drawer with actions and feedback, new viewing (verified against a local backend) |
+| **MVP progress** | 26 of 75 tracked MVP tasks Completed (35 %). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑CRM‑004 Tasks (verified against a local backend); before it FE‑CAL‑001 Calendar |
 | **Current task** | — (next: FE‑AUTH‑001 login switch + FE‑SHELL‑002, see below) |
-| **Current module** | Phase 3 CRM screens (Calendar done) + Phase 1 login switch |
+| **Current module** | Phase 3 CRM screens (Calendar, Tasks done) + Phase 1 login switch |
 
 ## Completed features (verified)
 
@@ -39,7 +39,7 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 - Listings in `/w`: list, wizard with autosave, edit form, photos, status changes, detail v1 — verified live (session 5).
 - AI listing assistant (missing info, write description, find details) in the wizard and edit form; suggestions only fill the form (session 6, verified live with a fake model).
 - Listing detail Insights (performance, price context, price history), Verification (request, certificate), Similar (session 6, verified live).
-- Calendar `/w/[orgId]/calendar` (session 6, verified live): first CRM screen in the new workspace.
+- Calendar `/w/[orgId]/calendar` and Tasks `/w/[orgId]/tasks` (session 6, verified live): first CRM screens in the new workspace.
 - Radix primitives follow RTL in Urdu/Arabic (`DirectionProvider`, KI‑FE‑042 fixed, session 6).
 
 ## In progress
@@ -68,7 +68,7 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 
 ## Current known state
 
-- Typecheck clean; 307/307 Jest tests pass (26 suites); production build passes (session 6).
+- Typecheck clean; 315/315 Jest tests pass (27 suites); production build passes (session 6).
 - Listing detail and status changes checked live (owner, agent; session 5).
 - Listings list in `/w` checked live for owner and agent (session 5).
 - Nonce CSP enforced on every page; no violations in production or dev (session 5).
@@ -83,7 +83,7 @@ Last updated: 2026‑12‑02 · end of session 6 · branch `development` @ `e8c3
 ## Exact next action
 
 1. **FE‑AUTH‑001 login switch + FE‑SHELL‑002 legacy redirects.** The owner's condition (a first CRM screen in `/w`) is met by the Calendar. Switch post‑login routing to `homePathFor`, then redirect `/agent/*` and `/organization/*` to `/w/{orgId}/*` where a `/w` screen exists (Home, Listings, Calendar) and keep the rest on the legacy pages until their screens exist. Confirm with the owner before removing any legacy page.
-2. **FE‑CRM‑004 Tasks** (`leads/tasks/` is membership‑scoped and Ready; rows lack the lead name — check `leads/{id}/` per row or record a gap).
+2. **Awaiting owner OK for step 1** (it redirects legacy pages). Without it: FE‑CAL‑002 availability editor (`agents/me/availability` rules) or FE‑CRM‑002 lead detail (blocked for non‑developer accounts by FBG‑002; usable for owners/agents).
 3. FE‑PROP‑004 when FBG‑004 closes.
 
 Local backend recipe (sessions 5–6): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`.

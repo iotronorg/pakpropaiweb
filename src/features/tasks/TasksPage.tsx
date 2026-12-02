@@ -1,0 +1,279 @@
+"use client";
+
+/**
+ * SCR-ORG-015 Tasks (FE-CRM-004) — follow-ups on leads.
+ *
+ * Tabs Due today · Overdue · Upcoming · Done (backend `due=` / `status=done`),
+ * "Only mine" for staff, optional `?lead=` filter. Tick to complete (with
+ * Undo), untick in Done to reopen; edit / reschedule / reassign / cancel in a
+ * dialog. All state is in the URL.
+ */
+import { AlarmClock, CheckSquare, ListChecks, Lock, Plus, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Choice";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Card } from "@/components/ui/Surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/Toast";
+import { errorMessage } from "@/lib/api/errors";
+import { dayKey, formatDate, formatTime, type AppLocale } from "@/lib/format";
+import { useCapabilities } from "@/lib/permissions/react";
+import { useSession } from "@/lib/session/use-session";
+import { cn } from "@/lib/utils";
+import { useLeadOptions } from "@/features/calendar/api";
+import { TASK_KINDS, TASK_TABS, useTaskList, useUpdateTask, type Task, type TaskTab } from "./api";
+import { TaskDialog } from "./TaskDialog";
+
+export function useTasksAllowed() {
+  const caps = useCapabilities();
+  return caps.has("tasks.view_all") || caps.has("tasks.view_own");
+}
+
+export function TasksPage({ orgId }: { orgId: string }) {
+  const t = useTranslations("tasks");
+  if (!useTasksAllowed()) {
+    return (
+      <div className="mx-auto max-w-5xl p-4 md:p-6">
+        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+      </div>
+    );
+  }
+  return <TasksScreen orgId={orgId} />;
+}
+
+type Editing = { mode: "new" } | { mode: "edit"; task: Task } | null;
+
+function TasksScreen({ orgId }: { orgId: string }) {
+  const t = useTranslations("tasks");
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const { data: session } = useSession();
+  const timeZone = session?.timeZone ?? undefined;
+  const caps = useCapabilities();
+  const staff = caps.has("tasks.view_all");
+  const canEdit = caps.has("tasks.edit");
+  const canSeeLeads = caps.has("leads.view_all") || caps.has("leads.view_assigned");
+
+  const tab: TaskTab = (TASK_TABS as readonly string[]).includes(search.get("tab") ?? "") ? (search.get("tab") as TaskTab) : "today";
+  // Agents only see their own anyway; the switch is for staff.
+  const mine = staff && search.get("mine") === "1";
+  const lead = search.get("lead");
+
+  const setParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const p = new URLSearchParams(search.toString());
+      for (const [k, v] of Object.entries(patch)) {
+        if (v == null) p.delete(k);
+        else p.set(k, v);
+      }
+      const qs = p.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [search, router, pathname],
+  );
+
+  const list = useTaskList(orgId, tab, mine, lead);
+  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
+  const leads = useLeadOptions(orgId, canSeeLeads);
+  const leadName = useCallback((id: string) => leads.data?.items.find((l) => l.id === id)?.name ?? null, [leads.data]);
+  const [editing, setEditing] = useState<Editing>(null);
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted">{staff ? t("subtitleOrg") : t("subtitleOwn")}</p>
+        </div>
+        {canEdit && (
+          <Button onClick={() => setEditing({ mode: "new" })}>
+            <Plus aria-hidden className="size-4" />
+            {t("new")}
+          </Button>
+        )}
+      </header>
+
+      <Tabs value={tab} onValueChange={(v) => setParams({ tab: v === "today" ? null : v })}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <TabsList aria-label={t("tabsLabel")}>
+              {TASK_TABS.map((v) => (
+                <TabsTrigger key={v} value={v}>
+                  {t(`tabs.${v}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {lead && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-default bg-subtle px-2.5 py-1 text-sm">
+                {t("forLead", { name: leadName(lead) ?? t("aLead") })}
+                <button type="button" onClick={() => setParams({ lead: null })} aria-label={t("clearLead")} className="rounded-full p-0.5 hover:bg-muted">
+                  <X aria-hidden className="size-3.5" />
+                </button>
+              </span>
+            )}
+            {staff && <Switch label={t("onlyMine")} checked={mine} onCheckedChange={(on) => setParams({ mine: on ? "1" : null })} />}
+          </div>
+        </div>
+
+        <TabsContent value={tab} className="mt-4 focus-visible:outline-none">
+          {list.isPending ? (
+            <Card className="p-4">
+              <SkeletonRows rows={5} />
+            </Card>
+          ) : list.error ? (
+            <ErrorState error={list.error} onRetry={() => list.refetch()} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={tab === "done" ? <ListChecks /> : tab === "overdue" ? <AlarmClock /> : <CheckSquare />}
+              title={t(`empty.${tab}`)}
+              description={tab === "today" && canEdit ? t("empty.todayBody") : undefined}
+            />
+          ) : (
+            <Card>
+              <ul className="divide-y divide-default">
+                {rows.map((task) => (
+                  <li key={task.id}>
+                    <TaskRow
+                      orgId={orgId}
+                      task={task}
+                      leadName={leadName(task.lead)}
+                      timeZone={timeZone}
+                      showAssignee={staff}
+                      canEdit={canEdit}
+                      onEdit={() => setEditing({ mode: "edit", task })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {list.hasNextPage && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="secondary" onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
+                {t("more")}
+              </Button>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {canEdit && (
+        <TaskDialog
+          orgId={orgId}
+          editing={editing}
+          onClose={() => setEditing(null)}
+          timeZone={timeZone}
+          staff={staff}
+          leadOptions={leads.data?.items ?? []}
+          leadsLoading={canSeeLeads && leads.isPending}
+          leadsTruncated={Boolean(leads.data?.truncated)}
+          presetLead={lead}
+        />
+      )}
+    </div>
+  );
+}
+
+function TaskRow({
+  orgId,
+  task,
+  leadName,
+  timeZone,
+  showAssignee,
+  canEdit,
+  onEdit,
+}: {
+  orgId: string;
+  task: Task;
+  leadName: string | null;
+  timeZone?: string;
+  showAssignee: boolean;
+  canEdit: boolean;
+  onEdit: () => void;
+}) {
+  const t = useTranslations("tasks");
+  const locale = useLocale() as AppLocale;
+  const toast = useToast();
+  const update = useUpdateTask(orgId);
+  // Show the tick straight away (set in the click handler, so React doesn't flip it back first).
+  const [ticked, setTicked] = useState<boolean | null>(null);
+  const done = ticked ?? task.status === "done";
+  const kind = (TASK_KINDS as readonly string[]).includes(task.kind) ? t(`kind.${task.kind as (typeof TASK_KINDS)[number]}`) : task.kind;
+
+  const now = new Date();
+  const sameDay = dayKey(task.due_at, timeZone) === dayKey(now, timeZone);
+  const when = sameDay
+    ? t("dueToday", { time: formatTime(task.due_at, { locale, timeZone }) })
+    : t("dueOn", { date: formatDate(task.due_at, { locale, timeZone }), time: formatTime(task.due_at, { locale, timeZone }) });
+
+  function toggle(next: boolean) {
+    setTicked(next);
+    update.mutate(
+      { id: task.id, changes: { status: next ? "done" : "open" } },
+      {
+        onSettled: () => setTicked(null),
+        onSuccess: () =>
+          toast({
+            tone: "success",
+            title: next ? t("completed", { title: task.title }) : t("reopened", { title: task.title }),
+            ...(next ? { action: { label: t("undo"), onClick: () => update.mutate({ id: task.id, changes: { status: "open" } }) } } : {}),
+          }),
+        onError: (e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }),
+      },
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-3 px-4 py-3">
+      <input
+        type="checkbox"
+        className="mt-1 size-4 shrink-0 accent-[var(--ds-brand-solid)]"
+        checked={done}
+        disabled={!canEdit || update.isPending}
+        onChange={(e) => toggle(e.target.checked)}
+        aria-label={done ? t("markOpen", { title: task.title }) : t("markDone", { title: task.title })}
+      />
+      <div className="min-w-0 flex-1">
+        <p className={cn("break-words text-sm font-medium text-default", done && "text-muted line-through")} dir="auto">
+          {task.title}
+        </p>
+        <p className="mt-0.5 text-sm text-muted">
+          {kind}
+          {" · "}
+          {leadName ? <bdi>{leadName}</bdi> : t("aLead")}
+          {showAssignee && (
+            <>
+              {" · "}
+              {task.assignee_name ? t.rich("assignedTo", { name: task.assignee_name, b: (c) => <bdi>{c}</bdi> }) : t("unassigned")}
+            </>
+          )}
+        </p>
+        {task.notes && (
+          <p className="mt-1 line-clamp-2 text-sm text-muted" dir="auto">
+            {task.notes}
+          </p>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className={cn("text-sm tabular-nums", task.overdue ? "font-medium text-[var(--ds-danger-fg)]" : "text-muted")}>
+          {done && task.completed_at ? t("doneOn", { date: formatDate(task.completed_at, { locale, timeZone }) }) : when}
+        </span>
+        {task.overdue && <StatusBadge tone="danger" label={t("overdue")} />}
+        {canEdit && !done && (
+          <Button size="sm" variant="ghost" onClick={onEdit} aria-label={t("editNamed", { title: task.title })}>
+            {t("edit")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

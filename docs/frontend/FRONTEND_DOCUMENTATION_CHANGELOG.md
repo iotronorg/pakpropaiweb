@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## v1.8 — 2026-12-02 — Tasks (gap analysis, API map)
+
+- **FBG‑056** task rows without lead name; assignee list limited to owners/org admins and approved agents (P2). API map tasks row: filters verified (`due`, `status`, `mine`, `lead`) — FBG‑015 note for tasks resolved. Record only; no backend change.
+
 ## v1.7 — 2026-12-02 — Calendar (gap analysis, API map)
 
 - **FBG‑055** `upcoming=true` drops rescheduled viewings and lists can't be ordered (P2). API map appointments row: feedback sides are `user` (visitor) and `agent`; transitions and their allowed source statuses recorded. Record only; no backend change (owner decision).
