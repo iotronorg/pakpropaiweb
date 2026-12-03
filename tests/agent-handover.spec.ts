@@ -35,30 +35,11 @@ function makeLead(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** The signed-in user, as the session bootstrap answers it. */
 async function seedAuth(page: Page) {
-  await page.addInitScript((agentId: string) => {
-    const state = {
-      state: {
-        user: {
-          id:           agentId,
-          phone:        "+15550009999",
-          name:         "Agent Smith",
-          email:        "agent@test.com",
-          role:         "agent",
-          is_active:    true,
-          is_phone_verified: true,
-          date_joined:  "2026-01-01T00:00:00Z",
-          last_active:  null,
-          ntn:          null,
-          cnic:         null,
-          is_filer:     false,
-        },
-        isAuthenticated: true,
-      },
-      version: 0,
-    };
-    localStorage.setItem("realtron-auth", JSON.stringify(state));
-  }, AGENT_ID);
+  await page.route("**/api/v1/auth/me/", (route) =>
+    route.fulfill({ json: { id: AGENT_ID, phone: "+923001234567", name: "Agent Smith", role: "agent", memberships: [] } }),
+  );
 }
 
 async function mockLeadApi(page: Page, lead = makeLead()) {

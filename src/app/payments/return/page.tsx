@@ -5,15 +5,15 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getDealLock } from "@/lib/api";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { roleHomePath, formatCurrency } from "@/lib/utils";
-import { useAuthStore } from "@/store/auth";
+import { formatCurrency } from "@/lib/utils";
 import { DealLock } from "@/types";
 import { CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 
+// Public page: "/" sends signed-in users to their home (proxy.ts). Asking for the session here would push
+// signed-out buyers to the sign-in page.
 function PaymentReturnContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const { user } = useAuthStore();
   const status = params.get("status") ?? "unknown";
   const dealId = params.get("deal_id");
 
@@ -34,14 +34,14 @@ function PaymentReturnContent() {
       setCountdown((c) => {
         if (c <= 1) {
           clearInterval(timer);
-          router.replace(roleHomePath(user?.role ?? "agent"));
+          router.replace("/");
           return 0;
         }
         return c - 1;
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [isLoading, router, user?.role]);
+  }, [isLoading, router]);
 
   if (isLoading) {
     return (
@@ -120,7 +120,7 @@ function PaymentReturnContent() {
 
         <button
           type="button"
-          onClick={() => router.replace(roleHomePath(user?.role ?? "agent"))}
+          onClick={() => router.replace("/")}
           className={`w-full py-3 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             isSuccess
               ? "bg-emerald-600 text-white hover:bg-emerald-700"

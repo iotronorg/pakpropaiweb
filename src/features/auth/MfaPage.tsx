@@ -37,7 +37,7 @@ export const cleanTotp = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 export function MfaPage() {
   const t = useTranslations("mfa");
   // Read once: the challenge is cleared after use and must not reappear on re-render.
-  const [challenge] = useState<MfaChallenge | null>(() => getMfaChallenge());
+  const [challenge] = useState<MfaChallenge | null>(() => getMfaChallenge(Date.now(), "verify"));
   return (
     <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-sm space-y-6">

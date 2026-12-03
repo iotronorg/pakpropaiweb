@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useAuthStore } from '@/store/auth'
+import { useSession } from '@/lib/session/use-session'
 import { getMyOrganization } from '@/lib/api'
 import {
   getSyndicationListings, syndicateListing, withdrawListing,
@@ -347,8 +347,7 @@ function CommissionLedgerTab() {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function MarketplacePage() {
-  const { user } = useAuthStore()
-  const role = user?.role
+  const role = useSession().data?.user.accountType
   const [activeTab, setActiveTab] = useState<Tab>('Syndicate Inventory')
 
   if (role && role !== 'developer' && role !== 'admin') {

@@ -14,6 +14,10 @@ function request(path: string, cookies: Record<string, string> = {}) {
 const location = (res: Response) => res.headers.get("location");
 
 describe("proxy", () => {
+  it("lets signed-out people reset their password", () => {
+    expect(location(proxy(request("/forgot-password")))).toBeNull();
+  });
+
   it("keeps legacy role routing", () => {
     expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/w");
     expect(location(proxy(request("/", { access_token: "t", user_role: "developer" })))).toBe("http://app.test/w");

@@ -330,3 +330,27 @@ Meaningful implementation changes, newest last.
 - **Bug found live and fixed:** after the fifth wrong code the page still offered a try ("another wrong code locks…") although the backend had already locked; now shows the lock at the fifth (test added).
 - **Verification:** 494/494 Jest ✔ (43 suites); tsc ✔; lint 52 baseline ✔; build ✔ (`/login/mfa`); live on `b25ddb2` ✔ (TESTING_STATUS session 17).
 
+### 2026‑12‑03 · FE‑AUTH‑003 · Two‑step verification setup and recovery codes (session 18)
+- **Backend verified first (b25ddb2):** `apps/users/mfa.py` (`start_setup` replaces an unconfirmed device / 400 when on, `confirm_setup` counts failures and returns 10 codes, `disable` clears device+codes and revokes sessions, `is_required`, `token_acceptable`, `otpauth_uri`/`qr_data_uri`), `mfa_views.py` (`MfaStatusView`, `TotpSetupView`/`TotpConfirmView` with `MfaLenientAuthentication` + `_enrolling_user`, `TotpDisableView` 403 when required and cookies cleared, `RecoveryCodesView` TOTP only), `authentication.py`, `views.LogoutView`, `MFA_ENFORCE`.
+- **Code:** `features/auth/mfa-api.ts` (status query, setup/confirm/regenerate/disable, key grouping, codes file), `EnrolFlow.tsx` (+ `RecoveryCodesReveal`), `MfaSetupPage.tsx` (+ `AccountSubPage`), `RecoveryCodesPage.tsx`, `MfaEnrolRequiredPage.tsx`; `features/account/SecurityPage.tsx` (MFA card, turn‑off dialog); AccountShell section nav (Security, Invitations); workspace profile menu "Security"; challenge `purpose`; login hands `mfa_enrollment_required` to `/login/mfa/setup`; routes `/account/security`, `/account/security/mfa/{setup,recovery-codes}`, `/login/mfa/setup`.
+- **Messages:** `accountSecurity.*`, `mfaSetup.*`, `accountShell.nav.*`, `workspace.shell.security` (en/ur/ar).
+- **Fixed during the session:** "Done" after setup waited for the session refetch (held the user on the page when it was slow) — now not awaited; the manual key wrapped inside a group on phones (`break-all` → `break-words`, verified live).
+- **Verification:** 508/508 Jest ✔ (44 suites); tsc ✔; lint 52 baseline ✔; build ✔; live on `b25ddb2` with `MFA_ENFORCE=true` ✔ (TESTING_STATUS session 18).
+
+### 2026‑12‑03 · FE‑ACC‑001 part 1 · Profile, password, notification preferences (session 19)
+- **Backend verified first (b25ddb2):** `users/views.MeView` + `session.SessionSerializer` (writable fields, locale/time‑zone validation), `users/models.User` (CNIC check only in `clean()`), `PasswordChangeView` (+ `PasswordChangeSerializer`, Django validators, revokes all sessions, plain 400 bodies), `NotificationPreferencesView` + `notifications/services.notify_user` (channel AND event; email only for some events; push only when configured; SMS unused), `core/errors` envelope rules, `agents/views.AgentMeView` + `AgentSerializer` (no BRN; organization/featured writable), `agents/freelance-profile/`, `markets/licensing.py`; no sessions endpoint.
+- **Code:** `features/account/account-api.ts` (profile query/save + change detection, CNIC format/mask, time zones, password, preference query + optimistic switch), `ProfilePage.tsx`, `NotificationsPage.tsx`, password card + shared "sign in again" in `SecurityPage.tsx`; AccountShell sections Profile/Security/Notifications/Invitations; `/account` is the profile now; workspace profile menu "Account settings"; `usePostSignIn` applies the saved language (`localeToApply`).
+- **Messages:** `accountProfile.*`, `accountNotifications.*`, `accountSecurity.password.*`, `accountShell.nav.profile|notifications`, `workspace.shell.accountSettings` (en/ur/ar).
+- **Fixed during the session:** password errors misread (the backend's plain `{new_password}` body has no envelope fields — "too common" showed as "wrong current password"); re‑choosing the selected time zone cleared it; saved language ignored at sign‑in (KI‑FE‑089); masked CNIC wrapped and "Not set" rendered as code in Arabic at 375 px.
+- **Verification:** 518/518 Jest ✔ (45 suites); tsc ✔; lint 52 baseline ✔; build ✔; live on `b25ddb2` ✔ (TESTING_STATUS session 19).
+
+### 2026‑12‑03 · FE‑ACC‑001 part 2 · Privacy and data (session 20)
+- **Backend read first (b25ddb2):** all of `apps/compliance` that users reach, `erasure.blocked_reason`, `apps/preferences`, cookie authentication, then probed live.
+- **Code:** `privacy-api.ts`, `PrivacyPage.tsx`, `ExportPage.tsx`, `AccountDeletedPage.tsx`; routes `/account/privacy`, `/account/privacy/exports/[id]`, `/login/account-deleted`; `clearLocalSession` split out of `signOut`; Privacy tab in `AccountShell`, whose tabs no longer wrap on phones.
+- **Messages:** `accountPrivacy.*`, `accountShell.nav.privacy` (en/ur/ar).
+- **Verification:** 533/533 Jest (46 suites); tsc clean; lint 52 (baseline); build passes; live check (TESTING_STATUS session 20).
+
+### 2026‑12‑03 · FE‑AUTH‑006 · Old login store removed (session 21)
+- **Code:** deleted `src/store/auth.ts`; moved Sidebar, DashboardLayout, DealLockCard, token‑budget and ops hooks, marketplace, copilot, live chat to `useSession`; `payments/return` goes to `/`; `usePostSignIn` no longer saves the user; old keys deleted in `Providers`.
+- **Password reset (KI‑FE‑092):** `/forgot-password` is public; the answer goes through `parseLoginResponse` and `usePostSignIn`.
+- **Verification:** 539/539 Jest (47 suites); tsc clean; lint 51 (one fewer); build passes; live (TESTING_STATUS session 21).

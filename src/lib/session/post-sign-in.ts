@@ -5,25 +5,32 @@
  * refresh the session bootstrap, then the `next` link, their workspace, their legacy dashboard, or — for an
  * account with none of those but open invites — the invitations (FE-ACC-002). "no-access" when nothing fits
  * (a WhatsApp-only client).
+ *
+ * FE-ACC-001: when the account has a saved language (`locale`) that differs from this browser's locale
+ * cookie, the cookie is set and the destination opened with a full page load, so the messages and text
+ * direction switch (a client navigation would keep the old ones).
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { fetchMyInvites } from "@/features/account/invites-api";
-import { useAuthStore } from "@/store/auth";
 import type { User } from "@/types";
 import { roleHomePath } from "@/lib/utils";
 import { fetchSession, SESSION_QUERY_KEY } from "./use-session";
 import { loginDestination } from "./workspaces";
+import { LOCALE_COOKIE, locales, type Locale } from "@/i18n/config";
+import { readCookie } from "@/lib/api/interceptors";
+
+/** The account's saved language when the browser shows another one, else null. */
+export function localeToApply(saved: string | null | undefined, cookie: string | null): Locale | null {
+  if (!saved || !(locales as readonly string[]).includes(saved)) return null;
+  return saved === (cookie ?? "en") ? null : (saved as Locale);
+}
 
 export function usePostSignIn() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { setAuth } = useAuthStore();
 
   return async function afterSignIn(user: User, next: string | null): Promise<"redirected" | "no-access"> {
-    // Client accounts have no legacy dashboard (so no legacy store), but they can be organization members
-    // (FBG-001): the session decides where they go.
-    if (user.role !== "client") setAuth(user);
     let session = null;
     try {
       queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
@@ -32,6 +39,12 @@ export function usePostSignIn() {
       // Session lookup failed: the legacy dashboard still works.
     }
     const destination = loginDestination(session, roleHomePath(user.role), next);
+    const lang = localeToApply(session?.locale, readCookie(LOCALE_COOKIE));
+    if (lang && destination !== "/login") {
+      document.cookie = `${LOCALE_COOKIE}=${lang};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
+      window.location.assign(destination);
+      return "redirected";
+    }
     if (destination === "/login") {
       const invites = await fetchMyInvites().catch(() => []);
       if (invites.length === 0) return "no-access";

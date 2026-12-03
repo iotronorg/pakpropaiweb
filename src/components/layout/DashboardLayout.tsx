@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { NotificationBell } from "@/components/ui/NotificationBell";
-import { useAuthStore } from "@/store/auth";
+import { useSession } from "@/lib/session/use-session";
 import { ChevronRight, Menu, X } from "lucide-react";
 
 function Breadcrumb({ pathname }: { pathname: string }) {
@@ -32,7 +32,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
 }
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user } = useAuthStore();
+  const user = useSession().data?.user;
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 

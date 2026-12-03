@@ -1,11 +1,15 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑03 (session 17). Only commands actually executed are recorded.
+Last updated: 2026‑12‑03 (session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s19) | `npx jest` | ✔ 45 suites, 518/518 passed (`account` new, 10 incl. 3 axe) | 2026‑12‑03 (s19) |
+| Type check / lint / build (s19) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, routes `/account`, `/account/notifications`) | 2026‑12‑03 (s19) |
+| Unit/component tests (s18) | `npx jest` | ✔ 44 suites, 508/508 passed (`mfa-setup` new, 13 incl. 3 axe; `mfa` +1, `login-response` updated) | 2026‑12‑03 (s18) |
+| Type check / lint / build (s18) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, routes `/account/security`, `/account/security/mfa/{setup,recovery-codes}`, `/login/mfa/setup`) | 2026‑12‑03 (s18) |
 | Unit/component tests (s17) | `npx jest` | ✔ 43 suites, 494/494 passed (`mfa` new, 10 incl. 1 axe; `login-response` updated) | 2026‑12‑03 (s17) |
 | Type check / lint / build (s17) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, route `/login/mfa`) | 2026‑12‑03 (s17) |
 | Unit/component tests (s16) | `npx jest` | ✔ 42 suites, 484/484 passed (`onboarding` new, 10 incl. 2 axe) | 2026‑12‑03 (s16) |
@@ -235,7 +239,51 @@ Fresh isolated `fecheck` stack on `b25ddb2`; session‑14 seed plus TOTP enrolle
 - **Lockout:** wrong codes 1–2 plain message, 3 → "2 more…", 4 → "1 more…". First run (org admin): after the fifth the page still offered a try and the sixth got 429 — **bug, fixed**. Re‑run (owner): the fifth shows "Too many attempts" with no further try.
 - **Script note:** a TOTP code accepted in one run is refused if reused in the same 30 s step (backend `last_used_step`) — expected.
 
+## Manual verification (session 18) — FE‑AUTH‑003 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` with **`MFA_ENFORCE=true`** on the web container and the session‑14 seed; TOTP codes generated in the test script from the key shown on the page. Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **Agent (MFA optional):** workspace profile menu → Security (nav marks Security current), "Off" → Set up → Start → QR (data URI, 294 px) + 32‑character key → wrong first code → clock message → right code → 10 codes, Done disabled until "I've saved…", Download gives `realtron-recovery-codes.txt` → Security: On, 10 codes, toast. Reload: still signed in (backend revoked the old sessions and set new cookies). New recovery codes with an authenticator code → a different set. Turn off: an old (replaced) recovery code refused in the dialog, a new one accepted → "Two‑step verification is off" → Sign in again → `/login?next=/account/security` → signed in with no second step and back on Security.
+- **Owner, enforcement on, Arabic 375 px:** sign‑in → `/login/mfa/setup`, `dir=rtl`, no overflow → setup + first code → codes → Continue → `/w/{org}`. Then a new sign‑in asks for the code at `/login/mfa` → workspace. Owner's Security: On, no Turn off (required for the role).
+- **Org admin, enforcement on:** reload on `/login/mfa/setup` → "Back to sign in".
+- **Key wrapping (team manager, Arabic 375 px):** after the fix the key breaks only between four‑character groups.
+- **Network:** only the deliberate 400s (wrong first code, replaced recovery code); `auth/logout/` 401 from the forced page's best‑effort sign‑out (no session — expected).
+
+## Manual verification (session 19) — FE‑ACC‑001 part 1 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2`, session‑14 seed plus a Pakistani agent (+92, CNIC, Agent profile). Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **API probes:** `PATCH auth/me/ {cnic: "12"}` → 200 (FBG‑081); `PATCH agents/me/ {organization: <org>, is_featured: true, license_number}` → 200 with the organization attached and featured, `license_number` ignored (FBG‑079, FBG‑078) — restored afterwards.
+- **Owner (AE):** profile menu "Account settings" → `/account` (Profile current), no tax section; time zone set (Europe/London, then Asia/Dubai) → shown after reload; re‑choosing the current zone no longer clears it (fix verified).
+- **Pakistani agent:** CNIC masked (`•••••-•••••••-1`, full value not on the page) → Show and edit → digits formatted while typing → short CNIC blocked before sending → valid CNIC + filer saved, masked new value after reload. Notifications: 8 switches (2 channels, 6 events), no‑email hint; a switch PATCH → 200 and kept after reload. Language → Arabic: reload, `dir=rtl`, cookie `ar`, no overflow at 375 px; tax card fixed (CNIC on one line, "غير محدد" plain text).
+- **Saved language at sign‑in:** with Arabic saved and an English cookie, signing in to `/account` opened it in Arabic with the cookie switched (KI‑FE‑089 fixed).
+- **Password:** wrong current → message; `password123` → "This password is too common." (fix verified); success → "Password changed" → Sign in again → old password refused, new one works and returns to Security.
+- **Noted:** one preference PATCH got a 403 during a burst of scripted sign‑ins that also hit the login throttle (429); not reproduced in 8 paced runs (CSRF header matched the cookie each time). The page rolled it back and showed the error, as designed.
+
+## Manual verification (session 20) — FE‑ACC‑001 part 2 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (`seed_s20.py` = s19 seed + two accounts to delete + one privacy log row and one screening). Removed afterwards; other containers untouched; backend repo clean.
+- **Automated:** `npx jest` 533/533 (46 suites, new `privacy.test.tsx` 15); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0.
+- **API probes:** client reads privacy log and screenings of another organization (FBG‑082); `consent/` 404 for client and AE owner (FBG‑083); owner deletion 409; after deletion logout, refresh and another account's login 401 with cookies kept (FBG‑085).
+- **Agent:** memory on, five items shown in words, one forgotten (gone after reload), off with confirm (empty after reload); export ready, JSON file downloaded with the right phone; "Open my last request" shown.
+- **Owner:** team link instead of the delete button; the agent's export link shows "can't find this request".
+- **Delete (agent without organization):** wrong word refused; right word → `/login/account-deleted?wait=1`, stayed there, legacy store emptied; `/account/privacy` then goes to sign‑in.
+- **375 px:** en/ar/ur no overflow, tabs on one line; ar/ur right to left.
+- **Script mistakes (not app bugs):** "last link" counted before load; `waitForURL` matched the sign‑in address. Both fixed and rerun.
+- **API errors:** `agents/me/` 404 (KI‑FE‑034) and the expected 404/401s above.
+
+## Manual verification (session 21) — FE‑AUTH‑006 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (session‑20 seed plus a platform admin). Removed afterwards.
+- **Automated:** `npx jest` 539/539 (47 suites); tsc clean; `npx eslint .` 51; `npx next build` exit 0.
+- **Agent, owner, admin:** legacy pages show the right name and only that role's menu; old store key gone and no phone number in localStorage; sign out ends at `/login`.
+- **Password reset:** link opens signed out; code (set in the test database) + new password → signed in to `/w`; the new password works.
+- **`/payments/return` signed out:** stays, then goes to `/`.
+- **Found:** `/organization/marketplace` crash (KI‑FE‑093).
+
 ## Known untested areas
+- FE‑AUTH‑006: copilot, live chat and the deal payment card live; the two changed Playwright specs (KI‑FE‑094); reset with two‑step verification live (Jest only).
+- FE‑ACC‑001 part 2: export and deletion with a real background worker (dev runs jobs inline, so "preparing" and the clean sign‑out were seen only in Jest); the reservation refusal live; "Forget everything" live (Jest only); saved places and inferred items live.
+- FE‑ACC‑001: email notifications actually arriving (needs mail delivery); the 403 seen once on a preference PATCH under throttling (not reproduced); Urdu layout of the account pages (Arabic checked).
+- FE‑AUTH‑003: scanning the QR with a real phone app (the key and URI were checked; the QR image is the backend's); the FBG‑077 stale‑session case (needs two accounts in one browser); clipboard copy (browser permission dependent).
 - FE‑AUTH‑002: the WhatsApp‑OTP sign‑in path into `/login/mfa` (same parser and hand‑off as password, unit‑tested; live needs WhatsApp delivery); the 20/min throttle; a challenge expiring after 5 minutes on an open page (unit‑tested via the clock).
 - FE‑ORG‑006: a successful go‑live (needs real Meta credentials); a step turning Done after editing it and coming back (cache invalidation is per screen — unit‑tested per screen only).
 - FE‑ACC‑002: an invite expiring while the page is open (409 path unit‑tested); the banner in the admin shell. FE‑ORG‑004: an invite expiring; the WhatsApp invite notice (dead proxy); 409 on revoking an invite that was just accepted (unit‑tested only).

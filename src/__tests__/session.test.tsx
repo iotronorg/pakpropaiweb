@@ -13,7 +13,7 @@ jest.mock("@/lib/api", () => ({
 
 import { api, logout } from "@/lib/api";
 import { getActiveOrganization, setActiveOrganization } from "@/lib/api/request-context";
-import { useAuthStore } from "@/store/auth";
+import * as Sentry from "@sentry/nextjs";
 import { fetchSession, signOut, useSession, SESSION_QUERY_KEY } from "@/lib/session/use-session";
 
 const get = api.get as jest.Mock;
@@ -95,18 +95,17 @@ describe("useSession", () => {
 });
 
 describe("signOut", () => {
-  it("clears cache, active org and legacy store even when logout fails", async () => {
+  it("clears cache, active org and telemetry user even when logout fails", async () => {
     (logout as jest.Mock).mockRejectedValue(new Error("offline"));
     const client = new QueryClient();
     client.setQueryData(["org", ORG, "leads"], [{ id: 1 }]);
     setActiveOrganization(ORG);
-    useAuthStore.getState().setAuth({ id: "u6" } as never);
 
     await signOut(client);
 
     expect(logout).toHaveBeenCalled();
     expect(client.getQueryData(["org", ORG, "leads"])).toBeUndefined();
     expect(getActiveOrganization()).toBeNull();
-    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(Sentry.setUser).toHaveBeenLastCalledWith(null);
   });
 });

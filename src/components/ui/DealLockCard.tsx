@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getDealLock, createCheckout, initiateSepaPayment } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { useAuthStore } from "@/store/auth";
+import { useSession } from "@/lib/session/use-session";
 import type { DealLock, DealLockStatus } from "@/types";
 
 interface DealLockCardProps {
@@ -30,7 +30,7 @@ const STATUS_BADGE: Record<DealLockStatus, { label: string; cls: string }> = {
 };
 
 export function DealLockCard({ dealId }: DealLockCardProps) {
-  const { user } = useAuthStore();
+  const user = useSession().data?.user;
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [payError, setPayError]   = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState<string | null>(null);

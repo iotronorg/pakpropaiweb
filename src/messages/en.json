@@ -423,7 +423,8 @@
       "accountMenu": "Account menu",
       "account": "Account",
       "openDashboard": "Open current dashboard",
-      "oldVersion": "Old version"
+      "oldVersion": "Old version",
+      "accountSettings": "Account settings"
     }
   },
   "home": {
@@ -2625,7 +2626,15 @@
   "accountShell": {
     "loading": "Loading your account",
     "back": "Back to RealTron",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "nav": {
+      "label": "Account",
+      "security": "Security",
+      "invites": "Invitations",
+      "profile": "Profile",
+      "notifications": "Notifications",
+      "privacy": "Privacy"
+    }
   },
   "setupGuide": {
     "title": "Set up your organization",
@@ -2783,5 +2792,323 @@
     "continue": "Continue",
     "signInAgain": "Back to sign in",
     "lost": "Lost your device and codes? <link>Back to sign in</link> and contact your administrator."
+  },
+  "accountSecurity": {
+    "title": "Security",
+    "subtitle": "Protect how you sign in to RealTron.",
+    "mfa": {
+      "title": "Two-step verification",
+      "on": "On",
+      "offBadge": "Off",
+      "body": "After your password or WhatsApp code, sign-in also asks for a code from an authenticator app on your phone.",
+      "codesLeft": "{count, plural, =0 {You have no recovery codes left. Create new ones now so you can't get locked out.} one {You have # recovery code left.} other {You have # recovery codes left.}}",
+      "codesLowTitle": "Recovery codes running low",
+      "newCodes": "New recovery codes",
+      "turnOff": "Turn off",
+      "setUp": "Set up two-step verification",
+      "requiredOn": "Your role requires two-step verification, so it can't be turned off. If you lose your phone and codes, a platform administrator can reset it.",
+      "requiredTitle": "Your role requires two-step verification",
+      "requiredOff": "As an owner, organization admin or platform staff member, you need to set it up. Soon you won't be able to sign in without it."
+    },
+    "disable": {
+      "title": "Turn off two-step verification?",
+      "body": "Sign-in will only ask for your password or WhatsApp code. You'll be signed out on every device, including this one.",
+      "confirm": "Turn off",
+      "cancel": "Cancel",
+      "codeLabel": "Authenticator or recovery code",
+      "codeHelp": "Confirm it's you with a current code.",
+      "needCode": "Enter a code to confirm."
+    },
+    "off": {
+      "title": "Two-step verification is off",
+      "body": "You've been signed out on every device. Sign in again to continue.",
+      "signIn": "Sign in again"
+    },
+    "password": {
+      "title": "Password",
+      "body": "Signed up with a WhatsApp code and never set a password? Use <link>Forgot password</link> to set one.",
+      "current": "Current password",
+      "new": "New password",
+      "newHelp": "At least 8 characters, not only numbers, not a common password.",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "failed": "Couldn't change the password",
+      "doneTitle": "Password changed",
+      "doneBody": "For your security you've been signed out on every device. Sign in again with your new password.",
+      "errors": {
+        "current": "Enter your current password.",
+        "short": "Use at least 8 characters.",
+        "numeric": "Don't use only numbers.",
+        "same": "Choose a password different from your current one.",
+        "mismatch": "The passwords don't match.",
+        "wrongCurrent": "Your current password is incorrect."
+      }
+    }
+  },
+  "mfaSetup": {
+    "title": "Set up two-step verification",
+    "subtitle": "Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.",
+    "backToSecurity": "Back to security",
+    "alreadyOnTitle": "Already on",
+    "alreadyOnBody": "Two-step verification is already set up for your account.",
+    "intro": {
+      "app": "Install an authenticator app on your phone if you don't have one. You'll scan a code with it.",
+      "codes": "You'll get 10 recovery codes to use if you lose your phone. Keep them safe.",
+      "start": "Start"
+    },
+    "scan": {
+      "title": "Scan this code with your app",
+      "body": "In your authenticator app, add an account and scan the QR code.",
+      "qrAlt": "QR code to add RealTron to your authenticator app",
+      "manual": "Can't scan it? Enter this key in the app instead:",
+      "keyLabel": "Setup key",
+      "copyKey": "Copy key",
+      "codeLabel": "6-digit code from the app",
+      "codeHelp": "Enter the code the app shows now to confirm it's working.",
+      "confirm": "Confirm"
+    },
+    "codes": {
+      "title": "Save your recovery codes",
+      "onceTitle": "You'll only see these once",
+      "once": "If you lose your phone, each code lets you sign in once. Store them somewhere safe, like a password manager.",
+      "listLabel": "Recovery codes",
+      "copy": "Copy codes",
+      "download": "Download",
+      "saved": "I've saved my recovery codes"
+    },
+    "copied": "Copied",
+    "done": "Done",
+    "doneToast": "Two-step verification is on",
+    "continue": "Continue",
+    "regen": {
+      "title": "New recovery codes",
+      "subtitle": "Create a fresh set of 10 codes.",
+      "warnTitle": "Your current codes will stop working",
+      "warn": "Any recovery codes you saved before won't work after this.",
+      "codeHelp": "Enter the code from your authenticator app (not a recovery code).",
+      "submit": "Create new codes",
+      "wrong": "Check the code in your authenticator app and try again. Recovery codes can't be used here.",
+      "offTitle": "Two-step verification is off",
+      "offBody": "Recovery codes come with two-step verification. Set it up first."
+    },
+    "errors": {
+      "wrongTitle": "That code didn't work",
+      "wrong": "Check that the time on your phone is set automatically, then enter the current code.",
+      "lockedTitle": "Too many attempts",
+      "locked": "Wait 15 minutes, then try again.",
+      "alreadyOnTitle": "Already on",
+      "alreadyOn": "Two-step verification is already set up for this account.",
+      "genericTitle": "Something went wrong"
+    },
+    "requiredTitle": "Set up two-step verification",
+    "requiredBody": "Your account needs two-step verification before you can sign in. It takes about a minute.",
+    "yourAccount": "your account",
+    "expired": "For your security, this step lasts 5 minutes and ends if the page is reloaded. Sign in again to set up two-step verification."
+  },
+  "accountProfile": {
+    "title": "Profile",
+    "subtitle": "Your details, language and time zone.",
+    "details": {
+      "title": "Your details",
+      "body": "Shown to your team and used when RealTron contacts you."
+    },
+    "name": "Full name",
+    "phone": "Phone",
+    "phoneHelp": "Your sign-in number. Contact support to change it.",
+    "email": "Email",
+    "emailHelp": "Optional. Needed for email notifications.",
+    "region": {
+      "title": "Language and time zone"
+    },
+    "language": "Language",
+    "languageHelp": "Changing it reloads the page.",
+    "languageAuto": "Automatic (this browser's choice)",
+    "timeZone": "Time zone",
+    "timeZoneHelp": "Times are shown in {zone}.",
+    "tz": {
+      "follow": "Follow my organization's market",
+      "search": "Search time zones…",
+      "none": "No matching time zone"
+    },
+    "identity": {
+      "title": "Tax details (Pakistan)",
+      "body": "Used for tax calculations on Pakistani transactions. Stored encrypted; only you see them here."
+    },
+    "cnic": "CNIC",
+    "cnicHelp": "13 digits, e.g. 35202-1234567-1.",
+    "ntn": "NTN",
+    "ntnHelp": "Leave empty if your NTN is your CNIC.",
+    "filer": "Active tax filer",
+    "filerHelp": "On the FBR active taxpayer list.",
+    "filerYes": "Yes",
+    "filerNo": "No",
+    "notSet": "Not set",
+    "reveal": "Show and edit",
+    "save": "Save changes",
+    "discard": "Discard",
+    "saved": "Profile saved",
+    "saveFailed": "Couldn't save",
+    "errors": {
+      "name": "Enter your name.",
+      "email": "Enter a valid email address.",
+      "cnic": "Use the format 35202-1234567-1.",
+      "ntn": "Check the NTN.",
+      "locale": "Choose a language.",
+      "time_zone": "Choose a time zone."
+    }
+  },
+  "accountNotifications": {
+    "title": "Notifications",
+    "subtitle": "Choose how RealTron tells you about activity. Everything always appears in your in-app notifications.",
+    "channels": {
+      "title": "Where to send them",
+      "body": "Besides your in-app notifications.",
+      "whatsapp_enabled": {
+        "label": "WhatsApp",
+        "help": "Messages to your sign-in number."
+      },
+      "email_enabled": {
+        "label": "Email",
+        "help": "Sent for appointments and follow-ups.",
+        "noEmail": "Add an email address in your <link>profile</link> to receive these."
+      }
+    },
+    "events": {
+      "title": "What to send",
+      "body": "Applies to WhatsApp and email.",
+      "lead_updates": {
+        "label": "Lead updates",
+        "help": "New enquiries, follow-ups and listing changes."
+      },
+      "appointment_reminders": {
+        "label": "Appointments",
+        "help": "Viewings booked, changed or coming up."
+      },
+      "deal_updates": {
+        "label": "Deals",
+        "help": "Deal locks confirmed, activated or cancelled."
+      },
+      "report_ready": {
+        "label": "Reports and checks",
+        "help": "When a report or verification is ready."
+      },
+      "saved_searches": {
+        "label": "Saved searches",
+        "help": "New listings that match your saved searches."
+      },
+      "marketing": {
+        "label": "News and offers",
+        "help": "Product news from RealTron."
+      }
+    },
+    "saveFailed": "Couldn't save that change",
+    "inboxOnlyTitle": "In-app only",
+    "inboxOnly": "With WhatsApp and email off, you'll only see notifications inside RealTron."
+  },
+  "accountPrivacy": {
+    "title": "Privacy & data",
+    "subtitle": "See what the AI remembers, get a copy of your data, or delete your account.",
+    "memory": {
+      "title": "AI memory",
+      "body": "The AI can remember what you look for in a property and use it in later searches.",
+      "switch": "Remember my preferences",
+      "switchHelp": "Off by default. Turning it off deletes everything remembered.",
+      "empty": "Nothing is remembered yet.",
+      "listLabel": "What the AI remembers",
+      "stated": "You said this",
+      "inferred": "Worked out from your activity",
+      "forgetOne": "Forget {item}",
+      "forgetAll": "Forget everything",
+      "allTitle": "Forget everything?",
+      "allBody": "Deletes every remembered preference. Memory stays on, so new ones can be saved.",
+      "offTitle": "Turn off AI memory?",
+      "offBody": "Deletes every remembered preference and your recent activity. You can't get them back.",
+      "offConfirm": "Turn off and delete",
+      "cancel": "Cancel",
+      "failed": "Couldn't save that change",
+      "yes": "Yes",
+      "no": "No",
+      "saved": "Saved",
+      "range": "{min} to {max}",
+      "atLeast": "{value} or more",
+      "upTo": "Up to {value}",
+      "places": "{count, plural, one {# place} other {# places}}",
+      "keys": {
+        "purpose": "Purpose",
+        "category": "Category",
+        "subtypes": "Property type",
+        "location": "Location",
+        "price": "Price",
+        "bedrooms": "Bedrooms",
+        "bathrooms": "Bathrooms",
+        "size": "Size",
+        "amenities_preferred": "Features",
+        "furnishing": "Furnishing",
+        "completion": "Building stage",
+        "pets_allowed": "Pets allowed"
+      },
+      "values": {
+        "furnished": "Furnished",
+        "unfurnished": "Unfurnished",
+        "semi_furnished": "Partly furnished",
+        "builder": "From the builder",
+        "ready": "Ready to move in",
+        "under_construction": "Under construction"
+      }
+    },
+    "export": {
+      "title": "Download your data",
+      "body": "One file with your profile, messages, leads, listings and other records about you.",
+      "request": "Request my data",
+      "requestNew": "Request a new file",
+      "last": "Open my last request",
+      "failed": "That didn't work",
+      "back": "Privacy & data",
+      "pageTitle": "Your data file",
+      "statusTitle": "Status",
+      "requestedAt": "Requested {date}",
+      "preparing": "Preparing your file",
+      "preparingBody": "This page updates by itself. You can leave and come back.",
+      "slow": "This is taking longer than usual. We keep trying every hour. You can leave and come back.",
+      "ready": "Your file is ready",
+      "readyUntil": "Download it before {date}. After that it is deleted.",
+      "careful": "The file contains personal details. Keep it somewhere safe.",
+      "download": "Download file",
+      "expired": "This file was deleted",
+      "expiredBody": "Data files are kept for a limited time. Request a new one.",
+      "missing": "We can't find this request. It may have been made with another account.",
+      "gone": "The file is no longer available."
+    },
+    "delete": {
+      "title": "Delete your account",
+      "body": "This starts right away and can't be undone.",
+      "points": {
+        "access": "You are signed out and can't sign in again.",
+        "data": "Your profile, messages, preferences and own listings are deleted or made anonymous.",
+        "kept": "Listings that belong to an organization stay with it."
+      },
+      "button": "Delete my account",
+      "blockedTitle": "You can't delete your account yet",
+      "blocked": {
+        "owner": "Make someone else the owner of your organization first.",
+        "staff": "An administrator removes staff accounts.",
+        "reservation": "You have a reservation in progress. Wait until it ends or cancel it."
+      },
+      "openTeam": "Open the team of {org}",
+      "confirmTitle": "Delete your account?",
+      "confirmBody": "This permanently deletes the account {phone}. It can't be undone.",
+      "word": "DELETE",
+      "typeLabel": "Type {word} to confirm",
+      "typeError": "Type {word} to confirm.",
+      "confirm": "Delete for good",
+      "cancel": "Keep my account"
+    },
+    "deleted": {
+      "title": "Your account is being deleted",
+      "body": "You are signed out. Removing your data usually takes a few minutes.",
+      "waitTitle": "Using another account here?",
+      "wait": "Signing in on this browser can fail for up to 15 minutes. Try again after that.",
+      "signIn": "Go to sign in"
+    }
   }
 }

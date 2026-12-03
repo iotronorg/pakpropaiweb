@@ -56,14 +56,15 @@ function LoginForm() {
   function completeSignIn(outcome: LoginOutcome): boolean {
     if (outcome.kind === "mfa_required") {
       // FE-AUTH-002: second step at /login/mfa; the challenge stays in memory only.
-      setMfaChallenge({ token: outcome.token, methods: outcome.methods, next: searchParams.get("next") });
+      setMfaChallenge({ token: outcome.token, purpose: "verify", methods: outcome.methods, next: searchParams.get("next") });
       router.push("/login/mfa");
       return true;
     }
     if (outcome.kind === "mfa_enrollment_required") {
-      // Enrolment at sign-in is FE-AUTH-003; never report this as wrong credentials.
-      setError("Your account must set up two-step verification first, which this sign-in page doesn't support yet. Contact support to sign in.");
-      return false;
+      // FE-AUTH-003: the backend requires enrolment before it issues tokens.
+      setMfaChallenge({ token: outcome.token, purpose: "enroll", methods: [], next: searchParams.get("next") });
+      router.push("/login/mfa/setup");
+      return true;
     }
     if (outcome.kind !== "signed_in") {
       setError("Sign-in didn't complete. Please try again.");

@@ -5,29 +5,11 @@ const DEAL_URL    = `/payments/deal-lock/${DEAL_ID}`;
 const API_GLOB    = `**/api/v1/deals/lock/${DEAL_ID}/`;
 const BUYER_PHONE = "+923001234567";
 
+/** The signed-in user, as the session bootstrap answers it. */
 async function seedAuth(page: Page) {
-  await page.addInitScript((phone: string) => {
-    const state = {
-      state: {
-        user: {
-          id:           "test-uid",
-          phone,
-          name:         "Test Buyer",
-          email:        "",
-          role:         "client",
-          is_active:    true,
-          date_joined:  "2026-01-01T00:00:00Z",
-          last_active:  null,
-          ntn:          null,
-          cnic:         null,
-          is_filer:     false,
-        },
-        isAuthenticated: true,
-      },
-      version: 0,
-    };
-    localStorage.setItem("realtron-auth", JSON.stringify(state));
-  }, BUYER_PHONE);
+  await page.route("**/api/v1/auth/me/", (route) =>
+    route.fulfill({ json: { id: "test-uid", phone: BUYER_PHONE, name: "Test Buyer", role: "client", memberships: [] } }),
+  );
 }
 
 function initiatedDeal() {

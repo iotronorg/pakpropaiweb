@@ -19,7 +19,7 @@ import type { AxiosInstance } from "axios";
 import { api, logout } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { setActiveOrganization } from "@/lib/api/request-context";
-import { useAuthStore } from "@/store/auth";
+import { setTelemetryUser } from "@/lib/telemetry/user";
 import { composeSession } from "./adapter";
 import type { Session } from "./types";
 
@@ -33,7 +33,10 @@ export async function fetchSession(client: Pick<AxiosInstance, "get"> = api): Pr
   try {
     me = (await client.get("/auth/me/")).data as Json;
   } catch (error) {
-    if (toApiError(error).kind === "unauthenticated") return null;
+    if (toApiError(error).kind === "unauthenticated") {
+      setTelemetryUser(null);
+      return null;
+    }
     throw error;
   }
   const hasAgentProfile =
@@ -43,7 +46,9 @@ export async function fetchSession(client: Pick<AxiosInstance, "get"> = api): Pr
           () => false,
         )
       : false;
-  return composeSession({ me, hasAgentProfile });
+  const session = composeSession({ me, hasAgentProfile });
+  setTelemetryUser(session.user.id);
+  return session;
 }
 
 export function useSession() {
@@ -57,7 +62,7 @@ export function useSession() {
 
 /**
  * Sign out: server logout (clears httpOnly cookies), then drop every trace of
- * the user in this tab — query cache, active org, legacy persisted store.
+ * the user in this tab — query cache, active org, telemetry user.
  * The caller navigates (to /login) afterwards.
  */
 export async function signOut(queryClient: QueryClient): Promise<void> {
@@ -66,7 +71,12 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   } catch {
     /* proceed: cookies may already be gone */
   }
+  clearLocalSession(queryClient);
+}
+
+/** The browser side of signing out, without a server call (e.g. the account no longer exists). */
+export function clearLocalSession(queryClient: QueryClient): void {
   queryClient.clear();
   setActiveOrganization(null);
-  useAuthStore.getState().clearAuth();
+  setTelemetryUser(null);
 }

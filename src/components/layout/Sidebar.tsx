@@ -6,9 +6,8 @@ import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { useAuthStore } from "@/store/auth";
 import { getNotifications } from "@/lib/api";
-import { signOut } from "@/lib/session/use-session";
+import { signOut, useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, TrendingUp, BarChart3, Settings, MessageSquare,
@@ -186,9 +185,10 @@ export function Sidebar() {
   const tNav     = useTranslations("nav");
   const tRoles   = useTranslations("roles");
   const isRTL    = useIsRTL();
-  const { user } = useAuthStore();
+  const user = useSession().data?.user;
   const queryClient = useQueryClient();
-  const role  = user?.role ?? "admin";
+  // No menu until the session says who this is (never the admin menu by default).
+  const role  = user?.accountType ?? "";
   const defs  = NAV_DEFS[role] ?? [];
   const rc    = ROLE_COLORS[role] ?? ROLE_COLORS.admin;
 
@@ -205,7 +205,7 @@ export function Sidebar() {
   }
 
   async function handleLogout() {
-    // Server logout + clear query cache, active org and legacy store (no data leaks to the next user).
+    // Server logout + clear query cache, active org (no data leaks to the next user).
     // user_role cookie is HttpOnly and cleared server-side by the logout endpoint.
     await signOut(queryClient);
     router.replace("/login");
@@ -235,7 +235,7 @@ export function Sidebar() {
       {/* Role label */}
       <div className="px-5 pt-4 pb-2">
         <span className={`text-[10px] font-semibold uppercase tracking-widest ${rc.text}`}>
-          {tRoles(ROLE_LABEL_KEYS[role] ?? role)}
+          {role && tRoles(ROLE_LABEL_KEYS[role] ?? role)}
         </span>
       </div>
 

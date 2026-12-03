@@ -66,7 +66,7 @@ const ok = (method: "totp" | "recovery" = "totp", left = 10, user: object = USER
   HttpResponse.json({ user, method, recovery_codes_remaining: left });
 
 const challenge = (next: string | null = null, methods: Array<"totp" | "recovery_code"> = ["totp", "recovery_code"]) =>
-  setMfaChallenge({ token: "challenge-1", methods, next });
+  setMfaChallenge({ token: "challenge-1", purpose: "verify", methods, next });
 
 describe("challenge handling", () => {
   it("login responses carry the token and methods; a missing token is unexpected", () => {
@@ -78,7 +78,7 @@ describe("challenge handling", () => {
   });
 
   it("the in-memory challenge expires with the backend's 5 minutes", () => {
-    setMfaChallenge({ token: "t", methods: ["totp"], next: null }, 1_000);
+    setMfaChallenge({ token: "t", purpose: "verify", methods: ["totp"], next: null }, 1_000);
     expect(getMfaChallenge(1_000 + MFA_CHALLENGE_TTL_MS - 1)?.token).toBe("t");
     expect(getMfaChallenge(1_000 + MFA_CHALLENGE_TTL_MS)).toBeNull();
     expect(getMfaChallenge(1_000)).toBeNull(); // cleared once expired
@@ -203,5 +203,16 @@ describe("sign-in page hand-off", () => {
     // never in storage
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("from-login");
   });
-});
 
+  it("enrolment required: an enroll challenge (not usable for verify) and /login/mfa/setup", async () => {
+    server.use(http.post(apiUrl("/auth/login/"), () => HttpResponse.json({ mfa_enrollment_required: true, mfa_token: "enrol-from-login" })));
+    renderWithProviders(<LoginPage />);
+    fireEvent.change(await screen.findByPlaceholderText("you@example.com or +1 555 123 4567"), { target: { value: "+971500000001" } });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "secret-pass" } });
+    fireEvent.submit(screen.getByPlaceholderText("••••••••").closest("form")!);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login/mfa/setup"));
+    expect(getMfaChallenge(Date.now(), "enroll")).toMatchObject({ token: "enrol-from-login" });
+    expect(getMfaChallenge(Date.now(), "verify")).toBeNull();
+    expect(screen.queryByText(/contact support/i)).toBeNull();
+  });
+});

@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { getLead } from '@/lib/api'
 import { useAgentRoom } from '@/hooks/useAgentRoom'
 import { useCopilotStream } from '@/hooks/useCopilotStream'
-import { useAuthStore } from '@/store/auth'
+import { useSession } from '@/lib/session/use-session'
 import { AgentChatDesktop } from '@/components/agent/AgentChatDesktop'
 import { CopilotSuggestionPanel } from '@/components/agent/CopilotSuggestionPanel'
 import { TakeControlBar } from '@/components/agent/TakeControlBar'
@@ -15,7 +15,7 @@ import type { Lead } from '@/types'
 export default function CopilotWorkspacePage() {
   const { id } = useParams<{ id: string }>()
   const router  = useRouter()
-  const { user } = useAuthStore()
+  const user = useSession().data?.user
 
   const { data: lead, isLoading } = useQuery<Lead>({
     queryKey: ['lead', id],

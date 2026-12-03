@@ -7,7 +7,6 @@ import { useTokenUsageStats } from "@/hooks/useTokenBudget";
 import { useOpsMetrics } from "@/hooks/useOpsMetrics";
 import { getTokenUsageStats } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
-import { useAuthStore } from "@/store/auth";
 
 const stagger = {
   hidden: { opacity: 0, y: 20 },

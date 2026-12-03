@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑03 · end of session 17 · branch `development` @ `94d1f27` (owner commits through session 16, labelled "session 23") + uncommitted session 17 work. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (unchanged).
+Last updated: 2026‑12‑03 · end of session 21 · branch `development` @ `05c5918` (owner commit "session 24") + uncommitted account and MFA setup work up to session 21. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (unchanged).
 
 ## Snapshot
 
@@ -9,13 +9,13 @@ Last updated: 2026‑12‑03 · end of session 17 · branch `development` @ `94d
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 16 of 22 Completed (73 %; FE‑FOUND‑011 s12), 0 Blocked, 6 Pending |
-| **Phase 1 progress** | 11 of 17 Completed (FE‑SHELL‑001/002, FE‑ORG‑001, FE‑AUTH‑001/007, FE‑ORG‑003 s11, FE‑ORG‑002 s13, FE‑ORG‑004 s14, FE‑ACC‑002 s15, FE‑ORG‑006 s16, FE‑AUTH‑002 s17), 0 Blocked, 6 Pending (FE‑AUTH‑003…006, FE‑ACC‑001, FE‑ORG‑005) |
+| **Phase 1 progress** | 14 of 17 Completed (last: FE‑AUTH‑006, s21), 0 In Progress, 0 Blocked, 3 Pending (FE‑AUTH‑004/005, FE‑ORG‑005) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | 13 of 17 Completed (s10: FE‑CRM‑010 unified inbox + conversation state, FE‑CRM‑008 bulk assign; s9: FE‑CRM‑007, FE‑CRM‑009); FE‑CRM‑005, FE‑CRM‑011, FE‑WA‑003 Pending; FE‑CRM‑012 (new lead) Blocked on FBG‑065 |
-| **MVP progress** | 48 of 85 tracked MVP tasks Completed (56 %; s17: FE‑AUTH‑002) — counted from the task rows (Phases 0–4, 7a, 8). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑AUTH‑002 — two‑step sign‑in (session 17, verified live); before it FE‑ORG‑006 setup guide (s16); FE‑ACC‑002 invitations (s15); FE‑ORG‑004 Team (s14); earlier: see SESSION_HISTORY |
-| **Current task** | — (next: FE‑AUTH‑003, see below) |
-| **Current module** | Phase 1: sign‑in and MFA — FE‑AUTH‑002 done → FE‑AUTH‑003 enrolment → account screens (FE‑ACC‑001) → remove the legacy auth store (FE‑AUTH‑006) |
+| **MVP progress** | 51 of 85 tracked MVP tasks Completed (60 %; s21: FE‑AUTH‑006) — counted from the task rows (Phases 0–4, 7a, 8). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑AUTH‑006 — old login store removed (session 21, verified live) |
+| **Current task** | None open. Next: FE‑AUTH‑004 |
+| **Current module** | Phase 1: FE‑AUTH‑004 → FE‑AUTH‑005 → FE‑ORG‑005 |
 
 ## Completed features (verified)
 
@@ -64,6 +64,12 @@ Last updated: 2026‑12‑03 · end of session 17 · branch `development` @ `94d
 
 - Two‑step sign‑in (FE‑AUTH‑002, s17, verified live): password/OTP sign‑in hands the challenge (memory only) to `/login/mfa`; authenticator or recovery code; wrong‑code warnings and the lock at the fifth; expired / reloaded → sign in again; recovery codes left shown; then the same routing as any sign‑in (`usePostSignIn`).
 
+- Two‑step verification setup (FE‑AUTH‑003, s18, verified live with enforcement on): `/account/security` MFA card (status, recovery codes left, new codes, turn off with a code → signed out everywhere; can't turn off where required); `/account/security/mfa/setup` (QR + key, first code, recovery codes shown once with copy/download and acknowledgement); `/account/security/mfa/recovery-codes`; forced enrolment at sign‑in `/login/mfa/setup`. Account shell has Security/Invitations nav; workspace profile menu links to Security.
+
+- Account part 1 (FE‑ACC‑001, s19, verified live): `/account` profile (name, email, language — applied by reload and at sign‑in — time zone, Pakistani CNIC/NTN/filer masked until revealed), password card on Security (ends with "sign in again"), `/account/notifications` (WhatsApp/email + six events, saved per switch); account nav Profile/Security/Notifications/Invitations; profile menu "Account settings".
+
+- Privacy & data (FE‑ACC‑001 part 2, s20, verified live): `/account/privacy` — AI memory on/off, see and forget items; data copy with status page and download; account deletion with a typed word, ending at `/login/account-deleted`. Owners and staff see why they can't delete.
+
 ## In progress
 
 None.
@@ -75,6 +81,7 @@ None.
 ## Frontend / backend readiness
 
 - Backend `pakpropai` @ `b25ddb2`: session 46 shipped the contracts for FBG‑001…061 (except Future FBG‑003/019/029/031/032/033). Verified in code and live this session: FBG‑001 (bootstrap), FBG‑002/009/049 membership scoping with `X-Organization-ID`. The rest are documented (API map §15) but not yet adopted by the frontend — each built screen still uses its workaround until adopted (KNOWN_ISSUES "backend fixed (s46), FE to adopt").
+- New backend gaps from s20 (recorded, not changed): **FBG‑082 (P0 security)** client accounts read every organization's privacy log and screenings; FBG‑083 consent per purpose unusable; FBG‑084 no export list; FBG‑085 a deleted account's cookies block sign‑in for up to 15 minutes.
 - New backend gap from s14 (recorded, not changed): FBG‑075 (P3) inviting an unknown phone answers 404, so org admins can test whether a number has an account.
 - New backend gaps from s13 (recorded, not changed): **FBG‑073 (P0 security)** an owner can PATCH `plan`/`is_active`/`org_type`/`country` on `organizations/me/` (verified live on test data); FBG‑072 `organizations/me/` + `me/config/` gated by account type and ownership — `me/` can answer another owned organization; FBG‑074 the public `theme/` lookup needs the tenant `Host`, which the Next server can't send → no white‑label colours.
 - New backend gap from s12 (recorded, not changed): FBG‑071 new listing gets the platform default country unless `country` is sent (the `/w` wizard sends it).
@@ -83,20 +90,19 @@ None.
 
 ## Current known state
 
-- Typecheck clean; 494/494 Jest tests pass (43 suites); production build passes (session 17).
-- Lint: 52 problems (20 errors / 32 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
+- Typecheck clean; 539/539 Jest tests pass (47 suites); production build passes (session 21).
+- Lint: 51 problems (20 errors / 31 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Session 17 work is uncommitted (owner commits); sessions up to 16 were committed by the owner (`94d1f27`).
+- Account and MFA setup work up to session 21 is uncommitted (owner commits); HEAD is `05c5918`.
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action
 
-1. **FE‑AUTH‑003 MFA enrolment + recovery codes** (SCR‑AUTH‑006, SCR‑ACC‑004/005, P0): `/account/security` — status (`auth/mfa/`), set up (`auth/mfa/totp/setup/` → secret, otpauth URI, `qr_png`), confirm (`…/confirm/` → recovery codes shown once; the backend revokes other sessions and issues new cookies), regenerate codes (`auth/mfa/recovery-codes/`, check what it requires), disable (`…/totp/disable/` — refused where MFA is required). Also the sign‑in branch `mfa_enrollment_required` (KI‑FE‑088): the enrol endpoints accept the challenge `mfa_token` in the body — reuse `mfa-challenge.ts`. Read `apps/users/mfa.py` start/confirm_setup and `RecoveryCodesView` first; live‑test with the TOTP generator from `live_s17.mjs`.
-2. FE‑ACC‑001 account screens (profile, notification preferences, privacy, agent BRN — KI‑FE‑078) in the same shell.
-3. FE‑AUTH‑006 remove the persisted `realtron-auth` store once nothing reads it (Phase 1 completion criterion).
-4. Tell the owner: **FBG‑073** (owner can self‑upgrade `plan`) and **FBG‑068** (token in `error_detail`) are backend P0 security items; FBG‑074 (white‑label colours never show); FBG‑076 (no tries‑left from MFA verify, low); KI‑FE‑085 needs a spec decision (agent applications in `/w`).
+1. **FE‑AUTH‑004 — session‑expired modal (P1).** Today a failed refresh jumps to `/login?next=` and loses unsaved work (`defaultSessionExpired` in `src/lib/api/interceptors.ts`). Steps: raise an event instead; show one modal with "Sign in again"; keep the plain redirect on first load and for the sign‑out and deleted‑account flows; test single display and live.
+2. FE‑AUTH‑005 registration/reset re‑skin; FE‑ORG‑005 home v2. Small: KI‑FE‑093 marketplace crash.
+3. Tell the owner: **FBG‑082 (P0, new: clients read every organization's privacy log and screenings)**; FBG‑073 and FBG‑068 remain P0; FBG‑079 P1; FBG‑078 (agent BRN, before AE launch); FBG‑074; KI‑FE‑085 spec decision.
 
-Local backend recipe (sessions 5–17; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).
+Local backend recipe (sessions 5–20; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).

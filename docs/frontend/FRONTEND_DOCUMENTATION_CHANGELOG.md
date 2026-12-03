@@ -9,6 +9,31 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 21: old login store removed (FE‑AUTH‑006)
+
+- Trackers: FE‑AUTH‑006 Completed; KI‑FE‑092 (fixed), KI‑FE‑093, KI‑FE‑094; FE‑ADR‑040. No backend gaps added.
+
+## 2026-12-03 — Frontend session 20: privacy and data (FE‑ACC‑001 part 2)
+
+- Screen inventory: SCR‑ACC‑009, 010 Built. Corrected: your own account is deleted with `compliance/my-data/`, not `rtbf/*` (admin only).
+- API map: AI memory, export and deletion Integrated.
+- Gap analysis v1.7: **FBG‑082 (P0: clients can read every organization's privacy log and screenings)**, FBG‑083, FBG‑084, FBG‑085.
+- Trackers: FE‑ACC‑001 Completed; KI‑FE‑090, KI‑FE‑091; FE‑ADR‑039.
+
+## 2026-12-03 — Frontend session 19: account — profile, password, notifications (FE‑ACC‑001 part 1)
+
+- Screen inventory: SCR‑ACC‑001, 002, 003, 006 Built (003 is a card on Security, 006 is channel + event switches — the backend's shape).
+- API map: `auth/me/` PATCH fields, `auth/password/change/` answers, `auth/me/notification-preferences/` Integrated; `agents/me/` notes FBG‑078/079.
+- Gap analysis v1.6: FBG‑078 (agent BRN not editable), **FBG‑079 (agent can attach own profile to any organization — P1 security)**, FBG‑080 (no session list), FBG‑081 (CNIC not validated by the API).
+- Trackers: FE‑ACC‑001 In progress (privacy/export next); KI‑FE‑089 (fixed in session); FE‑ADR‑038.
+
+## 2026-12-03 — Frontend session 18: two‑step verification setup and recovery codes (FE‑AUTH‑003)
+
+- Screen inventory: SCR‑ACC‑004, SCR‑ACC‑005, SCR‑AUTH‑006 Built; SCR‑AUTH‑006 route moved to `/login/mfa/setup` (FE‑ADR‑037); SCR‑ACC‑002 partly built (MFA card).
+- API map: `auth/mfa/`, `…/totp/setup|confirm|disable/`, `…/recovery-codes/` Integrated with the as‑built bodies.
+- Gap analysis v1.5: FBG‑077 (enrolment uses a session cookie before the challenge — low).
+- Trackers: FE‑AUTH‑003 Completed; KI‑FE‑088 Fixed; FE‑ADR‑037.
+
 ## 2026-12-03 — Frontend session 17: two‑step sign‑in (FE‑AUTH‑002)
 
 - Screen inventory: SCR‑AUTH‑002 Built; SCR‑AUTH‑001 MFA branch Built (re‑skin still FE‑AUTH‑005).

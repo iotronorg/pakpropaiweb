@@ -15,6 +15,7 @@ import {
   ChevronsUpDown,
   LayoutDashboard,
   LogOut,
+  UserRound,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -331,6 +332,9 @@ function ProfileMenu({ session }: { session: Session }) {
             {t("shell.openDashboard")}
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem icon={<UserRound />} onSelect={() => router.push("/account")}>
+          {t("shell.accountSettings")}
+        </DropdownMenuItem>
         <DropdownMenuItem
           icon={<LogOut />}
           onSelect={async () => {

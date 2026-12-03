@@ -3,7 +3,8 @@
 /**
  * WS-ACC (FRONTEND_ARCHITECTURE §4): `/account/*` for every signed-in account, with or without an
  * organization. Signed out → /login?next=…; no capability context (account pages act on the user only).
- * Header: brand, a way back to the user's workspace (when they have one), sign out.
+ * Header: brand, a way back to the user's workspace (when they have one), sign out; below it the account
+ * sections (Profile, Security, Notifications, Privacy, Invitations).
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut } from "lucide-react";
@@ -18,7 +19,15 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { loginDestination } from "@/lib/session/workspaces";
-import { roleHomePath } from "@/lib/utils";
+import { cn, roleHomePath } from "@/lib/utils";
+
+const SECTIONS = [
+  { href: "/account", key: "profile", exact: true },
+  { href: "/account/security", key: "security", exact: false },
+  { href: "/account/notifications", key: "notifications", exact: false },
+  { href: "/account/privacy", key: "privacy", exact: false },
+  { href: "/account/invites", key: "invites", exact: false },
+] as const;
 
 export function AccountShell({ children }: { children: ReactNode }) {
   const t = useTranslations("accountShell");
@@ -76,6 +85,27 @@ export function AccountShell({ children }: { children: ReactNode }) {
               {t("signOut")}
             </Button>
           </header>
+          <nav aria-label={t("nav.label")} className="border-b border-default bg-surface px-3 md:px-4">
+            <ul className="mx-auto flex max-w-3xl gap-1 overflow-x-auto">
+              {SECTIONS.map((s) => {
+                const active = pathname === s.href || (!s.exact && pathname.startsWith(`${s.href}/`));
+                return (
+                  <li key={s.href}>
+                    <Link
+                      href={s.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "-mb-px inline-flex h-10 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus",
+                        active ? "border-[var(--ds-brand-solid)] text-default" : "border-transparent text-muted hover:text-default",
+                      )}
+                    >
+                      {t(`nav.${s.key}`)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
           <main id="main-content" tabIndex={-1} className="focus:outline-none">
             {children}
           </main>

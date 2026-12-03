@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getOpsMetrics, getTraceStats } from "@/lib/api";
-import { useAuthStore } from "@/store/auth";
+import { useSession } from "@/lib/session/use-session";
 import type { OpsMetrics, TraceStats } from "@/types";
 
 export function useOpsMetrics() {
-  const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.role === "admin";
+  const role = useSession().data?.user.accountType;
+  const isAdmin = role === "admin";
 
   const query = useQuery<OpsMetrics>({
     queryKey: ["ops-metrics"],
@@ -25,8 +25,8 @@ export function useOpsMetrics() {
 }
 
 export function useTraceStats(route: string) {
-  const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.role === "admin";
+  const role = useSession().data?.user.accountType;
+  const isAdmin = role === "admin";
 
   const query = useQuery<TraceStats>({
     queryKey: ["trace-stats", route],

@@ -7,8 +7,8 @@
  *     { mfa_required: true, mfa_token, methods }               — enrolled user, second step needed
  *     { mfa_enrollment_required: true, mfa_token }             — enrolment enforced
  *
- * No tokens are set for the MFA variants. `mfa_required` continues at /login/mfa (FE-AUTH-002) with the
- * token kept in memory (`mfa-challenge.ts`); enrolment at sign-in is FE-AUTH-003.
+ * No tokens are set for the MFA variants. `mfa_required` continues at /login/mfa (FE-AUTH-002) and
+ * `mfa_enrollment_required` at /login/mfa/setup (FE-AUTH-003), the token kept in memory (`mfa-challenge.ts`).
  */
 import type { User } from "@/types";
 import type { MfaMethod } from "./mfa-challenge";
@@ -16,7 +16,7 @@ import type { MfaMethod } from "./mfa-challenge";
 export type LoginOutcome =
   | { kind: "signed_in"; user: User }
   | { kind: "mfa_required"; token: string; methods: MfaMethod[] }
-  | { kind: "mfa_enrollment_required" }
+  | { kind: "mfa_enrollment_required"; token: string }
   | { kind: "unexpected" };
 
 export function parseLoginResponse(data: unknown): LoginOutcome {
@@ -29,7 +29,10 @@ export function parseLoginResponse(data: unknown): LoginOutcome {
     );
     return { kind: "mfa_required", token: body.mfa_token, methods: methods.length ? methods : ["totp"] };
   }
-  if (body.mfa_enrollment_required === true) return { kind: "mfa_enrollment_required" };
+  if (body.mfa_enrollment_required === true) {
+    if (typeof body.mfa_token !== "string" || !body.mfa_token) return { kind: "unexpected" };
+    return { kind: "mfa_enrollment_required", token: body.mfa_token };
+  }
   const candidate = (body.user && typeof body.user === "object" ? body.user : body) as Record<string, unknown>;
   if (typeof candidate.id === "string" && typeof candidate.role === "string") return { kind: "signed_in", user: candidate as unknown as User };
   return { kind: "unexpected" };

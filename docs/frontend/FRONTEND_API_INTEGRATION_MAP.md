@@ -42,16 +42,17 @@
 | Password sign‑in | SCR‑AUTH‑001 | `auth/login/` | POST | `{identifier, password}` → `{user}` + cookies, or `{mfa_required, mfa_token, methods}`, or `{mfa_enrollment_required, mfa_token}`; header `X-MFA-Enrollment-Required` | Ready | — |
 | OTP send | SCR‑AUTH‑001/003, SCR‑PUB‑016 | `auth/otp/send/` | POST | `{phone, purpose}` (`otp_login`, `registration_verify`, reset) | Ready | — |
 | OTP verify (sign‑in) | SCR‑AUTH‑001 | `auth/otp/verify/` | POST | `{phone, code}` → as login | Ready | — |
-| MFA status | SCR‑ACC‑002 | `auth/mfa/` | GET | enabled, required, recovery codes left | Ready | — |
+| MFA status | SCR‑ACC‑002 | `auth/mfa/` | GET | `{enabled, required, enforced, recovery_codes_remaining}` | **Integrated** (s18) | — |
 | MFA challenge | SCR‑AUTH‑002 | `auth/mfa/verify/` | POST | `{mfa_token, code}` (TOTP or recovery code, backend normalises) → `{user, method: totp|recovery, recovery_codes_remaining}` + cookies with `mfa: true`; 400 wrong code (challenge stays valid), 401 challenge expired/used, 429 locked/throttled | **Integrated** (s17) | FBG‑076 |
-| TOTP setup / confirm / disable | SCR‑ACC‑004, SCR‑AUTH‑006 | `auth/mfa/totp/setup/`, `…/confirm/`, `…/disable/` | POST | setup → secret, otpauth URI, QR PNG; confirm `{code}` → recovery codes | Ready | — |
-| Recovery codes | SCR‑ACC‑005 | `auth/mfa/recovery-codes/` | POST | regenerate | Ready | — |
+| TOTP setup / confirm / disable | SCR‑ACC‑004, SCR‑AUTH‑006, SCR‑ACC‑002 | `auth/mfa/totp/setup/`, `…/confirm/`, `…/disable/` | POST | setup `{mfa_token?}` → `{secret, otpauth_uri, qr_png}` (400 when already on); confirm `{code, mfa_token?}` → `{recovery_codes, user}` + new cookies, other sessions revoked; disable `{code}` (TOTP or recovery) → 204, cookies cleared, 403 where required | **Integrated** (s18) | FBG‑077 |
+| Recovery codes | SCR‑ACC‑005 | `auth/mfa/recovery-codes/` | POST | `{code}` (authenticator code only) → `{recovery_codes}`; old codes stop working | **Integrated** (s18) | — |
 | Refresh | interceptor | `auth/token/refresh/` | POST | cookie only | Ready | — |
 | Sign out | profile menu | `auth/logout/` | POST | clears cookies | Ready | — |
 | Current user | bootstrap | `auth/me/` | GET/PATCH | `{id, phone, name, email, role, is_filer, ntn, cnic, last_active, created_at, is_phone_verified}` | **Backend ready (s46)**: FE to adopt | FBG‑001: add `platform_role`, `mfa_enabled`, memberships, moderated markets, feature flags (or new `auth/session/`). FBG‑035: locale/time zone |
-| Notification preferences | SCR‑ACC‑006 | `auth/me/notification-preferences/` | GET/PATCH | per event × channel | Ready | — |
+| Own profile (PATCH) | SCR‑ACC‑001 | `auth/me/` | PATCH | writable `name, email, locale ('' / en / ur / ar), time_zone ('' or IANA), cnic, ntn, is_filer`; validation errors in `error_info.fields`; `cnic` format not checked (FBG‑081) | **Integrated** (s19) | FBG‑081 |
+| Notification preferences | SCR‑ACC‑006 | `auth/me/notification-preferences/` | GET/PATCH | one boolean per channel (`whatsapp/sms/email/push_enabled`) and per event (`lead_updates, appointment_reminders, deal_updates, report_ready, saved_searches, marketing`) + `updated_at`; a send needs channel AND event on | **Integrated** (s19) | — |
 | Password reset | SCR‑AUTH‑003 | `auth/password/reset/request/`, `…/confirm/` | POST | `{phone}`; `{phone, code, new_password}` | Ready | — |
-| Change password | SCR‑ACC‑003 | `auth/password/change/` | POST | `{current_password, new_password}` | Ready | — |
+| Change password | SCR‑ACC‑003 | `auth/password/change/` | POST | `{current_password, new_password}` → 200, every session revoked; 400 `{detail}` wrong current or plain `{new_password: [...]}` (envelope added without `fields` — read the body) | **Integrated** (s19) | — |
 | Agent registration | SCR‑AUTH‑004 | `agents/register/`, `auth/registration/verify-otp/` | POST | profile fields; `{phone, code}` | Ready | FBG‑011 (personal org) |
 | Org registration | SCR‑AUTH‑005 | `organizations/register/`, `…/register/verify-otp/` | POST | org + owner fields; OTP | Ready | — |
 
@@ -72,7 +73,7 @@
 | Ownership transfer | SCR‑ORG‑094, SCR‑ADM‑007 | `organizations/me/ownership/transfer/`, `organizations/{id}/ownership/transfer/` | POST | `{membership_id: <int>}` → `{organization_id, owner}`; target must be an active org admin on a developer account (400 otherwise); previous owner stays org admin | **Integrated (s14)** for `me/` (admin path not used) | — |
 | Admin: org detail/suspend/activate/config | SCR‑ADM‑006/007 | `organizations/{id}/`, `…/suspend/`, `…/activate/`, `…/config/`, `…/config/{key}/` | GET/PATCH/POST | — | Ready | — |
 | Agents (team) | SCR‑ORG‑090/085 | `agents/team/`, `agents/team/{agent_id}/` | GET/POST/DELETE | org agents | Ready | — |
-| Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/freelance-profile/` | GET/PATCH/POST | profile, photo (sanitised) | Ready | — |
+| Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/freelance-profile/` | GET/PATCH/POST | profile, photo (sanitised); no `license_number` (BRN) — FBG‑078; `organization`, `is_featured`, `is_active` writable by the agent — FBG‑079 | Ready | FBG‑078, FBG‑079 |
 | Available agents | SCR‑ORG‑013 | `agents/available/` | GET | agents with load | Ready | — |
 | Agent stats / leaderboard | SCR‑ORG‑085/080 | `agents/{id}/stats/`, `agents/leaderboard/` | GET | — | Ready | — |
 | Admin: agents | SCR‑ADM‑008/009 | `agents/`, `agents/{id}/`, `…/approve/`, `…/reject/`, `agents/verify-companies-house/` | GET/PATCH/DELETE/POST | — | Ready | — |
@@ -176,7 +177,7 @@
 | Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready | — |
 | Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready | — |
 | Favourites | — (WhatsApp) | `me/favourites/` (GET list), `…/{listing_id}/` (DELETE); saving happens through the AI tool `save_listing` | GET/DELETE | — | Ready | Not used in MVP web |
-| AI memory / preferences | SCR‑ACC‑009 | `me/preferences/`, `…/consent/`, `…/activity/`, `…/{id}/` | GET/PATCH/DELETE | view/edit/delete remembered facts | Ready | P2 screen |
+| AI memory / preferences | SCR‑ACC‑009 | `me/preferences/`, `…/consent/`, `…/{id}/` | GET/DELETE, PUT, DELETE | `{consent, consent_text, items[]}`; PUT `{consent}`, off deletes everything. PATCH (say a preference) and `…/activity/` not used | **Integrated** (s20) | — |
 | Enquiries (consumer) | SCR‑PUB‑015 | `enquiries/` | GET/POST | Idempotency‑Key | Ready | — |
 | AI conversations (web chat) | — | `conversations/`, `…/{id}/`, `…/{id}/messages/` (JSON or SSE), `…/{id}/state/` | GET/POST/DELETE | consumer‑owned | Ready | Not used (OD‑FE‑2) |
 | Pending AI actions | inbox, link pages | `pending-actions/`, `…/{id}/confirm/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
@@ -251,7 +252,7 @@
 | External API keys | SCR‑ORG‑107 | `external/keys/`, `…/{key_id}/` | GET/POST/DELETE | Ready | — |
 | Inventory integrations | SCR‑ORG‑108 | `inventory/connections/` (+ `{id}/test/`, `sync/`, `logs/`), `inventory/conflicts/` (+ `{id}/resolve/`) | CRUD | Ready | — |
 | Campaigns | SCR‑ORG‑096…098 | `campaigns/`, `…/{id}/`, `send/`, `cancel/`, `schedule/`, `progress/`, `campaigns/templates/` | CRUD | Ready | — |
-| Compliance self‑service | SCR‑ACC‑009/010 | `compliance/consent/`, `export/`, `export/{id}/`, `export/{id}/download/`, `my-data/`, `rtbf/initiate/` | GET/POST/DELETE | Ready | — |
+| Compliance self‑service | SCR‑ACC‑009/010 | `compliance/export/` POST, `export/{id}/`, `export/{id}/download/`, `my-data/` DELETE | POST/GET/DELETE | export: 202 `{id, status}` (200 = the open one), status `pending/processing/ready/expired` + `expires_at`, file 404 once expired. `my-data/`: 202, or 409 `{detail}` without a code. `compliance/consent/` not used (FBG‑083); `rtbf/*` is admin only | **Integrated** (s20) | FBG‑083, 084, 085 |
 
 ## 14. Frozen modules (do not integrate in MVP)
 

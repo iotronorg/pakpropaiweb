@@ -1,10 +1,12 @@
 /**
- * FE-AUTH-002: the second-step challenge between /login and /login/mfa. Held in module memory only —
+ * FE-AUTH-002/003: the challenge between /login and /login/mfa (purpose "verify") or /login/mfa/setup
+ * (purpose "enroll", when the backend enforces enrolment). Held in module memory only —
  * never in storage or the URL — so a reload or a new tab drops it (the user signs in again). The backend's
  * challenge is signed, single-use and expires after 5 minutes (apps/users/mfa.py CHALLENGE_MAX_AGE).
  */
 export type MfaMethod = "totp" | "recovery_code";
-export type MfaChallenge = { token: string; methods: MfaMethod[]; issuedAt: number; next: string | null };
+export type MfaPurpose = "verify" | "enroll";
+export type MfaChallenge = { token: string; purpose: MfaPurpose; methods: MfaMethod[]; issuedAt: number; next: string | null };
 
 export const MFA_CHALLENGE_TTL_MS = 5 * 60_000;
 
@@ -14,10 +16,10 @@ export function setMfaChallenge(c: Omit<MfaChallenge, "issuedAt">, now = Date.no
   current = { ...c, issuedAt: now };
 }
 
-/** The live challenge, or null when there is none or it has expired. */
-export function getMfaChallenge(now = Date.now()): MfaChallenge | null {
+/** The live challenge (of `purpose`, when given), or null when there is none or it has expired. */
+export function getMfaChallenge(now = Date.now(), purpose?: MfaPurpose): MfaChallenge | null {
   if (current && now - current.issuedAt >= MFA_CHALLENGE_TTL_MS) current = null;
-  return current;
+  return current && (!purpose || current.purpose === purpose) ? current : null;
 }
 
 export function clearMfaChallenge(): void {

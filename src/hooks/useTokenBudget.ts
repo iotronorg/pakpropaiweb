@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getTokenBudget, getTokenUsageStats, type TokenUsageParams } from "@/lib/api";
-import { useAuthStore } from "@/store/auth";
+import { useSession } from "@/lib/session/use-session";
 import type { TokenBudgetStatus, TokenUsageStats } from "@/types";
 
 export function useTokenBudget(orgId?: string) {
-  const user = useAuthStore((s) => s.user);
-  const canAccess = user?.role === "admin" || user?.role === "developer";
+  const role = useSession().data?.user.accountType;
+  const canAccess = role === "admin" || role === "developer";
 
   const query = useQuery<TokenBudgetStatus>({
     queryKey: ["token-budget", orgId],
@@ -21,8 +21,8 @@ export function useTokenBudget(orgId?: string) {
 }
 
 export function useTokenUsageStats(params?: TokenUsageParams) {
-  const user = useAuthStore((s) => s.user);
-  const canAccess = user?.role === "admin" || user?.role === "developer";
+  const role = useSession().data?.user.accountType;
+  const canAccess = role === "admin" || role === "developer";
 
   const query = useQuery<TokenUsageStats>({
     queryKey: ["token-usage-stats", params],

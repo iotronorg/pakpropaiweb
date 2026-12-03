@@ -659,3 +659,112 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑AUTH‑003 — read the backend enrolment endpoints first.
 
+## Session 18 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑AUTH‑003 MFA enrolment + recovery codes (SCR‑ACC‑004/005, SCR‑AUTH‑006, MFA card of SCR‑ACC‑002).
+
+**Starting state:** same conversation (owner said "continue"); 494/494 green; session 17 uncommitted.
+
+**Backend verified before building:** `apps/users/mfa.py` enrolment/disable/required/token rules, `mfa_views.py` all MFA views, `authentication.py` (strict vs lenient), `views.LogoutView`, `MFA_ENFORCE`; frontend: interceptor 401 rules, AccountShell, AppShell profile menu, CSP `img-src data:`.
+
+**Tasks worked on / completed:** FE‑AUTH‑003 → Completed (verified live with `MFA_ENFORCE=true`). KI‑FE‑088 Fixed.
+
+**Files created:** `src/features/auth/{mfa-api.ts,EnrolFlow.tsx,MfaSetupPage.tsx,RecoveryCodesPage.tsx,MfaEnrolRequiredPage.tsx}`, `src/features/account/SecurityPage.tsx`, routes `src/app/account/security/{page.tsx,mfa/setup/page.tsx,mfa/recovery-codes/page.tsx}`, `src/app/login/mfa/setup/page.tsx`, `src/__tests__/mfa-setup.test.tsx`; scratchpad only: `live_s18.mjs`, `live_s18b.mjs`, screenshots `s18-*.png`.
+
+**Files modified:** `src/lib/session/{mfa-challenge.ts (purpose),login-response.ts}`, `src/app/login/page.tsx`, `src/features/auth/MfaPage.tsx`, `src/features/account/AccountShell.tsx` (nav), `src/components/layout/workspace/AppShell.tsx` (Security menu item), `src/messages/{en,ur,ar}.json`, tests `mfa.test.tsx`, `login-response.test.ts`. Docs: screen inventory, API map, gap analysis v1.5, changelog, all eight trackers.
+
+**Bugs fixed / found:** awaiting the session refetch held "Done" (fixed); key wrapped mid‑group on phones (fixed, verified live). Backend: FBG‑077 recorded.
+
+**Tests executed:** `npx jest` 508/508 (44 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0; Playwright live checks (agent full cycle incl. turn off and sign in again; owner forced enrolment in Arabic at 375 px then normal two‑step sign‑in; reload on the forced page; key wrapping). Stack, dev server and symlink removed.
+
+**Decisions:** FE‑ADR‑037 (forced enrolment under `/login`; one enrolment component). Spec route for SCR‑AUTH‑006 changed accordingly. No owner decision needed.
+
+**Problems encountered:** two script slips in the live run (re‑opening `/login` dropped `next`; reading the page before it loaded) — the app behaved correctly.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑AUTH‑003 complete and verified; trackers updated; sessions 17–18 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ACC‑001 — read the account screen rows and backend views first.
+
+## Session 19 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑ACC‑001 account screens. Split: part 1 profile, password, notification preferences (privacy & data is part 2).
+
+**Starting state:** same conversation (owner said "continue"); 508/508 green; sessions 17–18 uncommitted.
+
+**Backend verified before building:** `users` MeView/SessionSerializer/User model/PasswordChangeView/NotificationPreferencesView, `notifications/services.notify_user`, `core/errors` envelope, `agents` AgentMeView/AgentSerializer/FreelanceProfileView, `markets/licensing.py`; no sessions endpoint.
+
+**Tasks worked on / completed:** FE‑ACC‑001 → In Progress (part 1 verified live). KI‑FE‑089 found and fixed.
+
+**Files created:** `src/features/account/{account-api.ts,ProfilePage.tsx,NotificationsPage.tsx}`, `src/app/account/notifications/page.tsx`, `src/__tests__/account.test.tsx`; scratchpad only: `seed/seed_s19.py`, `live_s19*.mjs`, screenshots `s19-*.png`.
+
+**Files modified:** `src/app/account/page.tsx` (profile instead of redirect), `src/features/account/{SecurityPage.tsx (password card),AccountShell.tsx (sections)}`, `src/lib/session/post-sign-in.ts` (saved language), `src/components/layout/workspace/AppShell.tsx` (Account settings), `src/messages/{en,ur,ar}.json`. Docs: screen inventory, API map, gap analysis v1.6, changelog, all eight trackers.
+
+**Bugs fixed / found:** password error parsing (plain body), time zone cleared on re‑choose, saved language not applied at sign‑in, Arabic tax card layout. Backend: FBG‑078 (BRN), **FBG‑079 (P1 security)**, FBG‑080, FBG‑081 recorded — verified live on test data, restored.
+
+**Tests executed:** `npx jest` 518/518 (45 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0; curl probes + Playwright live checks (owner time zone; Pakistani agent identity, notifications, language, Arabic 375 px; saved language at sign‑in; password change cycle). Stack, dev server, symlink and cookie jars removed.
+
+**Decisions:** FE‑ADR‑038. FE‑ACC‑001 split into two parts (roadmap row). No owner decision needed.
+
+**Problems encountered:** scripted sign‑ins hit the login throttle; one unexplained 403 on a preference PATCH during that burst (not reproduced in 8 paced runs; handled by rollback). Several script slips (selectors, URL check) — the app behaved correctly.
+
+**Blockers:** agent BRN blocked by FBG‑078.
+
+**Stopped at:** FE‑ACC‑001 part 1 complete and verified; trackers updated; sessions 17–19 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ACC‑001 part 2 — read `apps/compliance` first.
+
+## Session 20 — 2026‑12‑03
+
+**Objective:** FE‑ACC‑001 part 2 — privacy & data (SCR‑ACC‑009/010).
+
+**Starting state:** 518/518 tests and tsc clean, checked again at the start. HEAD `05c5918` (owner commit "session 24"); session 18–19 account work uncommitted.
+
+**Tasks worked on / completed:** FE‑ACC‑001 → Completed (agent BRN stays blocked: FBG‑078).
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `src/features/account/{privacy-api.ts,PrivacyPage.tsx,ExportPage.tsx,AccountDeletedPage.tsx}`, `src/app/account/privacy/{page.tsx,exports/[id]/page.tsx}`, `src/app/login/account-deleted/page.tsx`, `src/__tests__/privacy.test.tsx`.
+
+**Files modified:** `src/features/account/AccountShell.tsx`, `src/lib/session/use-session.ts`, `src/messages/{en,ur,ar}.json`; docs: screen inventory, API map, gap analysis, changelog, all eight trackers.
+
+**Bugs fixed:** account tab labels wrapped onto two lines on phones.
+
+**Tests executed:** `npx jest` 533/533 (46 suites); tsc clean; eslint 52 (baseline); `npx next build` exit 0; live Chrome checks (TESTING_STATUS session 20).
+
+**Decisions:** FE‑ADR‑039.
+
+**Problems encountered:** two script mistakes, rerun. The stack was removed once before a failed check was understood, so it was rebuilt to finish it.
+
+**Backend gaps recorded (not changed):** **FBG‑082 (P0)**, FBG‑083, FBG‑084, FBG‑085.
+
+**Blockers:** none for the next task.
+
+**Stopped at:** FE‑ACC‑001 complete; nothing half done; work uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑006 — list every reader of `useAuthStore` first.
+
+## Session 21 — 2026‑12‑03
+
+**Objective:** FE‑AUTH‑006 — remove the saved login store.
+
+**Starting state:** same conversation (owner said "continue"); 533/533 green; session 20 uncommitted.
+
+**Tasks worked on / completed:** FE‑AUTH‑006 → Completed. KI‑FE‑092 fixed.
+
+**Files created:** `src/__tests__/auth-store-removal.test.tsx`. **Deleted:** `src/store/auth.ts`.
+
+**Files modified:** `src/lib/session/{use-session,post-sign-in}.ts`, `src/lib/telemetry/user.ts`, `src/proxy.ts`, `src/app/{providers,forgot-password/page,payments/return/page,admin/cost-governance/page,organization/marketplace/page}.tsx`, `src/app/agent/leads/[id]/{copilot,live-chat}/page.tsx`, `src/components/layout/{Sidebar,DashboardLayout}.tsx`, `src/components/ui/DealLockCard.tsx`, `src/hooks/{useOpsMetrics,useTokenBudget}.ts`, tests `proxy`, `session`, `telemetry`, `tests/{deal-lock,agent-handover}.spec.ts`; changelog and trackers.
+
+**Tests executed:** see TESTING_STATUS session 21.
+
+**Decisions:** FE‑ADR‑040.
+
+**Problems encountered:** script and test‑setup mistakes, fixed and rerun.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑AUTH‑006 complete; nothing half done; uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑004 session‑expired modal — read `src/lib/api/interceptors.ts` first.

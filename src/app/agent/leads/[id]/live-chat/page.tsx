@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { getLead } from '@/lib/api'
 import { useAgentRoom } from '@/hooks/useAgentRoom'
-import { useAuthStore } from '@/store/auth'
+import { useSession } from '@/lib/session/use-session'
 import { TakeControlBar } from '@/components/agent/TakeControlBar'
 import { AgentChatDesktop } from '@/components/agent/AgentChatDesktop'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
@@ -13,7 +13,7 @@ import type { Lead } from '@/types'
 export default function LiveChatPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { user } = useAuthStore()
+  const user = useSession().data?.user
 
   const { data: lead, isLoading } = useQuery<Lead>({
     queryKey: ['lead', id],

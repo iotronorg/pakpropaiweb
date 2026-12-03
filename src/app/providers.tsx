@@ -21,6 +21,11 @@ export function Providers({
   }));
 
   useEffect(() => {
+    // FE-AUTH-006: older versions saved the whole user here (phone, email, national ID). Remove what is left.
+    try {
+      localStorage.removeItem("realtron-auth");
+      localStorage.removeItem("pakprop-auth");
+    } catch { /* storage blocked: nothing saved either */ }
     api.get("/auth/csrf/").catch(() => {});
   }, []);
 

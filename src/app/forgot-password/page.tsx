@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { requestPasswordReset, confirmPasswordReset, getMe } from "@/lib/api";
-import { useAuthStore } from "@/store/auth";
-import { roleHomePath } from "@/lib/utils";
-import { User } from "@/types";
+import { requestPasswordReset, confirmPasswordReset } from "@/lib/api";
+import { parseLoginResponse } from "@/lib/session/login-response";
+import { setMfaChallenge } from "@/lib/session/mfa-challenge";
+import { usePostSignIn } from "@/lib/session/post-sign-in";
 import { ArrowLeft, Shield, Loader2, Eye, EyeOff } from "lucide-react";
 
 type Step = "phone" | "confirm";
@@ -41,7 +41,7 @@ const STRENGTH: Record<PasswordStrength, { label: string; bar: string; text: str
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
-  const { setAuth } = useAuthStore();
+  const afterSignIn = usePostSignIn();
   const prefersReduced = useReducedMotion();
 
   const [step, setStep]       = useState<Step>("phone");
@@ -93,11 +93,19 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError("");
     try {
-      await confirmPasswordReset(phone, code, newPwd);
-      const res = await getMe();
-      const user = res.data as User;
-      setAuth(user);
-      router.replace(roleHomePath(user.role));
+      // Answers like a sign-in: the user with cookies, or the second step when two-step verification applies.
+      const outcome = parseLoginResponse((await confirmPasswordReset(phone, code, newPwd)).data);
+      if (outcome.kind === "mfa_required") {
+        setMfaChallenge({ token: outcome.token, purpose: "verify", methods: outcome.methods, next: null });
+        router.push("/login/mfa");
+      } else if (outcome.kind === "mfa_enrollment_required") {
+        setMfaChallenge({ token: outcome.token, purpose: "enroll", methods: [], next: null });
+        router.push("/login/mfa/setup");
+      } else if (outcome.kind !== "signed_in") {
+        router.replace("/login");
+      } else if ((await afterSignIn(outcome.user, null)) === "no-access") {
+        setError("Your password is changed, but this account has no dashboard. Use WhatsApp to continue.");
+      }
     } catch {
       setError("Invalid or expired reset code. Please check and try again.");
     } finally {

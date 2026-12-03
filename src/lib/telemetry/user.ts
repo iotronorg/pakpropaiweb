@@ -1,7 +1,7 @@
 /**
  * Sentry user context: the user id only (no phone, email or name — see
- * ./scrub, which also strips anything else). Set on sign-in and when the
- * persisted session rehydrates; cleared on sign-out (FE-FOUND-018).
+ * ./scrub, which also strips anything else). Set when the session
+ * loads; cleared on sign-out or when it has ended (FE-FOUND-018).
  */
 import * as Sentry from "@sentry/nextjs";
 

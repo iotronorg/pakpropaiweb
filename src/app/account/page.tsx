@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { ProfilePage } from "@/features/account/ProfilePage";
 
-/** `/account` itself (profile, security…) comes with FE-ACC-001; until then it opens the invitations. */
-export default function AccountIndex() {
-  redirect("/account/invites");
+/** SCR-ACC-001 Profile (FE-ACC-001). */
+export default function AccountProfilePage() {
+  return <ProfilePage />;
 }

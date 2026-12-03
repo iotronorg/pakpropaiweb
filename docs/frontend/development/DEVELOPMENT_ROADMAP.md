@@ -9,7 +9,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 | Order | Phase | Milestone | Priority | Depends on | Backend gaps that must close | Status |
 |---|---|---|---|---|---|---|
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (16/22; nothing blocked; FE‑FOUND‑011 done s12) |
-| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (11/17 — shell, home v1, login switch, legacy links, session bootstrap s8, WhatsApp settings s11, org settings s13, team s14, invitations s15, setup guide + go‑live s16, two‑step sign‑in s17) |
+| 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (12/17 — shell, home v1, login switch, legacy links, session bootstrap s8, WhatsApp settings s11, org settings s13, team s14, invitations s15, setup guide + go‑live s16, two‑step sign‑in s17, MFA setup s18) |
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Completed** (8/8) — FE‑PROP‑004 done s12 on `markets/{code}/` |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (13/17; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
@@ -32,7 +32,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 1. ~~FE‑CRM‑001 Leads table~~ — **done s8** (legacy lead lists now redirect to `/w`). Follow‑up FE‑CRM‑008 (new lead, bulk assign).
 2. ~~Adopt shipped contracts, batches 1–2~~ — **done s9/s10** (FE‑CRM‑009, FE‑CRM‑007 part 2, FE‑CRM‑010 unified inbox + conversation state). Batch 3 = FE‑CRM‑011 (routing FBG‑061 / KI‑FE‑060, lead detail follow‑ups KI‑FE‑049) — small, P2; take it after FE‑CRM‑008.
 3. ~~FE‑CRM‑008 bulk assign~~ — **done s10** (new lead → FE‑CRM‑012, blocked by FBG‑065). ~~FE‑ORG‑003 WhatsApp settings~~ — **done s11** (onboarding + go‑live → FE‑ORG‑006).
-4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). ~~FE‑ORG‑002 org settings~~ — **done s13** (agency ORN in the profile; agent BRN → FE‑ACC‑001). ~~FE‑ORG‑004 Team~~ — **done s14**. ~~FE‑ACC‑002 invitations~~ — **done s15** (`/account` area exists). ~~FE‑ORG‑006~~ — **done s16**. ~~FE‑AUTH‑002~~ — **done s17**. **Next:** FE‑AUTH‑003 MFA enrolment + recovery codes (in the `/account` shell, also the sign‑in enrolment branch), then FE‑ACC‑001.
+4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). ~~FE‑ORG‑002 org settings~~ — **done s13** (agency ORN in the profile; agent BRN → FE‑ACC‑001). ~~FE‑ORG‑004 Team~~ — **done s14**. ~~FE‑ACC‑002 invitations~~ — **done s15** (`/account` area exists). ~~FE‑ORG‑006~~ — **done s16**. ~~FE‑AUTH‑002~~ — **done s17**. ~~FE‑AUTH‑003~~ — **done s18**. ~~FE‑ACC‑001~~ — **done s19/s20**. ~~FE‑AUTH‑006~~ — **done s21**. **Next:** FE‑AUTH‑004.
 5. FE‑WA‑003 templates, FE‑CRM‑005 notes, realtime (FBG‑006) replacing polling.
 6. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
 
@@ -72,3 +72,7 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s15) | FE‑ACC‑002 done; `/account` area added as already specified (FRONTEND_ARCHITECTURE §4, FE‑ADR‑034); next is FE‑ORG‑006 | Invites now complete end to end; FE‑ACC‑001 reuses the new shell |
 | 2026‑12‑03 (s16) | FE‑ORG‑006 done as a setup guide that links to each step's screen (FE‑ADR‑035); next is FE‑AUTH‑002 (P0) before FE‑ACC‑001 (P1) | Every step already had a built screen; repeating the forms would duplicate save logic |
 | 2026‑12‑03 (s17) | FE‑AUTH‑002 done (FE‑ADR‑036); next FE‑AUTH‑003 | Enrolment completes the MFA flow and needs the `/account` shell, which exists since s15 |
+| 2026‑12‑03 (s18) | FE‑AUTH‑003 done (FE‑ADR‑037, forced enrolment at `/login/mfa/setup`); next FE‑ACC‑001 | Account screens fill the `/account` shell that now has Security |
+| 2026‑12‑03 (s19) | FE‑ACC‑001 split: part 1 (profile, password, notifications) done; part 2 privacy & data next | Privacy uses a separate backend area (`compliance/*`) with its own flows (export jobs, deletion) |
+| 2026‑12‑03 (s20) | FE‑ACC‑001 done; next FE‑AUTH‑006 (P0) | Per‑purpose consent switches left out: the backend can't read or use them (FBG‑083) |
+| 2026‑12‑03 (s21) | FE‑AUTH‑006 done, with the password reset fix; next FE‑AUTH‑004 | The reset page used the removed store |

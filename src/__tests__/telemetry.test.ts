@@ -70,10 +70,10 @@ describe("Sentry user context (FE-FOUND-018)", () => {
   it("sets only the user id on sign-in and clears it on sign-out", async () => {
     const Sentry = await import("@sentry/nextjs");
     const spy = Sentry.setUser as jest.Mock;
-    const { useAuthStore } = await import("@/store/auth");
-    useAuthStore.getState().setAuth({ id: "u-1", phone: "+923001234567", name: "Ali", email: "a@b.c", role: "agent" } as never);
+    const { setTelemetryUser } = await import("@/lib/telemetry/user");
+    setTelemetryUser("u-1");
     expect(spy).toHaveBeenLastCalledWith({ id: "u-1" });
-    useAuthStore.getState().clearAuth();
+    setTelemetryUser(null);
     expect(spy).toHaveBeenLastCalledWith(null);
   });
 });
