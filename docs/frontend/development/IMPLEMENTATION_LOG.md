@@ -354,3 +354,8 @@ Meaningful implementation changes, newest last.
 - **Code:** deleted `src/store/auth.ts`; moved Sidebar, DashboardLayout, DealLockCard, token‑budget and ops hooks, marketplace, copilot, live chat to `useSession`; `payments/return` goes to `/`; `usePostSignIn` no longer saves the user; old keys deleted in `Providers`.
 - **Password reset (KI‑FE‑092):** `/forgot-password` is public; the answer goes through `parseLoginResponse` and `usePostSignIn`.
 - **Verification:** 539/539 Jest (47 suites); tsc clean; lint 51 (one fewer); build passes; live (TESTING_STATUS session 21).
+
+### 2026‑12‑03 · FE‑AUTH‑004 · Session‑expired message (session 22)
+- **Code:** `expiry.ts`, `SessionExpiredDialog.tsx`; interceptors wait and replay, and skip refresh calls while waiting; `PrivacyPage` closes the session before signing out; test server answers the refresh with 401 and resets the user after each test.
+- **Messages:** `sessionExpired.*` (en/ur/ar).
+- **Verification:** 545/545 Jest (48 suites); tsc clean; lint 51; build passes; live (TESTING_STATUS session 22).

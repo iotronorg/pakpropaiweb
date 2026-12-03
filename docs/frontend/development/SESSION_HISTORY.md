@@ -768,3 +768,27 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑AUTH‑006 complete; nothing half done; uncommitted (owner commits).
 
 **Next session starts with:** FE‑AUTH‑004 session‑expired modal — read `src/lib/api/interceptors.ts` first.
+
+## Session 22 — 2026‑12‑03
+
+**Objective:** FE‑AUTH‑004 — session‑expired message.
+
+**Starting state:** same conversation (owner said "continue"); owner committed everything so far as `015a6cd` ("session 25"); clean tree.
+
+**Tasks worked on / completed:** FE‑AUTH‑004 → Completed. KI‑FE‑095 fixed.
+
+**Files created:** `src/lib/session/expiry.ts`, `src/components/SessionExpiredDialog.tsx`, `src/__tests__/session-expired.test.tsx`.
+
+**Files modified:** `src/lib/api/interceptors.ts`, `src/lib/session/use-session.ts`, `src/features/account/PrivacyPage.tsx`, `src/app/providers.tsx`, `src/test/server.ts`, `src/messages/{en,ur,ar}.json`; screen inventory, changelog, trackers.
+
+**Tests executed:** see TESTING_STATUS session 22.
+
+**Decisions:** FE‑ADR‑041.
+
+**Problems encountered:** four old tests had no answer for the refresh call; one test's user carried over to the next. Both fixed in the test server.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑AUTH‑004 complete; nothing half done; uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑005 — read SCR‑AUTH‑003…005 and the backend registration views first.

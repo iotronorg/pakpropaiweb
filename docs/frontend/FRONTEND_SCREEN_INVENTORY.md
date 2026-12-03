@@ -79,7 +79,7 @@
 | SCR‑AUTH‑008 | Access denied | `/403` and in‑layout state | Explain refusal without leaking data | Illustration‑free message, workspace switcher, sign‑out | Switch, go home | — | — | P0 | Ready | — |
 | SCR‑AUTH‑009 | Client landing | `/client` | A consumer signed in on the web | "Your assistant is on WhatsApp" + `wa.me` button (org number when known), links to privacy and notifications | Open WhatsApp | `auth/me/` | `role=client` | P0 | Ready | — (proxy currently bounces clients to `/login`) |
 | SCR‑AUTH‑010 | Account suspended | `/suspended` | Inactive user or suspended org | Reason (if given), support contact | Sign out | 403 `Account is inactive.` / org suspended | — | P1 | Ready | — |
-| SCR‑AUTH‑011 | Session expired | modal | Refresh failed | Modal with "Sign in again", preserves `next` | Sign in | `auth/token/refresh/` 401 | — | P0 | Ready | interceptor redirect |
+| SCR‑AUTH‑011 | Session expired | modal | Refresh refused on a page in use | Says the work is still there; sign in (new tab), "I've signed in", or leave the page | Sign in | `auth/token/refresh/` 401/403 | — | P0 | **Built** (s22) — first load still redirects to `/login?next=` | `components/SessionExpiredDialog.tsx` |
 
 ## 3. Personal account (WS‑ACC)
 

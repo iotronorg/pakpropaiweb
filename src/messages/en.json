@@ -3110,5 +3110,14 @@
       "wait": "Signing in on this browser can fail for up to 15 minutes. Try again after that.",
       "signIn": "Go to sign in"
     }
+  },
+  "sessionExpired": {
+    "title": "Your session has ended",
+    "body": "Sign in again in a new tab, then come back here. What you typed is still on this page.",
+    "signIn": "Sign in",
+    "done": "I've signed in",
+    "leave": "Leave this page and sign in (unsaved work is lost)",
+    "notYet": "You're not signed in yet.",
+    "failed": "Couldn't check. Try again."
   }
 }

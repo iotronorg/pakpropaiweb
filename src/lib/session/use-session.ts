@@ -21,6 +21,7 @@ import { toApiError } from "@/lib/api/errors";
 import { setActiveOrganization } from "@/lib/api/request-context";
 import { setTelemetryUser } from "@/lib/telemetry/user";
 import { composeSession } from "./adapter";
+import { sessionClosed, sessionStarted } from "./expiry";
 import type { Session } from "./types";
 
 export const SESSION_QUERY_KEY = ["session"] as const;
@@ -48,6 +49,7 @@ export async function fetchSession(client: Pick<AxiosInstance, "get"> = api): Pr
       : false;
   const session = composeSession({ me, hasAgentProfile });
   setTelemetryUser(session.user.id);
+  sessionStarted(session.user.id);
   return session;
 }
 
@@ -66,6 +68,7 @@ export function useSession() {
  * The caller navigates (to /login) afterwards.
  */
 export async function signOut(queryClient: QueryClient): Promise<void> {
+  sessionClosed();
   try {
     await logout();
   } catch {
@@ -76,6 +79,7 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
 
 /** The browser side of signing out, without a server call (e.g. the account no longer exists). */
 export function clearLocalSession(queryClient: QueryClient): void {
+  sessionClosed();
   queryClient.clear();
   setActiveOrganization(null);
   setTelemetryUser(null);

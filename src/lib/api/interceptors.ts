@@ -13,6 +13,7 @@
  */
 import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import axios from "axios";
+import { activeUserId, isExpired, waitForSignIn } from "@/lib/session/expiry";
 import { getActiveOrganization, newRequestId } from "./request-context";
 
 const MUTATING = new Set(["post", "put", "patch", "delete"]);
@@ -43,15 +44,17 @@ function isNoRefreshPath(url: string | undefined): boolean {
 
 export type InterceptorOptions = {
   baseUrl: string;
-  /** Called once when refresh fails; default redirects to /login. */
-  onSessionExpired?: () => void;
+  /** The refresh was refused. A returned promise makes the request wait, then replay; otherwise it fails. */
+  onSessionExpired?: () => void | Promise<void>;
   /** Injected for tests. */
   refresh?: () => Promise<unknown>;
 };
 
-function defaultSessionExpired(): void {
+function defaultSessionExpired(): void | Promise<void> {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
+  // Someone was working here: show the message and wait (FE-AUTH-004). First load: plain redirect.
+  if (activeUserId()) return waitForSignIn();
   const next = window.location.pathname + window.location.search;
   // Intentional hard navigation: runs outside React (no router), and a full
   // reload drops every in-memory cache from the expired session.
@@ -90,15 +93,21 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
       }
       original._retry = true;
       try {
+        // Already ended: don't ask again, join the wait below.
+        if (isExpired()) throw new axios.AxiosError("expired", undefined, undefined, undefined, error.response);
         if (!refreshInFlight) {
           refreshInFlight = refresh().finally(() => {
             refreshInFlight = null;
           });
         }
         await refreshInFlight;
-      } catch {
-        onSessionExpired();
-        return Promise.reject(error);
+      } catch (refreshError) {
+        // Only a refusal ends the session; offline, throttled or a server error doesn't.
+        const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+        if (axios.isAxiosError(refreshError) && status !== 401 && status !== 403) return Promise.reject(refreshError);
+        const signedIn = onSessionExpired();
+        if (!signedIn) return Promise.reject(error);
+        await signedIn;
       }
       // Fresh request id for the replay; same org/CSRF rules apply.
       original.headers.delete("X-Request-ID");

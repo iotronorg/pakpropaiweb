@@ -21,6 +21,7 @@ import { useToast } from "@/components/ui/Toast";
 import { logout } from "@/lib/api";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { formatArea, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { sessionClosed } from "@/lib/session/expiry";
 import { useSession } from "@/lib/session/use-session";
 import {
   deleteBlock, deleteMyAccount, rememberExport, rememberedExport, requestExport, useForget, useMemory, useSetMemory,
@@ -214,6 +215,7 @@ function DeleteCard() {
       const block = api.status === 409 ? deleteBlock(api.message) : null;
       throw block ? new Error(t(`blocked.${block}`)) : e;
     }
+    sessionClosed();
     // The account is blocked as soon as the job runs. After that the backend refuses to sign out (and to clear
     // its cookies), so a sign-in on this browser fails until the access cookie ends (FBG-085): the page says so.
     const signedOut = await logout().then(() => true, () => false);

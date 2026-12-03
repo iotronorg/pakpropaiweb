@@ -32,7 +32,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 1. ~~FE‑CRM‑001 Leads table~~ — **done s8** (legacy lead lists now redirect to `/w`). Follow‑up FE‑CRM‑008 (new lead, bulk assign).
 2. ~~Adopt shipped contracts, batches 1–2~~ — **done s9/s10** (FE‑CRM‑009, FE‑CRM‑007 part 2, FE‑CRM‑010 unified inbox + conversation state). Batch 3 = FE‑CRM‑011 (routing FBG‑061 / KI‑FE‑060, lead detail follow‑ups KI‑FE‑049) — small, P2; take it after FE‑CRM‑008.
 3. ~~FE‑CRM‑008 bulk assign~~ — **done s10** (new lead → FE‑CRM‑012, blocked by FBG‑065). ~~FE‑ORG‑003 WhatsApp settings~~ — **done s11** (onboarding + go‑live → FE‑ORG‑006).
-4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). ~~FE‑ORG‑002 org settings~~ — **done s13** (agency ORN in the profile; agent BRN → FE‑ACC‑001). ~~FE‑ORG‑004 Team~~ — **done s14**. ~~FE‑ACC‑002 invitations~~ — **done s15** (`/account` area exists). ~~FE‑ORG‑006~~ — **done s16**. ~~FE‑AUTH‑002~~ — **done s17**. ~~FE‑AUTH‑003~~ — **done s18**. ~~FE‑ACC‑001~~ — **done s19/s20**. ~~FE‑AUTH‑006~~ — **done s21**. **Next:** FE‑AUTH‑004.
+4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). ~~FE‑ORG‑002 org settings~~ — **done s13** (agency ORN in the profile; agent BRN → FE‑ACC‑001). ~~FE‑ORG‑004 Team~~ — **done s14**. ~~FE‑ACC‑002 invitations~~ — **done s15** (`/account` area exists). ~~FE‑ORG‑006~~ — **done s16**. ~~FE‑AUTH‑002~~ — **done s17**. ~~FE‑AUTH‑003~~ — **done s18**. ~~FE‑ACC‑001~~ — **done s19/s20**. ~~FE‑AUTH‑006~~ — **done s21**. ~~FE‑AUTH‑004~~ — **done s22**. **Next:** FE‑AUTH‑005.
 5. FE‑WA‑003 templates, FE‑CRM‑005 notes, realtime (FBG‑006) replacing polling.
 6. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
 
@@ -76,3 +76,4 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s19) | FE‑ACC‑001 split: part 1 (profile, password, notifications) done; part 2 privacy & data next | Privacy uses a separate backend area (`compliance/*`) with its own flows (export jobs, deletion) |
 | 2026‑12‑03 (s20) | FE‑ACC‑001 done; next FE‑AUTH‑006 (P0) | Per‑purpose consent switches left out: the backend can't read or use them (FBG‑083) |
 | 2026‑12‑03 (s21) | FE‑AUTH‑006 done, with the password reset fix; next FE‑AUTH‑004 | The reset page used the removed store |
+| 2026‑12‑03 (s22) | FE‑AUTH‑004 done; next FE‑AUTH‑005 | Last auth task of Phase 1 |

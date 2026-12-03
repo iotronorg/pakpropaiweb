@@ -279,7 +279,16 @@ Fresh isolated `fecheck` stack on `b25ddb2` (session‑20 seed plus a platform a
 - **`/payments/return` signed out:** stays, then goes to `/`.
 - **Found:** `/organization/marketplace` crash (KI‑FE‑093).
 
+## Manual verification (session 22) — FE‑AUTH‑004 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (session‑21 seed). Session ended by removing the cookies. Removed afterwards.
+- **Automated:** `npx jest` 545/545 (48 suites); tsc clean; `npx eslint .` 51; `npx next build` exit 0.
+- **Same user:** edited the profile, session ended, Save → one message, one refresh call; "not signed in yet" shown; signed in in a new tab; the save finished by itself; name kept after reload.
+- **Other user (Arabic, 375 px):** sent to that user's workspace; the paused change was not saved; no overflow.
+- **No message:** first load signed out, sign‑out, account deletion.
+
 ## Known untested areas
+- FE‑AUTH‑004: Urdu layout of the message; WebSocket pages (KI‑FE‑096); the message on top of another open dialog; closing by itself on focus (live run used the button or focus, not told apart; Jest covers focus).
 - FE‑AUTH‑006: copilot, live chat and the deal payment card live; the two changed Playwright specs (KI‑FE‑094); reset with two‑step verification live (Jest only).
 - FE‑ACC‑001 part 2: export and deletion with a real background worker (dev runs jobs inline, so "preparing" and the clean sign‑out were seen only in Jest); the reservation refusal live; "Forget everything" live (Jest only); saved places and inferred items live.
 - FE‑ACC‑001: email notifications actually arriving (needs mail delivery); the 403 seen once on a preference PATCH under throttling (not reproduced); Urdu layout of the account pages (Arabic checked).

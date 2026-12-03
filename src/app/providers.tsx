@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { useEffect, useState } from "react";
 import { isRTL } from "@/i18n/config";
+import { SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
 
 export function Providers({
@@ -35,6 +36,7 @@ export function Providers({
       <DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}>
         <QueryClientProvider client={queryClient}>
           {children}
+          <SessionExpiredDialog />
         </QueryClientProvider>
       </DirectionProvider>
     </NextIntlClientProvider>

@@ -11,6 +11,7 @@
  */
 import { setupServer } from "msw/node";
 import { http, HttpResponse } from "msw";
+import { sessionClosed } from "@/lib/session/expiry";
 import { MARKETS } from "./markets";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -19,6 +20,8 @@ export const apiUrl = (path: string) => `${API_BASE}${path.startsWith("/") ? pat
 
 /** Answered by default: public market config (FE-FOUND-011, every listing form) and the caller's invites. */
 const defaultHandlers = [
+  // Signed out: the backend refuses the refresh.
+  http.post(apiUrl("/auth/token/refresh/"), () => apiError(401, "auth.refresh_missing", "No refresh token cookie.")),
   // The shells show an invitations banner (FE-ACC-002): no open invites unless a test says otherwise.
   http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])),
   http.get(apiUrl("/markets/:code/"), ({ params }) => {
@@ -33,7 +36,10 @@ export const server = setupServer(...defaultHandlers);
 
 export function setupMswServer(): void {
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-  afterEach(() => server.resetHandlers());
+  afterEach(() => {
+    server.resetHandlers();
+    sessionClosed(); // module state: one test's user must not reach the next
+  });
   afterAll(() => server.close());
 }
 

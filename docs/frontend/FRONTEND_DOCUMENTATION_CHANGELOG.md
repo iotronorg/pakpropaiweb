@@ -9,6 +9,11 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 22: session‑expired message (FE‑AUTH‑004)
+
+- Screen inventory: SCR‑AUTH‑011 Built.
+- Trackers: FE‑AUTH‑004 Completed; KI‑FE‑095, KI‑FE‑096; FE‑ADR‑041. No backend gaps added.
+
 ## 2026-12-03 — Frontend session 21: old login store removed (FE‑AUTH‑006)
 
 - Trackers: FE‑AUTH‑006 Completed; KI‑FE‑092 (fixed), KI‑FE‑093, KI‑FE‑094; FE‑ADR‑040. No backend gaps added.

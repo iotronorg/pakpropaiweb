@@ -284,3 +284,10 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** A memory‑only store (a second source that can disagree).
 - **Consequences:** Legacy pages load the session after a reload, so name and menu appear a moment later.
 - **Modules:** `src/lib/session/*`, `src/app/providers.tsx`, `src/components/layout/*`
+
+## FE‑ADR‑041 · When a session ends, requests wait instead of failing
+- **Context:** FE‑AUTH‑004. Letting requests fail would make many screens replace a form with an error and lose typed text.
+- **Decision:** On a refused refresh (401/403) on a page that had a user, requests wait in `lib/session/expiry.ts`; one message shows; sign‑in happens in a new tab. The same user → the waiting requests are sent again (they were refused the first time, so nothing runs twice). Another user → full reload, nothing sent. First load, sign‑out and account deletion keep the plain redirect.
+- **Alternatives:** Fail everything and show a message (loses forms); sign‑in inside the message (repeats the two‑step flows).
+- **Consequences:** A waiting save shows as loading until sign‑in, then finishes by itself. Closing the tab drops it.
+- **Modules:** `src/lib/session/{expiry,use-session}.ts`, `src/lib/api/interceptors.ts`, `src/components/SessionExpiredDialog.tsx`, `src/app/providers.tsx`
