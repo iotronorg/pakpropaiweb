@@ -631,3 +631,31 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑AUTH‑002 — read the backend MFA login flow first.
 
+## Session 17 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑AUTH‑002 sign‑in with MFA challenge (SCR‑AUTH‑001 MFA branch, SCR‑AUTH‑002).
+
+**Starting state:** same conversation as sessions 13–16 (owner said "continue"); 484/484 green; owner had committed through session 16 (`94d1f27`).
+
+**Backend verified before building:** `apps/users/urls.py`, `mfa.py` (login_response, challenge, verify_code, lockout, normalisation), `mfa_views.py` (MfaVerifyView, enrol views for FE‑AUTH‑003), `views.py` login paths, throttle `mfa_verify` 20/min.
+
+**Tasks worked on / completed:** FE‑AUTH‑002 → Completed (verified live).
+
+**Files created:** `src/lib/session/{mfa-challenge.ts,post-sign-in.ts}`, `src/features/auth/MfaPage.tsx`, `src/app/login/mfa/page.tsx`, `src/__tests__/mfa.test.tsx`; scratchpad only: `seed/seed_s17.py`, `live_s17.mjs`, screenshots `s17-*.png`.
+
+**Files modified:** `src/app/login/page.tsx` (hand‑off; routing moved to `usePostSignIn`), `src/lib/session/login-response.ts` (token + methods), `src/__tests__/login-response.test.ts`, `src/messages/{en,ur,ar}.json` (`mfa`). Docs: screen inventory, API map, gap analysis v1.4, changelog, all eight trackers.
+
+**Bugs fixed / found:** lock shown one try late (found live, fixed, test added). Backend: FBG‑076 recorded (no tries‑left/wait time). KI‑FE‑087, KI‑FE‑088.
+
+**Tests executed:** `npx jest` 494/494 (43 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0; Playwright live checks on an isolated `b25ddb2` stack with TOTP‑enrolled users (TOTP, recovery code in Arabic at 375 px, reload, lockout before and after the fix); stack, dev server and symlink removed, generated secrets file deleted.
+
+**Decisions:** FE‑ADR‑036 (challenge in module memory; shared post‑sign‑in hook). No owner decision needed.
+
+**Problems encountered:** jsdom rejects framer‑motion's reduced‑motion listener when rendering the legacy login page — stubbed in `mfa.test.tsx` only.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑AUTH‑002 complete and verified; trackers updated; session 17 uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑003 — read the backend enrolment endpoints first.
+

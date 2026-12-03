@@ -323,3 +323,10 @@ Meaningful implementation changes, newest last.
 - **Messages:** `setupGuide.*`, `goLiveChecklist.*`, `settingsHub.setup` (en/ur/ar).
 - **Verification:** 484/484 Jest ✔ (42 suites); tsc ✔; lint 52 baseline ✔; build ✔; live on `b25ddb2` ✔ (TESTING_STATUS session 16).
 
+### 2026‑12‑03 · FE‑AUTH‑002 · Two‑step sign‑in (session 17)
+- **Backend verified first (b25ddb2):** `apps/users/mfa.py` (`login_response`, challenge salt/max age 300 s/single use, `verify_code` TOTP ±1 step once each then recovery code, `MAX_FAILURES` 5 → `MFALocked` 429 for 15 min, `ChallengeInvalid` 401, code normalisation), `mfa_views.MfaVerifyView` (AllowAny, no auth classes, throttle `mfa_verify` 20/min; response `{user, method, recovery_codes_remaining}` + cookies with `mfa: true`), `views.py` login paths (password, OTP, registration) all through `login_response`.
+- **Code:** `lib/session/mfa-challenge.ts` (memory store), `login-response.ts` (returns token + methods; missing token → unexpected), `lib/session/post-sign-in.ts` (`usePostSignIn`, routing moved out of the login page), `features/auth/MfaPage.tsx` (authenticator / recovery modes, wrong‑code count and lock, expired, recovery‑codes‑left step, no‑access), route `/login/mfa`; login page hands off with `router.push`.
+- **Messages:** `mfa.*` (en/ur/ar, ICU plurals incl. Arabic two/few/many).
+- **Bug found live and fixed:** after the fifth wrong code the page still offered a try ("another wrong code locks…") although the backend had already locked; now shows the lock at the fifth (test added).
+- **Verification:** 494/494 Jest ✔ (43 suites); tsc ✔; lint 52 baseline ✔; build ✔ (`/login/mfa`); live on `b25ddb2` ✔ (TESTING_STATUS session 17).
+

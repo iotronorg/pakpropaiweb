@@ -2,16 +2,12 @@
 
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { sendOtp, verifyOtp, loginWithPassword } from "@/lib/api";
 import { parseLoginResponse, type LoginOutcome } from "@/lib/session/login-response";
-import { useAuthStore } from "@/store/auth";
-import { roleHomePath } from "@/lib/utils";
-import { fetchSession, SESSION_QUERY_KEY } from "@/lib/session/use-session";
-import { loginDestination } from "@/lib/session/workspaces";
-import { fetchMyInvites } from "@/features/account/invites-api";
+import { setMfaChallenge } from "@/lib/session/mfa-challenge";
+import { usePostSignIn } from "@/lib/session/post-sign-in";
 import {
   ArrowLeft,
   Shield,
@@ -33,8 +29,7 @@ const stepVariants = {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setAuth } = useAuthStore();
-  const queryClient = useQueryClient();
+  const afterSignIn = usePostSignIn();
   const prefersReduced = useReducedMotion();
 
   const [mode, setMode] = useState<Mode>("password");
@@ -59,46 +54,23 @@ function LoginForm() {
 
   /** Shared by password and OTP sign-in. Returns false when the user stays on this page. */
   function completeSignIn(outcome: LoginOutcome): boolean {
-    if (outcome.kind === "mfa_required" || outcome.kind === "mfa_enrollment_required") {
-      // The two-step screen is FE-AUTH-002; never report this as wrong credentials.
-      setError("This account uses two-step verification, which this sign-in page doesn't support yet. Contact support to sign in.");
+    if (outcome.kind === "mfa_required") {
+      // FE-AUTH-002: second step at /login/mfa; the challenge stays in memory only.
+      setMfaChallenge({ token: outcome.token, methods: outcome.methods, next: searchParams.get("next") });
+      router.push("/login/mfa");
+      return true;
+    }
+    if (outcome.kind === "mfa_enrollment_required") {
+      // Enrolment at sign-in is FE-AUTH-003; never report this as wrong credentials.
+      setError("Your account must set up two-step verification first, which this sign-in page doesn't support yet. Contact support to sign in.");
       return false;
     }
     if (outcome.kind !== "signed_in") {
       setError("Sign-in didn't complete. Please try again.");
       return false;
     }
-    const { user } = outcome;
-    // Client accounts have no legacy dashboard (so no legacy store), but they can be
-    // organization members (FBG-001): the session decides where they go.
-    if (user.role !== "client") setAuth(user);
-    void goHome(user.role);
+    void afterSignIn(outcome.user, searchParams.get("next")).then((r) => r === "no-access" && setMode("no-access"));
     return true;
-  }
-
-  /** FE-AUTH-001: members land in their /w workspace; the session is cached for the workspace guard. */
-  async function goHome(role: string) {
-    const legacy = roleHomePath(role);
-    let session = null;
-    try {
-      queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
-      session = await queryClient.fetchQuery({ queryKey: SESSION_QUERY_KEY, queryFn: () => fetchSession() });
-    } catch {
-      // Session lookup failed: the legacy dashboard still works.
-    }
-    const destination = loginDestination(session, legacy, searchParams.get("next"));
-    // No workspace and no legacy dashboard: an account invited to an organization accepts it first
-    // (FE-ACC-002); otherwise a WhatsApp-only client.
-    if (destination === "/login") {
-      const invites = await fetchMyInvites().catch(() => []);
-      if (invites.length > 0) {
-        router.replace("/account/invites");
-        return;
-      }
-      setMode("no-access");
-      return;
-    }
-    router.replace(destination);
   }
 
   async function onPasswordLogin(e: React.FormEvent) {

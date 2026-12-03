@@ -9,6 +9,13 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 17: two‑step sign‑in (FE‑AUTH‑002)
+
+- Screen inventory: SCR‑AUTH‑002 Built; SCR‑AUTH‑001 MFA branch Built (re‑skin still FE‑AUTH‑005).
+- API map: `auth/mfa/verify/` Integrated with the as‑built responses.
+- Gap analysis v1.4: FBG‑076 (no tries‑left or wait time from the verify endpoint — low).
+- Trackers: FE‑AUTH‑002 Completed; KI‑FE‑087; FE‑ADR‑036.
+
 ## 2026-12-03 — Frontend session 16: setup guide + go‑live checklist (FE‑ORG‑006)
 
 - Screen inventory: SCR‑ORG‑002 Built as a setup guide (status per step from the owning screen, links instead of duplicate forms); SCR‑ORG‑003 Built (checklist source for agents corrected to `leads/assignment/team/`).

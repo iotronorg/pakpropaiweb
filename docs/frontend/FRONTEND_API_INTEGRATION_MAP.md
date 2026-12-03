@@ -43,7 +43,7 @@
 | OTP send | SCR‑AUTH‑001/003, SCR‑PUB‑016 | `auth/otp/send/` | POST | `{phone, purpose}` (`otp_login`, `registration_verify`, reset) | Ready | — |
 | OTP verify (sign‑in) | SCR‑AUTH‑001 | `auth/otp/verify/` | POST | `{phone, code}` → as login | Ready | — |
 | MFA status | SCR‑ACC‑002 | `auth/mfa/` | GET | enabled, required, recovery codes left | Ready | — |
-| MFA challenge | SCR‑AUTH‑002 | `auth/mfa/verify/` | POST | `{mfa_token, code}` or recovery code → cookies with `mfa: true` | Ready | — |
+| MFA challenge | SCR‑AUTH‑002 | `auth/mfa/verify/` | POST | `{mfa_token, code}` (TOTP or recovery code, backend normalises) → `{user, method: totp|recovery, recovery_codes_remaining}` + cookies with `mfa: true`; 400 wrong code (challenge stays valid), 401 challenge expired/used, 429 locked/throttled | **Integrated** (s17) | FBG‑076 |
 | TOTP setup / confirm / disable | SCR‑ACC‑004, SCR‑AUTH‑006 | `auth/mfa/totp/setup/`, `…/confirm/`, `…/disable/` | POST | setup → secret, otpauth URI, QR PNG; confirm `{code}` → recovery codes | Ready | — |
 | Recovery codes | SCR‑ACC‑005 | `auth/mfa/recovery-codes/` | POST | regenerate | Ready | — |
 | Refresh | interceptor | `auth/token/refresh/` | POST | cookie only | Ready | — |

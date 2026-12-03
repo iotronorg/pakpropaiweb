@@ -16,7 +16,7 @@ describe("parseLoginResponse", () => {
     expect(parseLoginResponse({ user })).toEqual({ kind: "signed_in", user });
   });
   it("MFA challenge and enforced enrolment are not sign-ins (and drop the token)", () => {
-    expect(parseLoginResponse({ mfa_required: true, mfa_token: "t", methods: ["totp"] })).toEqual({ kind: "mfa_required" });
+    expect(parseLoginResponse({ mfa_required: true, mfa_token: "t", methods: ["totp"] })).toEqual({ kind: "mfa_required", token: "t", methods: ["totp"] });
     expect(parseLoginResponse({ mfa_enrollment_required: true, mfa_token: "t" })).toEqual({ kind: "mfa_enrollment_required" });
   });
   it("anything else is unexpected", () => {

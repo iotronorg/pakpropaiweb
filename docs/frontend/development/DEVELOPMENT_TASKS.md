@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑03 (session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
+Last updated: 2026‑12‑03 (session 17: FE‑AUTH‑002 two‑step sign‑in completed; session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
 
 ---
 
@@ -15,7 +15,7 @@ Last updated: 2026‑12‑03 (session 16: FE‑ORG‑006 setup guide + go‑live
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
 | M‑FE‑0 Foundation | 0 | 22 | 16 | 0 | 0 | 6 |
-| M‑FE‑1 Workspace usable | 1 | 17 | 10 | 0 | 0 | 7 |
+| M‑FE‑1 Workspace usable | 1 | 17 | 11 | 0 | 0 | 6 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 8 | 0 | 0 | 0 |
 | M‑FE‑3 Agent workspace pilot | 3 | 17 | 13 | 0 | 1 | 3 |
 | M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
@@ -179,7 +179,7 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 | ID | Task | Pri | Status | Depends on | Screens / notes |
 |---|---|---|---|---|---|
 | FE-AUTH-001 | Session bootstrap hook (`useSession` → `['session']`), post‑login routing via `homePathFor`, logout clears cache | P0 | **Completed** (session 6, owner OK) | FE‑FOUND‑006 | Session hook, parsing (KI‑FE‑030) as before. **Login switch done:** after sign‑in the session is loaded into `['session']` and `loginDestination` picks a safe `?next=`, else the admin console or the primary organization's `/w/{orgId}`, else the legacy dashboard (solo agents, clients, moderators: `/w/me`, `/client`, `/moderation` aren't built). Signed‑in visits to `/` go through the new `/w` entry page. Files: `src/lib/session/workspaces.ts` (`safeNext`, `loginDestination`, `primaryOrgId`), `src/app/login/page.tsx`, `src/app/w/page.tsx`, `src/proxy.ts` |
-| FE-AUTH-002 | Password/OTP login with MFA challenge (mfa_token in memory only) | P0 | Pending | FE‑AUTH‑001, FE‑FOUND‑009 | SCR‑AUTH‑001/002 |
+| FE-AUTH-002 | Password/OTP login with MFA challenge (mfa_token in memory only) | P0 | **Completed** (session 17, verified live — `/login/mfa`, FE‑ADR‑036) | FE‑AUTH‑001, FE‑FOUND‑009 | SCR‑AUTH‑001/002 |
 | FE-AUTH-003 | MFA enrolment, recovery codes | P0 | Pending | FE‑AUTH‑002 | SCR‑AUTH‑006, SCR‑ACC‑004/005 |
 | FE-AUTH-004 | Session‑expired modal (replace hard redirect) | P1 | Pending | FE‑FOUND‑008 | — |
 | FE-AUTH-005 | Registration (agent, org), forgot/reset password re‑skin | P1 | Pending | FE‑FOUND‑009 | SCR‑AUTH‑003…005 |

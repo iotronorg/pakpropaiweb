@@ -1,11 +1,13 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑03 (session 16). Only commands actually executed are recorded.
+Last updated: 2026‑12‑03 (session 17). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s17) | `npx jest` | ✔ 43 suites, 494/494 passed (`mfa` new, 10 incl. 1 axe; `login-response` updated) | 2026‑12‑03 (s17) |
+| Type check / lint / build (s17) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, route `/login/mfa`) | 2026‑12‑03 (s17) |
 | Unit/component tests (s16) | `npx jest` | ✔ 42 suites, 484/484 passed (`onboarding` new, 10 incl. 2 axe) | 2026‑12‑03 (s16) |
 | Type check / lint / build (s16) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, routes `/w/[orgId]/onboarding`, `/onboarding/go-live`) | 2026‑12‑03 (s16) |
 | Unit/component tests (s15) | `npx jest` | ✔ 41 suites, 474/474 passed (`account-invites` new, 10 incl. axe and proxy; default MSW handler for `organizations/invites/`) | 2026‑12‑03 (s15) |
@@ -224,7 +226,17 @@ Fresh isolated `fecheck` stack on `b25ddb2` with the session‑14 seed (new orga
 - **Team manager:** "Setup isn't available to you".
 - **Console/network:** `provisioning/status/` 404 before the first start and `organizations/me/` 404 for the admin (both expected and handled), `agents/me/` 404 (KI‑FE‑034).
 
+## Manual verification (session 17) — FE‑AUTH‑002 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2`; session‑14 seed plus TOTP enrolled for the owner and an org admin through `apps.users.mfa` (codes generated in the test script, RFC 6238). Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **Owner, password sign‑in:** `/login` → `/login/mfa`; nothing about the challenge in localStorage, sessionStorage or cookies; a wrong code → "That code didn't work"; a fresh code → `/w/{org}` with the workspace rendered, `auth/me/` 200.
+- **Reload on `/login/mfa`:** "Sign in again" with a link to `/login`.
+- **Recovery code, Arabic 375 px:** `dir=rtl`, no overflow; a recovery code typed with spaces → "تبقّى لديك 9 رموز استرداد." → Continue → `/w/{org}`.
+- **Lockout:** wrong codes 1–2 plain message, 3 → "2 more…", 4 → "1 more…". First run (org admin): after the fifth the page still offered a try and the sixth got 429 — **bug, fixed**. Re‑run (owner): the fifth shows "Too many attempts" with no further try.
+- **Script note:** a TOTP code accepted in one run is refused if reused in the same 30 s step (backend `last_used_step`) — expected.
+
 ## Known untested areas
+- FE‑AUTH‑002: the WhatsApp‑OTP sign‑in path into `/login/mfa` (same parser and hand‑off as password, unit‑tested; live needs WhatsApp delivery); the 20/min throttle; a challenge expiring after 5 minutes on an open page (unit‑tested via the clock).
 - FE‑ORG‑006: a successful go‑live (needs real Meta credentials); a step turning Done after editing it and coming back (cache invalidation is per screen — unit‑tested per screen only).
 - FE‑ACC‑002: an invite expiring while the page is open (409 path unit‑tested); the banner in the admin shell. FE‑ORG‑004: an invite expiring; the WhatsApp invite notice (dead proxy); 409 on revoking an invite that was just accepted (unit‑tested only).
 - FE‑ORG‑002: white‑label colours applied by the root layout (unit‑tested only — the tenant theme never resolves, FBG‑074); profile/features for org admins and client owners (blocked by FBG‑072, only the explanations seen); logo upload rejected by the server (size/format) live; Cloudinary‑hosted logo URLs.

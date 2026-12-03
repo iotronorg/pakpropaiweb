@@ -2749,5 +2749,39 @@
     "warnBody": "You can still go live, but clients may get a weaker first experience until these are done.",
     "noWhatsApp": "Connect WhatsApp first",
     "noWhatsAppBody": "Going live needs your WhatsApp settings."
+  },
+  "mfa": {
+    "title": "Two-step verification",
+    "totpBody": "Enter the 6-digit code from your authenticator app.",
+    "totpLabel": "Verification code",
+    "totpHelp": "The code changes every 30 seconds.",
+    "recoveryBody": "Enter one of the recovery codes you saved when you set up two-step verification.",
+    "recoveryLabel": "Recovery code",
+    "recoveryHelp": "Each recovery code works once.",
+    "verify": "Verify",
+    "useRecovery": "Use a recovery code instead",
+    "useApp": "Use your authenticator app instead",
+    "wrongTitle": "That code didn't work",
+    "wrongCode": "Check the code and try again. Codes can be used only once.",
+    "wrongCodeWarn": "Check the code and try again. {left, plural, one {# more wrong code locks sign-in for 15 minutes.} other {# more wrong codes lock sign-in for 15 minutes.}}",
+    "expired": {
+      "title": "Sign in again",
+      "body": "For your security, this step lasts 5 minutes and ends if the page is reloaded. Sign in again to get a new one."
+    },
+    "locked": {
+      "title": "Too many attempts",
+      "body": "Two-step sign-in is paused for this account. Wait 15 minutes, then sign in again."
+    },
+    "noAccess": {
+      "title": "Signed in",
+      "body": "Your account has no workspace on the web yet. Continue on WhatsApp, or ask your organization to invite you."
+    },
+    "recoveryUsed": {
+      "title": "Recovery code used",
+      "body": "{count, plural, =0 {You have no recovery codes left. Create new ones in your account's security settings.} one {You have # recovery code left. Create new ones in your account's security settings.} other {You have # recovery codes left.}}"
+    },
+    "continue": "Continue",
+    "signInAgain": "Back to sign in",
+    "lost": "Lost your device and codes? <link>Back to sign in</link> and contact your administrator."
   }
 }
