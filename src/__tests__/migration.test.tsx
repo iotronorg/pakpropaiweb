@@ -56,16 +56,16 @@ describe("login destination", () => {
 });
 
 describe("unbuilt /w items link to the legacy page for the account type", () => {
-  it("developer owner: Analytics, Team, AI, Billing → /organization/*; Leads, Routing and Settings are built", () => {
+  it("developer owner: Analytics, AI, Billing → /organization/*; Leads, Team, Routing and Settings are built", () => {
     const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID });
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
     expect(Object.fromEntries(items.filter((i) => !i.ready).map((i) => [i.key, i.legacyHref]))).toEqual({
       analytics: "/organization/analytics",
-      team: "/organization/team",
       ai: "/organization/ai-monitor",
       billing: "/organization/billing/invoices",
     });
     expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
+    expect(items.find((i) => i.key === "team")?.ready).toBe(true); // built in /w (FE-ORG-004)
     expect(items.find((i) => i.key === "settings")?.ready).toBe(true); // hub + WhatsApp in /w (FE-ORG-003)
   });
 

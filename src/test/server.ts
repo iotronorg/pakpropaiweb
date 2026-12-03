@@ -17,8 +17,10 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
 
 export const apiUrl = (path: string) => `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 
-/** Public market config (FE-FOUND-011) is read by every listing form: answered by default. */
+/** Answered by default: public market config (FE-FOUND-011, every listing form) and the caller's invites. */
 const defaultHandlers = [
+  // The shells show an invitations banner (FE-ACC-002): no open invites unless a test says otherwise.
+  http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])),
   http.get(apiUrl("/markets/:code/"), ({ params }) => {
     const m = MARKETS[String(params.code).toUpperCase()];
     return m

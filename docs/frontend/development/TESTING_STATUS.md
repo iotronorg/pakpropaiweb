@@ -1,11 +1,17 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑02 (session 12). Only commands actually executed are recorded.
+Last updated: 2026‑12‑03 (session 15). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s15) | `npx jest` | ✔ 41 suites, 474/474 passed (`account-invites` new, 10 incl. axe and proxy; default MSW handler for `organizations/invites/`) | 2026‑12‑03 (s15) |
+| Type check / lint / build (s15) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline (the 2 errors in `DashboardLayout`/`Sidebar` are pre‑existing lines) / ✔ (exit 0, routes `/account`, `/account/invites`) | 2026‑12‑03 (s15) |
+| Unit/component tests (s14) | `npx jest` | ✔ 40 suites, 464/464 passed (`team` new, 19 incl. axe; `workspace-nav` and `migration` updated: Team is built). The transfer test failed against the first version (dialog stuck while the session refetched) and passes after the fix | 2026‑12‑03 (s14) |
+| Type check / lint / build (s14) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, route `/w/[orgId]/team`) | 2026‑12‑03 (s14) |
+| Unit/component tests (s13) | `npx jest` | ✔ 39 suites, 445/445 passed (`org-settings` new, 21 incl. 5 axe; `whatsapp-settings` hub assertions updated). The profile‑save regression test was also run against the old code and failed there, as intended | 2026‑12‑03 (s13) |
+| Type check / lint / build (s13) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, routes `/w/[orgId]/settings/{profile,branding,features}`) | 2026‑12‑03 (s13) |
 | Unit/component tests (s12) | `npx jest` | ✔ 38 suites, 424/424 passed (`market-attributes` new, 8 incl. axe; `listing-form` create sends `country`; `api-core` dotted keys) | 2026‑12‑02 (s12) |
 | Type check / lint / build (s12) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ | 2026‑12‑02 (s12) |
 | Unit/component tests (s11) | `npx jest` | ✔ 37 suites, 416/416 passed (`whatsapp-settings` new, 19 incl. axe; `home-dashboard`, `migration`, `workspace-nav` updated) | 2026‑12‑02 (s11) |
@@ -185,7 +191,30 @@ Fresh isolated `fecheck` stack (recipe above) on backend **`b25ddb2`** (session 
 - Console errors: none for sales manager, viewer, agent; owner only the known `agents/me/` 404 (KI‑FE‑034).
 - Found: at 375 px the legacy cookie banner covers Sign in until dismissed (KI‑FE‑066, pre‑existing).
 
+## Manual verification (session 14) — FE‑ORG‑004 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (recipe as session 13: read‑only repo, `tmpfs` media, dead proxy). Seed (scratchpad `seed_s14.py`, test data only): Fecheck Realty with owner (developer), org admin (developer), org admin (client account), agent, team manager (client, freelance), and an invitee account outside the org. Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **API probes (curl):** team manager roster 200 with `user_phone: null`, invites 403; agent roster 403; owner roster with phones; invite unknown phone 404, `role: owner` 403 `membership_forbidden`, existing member 409 — all as `features/team/api.ts` documents.
+- **Owner, desktop:** Team nav item opens `/w/{org}/team` (no legacy link); 5 members, phone column, Manage on the 4 others (not self); invite: local phone refused before sending, unknown number → "no RealTron account" explanation, Sales manager invite 201 → Pending invites tab with inviter; revoke 204 → empty state; role → CRM operator + Freelancer PATCH 200, kept after reload; remove 204 → 4 rows.
+- **Org admin:** Manage only on the team manager (not on admins), no transfer button, role list without Admin/Owner.
+- **Team manager:** no phone column + explanation, no invite/manage/tabs.
+- **Transfer (owner):** candidates = the two org admins; to the client‑account admin → 400 "must be an organization (developer) account" shown in the dialog; to the developer admin → 200, toast, transfer button gone, former owner now Admin with Manage on the team manager only.
+- **Arabic and Urdu, 375 px (new owner):** `dir=rtl`, no horizontal overflow; member cards, LTR‑isolated phones, invite dialog as bottom sheet.
+- **Console:** `agents/me/` 404 (KI‑FE‑034), the deliberate invite 404 and transfer 400; nothing else.
+
+## Manual verification (session 15) — FE‑ACC‑002 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (recipe as session 14). Seed `seed_s15.py` (= s14 + a client and an agent without organizations, and Side Agency owned by the developer admin). Invites created over the API: Fecheck → agent without org, Fecheck → client without org, Side Agency → Fecheck's team manager, and one by the Fecheck admin who was then demoted (voided on accept). Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **Agent without an organization:** login → `/agent` (legacy) with the banner "Fecheck Realty invited you…" → Review → `/account/invites` (back link `/agent`) → Accept → `/w/{Fecheck}` with no access‑denied flash; banner gone.
+- **Client without an organization, Urdu 375 px:** login → `/account/invites` directly (instead of "no access"); `dir=rtl`, no overflow, no back link; Decline → confirm → empty state.
+- **Member of Fecheck, Arabic 375 px:** `/w/{Fecheck}` with the banner for Side Agency; "Hide for now" → still hidden after reload; Accept → `/w/{Side Agency}`.
+- **Voided invite:** Accept → 409 → "no longer valid" toast, list empty.
+- **Signed out:** `/account/invites` → `/login?next=%2Faccount%2Finvites`.
+- **Console/network:** `agents/me/` 404 (KI‑FE‑034) and the deliberate 409; nothing else.
+
 ## Known untested areas
+- FE‑ACC‑002: an invite expiring while the page is open (409 path unit‑tested); the banner in the admin shell. FE‑ORG‑004: an invite expiring; the WhatsApp invite notice (dead proxy); 409 on revoking an invite that was just accepted (unit‑tested only).
+- FE‑ORG‑002: white‑label colours applied by the root layout (unit‑tested only — the tenant theme never resolves, FBG‑074); profile/features for org admins and client owners (blocked by FBG‑072, only the explanations seen); logo upload rejected by the server (size/format) live; Cloudinary‑hosted logo URLs.
 - FE‑CRM‑007: more than 200 notifications (server max per request; the page pages by 30); a notification arriving while the panel is open (appears on the next 30 s poll).
 - FE‑CRM‑006: read‑only and team‑manager views live (FBG‑001); round robin's actual assignment order (backend behaviour, not shown in the UI); Arabic screenshots.
 - FE‑WA‑002: a real WhatsApp delivery (no credentials locally — only the refused path seen live); real model suggestions (only the empty result live); the lock‑expired hand‑back path live (unit‑tested; would need a 3‑minute wait); Arabic screenshots.
@@ -279,3 +308,15 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 - **Urdu 375 px (PK listing):** RTL, Urdu labels (کارنر پلاٹ…), saved values shown, no horizontal overflow. Market name in the legend is English ("Pakistan" — KI‑FE‑077).
 - **Script issue:** "Next" matched the Next.js dev‑tools button too — scoped to `main`.
 - **API errors/console:** only owner `agents/me/` 404 (KI‑FE‑034). Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched.
+
+## Manual verification (session 13) — FE‑ORG‑002 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as session 11; media on a `tmpfs` at `/app/media` because the repo is mounted read‑only — the first logo upload 500'd with `EROFS`, an environment artefact). Seed `seed_s13.py` (scratchpad, test data only): AE organization "Fecheck Realty" (owner = developer account), "Side Agency" owned by a second developer account who is **org admin** of Fecheck Realty, and a **client‑account org admin**. Scripts `live_s13.mjs`, `urls_s13.mjs`, `shots_s13.mjs` (scratchpad; Playwright via a temporary `node_modules` symlink, removed). Consent banner pre‑dismissed in the scripts (it covered the save bar).
+- **API probes (curl):** owner `me/` = own org; org admin with `X-Organization-ID` = Fecheck Realty → **Side Agency** (FBG‑072); client admin `me/` and `me/config/` 403, `me/theme/` 200; owner PATCH `{"plan":"enterprise"}` 200 (FBG‑073; reverted); ORN `1234567890` and an address with a phone number not masked; ORN `ORN-1` → 400 field error.
+- **Owner, desktop:** hub shows Profile/Branding/Features/WhatsApp/Plan…; profile shows UAE, Asia/Dubai, Real estate agency; client ORN error on `ORN-9`; save sends only changed fields (`{name, website:"https://…", license_number}`), values survive reload; logo upload (PNG) displays from `http://localhost:8000/media/…` and loads; remove with confirm. Branding: `#7FB3FF` → "too low", save disabled, suggestion `#5578AB` applied, saved, "Your colour" after reload. Features: Property search toggled and persisted, "Use default" reset, Deal lock disabled.
+- **Org admin owning another org:** profile → "Only the owner can change the profile", "Side Agency" never rendered; features and branding open.
+- **Client‑account org admin, Urdu 375 px:** profile and features show the account explanations; branding works; RTL, no horizontal overflow.
+- **Owner, Arabic 375 px:** no overflow; phone example now isolated LTR on one line (first run scrambled — fixed).
+- **White‑label in the layout:** with the org's `custom_domain` set to `fecheck.test` (test DB, reverted) the backend `theme/` answered the saved colour for `Host: fecheck.test`, but the Next page still had defaults: Node `fetch` drops the `Host` header (confirmed with a one‑line `node -e` fetch) → FBG‑074 / KI‑FE‑080. `--ds-brand-*` output covered by unit tests only.
+- **API errors/console:** owner `agents/me/` 404 (KI‑FE‑034); client admin 403 on `me/` and `me/config/` (expected, explained in the UI); 429s on `auth/csrf/`/login during back‑to‑back test logins (throttle; absent on the paced re‑run). Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched; backend repo unchanged.
+

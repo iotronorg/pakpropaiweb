@@ -510,3 +510,94 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑FOUND‑011 + FE‑PROP‑004 complete and verified; trackers updated; sessions 11–12 uncommitted (owner commits).
 
 **Next session starts with:** FE‑ORG‑002 org settings incl. licence numbers (DEVELOPMENT_STATUS "Exact next action" 1) — verify `organizations/me/` and agent profile endpoints first.
+
+## Session 13 — 2026‑12‑03
+
+**Objective:** continue with DEVELOPMENT_STATUS "Exact next action" 1 — FE‑ORG‑002 organization settings (profile, branding, features) incl. licence numbers (SCR‑ORG‑105).
+
+**Starting state:** `development` @ `d336917` (the owner committed sessions 11–12 as "session 21"; working tree clean). Tracker state matched the code (re‑checked: settings hub, WhatsApp settings, market config present). Backend `pakpropai` @ `b25ddb2` (unchanged).
+
+**Backend verified before building:** `apps/organizations/views.py` (`OrganizationMeView`, `OrgConfigView`, `OrgConfigKeyView`), `serializers.py` (`OrganizationDetailSerializer`, `OrganizationThemeSerializer`), `theme_views.py`, `models.py` (Organization fields/choices, `OrganizationConfig.ALLOWED_KEYS`/`PLATFORM_ONLY_KEYS`, `OrganizationTheme`), `services.OrgConfigService`, `core/permissions` (`get_admin_org`, `get_user_org`, `IsAdminOrOrgAdmin`), `membership.owned_organization_ids`, `markets/licensing.py` + `views._licence`, `core/images.SanitizedImageField`, `compliance/middleware` + `PRIVACY_MASK_FIELD_ALLOWLIST`, `core/middleware.TenantDomainMiddleware`, audit PDF (`logo`, `brand_color`).
+
+**Tasks worked on / completed:** FE‑ORG‑002 → Completed (verified live). KI‑FE‑078 partly fixed (agency ORN; agent BRN → FE‑ACC‑001).
+
+**Files created:** `src/lib/color.ts`, `src/features/settings/{org-api.ts,OrgProfilePage.tsx,BrandingPage.tsx,FeaturesPage.tsx,parts.tsx}`, `src/app/w/[orgId]/settings/{profile,branding,features}/page.tsx`, `src/__tests__/org-settings.test.tsx`; scratchpad only: `seed/seed_s13.py`, `seed/env`, `live_s13.mjs`, `urls_s13.mjs`, `shots_s13.mjs`, `logo.png`, screenshots `s13-*.png`.
+
+**Files modified:** `src/lib/theme.ts`, `src/app/layout.tsx`, `src/features/settings/{SettingsPage.tsx,index.ts}`, `src/messages/{en,ur,ar}.json`, `src/__tests__/whatsapp-settings.test.tsx` (hub link names). Docs: gap analysis (FBG‑072…074, v1.2), API map, screen inventory, changelog, all eight trackers.
+
+**Bugs fixed / found:** found live and fixed — save confirmation lost when the form remounted while the hook awaited the session refetch (regression test proven against the old code); Arabic phone example scrambled (bidi isolation); Urdu 375 px badge gap; untrue "up to 5 minutes" copy removed. Found, pre‑existing: white‑label theme never resolves server‑side (FBG‑074, KI‑FE‑080); legacy settings page toggles always "off" and theme card double `/api/v1` (KI‑FE‑082).
+
+**Tests executed:** `npx jest` 445/445 (39 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` exit 0; curl API probes and Playwright live checks on an isolated `b25ddb2` stack (TESTING_STATUS session 13); stack, dev server and symlink removed.
+
+**Decisions:** FE‑ADR‑032 (settings use only answers about the route organization; allow‑listed fields; contrast‑gated `--ds-brand-*` from the root layout; `mutateAsync` where the form remounts). SCR‑ORG‑105 is a card in the profile; platform‑only feature keys shown read‑only instead of hidden (so an organization "off" can be reset). No owner decision needed.
+
+**Problems encountered:** cookie banner covered the save bar in Playwright (pre‑dismissed); read‑only repo mount broke logo storage (tmpfs at `/app/media`); login throttle (429) on back‑to‑back test logins; I ran a `git stash push` on untracked paths by mistake — it was a no‑op (verified: no stash entry, files intact).
+
+**Backend gaps recorded (not changed):** FBG‑072 (profile/config not membership‑based; `me/` can answer another organization), **FBG‑073 (P0 security: owner can write `plan`, `is_active`, `org_type`, `country`)**, FBG‑074 (theme can't be resolved from the frontend server).
+
+**Blockers:** none for the next task. FE‑CRM‑012 still on FBG‑065.
+
+**Stopped at:** FE‑ORG‑002 complete and verified; trackers updated; session‑13 work uncommitted (owner commits).
+
+**Next session starts with:** FE‑ORG‑004 Team (SCR‑ORG‑090…094) — verify `organizations/me/members/`, `invites/`, `members/{id}/` PATCH/DELETE, `ownership/transfer/` field names and FBG‑037 roster scoping in the backend first; then FE‑ORG‑006.
+
+## Session 14 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑ORG‑004 Team (SCR‑ORG‑090…094).
+
+**Starting state:** same conversation as session 13 (owner said "continue"); session‑13 work uncommitted; all checks green (445/445).
+
+**Backend verified before building:** `apps/organizations/views.py` (`_member_payload`, `_IsOrgStaff`, `_OrgMembersBase` with `get_user_org`, `OrgMembershipView`, `OrgInviteListView`, `OrgInviteRevokeView`, `MyInvitesView`, `InviteRespondView`, `OrgMembershipDetailView`, `OrgOwnershipTransferView`), `membership.py` (`check_invite`, `create_invite`, `revoke_invite`, `change_role`, `transfer_ownership`, `remove_member`, `respond_to_invite`, `_notify_invitee`), `serializers.OrgInviteSerializer`, `models.OrganizationMembership.Role/EmploymentType`, `core/scope` STAFF/ADMINS; legacy `/organization/team` (agent applications via `agents/`, `apps/agents/views.py`).
+
+**Tasks worked on / completed:** FE‑ORG‑004 → Completed (verified live). FE‑ACC‑002 marked next (not started).
+
+**Files created:** `src/features/team/{api.ts,TeamPage.tsx,index.ts}`, `src/app/w/[orgId]/team/page.tsx`, `src/__tests__/team.test.tsx`; scratchpad only: `seed/seed_s14.py`, `live_s14.mjs`, `live_s14b.mjs`, `team_msgs.py`, screenshots `s14-*.png`.
+
+**Files modified:** `src/components/layout/workspace/nav.ts` (team ready), `src/messages/{en,ur,ar}.json` (`teamPage.*`), `src/__tests__/{workspace-nav.test.ts,migration.test.tsx}`. Docs: screen inventory, API map, gap analysis v1.3, changelog, all eight trackers.
+
+**Bugs fixed / found:** fixed before shipping — ownership transfer dialog stuck "loading" while the awaited session refetch ran (test failed on the first version); confirm dialogs swallowed backend errors. Found: no web screen accepts invites (KI‑FE‑084); agent applications not specced in `/w` (KI‑FE‑085); a reference to a non‑existent task id in my own draft corrected.
+
+**Tests executed:** `npx jest` 464/464 (40 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline), changed files 0; `npx next build` exit 0; curl probes per role and Playwright live checks on an isolated `b25ddb2` stack (TESTING_STATUS session 14); stack, dev server and symlink removed.
+
+**Decisions:** FE‑ADR‑033 (UI mirrors the grant policy; session‑changing mutations not awaited; confirm dialogs get rejecting promises). New `teamPage` namespace instead of rewriting the unused legacy `team` block. FE‑ACC‑002 not started this session: it needs a new `/account` route and proxy rule (a routing change shared with FE‑ACC‑001) — better as its own reviewed step. No owner decision needed.
+
+**Problems encountered:** a Playwright selector matched a hidden nav item at 375 px (rerun with a visible member name); console 404 filtering hid URLs (all were `agents/me/`, plus the deliberate invite 404/transfer 400).
+
+**Backend gaps recorded (not changed):** FBG‑075 (P3, invite 404 reveals registered numbers).
+
+**Blockers:** none for the next task.
+
+**Stopped at:** FE‑ORG‑004 complete and verified; trackers updated; sessions 13–14 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ACC‑002 invitations — decide the `/account` route/proxy rule first, then the invites page + banner.
+
+## Session 15 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑ACC‑002 invitations (SCR‑ACC‑008), so invites sent from the Team page can be accepted.
+
+**Starting state:** same conversation as sessions 13–14 (owner said "continue"); 464/464 green; sessions 13–14 uncommitted.
+
+**Backend verified before building:** `MyInvitesView`, `InviteRespondView`, `membership.respond_to_invite`/`_respond`/`_lock_open_invite`/`_closed`, `_notify_invitee`; frontend: `src/proxy.ts`, `lib/session/workspaces.loginDestination`, `app/login/page.tsx` (`goHome`), FRONTEND_ARCHITECTURE §4 (WS‑ACC `account/layout.tsx` already specified).
+
+**Tasks worked on / completed:** FE‑ACC‑002 → Completed (verified live). KI‑FE‑084 Fixed.
+
+**Files created:** `src/features/account/{invites-api.ts,InvitesPage.tsx,InvitesBanner.tsx,AccountShell.tsx,index.ts}`, `src/app/account/{layout.tsx,page.tsx,invites/page.tsx}`, `src/__tests__/account-invites.test.tsx`; scratchpad only: `seed/seed_s15.py`, `live_s15.mjs`, screenshots `s15-*.png`.
+
+**Files modified:** `src/proxy.ts`, `src/components/layout/workspace/AppShell.tsx`, `src/components/layout/DashboardLayout.tsx`, `src/app/login/page.tsx`, `src/test/server.ts` (default invites handler), `src/messages/{en,ur,ar}.json` (`accountInvites`, `accountShell`). Docs: screen inventory, API map, changelog, all eight trackers.
+
+**Bugs fixed / found:** fixed before shipping — a voided invite's 409 message disappeared with its card when the list refreshed (now a toast). Nothing new found in the backend.
+
+**Tests executed:** `npx jest` 474/474 (41 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0; Playwright live checks on an isolated `b25ddb2` stack (TESTING_STATUS session 15); stack, dev server and symlink removed.
+
+**Decisions:** FE‑ADR‑034 (`/account` signed‑in for every account type via the proxy, as the architecture specified; banner in both shells; login fallback to invites; accept awaits the session refetch). No owner decision needed — the route was already in the approved architecture.
+
+**Problems encountered:** none beyond the 409 card bug above.
+
+**Backend gaps recorded (not changed):** none new.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑ACC‑002 complete and verified; trackers updated; sessions 13–15 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ORG‑006 onboarding wizard + go‑live checklist — verify the backend endpoints first.
+

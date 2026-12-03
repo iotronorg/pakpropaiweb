@@ -1,0 +1,609 @@
+"use client";
+
+/**
+ * SCR-ORG-090 Team (FE-ORG-004) at /w/[orgId]/team, with the invite dialog (SCR-ORG-092), member drawer
+ * (SCR-ORG-093) and ownership transfer (SCR-ORG-094).
+ *
+ * Staff read the roster (`team.view`; phone numbers only reach owners/org admins — FBG-037). Owners and org
+ * admins (`team.manage`) invite existing RealTron accounts by phone, see and revoke pending invites, change
+ * roles and remove members within the backend's grant policy (owner untouchable; org admin owner-only; no
+ * self-change). The owner (`team.transfer_ownership`) hands ownership to an org admin. Agent applications
+ * stay on the legacy page for now (no /w screen or org capability in the spec — KI-FE-085).
+ */
+import { Crown, ExternalLink, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { RadioGroup } from "@/components/ui/Choice";
+import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Sheet, SheetContent } from "@/components/ui/Sheet";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
+import { Alert, Card } from "@/components/ui/Surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/Toast";
+import { errorMessage, toApiError } from "@/lib/api/errors";
+import { formatDate, formatPhone, type AppLocale } from "@/lib/format";
+import { useCapabilities } from "@/lib/permissions/react";
+import type { OrgRole } from "@/lib/session/types";
+import { useSession } from "@/lib/session/use-session";
+import { roleHomePath } from "@/lib/utils";
+import { ltr } from "@/features/settings/parts";
+import {
+  EMPLOYMENT_TYPES,
+  canManageMember,
+  grantableRoles,
+  transferCandidates,
+  useInviteMember,
+  useInvites,
+  useMembers,
+  useRemoveMember,
+  useRevokeInvite,
+  useTransferOwnership,
+  useUpdateMember,
+  validPhone,
+  type EmploymentType,
+  type Invite,
+  type Member,
+} from "./api";
+
+const ROLE_TONE: Partial<Record<OrgRole, Tone>> = { owner: "brand", org_admin: "info" };
+
+function useActor(orgId: string) {
+  const { data: session } = useSession();
+  const membership = session?.memberships.find((m) => m.organization.id === orgId);
+  return {
+    role: membership?.role ?? null,
+    orgName: membership?.organization.name ?? "",
+    selfId: session?.user.id,
+    timeZone: session?.timeZone ?? undefined,
+    // The legacy pages live under /organization, which the proxy opens to organization accounts only.
+    legacy: session ? roleHomePath(session.user.accountType) === "/organization" : false,
+  };
+}
+
+export function TeamPage({ orgId }: { orgId: string }) {
+  const t = useTranslations("teamPage");
+  const caps = useCapabilities();
+  const canView = caps.has("team.view") || caps.has("team.manage");
+  const canManage = caps.has("team.manage");
+  const canTransfer = caps.has("team.transfer_ownership");
+  const actor = useActor(orgId);
+  const [inviting, setInviting] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+  const [tab, setTab] = useState("members");
+
+  if (!canView) {
+    return (
+      <div className="mx-auto max-w-5xl p-4 md:p-6">
+        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-default">
+            <Users aria-hidden className="size-6 text-muted" />
+            {t("title")}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{canManage ? t("subtitleManage") : t("subtitle")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canTransfer && (
+            <Button variant="secondary" icon={<Crown aria-hidden className="size-4" />} onClick={() => setTransferring(true)}>
+              {t("transfer.open")}
+            </Button>
+          )}
+          {canManage && (
+            <Button icon={<UserPlus aria-hidden className="size-4" />} onClick={() => setInviting(true)}>
+              {t("invite.open")}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {canManage ? (
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList aria-label={t("title")}>
+            <TabsTrigger value="members">{t("tabs.members")}</TabsTrigger>
+            <TabsTrigger value="invites">{t("tabs.invites")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="members" className="pt-4">
+            <MembersList orgId={orgId} canManage />
+          </TabsContent>
+          <TabsContent value="invites" className="pt-4">
+            <InvitesList orgId={orgId} onInvite={() => setInviting(true)} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <MembersList orgId={orgId} canManage={false} />
+      )}
+
+      {canManage && actor.legacy && (
+        <a
+          href="/organization/team"
+          className="flex items-center gap-2 rounded-card border border-default bg-surface p-4 text-sm text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">{t("applications.title")}</span>
+            <span className="block text-muted">{t("applications.body")}</span>
+          </span>
+          <StatusBadge tone="neutral" label={t("oldVersion")} />
+          <ExternalLink aria-hidden className="size-4 text-muted" />
+        </a>
+      )}
+
+      {canManage && <InviteDialog orgId={orgId} open={inviting} onOpenChange={setInviting} onSent={() => setTab("invites")} />}
+      {canTransfer && <TransferDialog orgId={orgId} open={transferring} onOpenChange={setTransferring} />}
+    </div>
+  );
+}
+
+/* ── Members ─────────────────────────────────────────────────────────────── */
+
+function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }) {
+  const t = useTranslations("teamPage");
+  const tRole = useTranslations("workspace.orgRole");
+  const locale = useLocale() as AppLocale;
+  const actor = useActor(orgId);
+  const q = useMembers(orgId);
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<Member | null>(null);
+
+  const rows = useMemo(() => {
+    const s = search.trim().toLowerCase();
+    const list = q.data ?? [];
+    if (!s) return list;
+    const digits = s.replace(/\D/g, "");
+    return list.filter((m) => (m.user_name ?? "").toLowerCase().includes(s) || (digits && (m.user_phone ?? "").includes(digits)));
+  }, [q.data, search]);
+
+  if (q.isPending) return <SkeletonRows rows={6} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
+
+  const showPhones = q.data.some((m) => m.user_phone);
+  const manageable = (m: Member) => canManage && canManageMember(actor.role, m, actor.selfId);
+  const name = (m: Member) => m.user_name || t("noName");
+  const joined = (m: Member) => formatDate(m.joined_at, { locale, timeZone: actor.timeZone });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input type="search" className="ps-9" aria-label={t("search")} placeholder={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <p className="text-sm text-muted" aria-live="polite">
+          {t("count", { count: rows.length })}
+        </p>
+      </div>
+      {!showPhones && <p className="text-xs text-muted">{t("phonesHidden")}</p>}
+
+      {rows.length === 0 ? (
+        <EmptyState icon={<Users />} title={search ? t("noMatch") : t("empty")} />
+      ) : (
+        <>
+          {/* Desktop table */}
+          <Card className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-default text-start text-xs text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium">{t("col.name")}</th>
+                  {showPhones && <th scope="col" className="px-4 py-2.5 text-start font-medium">{t("col.phone")}</th>}
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium">{t("col.role")}</th>
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium">{t("col.employment")}</th>
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium">{t("col.joined")}</th>
+                  {canManage && <th scope="col" className="px-4 py-2.5"><span className="sr-only">{t("col.actions")}</span></th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ds-border-default)]">
+                {rows.map((m) => (
+                  <tr key={m.id}>
+                    <td className="px-4 py-3 font-medium text-default">
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <bdi>{name(m)}</bdi>
+                        {m.user_id === actor.selfId && <StatusBadge tone="neutral" label={t("you")} />}
+                      </span>
+                    </td>
+                    {showPhones && (
+                      <td className="px-4 py-3 text-muted">{m.user_phone ? <bdi dir="ltr">{formatPhone(m.user_phone)}</bdi> : "—"}</td>
+                    )}
+                    <td className="px-4 py-3">
+                      <StatusBadge tone={ROLE_TONE[m.role] ?? "neutral"} label={tRole.has(m.role) ? tRole(m.role) : m.role} />
+                    </td>
+                    <td className="px-4 py-3 text-muted">{t.has(`employment.${m.employment_type}`) ? t(`employment.${m.employment_type}`) : m.employment_type}</td>
+                    <td className="px-4 py-3 text-muted">{joined(m)}</td>
+                    {canManage && (
+                      <td className="px-4 py-3 text-end">
+                        {manageable(m) && (
+                          <Button variant="ghost" size="sm" icon={<MoreHorizontal aria-hidden className="size-4" />} aria-label={t("manageLabel", { name: name(m) })} onClick={() => setOpen(m)}>
+                            {t("manage")}
+                          </Button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+
+          {/* Phone cards */}
+          <ul className="space-y-2 md:hidden">
+            {rows.map((m) => (
+              <li key={m.id}>
+                <Card>
+                  <div className="flex items-start gap-3 p-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-default">
+                        <bdi>{name(m)}</bdi>
+                        {m.user_id === actor.selfId && <StatusBadge tone="neutral" label={t("you")} />}
+                      </p>
+                      <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <StatusBadge tone={ROLE_TONE[m.role] ?? "neutral"} label={tRole.has(m.role) ? tRole(m.role) : m.role} />
+                        <span>{t.has(`employment.${m.employment_type}`) ? t(`employment.${m.employment_type}`) : m.employment_type}</span>
+                        <span>· {t("joinedOn", { date: joined(m) })}</span>
+                      </p>
+                      {m.user_phone && (
+                        <p className="text-xs text-muted">
+                          <bdi dir="ltr">{formatPhone(m.user_phone)}</bdi>
+                        </p>
+                      )}
+                    </div>
+                    {manageable(m) && (
+                      <Button variant="ghost" size="sm" aria-label={t("manageLabel", { name: name(m) })} onClick={() => setOpen(m)}>
+                        <MoreHorizontal aria-hidden className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {open && <MemberSheet key={open.id} orgId={orgId} member={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function MemberSheet({ orgId, member, onClose }: { orgId: string; member: Member; onClose: () => void }) {
+  const t = useTranslations("teamPage");
+  const tRole = useTranslations("workspace.orgRole");
+  const toast = useToast();
+  const actor = useActor(orgId);
+  const update = useUpdateMember(orgId);
+  const remove = useRemoveMember(orgId);
+  const [role, setRole] = useState<OrgRole>(member.role);
+  const [employment, setEmployment] = useState<string>(member.employment_type);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const roles = grantableRoles(actor.role);
+  const options = (roles.includes(member.role) ? roles : [member.role, ...roles]).map((r) => ({ value: r, label: tRole.has(r) ? tRole(r) : r }));
+  const dirty = role !== member.role || employment !== member.employment_type;
+  const name = member.user_name || t("noName");
+
+  function save() {
+    setError(null);
+    update.mutateAsync({ id: member.id, role, employment_type: employment }).then(
+      () => {
+        toast({ tone: "success", title: t("member.saved", { name }) });
+        onClose();
+      },
+      (e) => setError(errorMessage(e)),
+    );
+  }
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent
+        title={name}
+        description={member.user_phone ? <bdi dir="ltr">{formatPhone(member.user_phone)}</bdi> : undefined}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              {t("cancel")}
+            </Button>
+            <Button loading={update.isPending} disabled={!dirty} onClick={save}>
+              {t("member.save")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <Field label={t("member.role")} helper={actor.role === "owner" ? t("member.roleHelpOwner") : t("member.roleHelpAdmin")}>
+            <Select value={role} onValueChange={(v) => setRole(v as OrgRole)} options={options} />
+          </Field>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-default">{t("member.employment")}</legend>
+            <RadioGroup
+              name="employment_type"
+              value={employment}
+              onValueChange={setEmployment}
+              options={EMPLOYMENT_TYPES.map((e) => ({ value: e, label: t(`employment.${e}`), description: t(`employment.${e}Body`) }))}
+            />
+          </fieldset>
+          {error && <Alert tone="danger" title={t("member.failed")}>{error}</Alert>}
+          <div className="border-t border-default pt-4">
+            <p className="mb-2 text-sm text-muted">{t("member.removeBody")}</p>
+            <Button variant="danger" disabled={remove.isPending} onClick={() => setConfirmRemove(true)}>
+              {t("member.remove")}
+            </Button>
+          </div>
+        </div>
+        <ConfirmDialog
+          open={confirmRemove}
+          onOpenChange={setConfirmRemove}
+          title={t("member.removeTitle", { name })}
+          description={t("member.removeConfirm")}
+          confirmLabel={t("member.remove")}
+          cancelLabel={t("cancel")}
+          destructive
+          // A rejection stays in the confirm dialog (ConfirmDialog shows it).
+          onConfirm={() =>
+            remove.mutateAsync(member.id).then(() => {
+              toast({ tone: "success", title: t("member.removed", { name }) });
+              onClose();
+            })
+          }
+        />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/* ── Invites ─────────────────────────────────────────────────────────────── */
+
+function InvitesList({ orgId, onInvite }: { orgId: string; onInvite: () => void }) {
+  const t = useTranslations("teamPage");
+  const tRole = useTranslations("workspace.orgRole");
+  const locale = useLocale() as AppLocale;
+  const actor = useActor(orgId);
+  const toast = useToast();
+  const q = useInvites(orgId, true);
+  const revoke = useRevokeInvite(orgId);
+  const [confirm, setConfirm] = useState<Invite | null>(null);
+
+  if (q.isPending) return <SkeletonRows rows={4} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
+  if (q.data.length === 0) {
+    return (
+      <EmptyState
+        icon={<UserPlus />}
+        title={t("invites.empty")}
+        description={t("invites.emptyBody")}
+        action={<Button onClick={onInvite}>{t("invite.open")}</Button>}
+      />
+    );
+  }
+  const date = (v: string) => formatDate(v, { locale, timeZone: actor.timeZone });
+  return (
+    <>
+      <ul className="space-y-2">
+        {q.data.map((inv) => (
+          <li key={inv.id}>
+            <Card>
+              <div className="flex flex-wrap items-center gap-3 p-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium text-default">
+                    <bdi dir="ltr">{formatPhone(inv.invitee_phone)}</bdi>
+                    <StatusBadge tone={ROLE_TONE[inv.role] ?? "neutral"} label={tRole.has(inv.role) ? tRole(inv.role) : inv.role} />
+                  </p>
+                  <p className="text-xs text-muted">
+                    {inv.invited_by_name
+                      ? t.rich("invites.meta", { by: () => <bdi>{inv.invited_by_name}</bdi>, sent: date(inv.created_at), expires: date(inv.expires_at) })
+                      : t("invites.metaNoBy", { sent: date(inv.created_at), expires: date(inv.expires_at) })}
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" onClick={() => setConfirm(inv)}>
+                  {t("invites.revoke")}
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={t("invites.revokeTitle")}
+        description={confirm ? t("invites.revokeBody", { phone: formatPhone(confirm.invitee_phone) }) : ""}
+        confirmLabel={t("invites.revoke")}
+        cancelLabel={t("cancel")}
+        destructive
+        onConfirm={() =>
+          confirm &&
+          revoke.mutateAsync(confirm.id).then(() => toast({ tone: "success", title: t("invites.revoked") }))
+        }
+      />
+    </>
+  );
+}
+
+function InviteDialog({ orgId, open, onOpenChange, onSent }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void; onSent: () => void }) {
+  const t = useTranslations("teamPage");
+  const tRole = useTranslations("workspace.orgRole");
+  const toast = useToast();
+  const actor = useActor(orgId);
+  const invite = useInviteMember(orgId);
+  const roles = grantableRoles(actor.role);
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState<OrgRole>("agent");
+  const [employment, setEmployment] = useState<EmploymentType>("internal");
+  const [tried, setTried] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const phoneOk = validPhone(phone);
+
+  function reset() {
+    setPhone("");
+    setRole("agent");
+    setEmployment("internal");
+    setTried(false);
+    setError(null);
+    invite.reset();
+  }
+
+  function submit() {
+    setTried(true);
+    if (!phoneOk) return;
+    setError(null);
+    invite.mutateAsync({ phone, role, employment_type: employment }).then(
+      () => {
+        toast({ tone: "success", title: t("invite.sent"), description: t("invite.sentBody") });
+        reset();
+        onOpenChange(false);
+        onSent();
+      },
+      (e) => {
+        const err = toApiError(e);
+        setError(err.status === 404 ? t("invite.noAccount") : err.fieldError("phone") ?? errorMessage(e));
+      },
+    );
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) reset();
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent
+        title={t("invite.title")}
+        description={t("invite.body")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" form="team-invite" loading={invite.isPending}>
+              {t("invite.send")}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="team-invite"
+          noValidate
+          className="space-y-4 px-6 pb-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <Field label={t("invite.phone")} required helper={t("invite.phoneHelp")} error={tried && !phoneOk ? t.rich("invite.phoneInvalid", { ltr }) : undefined}>
+            <Input dir="ltr" type="tel" inputMode="tel" autoComplete="off" placeholder="+971 50 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+          <Field label={t("invite.role")} helper={actor.role === "owner" ? t("member.roleHelpOwner") : t("member.roleHelpAdmin")}>
+            <Select value={role} onValueChange={(v) => setRole(v as OrgRole)} options={roles.map((r) => ({ value: r, label: tRole.has(r) ? tRole(r) : r }))} />
+          </Field>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-default">{t("member.employment")}</legend>
+            <RadioGroup
+              name="invite_employment"
+              value={employment}
+              onValueChange={(v) => setEmployment(v as EmploymentType)}
+              options={EMPLOYMENT_TYPES.map((e) => ({ value: e, label: t(`employment.${e}`), description: t(`employment.${e}Body`) }))}
+            />
+          </fieldset>
+          <div aria-live="polite">{error && <Alert tone="danger" title={t("invite.failed")}>{error}</Alert>}</div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── Ownership transfer ──────────────────────────────────────────────────── */
+
+function TransferDialog({ orgId, open, onOpenChange }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations("teamPage.transfer");
+  const tc = useTranslations("teamPage");
+  const toast = useToast();
+  const actor = useActor(orgId);
+  const members = useMembers(orgId);
+  const transfer = useTransferOwnership(orgId);
+  const candidates = transferCandidates(members.data ?? [], actor.selfId);
+  const [target, setTarget] = useState("");
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const nameMatches = typed.trim().toLowerCase() === actor.orgName.trim().toLowerCase() && typed.trim() !== "";
+  const chosen = candidates.find((m) => m.id === target);
+
+  function close(o: boolean) {
+    if (!o) {
+      setTarget("");
+      setTyped("");
+      setError(null);
+    }
+    onOpenChange(o);
+  }
+
+  function submit() {
+    if (!chosen || !nameMatches) return;
+    setError(null);
+    transfer.mutateAsync(chosen.id).then(
+      () => {
+        toast({ tone: "success", title: t("done", { name: chosen.user_name || tc("noName") }) });
+        close(false);
+      },
+      (e) => setError(errorMessage(e)),
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent
+        title={t("title")}
+        description={t("body")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => close(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button variant="danger" loading={transfer.isPending} disabled={!chosen || !nameMatches} onClick={submit}>
+              {t("confirm")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 px-6 pb-4">
+          {members.isPending ? (
+            <SkeletonRows rows={2} />
+          ) : candidates.length === 0 ? (
+            <Alert tone="info" title={t("noneTitle")}>
+              {t("noneBody")}
+            </Alert>
+          ) : (
+            <>
+              <Field label={t("to")} helper={t("toHelp")}>
+                <Select
+                  value={target}
+                  onValueChange={setTarget}
+                  placeholder={t("pick")}
+                  options={candidates.map((m) => ({ value: m.id, label: m.user_name || (m.user_phone ? formatPhone(m.user_phone) : tc("noName")) }))}
+                />
+              </Field>
+              <Field label={t.rich("typeName", { name: () => <bdi className="font-semibold">{actor.orgName}</bdi> })}>
+                <Input autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+              </Field>
+              <Alert tone="warning" title={t("afterTitle")}>
+                {t("afterBody")}
+              </Alert>
+            </>
+          )}
+          {error && <Alert tone="danger" title={t("failed")}>{error}</Alert>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

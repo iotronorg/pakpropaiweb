@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
+import { InvitesBanner } from "@/features/account/InvitesBanner";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { isRTL, type Locale } from "@/i18n/config";
@@ -463,6 +464,7 @@ export function AppShell({
             showBottomBar && "pb-[calc(4rem+env(safe-area-inset-bottom))]",
           )}
         >
+          <InvitesBanner />
           {children}
         </main>
       </div>

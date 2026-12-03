@@ -11,6 +11,7 @@ import { useAuthStore } from "@/store/auth";
 import { roleHomePath } from "@/lib/utils";
 import { fetchSession, SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import { loginDestination } from "@/lib/session/workspaces";
+import { fetchMyInvites } from "@/features/account/invites-api";
 import {
   ArrowLeft,
   Shield,
@@ -86,8 +87,14 @@ function LoginForm() {
       // Session lookup failed: the legacy dashboard still works.
     }
     const destination = loginDestination(session, legacy, searchParams.get("next"));
-    // No workspace and no legacy dashboard: a WhatsApp-only client.
+    // No workspace and no legacy dashboard: an account invited to an organization accepts it first
+    // (FE-ACC-002); otherwise a WhatsApp-only client.
     if (destination === "/login") {
+      const invites = await fetchMyInvites().catch(() => []);
+      if (invites.length > 0) {
+        router.replace("/account/invites");
+        return;
+      }
       setMode("no-access");
       return;
     }

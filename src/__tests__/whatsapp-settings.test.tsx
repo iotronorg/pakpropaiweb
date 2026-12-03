@@ -285,13 +285,13 @@ describe("Settings hub", () => {
   it("owner (organization account): WhatsApp in /w, the rest on the old page", async () => {
     const { container } = renderHub(as("owner"));
     expect(screen.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/whatsapp`);
-    expect(screen.getByRole("link", { name: /Organization profile/ })).toHaveAttribute("href", "/organization/settings");
+    expect(screen.getByRole("link", { name: /Plan, payments/ })).toHaveAttribute("href", "/organization/settings");
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it("client-account owner: no legacy page, marked Soon", () => {
     renderHub(as("owner", "client"));
-    expect(screen.queryByRole("link", { name: /Organization profile/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Plan, payments/ })).not.toBeInTheDocument();
     expect(screen.getByText("Soon")).toBeInTheDocument();
   });
 

@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * Settings hub (SCR-ORG-100 entry) at /w/[orgId]/settings. Lists the settings areas the member may open:
- * WhatsApp (built, FE-ORG-003) and the organization profile, branding and features, which are still on
- * the legacy page (FE-ORG-002) — linked as "Old version" for organization accounts that can open it.
+ * Settings hub at /w/[orgId]/settings. Lists the settings areas the member may open: organization profile,
+ * branding and features (FE-ORG-002), WhatsApp (FE-ORG-003), and what is still only on the legacy page
+ * (plan, payments, team, notifications) — "Old version" for organization accounts that can open it,
+ * "Soon" otherwise.
  */
-import { ChevronRight, Lock, MessageCircle, Settings, SlidersHorizontal } from "lucide-react";
+import { Building2, ChevronRight, Lock, MessageCircle, Palette, Settings, SlidersHorizontal, ToggleRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -42,6 +43,19 @@ export function SettingsPage({ orgId }: { orgId: string }) {
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </header>
       <ul className="space-y-3">
+        {canOrg && (
+          <>
+            <li>
+              <Area href={`/w/${orgId}/settings/profile`} icon={<Building2 aria-hidden className="size-5" />} title={t("profile.title")} body={t("profile.body")} />
+            </li>
+            <li>
+              <Area href={`/w/${orgId}/settings/branding`} icon={<Palette aria-hidden className="size-5" />} title={t("branding.title")} body={t("branding.body")} />
+            </li>
+            <li>
+              <Area href={`/w/${orgId}/settings/features`} icon={<ToggleRight aria-hidden className="size-5" />} title={t("features.title")} body={t("features.body")} />
+            </li>
+          </>
+        )}
         {canWhatsApp && (
           <li>
             <Area href={`/w/${orgId}/settings/whatsapp`} icon={<MessageCircle aria-hidden className="size-5" />} title={t("whatsapp.title")} body={t("whatsapp.body")} />

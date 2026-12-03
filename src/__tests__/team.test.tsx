@@ -1,0 +1,349 @@
+/**
+ * FE-ORG-004 Team (SCR-ORG-090…094) against backend shapes and policy (pakpropai@b25ddb2
+ * apps/organizations/views.py OrgMembershipView/OrgInviteListView/OrgInviteRevokeView/
+ * OrgMembershipDetailView/OrgOwnershipTransferView, membership.py check_invite/change_role/remove_member/
+ * transfer_ownership).
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { axe } from "jest-axe";
+import { ToastProvider } from "@/components/ui/Toast";
+import {
+  TeamPage,
+  canManageMember,
+  cleanPhone,
+  grantableRoles,
+  sortMembers,
+  transferCandidates,
+  validPhone,
+  type Invite,
+  type Member,
+} from "@/features/team";
+import { visibleNav } from "@/components/layout/workspace/nav";
+import { capabilitiesFor } from "@/lib/permissions";
+import { renderWithProviders } from "@/test/render";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
+import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
+import type { OrgRole } from "@/lib/session/types";
+import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
+
+setupMswServer();
+
+const member = (id: string, role: OrgRole, name: string, extra: Partial<Member> = {}): Member => ({
+  id, user_id: `u-${id}`, user_phone: `+97150000000${id}`, user_name: name, agent_id: null, role,
+  employment_type: "internal", is_active: true, joined_at: "2026-11-02T08:00:00Z", ...extra,
+});
+
+// The session user is "user-1": make the owner row that user.
+const OWNER = member("1", "owner", "Test User", { user_id: "user-1" });
+const ADMIN = member("2", "org_admin", "Amira Admin");
+const AGENT = member("3", "agent", "Bilal Agent");
+const MANAGER = member("4", "team_manager", "Carla Manager", { employment_type: "freelance" });
+const ROSTER = [AGENT, MANAGER, ADMIN, OWNER];
+
+const INVITE: Invite = {
+  id: 7, organization_id: TEST_ORG_ID, organization_name: "Acme Realty", invitee_phone: "+971509998877",
+  invited_by_name: "Test User", role: "agent", employment_type: "internal", status: "pending",
+  created_at: "2026-12-01T08:00:00Z", expires_at: "2026-12-08T08:00:00Z", responded_at: null,
+};
+
+const as = (role: OrgRole, selfId = "user-1") => {
+  const s = { ...makeSession({ account: "developer", role }), timeZone: "Asia/Dubai" };
+  return { ...s, user: { ...s.user, id: selfId } };
+};
+const page = (session = as("owner")) =>
+  renderWithProviders(
+    <ToastProvider>
+      <TeamPage orgId={TEST_ORG_ID} />
+    </ToastProvider>,
+    { session, orgId: TEST_ORG_ID },
+  );
+
+/** Roster without phones, as non-admin staff receive it (FBG-037). */
+const hidePhones = (list: Member[]) => list.map((m) => ({ ...m, user_phone: null }));
+
+function mockTeam(opts: { members?: Member[]; invites?: Invite[] } = {}) {
+  const log: Array<{ method: string; path: string; body?: unknown }> = [];
+  let members = [...(opts.members ?? ROSTER)];
+  let invites = [...(opts.invites ?? [])];
+  server.use(
+    http.get(apiUrl("/organizations/me/members/"), () => {
+      log.push({ method: "GET", path: "members" });
+      return HttpResponse.json(members);
+    }),
+    http.get(apiUrl("/organizations/me/invites/"), () => {
+      log.push({ method: "GET", path: "invites" });
+      return HttpResponse.json(invites);
+    }),
+    http.post(apiUrl("/organizations/me/members/"), async ({ request }) => {
+      const body = (await request.json()) as Record<string, string>;
+      log.push({ method: "POST", path: "members", body });
+      if (body.phone === "+971500000404") return apiError(404, "not_found", "No user found with this phone number.");
+      const inv = { ...INVITE, id: 8, invitee_phone: body.phone, role: body.role as OrgRole, employment_type: body.employment_type };
+      invites = [...invites, inv];
+      return HttpResponse.json(inv, { status: 201 });
+    }),
+    http.delete(apiUrl("/organizations/me/invites/:id/"), ({ params }) => {
+      log.push({ method: "DELETE", path: `invites/${params.id}` });
+      invites = invites.filter((i) => String(i.id) !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.patch(apiUrl("/organizations/me/members/:id/"), async ({ params, request }) => {
+      const body = (await request.json()) as Record<string, string>;
+      log.push({ method: "PATCH", path: `members/${params.id}`, body });
+      members = members.map((m) => (m.id === params.id ? { ...m, role: body.role as OrgRole, employment_type: body.employment_type } : m));
+      return HttpResponse.json(members.find((m) => m.id === params.id));
+    }),
+    http.delete(apiUrl("/organizations/me/members/:id/"), ({ params }) => {
+      log.push({ method: "DELETE", path: `members/${params.id}` });
+      members = members.filter((m) => m.id !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(apiUrl("/organizations/me/ownership/transfer/"), async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      log.push({ method: "POST", path: "transfer", body });
+      members = members.map((m) => (m.id === String(body.membership_id) ? { ...m, role: "owner" } : m.role === "owner" ? { ...m, role: "org_admin" } : m));
+      return HttpResponse.json({ organization_id: TEST_ORG_ID, owner: members.find((m) => m.role === "owner") });
+    }),
+  );
+  return log;
+}
+
+describe("team helpers (mirror membership.py)", () => {
+  it("grantable roles: never owner; org admin only for the owner; none for other staff", () => {
+    expect(grantableRoles("owner")).toEqual(["org_admin", "team_manager", "sales_manager", "crm_operator", "agent", "freelance_agent", "viewer"]);
+    expect(grantableRoles("org_admin")).not.toContain("org_admin");
+    expect(grantableRoles("org_admin")).not.toContain("owner");
+    expect(grantableRoles("team_manager")).toEqual([]);
+  });
+
+  it("who can be managed: not the owner, not yourself, org admins only by the owner", () => {
+    expect(canManageMember("owner", ADMIN, "user-1")).toBe(true);
+    expect(canManageMember("org_admin", ADMIN, "user-9")).toBe(false);
+    expect(canManageMember("org_admin", AGENT, "user-9")).toBe(true);
+    expect(canManageMember("owner", OWNER, "user-1")).toBe(false);
+    expect(canManageMember("org_admin", ADMIN, ADMIN.user_id)).toBe(false);
+    expect(canManageMember("team_manager", AGENT, "user-1")).toBe(false);
+  });
+
+  it("transfer candidates are other active org admins; roster sorts by role then name; E.164 phones", () => {
+    expect(transferCandidates(ROSTER, "user-1").map((m) => m.id)).toEqual(["2"]);
+    expect(transferCandidates([...ROSTER, member("5", "org_admin", "Gone", { is_active: false })], "user-1").map((m) => m.id)).toEqual(["2"]);
+    expect(sortMembers(ROSTER).map((m) => m.role)).toEqual(["owner", "org_admin", "team_manager", "agent"]);
+    expect(cleanPhone("+971 50-123 4567")).toBe("+971501234567");
+    expect(validPhone("+971 50 123 4567")).toBe(true);
+    expect(validPhone("0501234567")).toBe(false);
+    expect(validPhone("+97150")).toBe(false);
+  });
+
+  it("the Team nav item is a built screen for staff, not a legacy link", () => {
+    const caps = capabilitiesFor(makeSession({ account: "developer", role: "team_manager" }), { orgId: TEST_ORG_ID });
+    const item = visibleNav(caps, { includePlanned: false, accountType: "developer" }).find((i) => i.key === "team");
+    expect(item).toBeDefined();
+    expect(item?.legacyHref).toBeUndefined();
+  });
+});
+
+describe("Team page", () => {
+  it("owner: roster with phones, You badge, manage only where the policy allows; accessible", async () => {
+    mockTeam();
+    const { container } = page();
+    const table = await screen.findByRole("table");
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getAllByRole("cell")[0]!.textContent)).toEqual([
+      expect.stringContaining("Test User"), expect.stringContaining("Amira Admin"), expect.stringContaining("Carla Manager"), expect.stringContaining("Bilal Agent"),
+    ]);
+    expect(within(rows[0]!).getByText("You")).toBeInTheDocument();
+    expect(within(rows[0]!).queryByRole("button", { name: /Manage/ })).toBeNull();
+    expect(within(table).getByRole("button", { name: "Manage Amira Admin" })).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Manage Bilal Agent" })).toBeInTheDocument();
+    expect(within(table).getByText("Freelancer")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Phone" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transfer ownership" })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("org admin: can't manage other admins or transfer ownership", async () => {
+    mockTeam();
+    page(as("org_admin", ADMIN.user_id));
+    const table = await screen.findByRole("table");
+    expect(within(table).queryByRole("button", { name: "Manage Amira Admin" })).toBeNull();
+    expect(within(table).getByRole("button", { name: "Manage Bilal Agent" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Transfer ownership" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Invite member" })).toBeInTheDocument();
+  });
+
+  it("other staff: read-only roster without phones, no invites requested", async () => {
+    const log = mockTeam({ members: hidePhones(ROSTER) });
+    page(as("team_manager", MANAGER.user_id));
+    await screen.findByRole("table");
+    expect(screen.getByText("Phone numbers are shown only to owners and admins.")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Phone" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Manage|Invite member/ })).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(log.some((l) => l.path === "invites")).toBe(false);
+  });
+
+  it("no team capability: explanation, no requests", async () => {
+    const log = mockTeam();
+    page(as("viewer"));
+    expect(await screen.findByText("Team isn't available to you")).toBeInTheDocument();
+    expect(log).toEqual([]);
+  });
+
+  it("search filters by name or phone digits", async () => {
+    mockTeam();
+    page();
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by name or phone" }), { target: { value: "bilal" } });
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(2);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "0000004" } });
+    expect(within(screen.getByRole("table")).getByText("Carla Manager")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("No members match your search")).toBeInTheDocument();
+  });
+});
+
+describe("invites", () => {
+  it("validates the phone before sending, then sends a cleaned invite and shows it as pending", async () => {
+    const log = mockTeam();
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "0501234567" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    expect(await within(dialog).findByText(/international format, e\.g\./)).toBeInTheDocument();
+    expect(log.some((l) => l.method === "POST")).toBe(false);
+
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971 50 111 2233" } });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Freelancer/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(log.find((l) => l.method === "POST")?.body).toEqual({ phone: "+971501112233", role: "agent", employment_type: "freelance" });
+    expect(await screen.findByText("Invite sent")).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "Pending invites", selected: true })).toBeInTheDocument();
+    expect(await screen.findByText("+971 50 1112233")).toBeInTheDocument();
+  });
+
+  it("no account with that phone: explains instead of a raw error", async () => {
+    mockTeam();
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971500000404" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    expect(await within(dialog).findByText(/no RealTron account with this phone number/)).toBeInTheDocument();
+  });
+
+  it("org admin's role list has no Admin or Owner", async () => {
+    mockTeam();
+    page(as("org_admin", ADMIN.user_id));
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Role" }));
+    const names = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(names).not.toContain("Admin");
+    expect(names).not.toContain("Owner");
+    expect(names).toContain("Team manager");
+  });
+
+  it("lists pending invites and revokes after confirmation", async () => {
+    const log = mockTeam({ invites: [INVITE] });
+    page();
+    await screen.findByRole("table");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Pending invites" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Pending invites" }));
+    expect(await screen.findByText("+971 50 9998877")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    const confirm = await screen.findByRole("dialog", { name: "Revoke this invite?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(log.some((l) => l.method === "DELETE" && l.path === "invites/7")).toBe(true));
+    expect(await screen.findByText("No pending invites")).toBeInTheDocument();
+  });
+  it("a revoke the backend refuses stays open with its reason", async () => {
+    mockTeam({ invites: [INVITE] });
+    server.use(http.delete(apiUrl("/organizations/me/invites/:id/"), () => apiError(409, "membership_conflict", "This invitation was already accepted.")));
+    page();
+    await screen.findByRole("table");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Pending invites" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Pending invites" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    const confirm = await screen.findByRole("dialog", { name: "Revoke this invite?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Revoke" }));
+    expect(await within(confirm).findByText(/already accepted/)).toBeInTheDocument();
+  });
+});
+
+describe("member drawer", () => {
+  it("changes employment type (role kept) and confirms", async () => {
+    const log = mockTeam();
+    page();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Manage Bilal Agent" }));
+    const sheet = await screen.findByRole("dialog", { name: "Bilal Agent" });
+    const save = within(sheet).getByRole("button", { name: "Save changes" });
+    expect(save).toBeDisabled();
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Freelancer/ }));
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Bilal Agent" })).toBeNull());
+    expect(log.find((l) => l.method === "PATCH")).toEqual({ method: "PATCH", path: "members/3", body: { role: "agent", employment_type: "freelance" } });
+    expect(await screen.findByText("Bilal Agent updated")).toBeInTheDocument();
+  });
+
+  it("shows the backend's refusal in the drawer", async () => {
+    mockTeam();
+    server.use(http.patch(apiUrl("/organizations/me/members/:id/"), () => apiError(403, "membership_forbidden", "Only the organization owner can grant this role.")));
+    page();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Manage Bilal Agent" }));
+    const sheet = await screen.findByRole("dialog", { name: "Bilal Agent" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Freelancer/ }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    expect(await within(sheet).findByText("Couldn't save the change")).toBeInTheDocument();
+  });
+
+  it("removes a member after confirmation", async () => {
+    const log = mockTeam();
+    page();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Manage Bilal Agent" }));
+    const sheet = await screen.findByRole("dialog", { name: "Bilal Agent" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Remove from team" }));
+    const confirm = await screen.findByRole("dialog", { name: "Remove Bilal Agent?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Remove from team" }));
+    await waitFor(() => expect(log.some((l) => l.method === "DELETE" && l.path === "members/3")).toBe(true));
+    expect(await screen.findByText("Bilal Agent removed from the team")).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole("table")).queryByText("Bilal Agent")).toBeNull());
+  });
+});
+
+describe("ownership transfer", () => {
+  it("needs an admin and the typed organization name; sends an integer id and refreshes the session", async () => {
+    const log = mockTeam();
+    const { queryClient } = page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Transfer ownership" }));
+    const dialog = await screen.findByRole("dialog", { name: "Transfer ownership" });
+    const go = within(dialog).getByRole("button", { name: "Transfer ownership" });
+    expect(go).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "New owner" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Amira Admin" }));
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /to confirm/ }), { target: { value: "acme" } });
+    expect(go).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /to confirm/ }), { target: { value: "acme realty" } });
+    expect(go).toBeEnabled();
+    fireEvent.click(go);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(log.find((l) => l.path === "transfer")?.body).toEqual({ membership_id: 2 });
+    expect(await screen.findByText("Amira Admin is now the owner")).toBeInTheDocument();
+    expect(queryClient.getQueryState(SESSION_QUERY_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("explains when no one can receive ownership", async () => {
+    mockTeam({ members: [OWNER, AGENT] });
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Transfer ownership" }));
+    expect(await screen.findByText("No one can receive ownership yet")).toBeInTheDocument();
+  });
+});

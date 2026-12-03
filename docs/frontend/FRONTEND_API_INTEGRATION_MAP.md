@@ -60,16 +60,16 @@
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
 | My orgs (switcher) | SCR‑ORG‑000, SCR‑AUTH‑007 | `organizations/` | GET | `admin` all; `developer` owned only | **Backend ready (s46)**: FE to adopt | FBG‑001 (all active memberships with role) |
-| Active org profile | SCR‑ORG‑100 | `organizations/me/` | GET/PATCH | name, type, market, logo, contact, `license_number`, operational mode | Ready | — |
+| Active org profile | SCR‑ORG‑100 | `organizations/me/` | GET/PATCH | name, type, market, logo, contact, `license_number`, operational mode | **Integrated (s13)** as used: GET/PATCH JSON (changed profile fields only) and multipart `logo`; the answer is used only when its `id` is the route org; 403/404 explained | FBG‑072, FBG‑073 |
 | Org dashboard | SCR‑ORG‑001 | `organizations/me/dashboard/` | GET | org KPIs (owner/org_admin only) | **Backend ready (s46)**: FE to adopt | FBG‑009 |
 | Org AI stats | SCR‑ORG‑083/120 | `organizations/me/ai-stats/` | GET | conversations, hand‑offs, … | Ready | — |
-| Org feature config | SCR‑ORG‑104 | `organizations/me/config/`, `…/{key}/` | GET/PATCH/DELETE | key/value flags; `platform_only_keys` refused (400) | Ready | — |
-| Theme | SCR‑ORG‑101 | `organizations/me/theme/` | GET/PUT | colours, logo; public read `theme/` | Ready | — |
-| Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** | **Backend ready (s46)**: FE to adopt | FBG‑037 (read for non‑admin members) |
-| Member change/remove | SCR‑ORG‑093 | `organizations/me/members/{membership_id}/` | PATCH/DELETE | `{role, employment_type}`; owner never grantable; org_admin owner‑only | Ready | — |
-| Org invites | SCR‑ORG‑090 | `organizations/me/invites/`, `…/{invite_id}/` | GET/DELETE | pending invites; revoke | Ready | — |
-| My invites | SCR‑ACC‑008 | `organizations/invites/`, `…/{id}/accept/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
-| Ownership transfer | SCR‑ORG‑094, SCR‑ADM‑007 | `organizations/me/ownership/transfer/`, `organizations/{id}/ownership/transfer/` | POST | `{new_owner}` (verify field name in schema) | Ready | — |
+| Org feature config | SCR‑ORG‑104 | `organizations/me/config/`, `…/{key}/` | GET/PATCH/DELETE | key/value flags; `platform_only_keys` refused (400) | **Integrated (s13)**: booleans in `features`; PATCH one key, DELETE to reset; session refreshed after a change | FBG‑072 |
+| Theme | SCR‑ORG‑101 | `organizations/me/theme/` | GET/PUT | colours, logo; public read `theme/` | **Integrated (s13)**: GET (defaults without `updated_at` until saved), PUT with all four fields (only `primary_color` edited); public `theme/` can't be resolved from the Next server | FBG‑074 |
+| Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** (201); 404 no account with the phone; 409 already a member / invited; 403 role not grantable | **Integrated (s14)**: roster for staff roles (`user_phone` null below org admin), agent/viewer 403; invite from the Team page | FBG‑037 (shipped) |
+| Member change/remove | SCR‑ORG‑093 | `organizations/me/members/{membership_id}/` | PATCH/DELETE | `{role, employment_type}`; owner never grantable; org_admin owner‑only | **Integrated (s14)**: response is the member; owner can't be removed (400) | — |
+| Org invites | SCR‑ORG‑090 | `organizations/me/invites/`, `…/{invite_id}/` | GET/DELETE | pending invites; revoke | **Integrated (s14)**: owner/org admin only (403 otherwise); revoke 204, 409 when no longer open | — |
+| My invites | SCR‑ACC‑008 | `organizations/invites/`, `…/{id}/accept/`, `…/{id}/decline/` | GET/POST | accept → `{invite, membership}` (membership has no org id — use `invite.organization_id`); 409 `{detail, invite}` when voided (inviter lost the right) or closed | **Integrated (s15)**: page + shell banner; session refetched before entering the new workspace; login sends invited accounts without a workspace here | — |
+| Ownership transfer | SCR‑ORG‑094, SCR‑ADM‑007 | `organizations/me/ownership/transfer/`, `organizations/{id}/ownership/transfer/` | POST | `{membership_id: <int>}` → `{organization_id, owner}`; target must be an active org admin on a developer account (400 otherwise); previous owner stays org admin | **Integrated (s14)** for `me/` (admin path not used) | — |
 | Admin: org detail/suspend/activate/config | SCR‑ADM‑006/007 | `organizations/{id}/`, `…/suspend/`, `…/activate/`, `…/config/`, `…/config/{key}/` | GET/PATCH/POST | — | Ready | — |
 | Agents (team) | SCR‑ORG‑090/085 | `agents/team/`, `agents/team/{agent_id}/` | GET/POST/DELETE | org agents | Ready | — |
 | Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/freelance-profile/` | GET/PATCH/POST | profile, photo (sanitised) | Ready | — |

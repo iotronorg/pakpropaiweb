@@ -9,6 +9,27 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 15: invitations — `/account/invites` + banner (FE‑ACC‑002)
+
+- Screen inventory: SCR‑ACC‑008 Built; SCR‑ORG‑092 note updated (invites can now be accepted).
+- API map: `organizations/invites/`, `…/accept/`, `…/decline/` Integrated with the as‑built responses.
+- Architecture: `/account/*` (WS‑ACC, already in FRONTEND_ARCHITECTURE §4) now exists — proxy treats it like `/w` (session cookie only); `account/layout.tsx` is the signed‑in guard.
+- Trackers: FE‑ACC‑002 Completed; KI‑FE‑084 Fixed; FE‑ADR‑034.
+
+## 2026-12-03 — Frontend session 14: Team — members, invites, roles, removal, ownership transfer (FE‑ORG‑004)
+
+- Screen inventory: SCR‑ORG‑090, 092, 093, 094 Built (agent applications stay on the legacy page; transfer has no MFA note because the backend doesn't re‑check MFA).
+- API map: `organizations/me/members/`, `…/{id}/`, `me/invites/`, `…/{id}/`, `me/ownership/transfer/` Integrated; transfer body corrected to `{membership_id: int}`.
+- Gap analysis v1.3: FBG‑075 (invite answer tells an org admin whether a phone number has an account — low).
+- Trackers: FE‑ORG‑004 Completed; KI‑FE‑084 (invites can't be accepted in the web app until FE‑ACC‑002); FE‑ADR‑033.
+
+## 2026-12-03 — Frontend session 13: organization settings — profile + agency licence, branding, features (FE‑ORG‑002)
+
+- Screen inventory: SCR‑ORG‑100 (route `/w/[orgId]/settings/profile`; the hub keeps `/settings`), SCR‑ORG‑101, SCR‑ORG‑104 Built; SCR‑ORG‑105 Built as a card in the profile for the agency ORN (agent BRN moves to FE‑ACC‑001); SCR‑ORG‑104 shows platform‑only keys read‑only instead of hiding them.
+- API map: `organizations/me/`, `me/config/`, `me/theme/` Integrated with the as‑built contracts.
+- Gap analysis v1.2: new FBG‑072 (profile/config not membership‑based; `me/` can answer another organization), FBG‑073 (owner can write `plan`/`is_active`/`org_type`/`country` — P0 security), FBG‑074 (white‑label theme can't be resolved from the frontend server — pre‑existing, no tenant colours anywhere).
+- Trackers: FE‑ORG‑002 Completed; KI‑FE‑078 partly fixed; KI‑FE‑080…083 new; FE‑ADR‑032.
+
 ## 2026-12-02 — Frontend session 12: market config from the API, schema‑driven listing attributes (FE‑FOUND‑011, FE‑PROP‑004)
 
 - API map: market config row and listing create row Integrated (as used: fields read from `markets/{code}/`; create sends `country`). Screen inventory SCR‑ORG‑061/063 Built.

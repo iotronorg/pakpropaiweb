@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { InvitesBanner } from "@/features/account/InvitesBanner";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
@@ -111,6 +112,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         {/* Page content */}
         <main id="main-content" className="flex-1 overflow-y-auto">
+          <InvitesBanner />
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 6 }}

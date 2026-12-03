@@ -2029,11 +2029,24 @@
       "body": "Your business number, connection to Meta, AI replies, business profile and going live."
     },
     "organization": {
-      "title": "Organization profile, branding and features",
-      "body": "Name, logo, colours, languages and which features are on."
+      "title": "Plan, payments, team and notifications",
+      "body": "Your plan and usage, payment gateway, team members, notifications and password."
     },
     "oldVersion": "Old version",
-    "soon": "Soon"
+    "soon": "Soon",
+    "back": "Settings",
+    "profile": {
+      "title": "Organization profile",
+      "body": "Name, contact details, logo, AI reply language, area units and licence number."
+    },
+    "branding": {
+      "title": "Branding",
+      "body": "Your brand colour on buttons, links and menus."
+    },
+    "features": {
+      "title": "Features",
+      "body": "Which AI features your clients and team can use."
+    }
   },
   "waSettings": {
     "noAccess": {
@@ -2233,5 +2246,381 @@
       "turnOff": "Turn off",
       "cancel": "Cancel"
     }
+  },
+  "orgProfile": {
+    "title": "Organization profile",
+    "subtitle": "Your organization's details, language, licence and report branding.",
+    "noAccess": {
+      "title": "You can't change the organization profile",
+      "body": "Only the organization's owners and admins manage settings."
+    },
+    "blocked": {
+      "account": {
+        "title": "Profile changes aren't available for your account yet",
+        "body": "RealTron can only change this organization's profile from a business (developer) account for now. Contact RealTron support to update it."
+      },
+      "owner": {
+        "title": "Only the owner can change the profile",
+        "body": "The organization's name, contact details and logo can be changed by its owner for now. Branding and features may still be open to you."
+      }
+    },
+    "details": {
+      "title": "Details",
+      "body": "Your organization's name and how clients can reach you."
+    },
+    "name": {
+      "label": "Organization name"
+    },
+    "phone": {
+      "label": "Office phone",
+      "help": "With the country code, e.g. <ltr>+971 4 123 4567</ltr>."
+    },
+    "email": {
+      "label": "Email"
+    },
+    "website": {
+      "label": "Website",
+      "help": "https:// is added if you leave it out."
+    },
+    "city": {
+      "label": "City"
+    },
+    "address": {
+      "label": "Address"
+    },
+    "market": {
+      "title": "Market and language",
+      "body": "Where you work and how the AI talks to your clients.",
+      "market": "Market",
+      "timeZone": "Time zone",
+      "type": "Organization type",
+      "readOnly": "The market is set when the organization is created and can't be changed here. Dates use the market's time zone."
+    },
+    "orgType": {
+      "developer": "Real estate developer",
+      "agency": "Real estate agency",
+      "brokerage": "Brokerage",
+      "community_development": "Community development",
+      "housing_society": "Housing society",
+      "enterprise": "Enterprise",
+      "individual": "Individual agent"
+    },
+    "language": {
+      "label": "AI reply language",
+      "help": "The language the AI uses with clients on WhatsApp unless they write in another one.",
+      "en": "English",
+      "ar": "Arabic",
+      "ur": "Urdu",
+      "fr": "French",
+      "zh": "Chinese (Simplified)",
+      "es": "Spanish"
+    },
+    "measurement": {
+      "label": "Area measurement",
+      "help": "How property sizes are shown to your team.",
+      "pk_traditional": "Marla / Kanal",
+      "pk_traditionalBody": "Traditional South Asian units",
+      "imperial": "Square feet",
+      "imperialBody": "Imperial (sq ft)",
+      "metric": "Square metres",
+      "metricBody": "Metric (m²)"
+    },
+    "licence": {
+      "title": "Agency licence",
+      "body": "The licence number {market} issues to your agency. It is checked for format only.",
+      "required": "Needed to publish",
+      "help": "For example {example}.",
+      "invalid": "Not a valid {label} (for example {example})."
+    },
+    "report": {
+      "title": "Report colour",
+      "body": "Used with your logo in the header of property reports you send to clients.",
+      "color": "Report header colour",
+      "picker": "Pick the report header colour",
+      "colorHelp": "A hex colour, e.g. <ltr>#1B4F72</ltr>."
+    },
+    "problem": {
+      "required": "Enter a name.",
+      "tooLong": "Use at most {max} characters.",
+      "phone": "Use the international format: + and the country code, e.g. <ltr>+971 4 123 4567</ltr>.",
+      "email": "Enter a valid email address.",
+      "website": "Enter a valid web address, e.g. https://example.com.",
+      "color": "Use a hex colour like <ltr>#1B4F72</ltr>.",
+      "licence": "This number doesn't match the market's format."
+    },
+    "failed": "Couldn't save the profile",
+    "saved": "Profile saved",
+    "unsaved": "You have unsaved changes",
+    "upToDate": "All changes saved",
+    "discard": "Discard",
+    "save": "Save changes",
+    "logo": {
+      "title": "Logo",
+      "body": "Shown on the property reports you send to clients.",
+      "alt": "{name} logo",
+      "upload": "Upload logo",
+      "replace": "Replace logo",
+      "remove": "Remove logo",
+      "help": "JPEG, PNG or WebP, up to 10 MB. Large images are scaled down to 1024 px.",
+      "uploaded": "Logo updated",
+      "removed": "Logo removed",
+      "failed": "Couldn't update the logo",
+      "removeTitle": "Remove the logo?",
+      "removeBody": "Reports will be sent without a logo until you upload a new one.",
+      "cancel": "Cancel",
+      "problem": {
+        "type": "Use a JPEG, PNG or WebP image.",
+        "size": "The file is larger than 10 MB."
+      }
+    }
+  },
+  "orgBranding": {
+    "title": "Branding",
+    "subtitle": "Make RealTron look like your organization.",
+    "noAccess": {
+      "title": "You can't change branding",
+      "body": "Only the organization's owners and admins manage settings."
+    },
+    "rejected": {
+      "title": "Your saved colour is too light",
+      "body": "White text on {color} is hard to read, so RealTron's colours are shown instead. Choose a darker shade and save it."
+    },
+    "color": {
+      "title": "Brand colour",
+      "body": "Replaces RealTron blue on buttons, links and the selected menu item.",
+      "custom": "Your colour",
+      "default": "RealTron colour",
+      "label": "Brand colour",
+      "picker": "Pick the brand colour",
+      "invalid": "Use a hex colour like <ltr>#2E44C8</ltr>.",
+      "passes": "Contrast {ratio}:1 — readable",
+      "fails": "Contrast {ratio}:1 — too low",
+      "lowTitle": "White text would be hard to read",
+      "lowBody": "Buttons show white text on this colour. It needs a contrast of at least {min}:1.",
+      "useSuggestion": "Use {color} instead"
+    },
+    "saved": "Brand colour saved",
+    "failed": "Couldn't save the colour",
+    "savedAt": "Last saved {time}",
+    "neverSaved": "Using RealTron's colours.",
+    "reset": "Use RealTron colour",
+    "discard": "Discard",
+    "save": "Save colour",
+    "preview": {
+      "title": "Preview",
+      "body": "How buttons, links and the menu will look.",
+      "blocked": "Choose a readable colour to see the preview.",
+      "button": "Save listing",
+      "link": "View lead",
+      "badge": "New",
+      "nav": {
+        "one": "Leads",
+        "two": "Listings",
+        "three": "Calendar"
+      }
+    },
+    "where": "Your colours appear when people open RealTron at your organization's own web address. RealTron's shared address always keeps RealTron's colours."
+  },
+  "orgFeatures": {
+    "title": "Features",
+    "subtitle": "Choose which AI features your organization uses.",
+    "noAccess": {
+      "title": "You can't change features",
+      "body": "Only the organization's owners and admins manage settings."
+    },
+    "blocked": {
+      "title": "Feature settings aren't available for your account yet",
+      "body": "RealTron can only change features from a business (developer) account for now. Contact RealTron support to change them."
+    },
+    "list": {
+      "title": "AI features",
+      "body": "Each feature follows RealTron's default until you change it. Changes apply at once."
+    },
+    "platformOnly": "Set by RealTron",
+    "platformOnlyBody": "Only RealTron can switch this on, for all organizations.",
+    "yourSetting": "Your setting",
+    "default": "Default",
+    "turnedOn": "{feature} turned on",
+    "turnedOff": "{feature} turned off",
+    "failed": "Couldn't change the feature",
+    "reset": "Use default",
+    "resetLabel": "Use RealTron's default for {feature}",
+    "resetDone": "{feature} follows RealTron's default again",
+    "keys": {
+      "feature_property_search": {
+        "label": "Property search",
+        "body": "Clients describe what they want on WhatsApp and the AI finds matching listings."
+      },
+      "feature_property_listing": {
+        "label": "List a property on WhatsApp",
+        "body": "Owners can list a property by chatting with the AI."
+      },
+      "feature_talk_to_agent": {
+        "label": "Talk to an agent",
+        "body": "The AI hands the conversation to one of your agents when the client asks."
+      },
+      "feature_voice_messages": {
+        "label": "Voice messages",
+        "body": "Voice notes from clients are transcribed so the AI can answer them."
+      },
+      "feature_loan_eligibility": {
+        "label": "Loan eligibility",
+        "body": "Mortgage, instalment and financing checks."
+      },
+      "feature_tax_advice": {
+        "label": "Tax guidance",
+        "body": "General tax guidance for buyers and sellers."
+      },
+      "feature_scam_check": {
+        "label": "Scam check",
+        "body": "Fraud and scam risk checks on listings."
+      },
+      "feature_document_verification": {
+        "label": "Document verification",
+        "body": "Checks uploaded property documents for tampering and ownership details."
+      },
+      "feature_property_audit": {
+        "label": "Property audit",
+        "body": "AI audit reports with an investment score."
+      },
+      "feature_deal_lock": {
+        "label": "Deal lock",
+        "body": "Token payment to reserve a property."
+      },
+      "feature_follow_up_automation": {
+        "label": "Automatic follow-ups",
+        "body": "The AI follows up with leads that go quiet."
+      },
+      "feature_auto_assign": {
+        "label": "Automatic lead assignment",
+        "body": "New leads go to an available agent automatically."
+      }
+    }
+  },
+  "teamPage": {
+    "title": "Team",
+    "subtitle": "The people in your organization and their roles.",
+    "subtitleManage": "Invite people, change roles and remove members.",
+    "noAccess": {
+      "title": "Team isn't available to you",
+      "body": "Only staff of this organization can see the team. Ask an owner or admin if you need access."
+    },
+    "tabs": {
+      "members": "Members",
+      "invites": "Pending invites"
+    },
+    "search": "Search by name or phone",
+    "count": "{count, plural, =0 {No members} one {# member} other {# members}}",
+    "phonesHidden": "Phone numbers are shown only to owners and admins.",
+    "empty": "No members yet",
+    "noMatch": "No members match your search",
+    "noName": "No name",
+    "you": "You",
+    "col": {
+      "name": "Name",
+      "phone": "Phone",
+      "role": "Role",
+      "employment": "Type",
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "employment": {
+      "internal": "Employee",
+      "internalBody": "Works for your organization.",
+      "freelance": "Freelancer",
+      "freelanceBody": "Works with you on commission or contract."
+    },
+    "joinedOn": "joined {date}",
+    "manage": "Manage",
+    "manageLabel": "Manage {name}",
+    "cancel": "Cancel",
+    "oldVersion": "Old version",
+    "applications": {
+      "title": "Agent applications",
+      "body": "Approve or reject agents who applied to join — still on the old page."
+    },
+    "member": {
+      "role": "Role",
+      "roleHelpOwner": "Admins can manage the team and settings. Ownership is handed over separately.",
+      "roleHelpAdmin": "Only the owner can make someone an admin.",
+      "employment": "Employment",
+      "save": "Save changes",
+      "saved": "{name} updated",
+      "failed": "Couldn't save the change",
+      "remove": "Remove from team",
+      "removeBody": "They lose access to this organization at once. Their leads stay with the organization.",
+      "removeTitle": "Remove {name}?",
+      "removeConfirm": "They will no longer be able to open this organization. You can invite them again later.",
+      "removed": "{name} removed from the team"
+    },
+    "invites": {
+      "empty": "No pending invites",
+      "emptyBody": "Invites you send appear here until the person accepts, declines or the invite expires after 7 days.",
+      "meta": "Invited by <by></by> on {sent} · expires {expires}",
+      "metaNoBy": "Sent {sent} · expires {expires}",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke this invite?",
+      "revokeBody": "{phone} won't be able to join with this invite. You can send a new one later.",
+      "revoked": "Invite revoked"
+    },
+    "invite": {
+      "open": "Invite member",
+      "title": "Invite a member",
+      "body": "The person needs a RealTron account with this phone number. They join once they accept the invite.",
+      "phone": "Phone number",
+      "phoneHelp": "International format, starting with + and the country code.",
+      "phoneInvalid": "Enter a phone number in international format, e.g. <ltr>+971501234567</ltr>.",
+      "role": "Role",
+      "send": "Send invite",
+      "sent": "Invite sent",
+      "sentBody": "They'll see it when they sign in to RealTron.",
+      "failed": "Couldn't send the invite",
+      "noAccount": "There's no RealTron account with this phone number. Ask them to sign up first, then invite them."
+    },
+    "transfer": {
+      "open": "Transfer ownership",
+      "title": "Transfer ownership",
+      "body": "The new owner gets full control, including billing and the plan. You stay in the team as an admin.",
+      "to": "New owner",
+      "toHelp": "Only admins with an organization account can become owner.",
+      "pick": "Choose an admin",
+      "typeName": "Type <name></name> to confirm",
+      "afterTitle": "This can't be undone by you",
+      "afterBody": "Only the new owner can hand ownership back.",
+      "confirm": "Transfer ownership",
+      "done": "{name} is now the owner",
+      "failed": "Couldn't transfer ownership",
+      "noneTitle": "No one can receive ownership yet",
+      "noneBody": "Make a team member an admin first. They need an organization account to become owner."
+    }
+  },
+  "accountInvites": {
+    "title": "Invitations",
+    "subtitle": "Organizations that have invited you to join their team.",
+    "empty": "No invitations",
+    "emptyBody": "When an organization invites you, it appears here. Invitations expire after 7 days.",
+    "meta": "Invited by <by></by> · expires {expires}",
+    "metaNoBy": "Expires {expires}",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "declineTitle": "Decline the invitation from {org}?",
+    "declineBody": "They can invite you again later.",
+    "joined": "You joined {org}",
+    "declined": "Invitation from {org} declined",
+    "failed": "Couldn't accept the invitation",
+    "noLongerValid": "This invitation is no longer valid. Ask the organization to send a new one.",
+    "banner": {
+      "label": "Invitations",
+      "one": "<org></org> invited you to join their team.",
+      "many": "You have {count, plural, one {# invitation} other {# invitations}} to join a team.",
+      "review": "Review",
+      "later": "Hide for now"
+    }
+  },
+  "accountShell": {
+    "loading": "Loading your account",
+    "back": "Back to RealTron",
+    "signOut": "Sign out"
   }
 }

@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import "./globals.css";
 import { Providers } from "./providers";
 import { defaultLocale, isRTL, LOCALE_COOKIE, locales, type Locale } from "@/i18n/config";
-import { fetchTenantTheme, buildCssVars } from "@/lib/theme";
+import { fetchTenantTheme, buildCssVars, workspaceBrandCss } from "@/lib/theme";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 // Typography — FRONTEND_DESIGN_SYSTEM §3. Inter for Latin (preloaded); the
@@ -50,6 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const host  = (await headers()).get('host') ?? ''
   const theme = await fetchTenantTheme(host)
   const css   = buildCssVars(theme)
+  const brandCss = workspaceBrandCss(theme) // FE-ORG-002: white-label colour in /w
 
   return (
     <html
@@ -60,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       style={fontVars}
     >
       <head>
-        <style dangerouslySetInnerHTML={{ __html: `:root{${css}}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `:root{${css}}${brandCss}` }} />
       </head>
       <body className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
         {/* Skip-to-content for keyboard/screen-reader users */}

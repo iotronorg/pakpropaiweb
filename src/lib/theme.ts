@@ -1,10 +1,13 @@
 import 'server-only'
+import { brandTokens, isHexColor, passesBrandContrast } from '@/lib/color'
 
 export type TenantTheme = {
   primary_color:   string
   secondary_color: string
   accent_color:    string
   logo_url:        string
+  /** True when the tenant saved a theme (the backend's defaults carry no `updated_at`). */
+  custom?:         boolean
 }
 
 export const PLATFORM_DEFAULTS: TenantTheme = {
@@ -48,6 +51,28 @@ export function buildCssVars(theme: TenantTheme): string {
   ].join(';')
 }
 
+/**
+ * FE-ORG-002: a saved white-label colour also drives the workspace design tokens (`--ds-brand-*`,
+ * FRONTEND_DESIGN_SYSTEM §1/§2.6) — only when it gives white button text 4.5:1. Otherwise (no saved theme,
+ * or an older colour saved before the editor checked contrast) the RealTron tokens stay.
+ */
+export function workspaceBrandCss(theme: TenantTheme): string {
+  const vars = workspaceBrandVars(theme)
+  // `:root:root` outranks tokens.css `:root` whatever the stylesheet order.
+  return vars.length ? `:root:root{${vars.join(';')}}` : ''
+}
+
+export function workspaceBrandVars(theme: TenantTheme): string[] {
+  if (!theme.custom || !isHexColor(theme.primary_color) || !passesBrandContrast(theme.primary_color)) return []
+  const t = brandTokens(theme.primary_color.toUpperCase())
+  return [
+    `--ds-brand-solid:${t.solid}`,
+    `--ds-brand-solid-hover:${t.hover}`,
+    `--ds-brand-subtle:${t.subtle}`,
+    `--ds-brand-fg:${t.fg}`,
+  ]
+}
+
 export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
   const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
   try {
@@ -56,8 +81,9 @@ export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
       next: { revalidate: 300 },
     })
     if (!res.ok) return PLATFORM_DEFAULTS
-    const data = await res.json() as Partial<TenantTheme>
+    const data = await res.json() as Partial<TenantTheme> & { updated_at?: string | null }
     return {
+      custom:          !!data.updated_at,
       primary_color:   data.primary_color   ?? PLATFORM_DEFAULTS.primary_color,
       secondary_color: data.secondary_color ?? PLATFORM_DEFAULTS.secondary_color,
       accent_color:    data.accent_color    ?? PLATFORM_DEFAULTS.accent_color,

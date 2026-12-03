@@ -9,8 +9,10 @@ const PUBLIC_PATHS = ["/login", "/register", "/payments/return", "/payments/deal
  * the session bootstrap, and the API enforces it. The legacy `user_role` cookie
  * (account type) must not route these paths.
  */
-const WORKSPACE_PREFIXES = ["/w/"];
-const WORKSPACE_PAGES = ["/403", "/w"];
+const WORKSPACE_PREFIXES = ["/w/", "/account/"];
+// `/account` (WS-ACC, FE-ACC-002): the user's own pages, for every account type — so, like /w, only a
+// session cookie is checked; the account layout loads the session.
+const WORKSPACE_PAGES = ["/403", "/w", "/account"];
 
 export function isWorkspacePath(pathname: string): boolean {
   return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));
