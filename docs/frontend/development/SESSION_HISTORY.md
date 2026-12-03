@@ -601,3 +601,33 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑ORG‑006 onboarding wizard + go‑live checklist — verify the backend endpoints first.
 
+## Session 16 — 2026‑12‑03
+
+**Objective:** DEVELOPMENT_STATUS "Exact next action" 1 — FE‑ORG‑006 onboarding wizard (SCR‑ORG‑002) + go‑live checklist (SCR‑ORG‑003).
+
+**Starting state:** same conversation as sessions 13–15 (owner said "continue"); 474/474 green; sessions 13–15 uncommitted.
+
+**Backend verified before building:** `apps/whatsapp/provisioning_urls.py` + `provisioning_views.py` (`IsOrgAdmin`, `get_admin_org` membership‑based; start 400/409 rules; status 404 until started), `core/permissions.get_admin_org`/`IsOrgAdmin`, `billing/views.BillingUsageView`, `properties/views.status_param` + list scoping, `Property.Status`, `leads/urls` assignment rules/team, `Organization.Plan`; frontend: existing WhatsApp going‑live card, routing/team/settings hooks, legacy onboarding pages.
+
+**Tasks worked on / completed:** FE‑ORG‑006 → Completed (verified live).
+
+**Files created:** `src/features/onboarding/{readiness.ts,SetupGuidePage.tsx,GoLivePage.tsx,index.ts}`, `src/app/w/[orgId]/onboarding/{page.tsx,go-live/page.tsx}`, `src/__tests__/onboarding.test.tsx`; scratchpad only: `live_s16.mjs`, `live_s16b.mjs`, `onb_msgs.py`, screenshots `s16-*.png`.
+
+**Files modified:** `src/features/settings/{WhatsAppSettingsPage.tsx (export GoLive),index.ts,SettingsPage.tsx (Setup guide entry)}`, `src/messages/{en,ur,ar}.json` (`setupGuide`, `goLiveChecklist`, `settingsHub.setup`). Docs: screen inventory, API map, changelog, all eight trackers.
+
+**Bugs fixed / found:** none found in the backend; no frontend bugs surfaced in tests or live.
+
+**Tests executed:** `npx jest` 484/484 (42 suites); `npx tsc --noEmit -p .` clean; `npx eslint .` 52 (baseline); `npx next build` exit 0; curl probes + Playwright live checks on an isolated `b25ddb2` stack incl. a go‑live start (202) ending in the expected failure (fake token, dead proxy); stack, dev server and symlink removed.
+
+**Decisions:** FE‑ADR‑035 (guide links to each step's owning screen; "Can't check" never counts as done; only backend‑enforced items are required). Next task changed from FE‑ACC‑001 to FE‑AUTH‑002 (P0 over P1: accounts with MFA can't sign in). No owner decision needed.
+
+**Problems encountered:** none.
+
+**Backend gaps recorded (not changed):** none new. KI‑FE‑086 (skips per browser).
+
+**Blockers:** none.
+
+**Stopped at:** FE‑ORG‑006 complete and verified; trackers updated; sessions 13–16 uncommitted (owner commits).
+
+**Next session starts with:** FE‑AUTH‑002 — read the backend MFA login flow first.
+

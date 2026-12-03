@@ -316,3 +316,10 @@ Meaningful implementation changes, newest last.
 - **Found and fixed in tests:** the 409 message vanished with its card (list refetch) → accept errors are toasts.
 - **Verification:** 474/474 Jest ✔ (41 suites); tsc ✔; lint 52 baseline ✔; build ✔; live on `b25ddb2` ✔ (TESTING_STATUS session 15).
 
+### 2026‑12‑03 · FE‑ORG‑006 · Setup guide + go‑live checklist (session 16)
+- **Backend verified first (b25ddb2):** `whatsapp/provisioning_views.py` (status/start/retry: `IsOrgAdmin` + `get_admin_org` = active membership; start needs `waba_id` + `access_token`, 409 production), `billing/views.BillingUsageView` (`plan`, owner/org admin), `properties` list `status` filter + DRF `count`, `leads/assignment` rules (`saved`) and team (`receives_leads`), `Organization.Plan` choices.
+- **Data (`features/onboarding/readiness.ts`):** `useSetupState` (profile/licence via `useOrgProfile` + market rule, theme `updated_at`, `connectionState`, members/invites, rules `saved`, published count, receiving agents, plan, provisioning), `usePublishedCount`, `useBillingPlan`, `useSkippedSteps` (localStorage + `useSyncExternalStore`), `canStartGoLive`.
+- **UI:** `SetupGuidePage` (progress bar, 7 step cards with status, Skip/Undo, Set up/Review links, go‑live card), `GoLivePage` (readiness list with required/recommended, fix links, warning, `WhatsAppGoLiveCard`); routes `/w/[orgId]/onboarding` and `/onboarding/go-live`; Settings hub "Setup guide" entry.
+- **Messages:** `setupGuide.*`, `goLiveChecklist.*`, `settingsHub.setup` (en/ur/ar).
+- **Verification:** 484/484 Jest ✔ (42 suites); tsc ✔; lint 52 baseline ✔; build ✔; live on `b25ddb2` ✔ (TESTING_STATUS session 16).
+

@@ -6,7 +6,7 @@
  * (plan, payments, team, notifications) — "Old version" for organization accounts that can open it,
  * "Soon" otherwise.
  */
-import { Building2, ChevronRight, Lock, MessageCircle, Palette, Settings, SlidersHorizontal, ToggleRight } from "lucide-react";
+import { Building2, ChevronRight, Lock, MessageCircle, Palette, Rocket, Settings, SlidersHorizontal, ToggleRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -45,6 +45,9 @@ export function SettingsPage({ orgId }: { orgId: string }) {
       <ul className="space-y-3">
         {canOrg && (
           <>
+            <li>
+              <Area href={`/w/${orgId}/onboarding`} icon={<Rocket aria-hidden className="size-5" />} title={t("setup.title")} body={t("setup.body")} />
+            </li>
             <li>
               <Area href={`/w/${orgId}/settings/profile`} icon={<Building2 aria-hidden className="size-5" />} title={t("profile.title")} body={t("profile.body")} />
             </li>

@@ -2046,6 +2046,10 @@
     "features": {
       "title": "Features",
       "body": "Which AI features your clients and team can use."
+    },
+    "setup": {
+      "title": "Setup guide",
+      "body": "Step-by-step setup and the go-live checklist."
     }
   },
   "waSettings": {
@@ -2622,5 +2626,128 @@
     "loading": "Loading your account",
     "back": "Back to RealTron",
     "signOut": "Sign out"
+  },
+  "setupGuide": {
+    "title": "Set up your organization",
+    "subtitle": "Work through these steps to get ready for clients. Each one opens the screen where you set it up.",
+    "noAccess": {
+      "title": "Setup isn't available to you",
+      "body": "Only the organization's owners and admins set it up."
+    },
+    "checking": "Checking your setup…",
+    "progress": "{done} of {total} steps done",
+    "progressLabel": "Setup progress",
+    "profileBlocked": "Only the owner, signed in with an organization account, can see the profile here. Ask them to check it.",
+    "status": {
+      "done": "Done",
+      "todo": "To do",
+      "notNeeded": "Not needed",
+      "skipped": "Skipped",
+      "unknown": "Can't check",
+      "loading": "Checking"
+    },
+    "skip": "Skip",
+    "unskip": "Undo skip",
+    "open": "Set up",
+    "review": "Review",
+    "skipLabel": "Skip {step}",
+    "unskipLabel": "Undo skip for {step}",
+    "openLabel": "Open {step}",
+    "steps": {
+      "profile": {
+        "title": "Organization profile",
+        "body": "Office phone, email and city, so clients and reports show the right details."
+      },
+      "licence": {
+        "title": "Market and licence",
+        "body": "Your agency licence number, where your market requires one."
+      },
+      "branding": {
+        "title": "Branding",
+        "body": "Your brand colour on buttons, links and menus (optional)."
+      },
+      "whatsapp": {
+        "title": "WhatsApp",
+        "body": "Connect your WhatsApp Business number so clients can reach you."
+      },
+      "team": {
+        "title": "Team",
+        "body": "Invite the people who work with you."
+      },
+      "routing": {
+        "title": "Lead routing",
+        "body": "Decide who gets new leads and how many each person can handle."
+      },
+      "listing": {
+        "title": "First listing",
+        "body": "Publish a listing so the AI has something to offer clients."
+      }
+    },
+    "goLive": {
+      "title": "Ready to go live?",
+      "body": "Check readiness and move from the sandbox to your own WhatsApp number.",
+      "open": "Go-live checklist"
+    }
+  },
+  "goLiveChecklist": {
+    "back": "Setup guide",
+    "title": "Go-live checklist",
+    "subtitle": "Check your organization is ready, then switch from the sandbox to your own WhatsApp number.",
+    "noAccess": {
+      "title": "Going live isn't available to you",
+      "body": "Only the organization's owners and admins can take it live."
+    },
+    "listTitle": "Readiness",
+    "listBody": "Only the first item is required to go live; the others help clients get a good first experience.",
+    "required": "Required",
+    "fix": "Fix",
+    "open": "Open",
+    "fixLabel": "Fix: {item}",
+    "state": {
+      "done": "Ready",
+      "todo": "Not yet",
+      "manual": "Check yourself",
+      "unknown": "Can't check",
+      "loading": "Checking"
+    },
+    "items": {
+      "credentials": {
+        "title": "WhatsApp Business Account ID and access token",
+        "body": "Needed to go live."
+      },
+      "webhook": {
+        "title": "Webhook verified",
+        "body": "Meta has confirmed it can send messages to RealTron."
+      },
+      "testMessage": {
+        "title": "Test message",
+        "body": "Send a test message from WhatsApp settings and check it arrives — RealTron can't confirm delivery yet."
+      },
+      "agents": {
+        "title": "Someone receives leads",
+        "body": "At least one agent available and accepting leads."
+      },
+      "listing": {
+        "title": "Published listing",
+        "body": "At least one listing the AI can offer."
+      },
+      "plan": {
+        "title": "Plan",
+        "body": "Your current plan."
+      }
+    },
+    "agentsCount": "{count, plural, =0 {No one receiving leads} one {# person receiving leads} other {# people receiving leads}}",
+    "listingCount": "{count, plural, =0 {None published} one {# published} other {# published}}",
+    "planName": "{plan} plan",
+    "plans": {
+      "trial": "Trial",
+      "basic": "Basic",
+      "professional": "Professional",
+      "enterprise": "Enterprise"
+    },
+    "warnTitle": "{count, plural, one {# recommended item isn't ready} other {# recommended items aren't ready}}",
+    "warnBody": "You can still go live, but clients may get a weaker first experience until these are done.",
+    "noWhatsApp": "Connect WhatsApp first",
+    "noWhatsAppBody": "Going live needs your WhatsApp settings."
   }
 }

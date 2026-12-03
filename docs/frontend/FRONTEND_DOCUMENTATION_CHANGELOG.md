@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 16: setup guide + go‑live checklist (FE‑ORG‑006)
+
+- Screen inventory: SCR‑ORG‑002 Built as a setup guide (status per step from the owning screen, links instead of duplicate forms); SCR‑ORG‑003 Built (checklist source for agents corrected to `leads/assignment/team/`).
+- API map: provisioning row notes the checklist; `billing/usage/` read for the plan name.
+- Trackers: FE‑ORG‑006 Completed; KI‑FE‑086 (skips per browser); FE‑ADR‑035.
+
 ## 2026-12-03 — Frontend session 15: invitations — `/account/invites` + banner (FE‑ACC‑002)
 
 - Screen inventory: SCR‑ACC‑008 Built; SCR‑ORG‑092 note updated (invites can now be accepted).

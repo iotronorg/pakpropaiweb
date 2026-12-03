@@ -1,11 +1,13 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑03 (session 15). Only commands actually executed are recorded.
+Last updated: 2026‑12‑03 (session 16). Only commands actually executed are recorded.
 
 ## Latest results
 
 | Check | Command | Result | Date |
 |---|---|---|---|
+| Unit/component tests (s16) | `npx jest` | ✔ 42 suites, 484/484 passed (`onboarding` new, 10 incl. 2 axe) | 2026‑12‑03 (s16) |
+| Type check / lint / build (s16) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline, changed 0 / ✔ (exit 0, routes `/w/[orgId]/onboarding`, `/onboarding/go-live`) | 2026‑12‑03 (s16) |
 | Unit/component tests (s15) | `npx jest` | ✔ 41 suites, 474/474 passed (`account-invites` new, 10 incl. axe and proxy; default MSW handler for `organizations/invites/`) | 2026‑12‑03 (s15) |
 | Type check / lint / build (s15) | `npx tsc --noEmit -p .`, `npx eslint .` + changed files, `npx next build` | ✔ / 52 baseline (the 2 errors in `DashboardLayout`/`Sidebar` are pre‑existing lines) / ✔ (exit 0, routes `/account`, `/account/invites`) | 2026‑12‑03 (s15) |
 | Unit/component tests (s14) | `npx jest` | ✔ 40 suites, 464/464 passed (`team` new, 19 incl. axe; `workspace-nav` and `migration` updated: Team is built). The transfer test failed against the first version (dialog stuck while the session refetched) and passes after the fix | 2026‑12‑03 (s14) |
@@ -212,7 +214,18 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe as session 14). Seed `seed_s
 - **Signed out:** `/account/invites` → `/login?next=%2Faccount%2Finvites`.
 - **Console/network:** `agents/me/` 404 (KI‑FE‑034) and the deliberate 409; nothing else.
 
+## Manual verification (session 16) — FE‑ORG‑006 against a local backend (Chrome)
+
+Fresh isolated `fecheck` stack on `b25ddb2` with the session‑14 seed (new organization in the sandbox). Torn down afterwards; pre‑existing containers untouched; backend repo clean.
+- **API probes (owner):** provisioning 404 (never started), WhatsApp config empty, published count 0, plan `trial`, rules, team `[]`, theme defaults (no `updated_at`).
+- **Owner, desktop:** Settings hub → Setup guide; "1 of 7 steps done" (Team done — 5 members), others To do; Skip Branding → 2 of 7, kept after reload; WhatsApp step opens `/settings/whatsapp`. Go‑live: credentials Required/Not yet, webhook/agents/listing Not yet, test message "Check yourself", plan "Trial plan" Ready; "3 recommended items aren't ready"; the card says to save the WABA ID and token first.
+- **After saving WABA ID, phone number ID and a fake token (API):** credentials Ready → Go live → confirm → `provisioning/start/` 202 → "Going live stopped" (fake token, Meta unreachable through the dead proxy — the expected failure path), step list stopped at the first step, Try again offered.
+- **Org admin, Arabic 375 px:** profile and licence "Can't check" with the reason (profile 404 for a non‑owner — FBG‑072); `dir=rtl`, no overflow on both pages.
+- **Team manager:** "Setup isn't available to you".
+- **Console/network:** `provisioning/status/` 404 before the first start and `organizations/me/` 404 for the admin (both expected and handled), `agents/me/` 404 (KI‑FE‑034).
+
 ## Known untested areas
+- FE‑ORG‑006: a successful go‑live (needs real Meta credentials); a step turning Done after editing it and coming back (cache invalidation is per screen — unit‑tested per screen only).
 - FE‑ACC‑002: an invite expiring while the page is open (409 path unit‑tested); the banner in the admin shell. FE‑ORG‑004: an invite expiring; the WhatsApp invite notice (dead proxy); 409 on revoking an invite that was just accepted (unit‑tested only).
 - FE‑ORG‑002: white‑label colours applied by the root layout (unit‑tested only — the tenant theme never resolves, FBG‑074); profile/features for org admins and client owners (blocked by FBG‑072, only the explanations seen); logo upload rejected by the server (size/format) live; Cloudinary‑hosted logo URLs.
 - FE‑CRM‑007: more than 200 notifications (server max per request; the page pages by 30); a notification arriving while the panel is open (appears on the next 30 s poll).

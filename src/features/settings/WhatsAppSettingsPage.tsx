@@ -523,7 +523,7 @@ const STEP_FIELD: Record<(typeof STEPS)[number], keyof ProvisioningRecord> = {
   data: "data_migrated_at",
 };
 
-function GoLive({ orgId, config }: { orgId: string; config: WaConfig }) {
+export function GoLive({ orgId, config }: { orgId: string; config: WaConfig }) {
   const t = useTranslations("waSettings.goLive");
   const fmt = useFmt();
   const toast = useToast();

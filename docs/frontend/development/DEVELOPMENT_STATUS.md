@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑03 · end of session 15 · branch `development` @ `d336917` (owner commit of sessions 11–12, labelled "session 21") + uncommitted sessions 13–15 work. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (unchanged).
+Last updated: 2026‑12‑03 · end of session 16 · branch `development` @ `d336917` (owner commit of sessions 11–12, labelled "session 21") + uncommitted sessions 13–16 work. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (unchanged).
 
 ## Snapshot
 
@@ -9,13 +9,13 @@ Last updated: 2026‑12‑03 · end of session 15 · branch `development` @ `d33
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 16 of 22 Completed (73 %; FE‑FOUND‑011 s12), 0 Blocked, 6 Pending |
-| **Phase 1 progress** | 9 of 17 Completed (FE‑SHELL‑001, FE‑ORG‑001, FE‑AUTH‑001, FE‑SHELL‑002, FE‑AUTH‑007, FE‑ORG‑003 s11, FE‑ORG‑002 s13, FE‑ORG‑004 s14, FE‑ACC‑002 s15), 0 Blocked, 8 Pending |
+| **Phase 1 progress** | 10 of 17 Completed (FE‑SHELL‑001/002, FE‑ORG‑001, FE‑AUTH‑001/007, FE‑ORG‑003 s11, FE‑ORG‑002 s13, FE‑ORG‑004 s14, FE‑ACC‑002 s15, FE‑ORG‑006 s16), 0 Blocked, 7 Pending (FE‑AUTH‑002…006, FE‑ACC‑001, FE‑ORG‑005) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | 13 of 17 Completed (s10: FE‑CRM‑010 unified inbox + conversation state, FE‑CRM‑008 bulk assign; s9: FE‑CRM‑007, FE‑CRM‑009); FE‑CRM‑005, FE‑CRM‑011, FE‑WA‑003 Pending; FE‑CRM‑012 (new lead) Blocked on FBG‑065 |
-| **MVP progress** | 46 of 85 tracked MVP tasks Completed (54 %; s15: FE‑ACC‑002) — counted from the task rows (Phases 0–4, 7a, 8). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑ACC‑002 — invitations at `/account/invites` + shell banner (session 15, verified live); before it FE‑ORG‑004 Team (s14); FE‑ORG‑002 org settings (s13); FE‑PROP‑004 + FE‑FOUND‑011 (s12); earlier: see SESSION_HISTORY |
-| **Current task** | — (next: FE‑ORG‑006, see below) |
-| **Current module** | Phase 1 organization: settings, team, invitations done → onboarding/go‑live (FE‑ORG‑006) → account screens (FE‑ACC‑001) |
+| **MVP progress** | 47 of 85 tracked MVP tasks Completed (55 %; s16: FE‑ORG‑006) — counted from the task rows (Phases 0–4, 7a, 8). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑ORG‑006 — setup guide + go‑live checklist (session 16, verified live); before it FE‑ACC‑002 invitations (s15); FE‑ORG‑004 Team (s14); FE‑ORG‑002 org settings (s13); earlier: see SESSION_HISTORY |
+| **Current task** | — (next: FE‑AUTH‑002, see below) |
+| **Current module** | Phase 1: organization screens done → sign‑in and MFA (FE‑AUTH‑002/003) → account screens (FE‑ACC‑001) → remove the legacy auth store (FE‑AUTH‑006) |
 
 ## Completed features (verified)
 
@@ -60,6 +60,8 @@ Last updated: 2026‑12‑03 · end of session 15 · branch `development` @ `d33
 
 - Invitations (FE‑ACC‑002, s15, verified live): `/account/invites` (new signed‑in `/account` area for every account type) — accept opens the new workspace after the session refresh, decline with confirm, voided invites explained; banner in the `/w` and legacy shells ("Hide for now" until a new invite); accounts with no workspace land on the invites from login.
 
+- Setup guide + go‑live (FE‑ORG‑006, s16, verified live): `/w/[orgId]/onboarding` — seven steps with status read from each owning screen and links there, skip per browser; `/onboarding/go-live` — required WABA ID + token, recommended webhook / agents receiving leads / published listing, plan, manual test‑message item, then the WhatsApp going‑live card. Linked from the Settings hub.
+
 ## In progress
 
 None.
@@ -79,20 +81,21 @@ None.
 
 ## Current known state
 
-- Typecheck clean; 474/474 Jest tests pass (41 suites); production build passes (session 15).
+- Typecheck clean; 484/484 Jest tests pass (42 suites); production build passes (session 16).
 - Lint: 52 problems (20 errors / 32 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Sessions 13–15 work is uncommitted (owner commits); sessions up to 12 were committed by the owner (`d336917`).
+- Sessions 13–16 work is uncommitted (owner commits); sessions up to 12 were committed by the owner (`d336917`).
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action
 
-1. **FE‑ORG‑006 onboarding wizard (SCR‑ORG‑002) + go‑live checklist (SCR‑ORG‑003)** in `/w`: read both rows in FRONTEND_SCREEN_INVENTORY and the FE‑ORG‑006 task first; verify the backend's onboarding/go‑live endpoints (e.g. `organizations/me/onboarding/` or provisioning status, WhatsApp `onboarding`/go‑live from FE‑ORG‑003 part 2) in `pakpropai` before building. Reuse the profile, branding, WhatsApp and team pieces (`features/settings`, `features/team`). Note FBG‑072: profile writes only work for the owner on a developer account.
-2. FE‑ACC‑001 account screens (profile, security, notification preferences, privacy, agent BRN — KI‑FE‑078) in the `/account` shell (`/account` currently redirects to invites).
-3. FE‑CRM‑011 (P2) routing PATCH (FBG‑061) and lead detail follow‑ups (KI‑FE‑049); FE‑WA‑003 templates.
-4. Tell the owner: **FBG‑073** (owner can self‑upgrade `plan`) and **FBG‑068** (token in `error_detail`) are backend P0 security items; FBG‑074 means white‑label colours never show; KI‑FE‑085 needs a spec decision (agent applications in `/w`).
+1. **FE‑AUTH‑002 sign‑in with MFA challenge** (SCR‑AUTH‑001/002, P0): today `app/login/page.tsx` stops at "This account uses two‑step verification… contact support" for `mfa_required` / `mfa_enrollment_required` (`lib/session/login-response.ts`). Read the backend first: `apps/users` login view (the `mfa_token` shape and lifetime), the MFA verify endpoint (TOTP and recovery code), OTP login (`auth/otp/…`), throttling and error codes; keep `mfa_token` in memory only (task note). Check FRONTEND_SCREEN_INVENTORY SCR‑AUTH‑001/002 for the screens. Platform admins are the accounts most likely to have MFA — test with a seeded admin with TOTP (generate codes in the test script).
+2. FE‑AUTH‑003 MFA enrolment + recovery codes (SCR‑AUTH‑006, SCR‑ACC‑004/005) in the `/account` shell; `mfa_enrollment_required` sign‑ins land there.
+3. FE‑ACC‑001 account screens (profile, security, notification preferences, privacy, agent BRN — KI‑FE‑078).
+4. FE‑AUTH‑006 remove the persisted `realtron-auth` store (Phase 1 completion criterion) once nothing reads it.
+5. Tell the owner: **FBG‑073** (owner can self‑upgrade `plan`) and **FBG‑068** (token in `error_detail`) are backend P0 security items; FBG‑074 means white‑label colours never show; KI‑FE‑085 needs a spec decision (agent applications in `/w`).
 
-Local backend recipe (sessions 5–15; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).
+Local backend recipe (sessions 5–16; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).
