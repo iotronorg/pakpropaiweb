@@ -2,7 +2,7 @@
  * Design-system primitives batch 3 (FE-FOUND-021): Popover, Avatar, StatTile,
  * Stepper, Combobox (cmdk), DataTable (TanStack Table).
  */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { useState } from "react";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
@@ -14,6 +14,10 @@ import { Field } from "@/components/ui/Field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { StatTile } from "@/components/ui/StatTile";
 import { Stepper } from "@/components/ui/Stepper";
+import { TestProviders } from "@/test/render";
+
+/** Primitives always render inside the app's providers (their default texts come from the `ui` messages). */
+const render = (ui: React.ReactElement, options?: Parameters<typeof rtlRender>[1]) => rtlRender(ui, { wrapper: TestProviders, ...options });
 
 beforeAll(() => {
   Element.prototype.hasPointerCapture = jest.fn(() => false);

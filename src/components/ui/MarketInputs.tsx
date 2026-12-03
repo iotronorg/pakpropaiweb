@@ -26,6 +26,7 @@ import { DEFAULT_MARKET, groupingForCurrency, type MarketCode } from "@/lib/mark
 import { cn } from "@/lib/utils";
 import { useFieldControl } from "./Field";
 import { controlBox, invalidBorder } from "./Input";
+import { useTranslations } from "next-intl";
 
 type CommonProps = {
   id?: string;
@@ -67,7 +68,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     onChange,
     defaultCountry = DEFAULT_MARKET,
     countries = Object.keys(PHONE_COUNTRIES) as MarketCode[],
-    countryLabel = "Country code",
+    countryLabel,
     placeholder,
     id,
     name,
@@ -81,6 +82,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   },
   ref,
 ) {
+  const tu = useTranslations("ui");
   const field = useFieldControl({ id, describedBy, invalid, required });
   const [state, setState] = useState(() => initialPhoneState(value, defaultCountry));
   const [seen, setSeen] = useState(value);
@@ -100,7 +102,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   return (
     <div className={cn(controlBox, field.invalid ? invalidBorder : "border-default", size === "lg" ? "h-11" : "h-9", className)}>
       <select
-        aria-label={countryLabel}
+        aria-label={countryLabel ?? tu("countryCode")}
         value={state.country}
         disabled={disabled}
         onChange={(e) => emit({ country: e.target.value as MarketCode, text: state.text })}
@@ -259,9 +261,10 @@ export type AreaInputProps = CommonProps & {
 };
 
 export const AreaInput = forwardRef<HTMLInputElement, AreaInputProps>(function AreaInput(
-  { value, onChange, units = AREA_UNITS, unitLabel = "Unit", disabled, ...rest },
+  { value, onChange, units = AREA_UNITS, unitLabel, disabled, ...rest },
   ref,
 ) {
+  const tu = useTranslations("ui");
   return (
     <NumberBox
       ref={ref}
@@ -275,7 +278,7 @@ export const AreaInput = forwardRef<HTMLInputElement, AreaInputProps>(function A
         <>
           <span aria-hidden className="h-5 w-px bg-[var(--ds-border-default)]" />
           <select
-            aria-label={unitLabel}
+            aria-label={unitLabel ?? tu("unit")}
             value={value.unit}
             disabled={disabled}
             onChange={(e) => onChange({ ...value, unit: e.target.value })}

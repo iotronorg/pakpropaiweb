@@ -6,7 +6,7 @@
  * WhatsAppReply: when the person has a WhatsApp chat with the organization's number, the
  * assistant answers it; a team member takes over first (spec J3), which pauses the assistant
  * until handed back. Who controls the chat, a hand-off request, the 24 h window and opt-out come from
- * the lead's `conversation` (FBG-016). Free text only inside the window (templates: FBG-017). A send
+ * the lead's `conversation` (FBG-016). Free text only inside the window (templates outside it: TemplateDialog, FE-WA-003). A send
  * WhatsApp refused (502) or the backend refused (409) keeps the draft and says why.
  * ThreadReply: text replies to a listing enquiry; closed / blocked threads are read-only.
  */
@@ -41,6 +41,7 @@ import {
   type Control,
   type ConversationState,
 } from "./reply-api";
+import { TemplateButton } from "./TemplateDialog";
 
 /* ── Composer ────────────────────────────────────────────────────────────── */
 
@@ -158,7 +159,7 @@ export function WhatsAppReply({
   if (lead.contact_withheld) return <Note>{t("withheld")}</Note>;
   const c = lead.conversation;
   const stop = c === null ? t("noChat") : c?.opted_out ? t("optedOut") : c?.controller === "blocked" ? t("blockedChat") : null;
-  if (stop) return <>{leadPicker && <div className="border-t border-default bg-surface px-3 pt-3">{leadPicker}</div>}<Note>{stop}</Note></>;
+  if (stop) return <>{leadPicker && <div className="border-t border-default bg-surface px-3 pt-3">{leadPicker}</div>}<Note>{stop}</Note>{c === null && <div className="bg-surface px-4 pb-3"><TemplateButton key={lead.id} orgId={orgId} leadId={lead.id} /></div>}</>;
   // Keyed by lead: control state, draft and message key belong to one chat.
   return <WhatsAppReplyForm key={lead.id} orgId={orgId} lead={lead} messages={messages} hasOlder={hasOlder} leadPicker={leadPicker} />;
 }
@@ -304,7 +305,10 @@ function WhatsAppReplyForm({
       <Alert tone="warning" title={t("optedOut")} />
     ) : closed ? (
       <Alert tone="warning" title={t("windowClosed")}>
-        {t("windowClosedBody")}
+        <p>{t("windowClosedBody")}</p>
+        <div className="mt-2">
+          <TemplateButton orgId={orgId} leadId={lead.id} />
+        </div>
       </Alert>
     ) : win.state === "open" ? (
       <p className="text-[11px] text-muted">{t("windowOpen", { time: formatDateTime(win.closesAt, { locale, timeZone: session?.timeZone ?? undefined }) })}</p>
@@ -331,7 +335,7 @@ function WhatsAppReplyForm({
             </button>
           ))
         ) : (
-          <span className="text-xs text-muted">{t("noSuggestions")}</span>
+          <span className="text-xs text-muted">{t(suggest.error && toApiError(suggest.error).code === "ai.consent_off" ? "consentOff" : "noSuggestions")}</span>
         )}
       </div>
     ) : null;

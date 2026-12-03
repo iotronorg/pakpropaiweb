@@ -9,7 +9,7 @@
  *    agents); otherwise renders AccessDenied — it never retries with another org.
  * 4. Sets the active organization for the API client (X-Organization-ID)
  *    before any child query fires, and clears it on unmount/switch.
- * 5. Provides capabilities, toasts and tooltips to the workspace.
+ * 5. Provides capabilities, toasts, tooltips and live updates (RealtimeProvider) to the workspace.
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { setActiveOrganization } from "@/lib/api/request-context";
 import { orgColumnForRoute } from "@/lib/permissions/capabilities";
+import { RealtimeProvider } from "@/lib/realtime/react";
 import { CapabilityProvider } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { AccessDenied } from "./AccessDenied";
@@ -90,7 +91,12 @@ export function OrgWorkspaceGuard({ orgId, children }: { orgId: string; children
   return (
     <CapabilityProvider session={session} orgId={orgId}>
       <TooltipProvider>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {/* The backend's org room admits only the person's primary organization (FBG-092). */}
+          <RealtimeProvider orgId={orgId} enabled={membership?.isPrimary === true}>
+            {children}
+          </RealtimeProvider>
+        </ToastProvider>
       </TooltipProvider>
     </CapabilityProvider>
   );

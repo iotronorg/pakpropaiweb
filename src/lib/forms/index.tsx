@@ -11,6 +11,7 @@ import { useForm, type FieldErrors, type FieldValues, type Path, type UseFormPro
 import type { z } from "zod";
 import { Alert } from "@/components/ui/Surface";
 import { applyFieldErrors } from "@/lib/api/errors";
+import { useTranslations } from "next-intl";
 
 /** `useForm` with the Zod resolver and the standard validation timing. */
 export function useZodForm<TSchema extends z.ZodType<FieldValues, FieldValues>>(
@@ -73,7 +74,7 @@ export function FormErrorSummary({
   errors,
   labels = {},
   threshold = 3,
-  title = "Please fix the following",
+  title,
   idFor = (name: string) => name,
 }: {
   errors: FieldErrors;
@@ -82,12 +83,13 @@ export function FormErrorSummary({
   title?: string;
   idFor?: (name: string) => string;
 }) {
+  const tu = useTranslations("ui");
   const server = (errors.root as Record<string, { message?: string }> | undefined)?.server?.message;
   const fieldErrors = collectErrors(errors);
   const showList = fieldErrors.length > threshold;
   if (!server && !showList) return null;
   return (
-    <Alert tone="danger" title={showList ? `${title} (${fieldErrors.length})` : (server ?? "")}>
+    <Alert tone="danger" title={showList ? `${title ?? tu("fixErrors")} (${fieldErrors.length})` : (server ?? "")}>
       {showList && server && <p className="mb-1">{server}</p>}
       {showList && (
         <ul className="list-disc space-y-0.5 ps-5">

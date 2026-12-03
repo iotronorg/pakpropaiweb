@@ -1,7 +1,7 @@
 /**
  * FE-FOUND-009 — input family and form wiring.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 
 /** Focus, then set the whole value (fireEvent.change), as a user typing it would end. */
 function type(el: HTMLElement, value: string) {
@@ -20,6 +20,10 @@ import { AreaInput, MoneyInput, PhoneInput, parseDecimal, type AreaValue } from 
 import { ApiError } from "@/lib/api/errors";
 import { formatNational, isPlausiblePhone, splitE164, toE164 } from "@/lib/format/phone";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
+import { TestProviders } from "@/test/render";
+
+/** Primitives always render inside the app's providers (their default texts come from the `ui` messages). */
+const render = (ui: React.ReactElement, options?: Parameters<typeof rtlRender>[1]) => rtlRender(ui, { wrapper: TestProviders, ...options });
 
 describe("phone helpers", () => {
   it("builds E.164 from national, trunk-prefixed and international input", () => {

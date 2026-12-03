@@ -6,7 +6,7 @@
  * Rules (strategy, four match criteria, availability, team lead limit): one form with a sticky
  * Save / Discard bar that PATCHes only what changed; server field errors shown on the fields.
  * Team: each agent's load against their limit, whether they get new leads and why not; managers
- * pause / resume an agent and set their own limit (saved at once). `routing.view` reads,
+ * pause / resume an agent, set their own limit and edit what they are matched on (ProfileDialog). `routing.view` reads,
  * `routing.configure` (owner, org admin, team manager) edits.
  */
 import { Lock, Route } from "lucide-react";
@@ -44,6 +44,7 @@ import {
   type RulesResponse,
   type TeamAgent,
 } from "./api";
+import { ProfileDialog } from "./ProfileDialog";
 
 export function RoutingPage({ orgId }: { orgId: string }) {
   const t = useTranslations("routing");
@@ -248,6 +249,7 @@ function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: b
   const t = useTranslations("routing.team");
   const team = useTeam(orgId);
   const [editing, setEditing] = useState<TeamAgent | null>(null);
+  const [profile, setProfile] = useState<TeamAgent | null>(null);
   return (
     <Card>
       <CardHeader level={2} title={t("title")} description={t("body")} />
@@ -264,16 +266,17 @@ function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: b
       ) : (
         <ul className="divide-y divide-default" aria-label={t("title")}>
           {team.data.map((a) => (
-            <AgentRow key={a.agent_id} orgId={orgId} agent={a} canEdit={canEdit} onlyAvailable={onlyAvailable} onEditCap={() => setEditing(a)} />
+            <AgentRow key={a.agent_id} orgId={orgId} agent={a} canEdit={canEdit} onlyAvailable={onlyAvailable} onEditCap={() => setEditing(a)} onEditProfile={() => setProfile(a)} />
           ))}
         </ul>
       )}
+      {profile && <ProfileDialog orgId={orgId} agent={profile} onClose={() => setProfile(null)} />}
       {editing && <CapDialog orgId={orgId} agent={editing} onClose={() => setEditing(null)} />}
     </Card>
   );
 }
 
-function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap }: { orgId: string; agent: TeamAgent; canEdit: boolean; onlyAvailable: boolean; onEditCap: () => void }) {
+function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditProfile }: { orgId: string; agent: TeamAgent; canEdit: boolean; onlyAvailable: boolean; onEditCap: () => void; onEditProfile: () => void }) {
   const t = useTranslations("routing.team");
   const toast = useToast();
   const update = useUpdateAgentRouting(orgId);
@@ -325,6 +328,9 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap }: { orgI
           />
           <Button variant="secondary" size="sm" onClick={onEditCap} aria-label={t("editCapFor", { name: a.name })}>
             {t("editCap")}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onEditProfile} aria-label={t("profile.editFor", { name: a.name })}>
+            {t("profile.edit")}
           </Button>
         </div>
       )}

@@ -126,8 +126,6 @@ describe("WhatsApp settings page", () => {
     expect(await screen.findByText(/Your organization is in the sandbox/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Go live" })).toBeDisabled();
     expect(screen.getByText("Save the WhatsApp Business Account ID and access token first.")).toBeInTheDocument();
-    // No switches for settings the backend ignores (FBG-066).
-    expect(screen.queryByRole("switch", { name: /AI replies/ })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -160,7 +158,7 @@ describe("WhatsApp settings page", () => {
     renderPage();
     const field = await screen.findByLabelText("Business number");
     expect(field).toHaveValue("");
-    expect(screen.getByText(/the server replaced it with "\[PHONE\]"/)).toBeInTheDocument();
+    expect(screen.getByText(/stored as "\[PHONE\]" by mistake/)).toBeInTheDocument();
     expect(screen.queryByText("[PHONE]", { exact: true })).not.toBeInTheDocument();
     // Other fields still save (no false "invalid number" block, no phone resent).
     fireEvent.change(screen.getByLabelText("App ID"), { target: { value: "99999" } });
@@ -194,13 +192,47 @@ describe("WhatsApp settings page", () => {
     expect(screen.queryByText(/HTTPSConnectionPool/)).not.toBeInTheDocument();
   });
 
+  it("verify shows why Meta can't confirm the number (FBG-070) and confirms it without clearing typing", async () => {
+    mockApi({
+      config: { ...CONNECTED, receives_messages: false },
+      verify: () => apiError(400, "whatsapp.number_taken", "x"),
+    });
+    renderPage();
+    expect(await screen.findByText("Number not confirmed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verify connection" }));
+    expect(await screen.findByText("Another organization already uses this number.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("App ID"), { target: { value: "99999" } });
+    server.use(http.post(apiUrl("/whatsapp/config/verify/"), () => HttpResponse.json({ ok: true, receives_messages: true, detail: "ok" })));
+    fireEvent.click(screen.getByRole("button", { name: "Verify connection" }));
+    expect(await screen.findByText("Connected")).toBeInTheDocument();
+    expect(screen.getByLabelText("App ID")).toHaveValue("99999");
+  });
+
+  it("automatic and AI replies can be switched; AI needs automatic replies (FBG-066)", async () => {
+    const sent = mockApi({ config: CONNECTED });
+    renderPage();
+    fireEvent.click(await screen.findByRole("switch", { name: "AI replies" }));
+    expect(await screen.findByText("AI replies turned off")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Automatic replies" }));
+    expect(await screen.findByText("Turn on automatic replies to use AI replies.")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "AI replies" })).toBeDisabled();
+    expect(sent).toEqual([["patch", { ai_enabled: false }], ["patch", { auto_reply_enabled: false }]]);
+  });
+
+  it("a failed run shows the safe reason (FBG-068)", async () => {
+    mockApi({ config: CONNECTED, provisioning: record({ operational_mode: "failed", last_step: "waba", error_detail: "Meta refused the request (HTTP 400)." }) });
+    renderPage();
+    expect(await screen.findByText("Reason: Meta refused the request (HTTP 400).")).toBeInTheDocument();
+  });
+
   it("test message goes to the member's own number and reports the result", async () => {
     mockApi({ config: CONNECTED, test: () => HttpResponse.json({ ok: false, detail: "boom" }, { status: 502 }) });
     renderPage();
     expect(await screen.findByText(/The test message goes to your own number/)).toHaveTextContent("+92 300 1234567");
     fireEvent.click(screen.getByRole("button", { name: "Send test message" }));
     expect(await screen.findByText("Test message not sent")).toBeInTheDocument();
-    expect(screen.getByText(/Meta didn't send the message/)).toBeInTheDocument();
+    expect(screen.getByText(/WhatsApp didn't accept the message/)).toBeInTheDocument();
   });
 
   it("turning the integration off asks first, then saves is_active=false", async () => {

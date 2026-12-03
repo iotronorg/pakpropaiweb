@@ -17,7 +17,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import type { User } from "@/types";
 import { cleanTotp } from "./MfaPage";
-import { confirmMfaSetup, groupKey, recoveryCodesFile, startMfaSetup, type MfaSetup } from "./mfa-api";
+import { mfaLimits, confirmMfaSetup, groupKey, recoveryCodesFile, startMfaSetup, type MfaSetup } from "./mfa-api";
 
 type Step = { kind: "intro" } | { kind: "scan"; setup: MfaSetup } | { kind: "codes"; codes: string[]; user: User };
 
@@ -46,7 +46,7 @@ export function EnrolFlow({
   function fail(e: unknown, when: "setup" | "confirm") {
     const err = toApiError(e);
     if (err.status === 401 && onExpired) return onExpired();
-    if (err.status === 429) return setError({ title: t("errors.lockedTitle"), body: t("errors.locked") });
+    if (err.status === 429) return setError({ title: t("errors.lockedTitle"), body: t("errors.locked", { minutes: mfaLimits(e).minutes ?? 15 }) });
     if (err.status === 400 && when === "confirm") return setError({ title: t("errors.wrongTitle"), body: t("errors.wrong") });
     if (err.status === 400 && when === "setup") return setError({ title: t("errors.alreadyOnTitle"), body: t("errors.alreadyOn") });
     setError({ title: t("errors.genericTitle"), body: errorMessage(e) });
@@ -124,7 +124,7 @@ export function EnrolFlow({
           <h2 id="mfa-scan" className="text-base font-semibold text-default">{t("scan.title")}</h2>
           <p className="text-sm text-muted">{t("scan.body")}</p>
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a data: URI from the API, nothing to optimise */}
+            {/* eslint-disable-next-line @next/next/no-img-element, design-system/no-raw-styles -- a data: URI from the API, nothing to optimise; a QR code needs a white quiet zone in any theme */}
             <img src={setup.qr_png} alt={t("scan.qrAlt")} width={180} height={180} className="size-[180px] rounded-card border border-default bg-white p-1" />
             <div className="min-w-0 flex-1 space-y-2 self-stretch">
               <p className="text-sm text-muted">{t("scan.manual")}</p>

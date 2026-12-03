@@ -35,6 +35,7 @@ import {
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { InvitesBanner } from "@/features/account/InvitesBanner";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { RealtimeIndicator } from "@/features/workspace/RealtimeIndicator";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { isRTL, type Locale } from "@/i18n/config";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -456,6 +457,7 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-default bg-surface px-3 md:px-4">
           <WorkspaceSwitcher session={session} orgId={orgId} compact />
           <div className="flex-1" />
+          <RealtimeIndicator />
           <NotificationBell orgId={orgId} />
           <ProfileMenu session={session} />
         </header>

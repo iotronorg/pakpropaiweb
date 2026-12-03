@@ -2,7 +2,7 @@
  * Design-system primitives batch 2 (Radix): Dialog, ConfirmDialog, Sheet,
  * DropdownMenu, Tabs, Select, Toast, Tooltip, IconButton, Card, Alert.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +14,10 @@ import { Select } from "@/components/ui/Select";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { Tooltip, TooltipProvider } from "@/components/ui/Tooltip";
 import { Alert, Card, CardHeader, IconButton } from "@/components/ui/Surface";
+import { TestProviders } from "@/test/render";
+
+/** Primitives always render inside the app's providers (their default texts come from the `ui` messages). */
+const render = (ui: React.ReactElement, options?: Parameters<typeof rtlRender>[1]) => rtlRender(ui, { wrapper: TestProviders, ...options });
 
 // Radix relies on a few browser APIs jsdom lacks.
 beforeAll(() => {

@@ -8,6 +8,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
+import { fillBody, unsupported, variableCount, type TemplateDetail } from "@/features/inbox/template-api";
 import { InboxPage, whatsappWindow, type Message, type Thread } from "@/features/inbox";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
@@ -307,5 +308,103 @@ describe("Enquiry reply", () => {
     renderInbox();
     expect(await screen.findByText("This conversation is blocked.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close enquiry" })).toBeInTheDocument();
+  });
+});
+
+describe("templates (FE-WA-003)", () => {
+  const D = (text: string, extra: TemplateDetail["components"] = []): TemplateDetail => ({ name: "follow_up", language: "en_US", components: [{ type: "BODY", text }, ...extra] });
+  const owner = () => ({ ...makeSession({ account: "developer", role: "owner" }), timeZone: "Asia/Karachi" });
+
+  it("reads the blanks, fills the preview, refuses what can't be sent", () => {
+    const d = D("Hi {{1}}, about {{2}}. Bye {{1}}");
+    expect(variableCount(d)).toBe(2);
+    expect(fillBody(d, ["Ali", " "])).toBe("Hi Ali, about {{2}}. Bye Ali");
+    expect(unsupported(d)).toBe(false);
+    expect(unsupported(D("Hi {{name}}"))).toBe(true);
+    expect(unsupported(D("Hi", [{ type: "HEADER", format: "IMAGE" }]))).toBe(true);
+    expect(unsupported(D("Hi", [{ type: "BUTTONS", buttons: [{ url: "https://x/{{1}}" }] }]))).toBe(true);
+  });
+
+  function mockTemplates(answer: () => Response = () => HttpResponse.json({ message_id: "m9", status: "queued" }, { status: 201 }), names = ["follow_up", "price_change"]) {
+    const sent: Array<{ body: unknown; key: string | null }> = [];
+    server.use(
+      http.get(apiUrl("/whatsapp/templates/"), () => HttpResponse.json({ results: names.map((name) => ({ name })) })),
+      http.get(apiUrl("/campaigns/templates/"), () => HttpResponse.json([D("Hi {{1}}, still looking?")])),
+      http.post(apiUrl("/leads/L1/send-template/"), async ({ request }) => {
+        sent.push({ body: await request.json(), key: request.headers.get("Idempotency-Key") });
+        return answer();
+      }),
+    );
+    return sent;
+  }
+  const open = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Send a template" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("owner: preview, every blank needed; the same message keeps its key, a changed one gets a new key; accessible", async () => {
+    mockChat({ conversation: { window_hours: -2 } });
+    let fail = true;
+    const sent = mockTemplates(() => (fail ? apiError(500, "server_error", "x") : HttpResponse.json({ message_id: "m9", status: "queued" }, { status: 201 })));
+    renderInbox(owner());
+    const dialog = await open();
+    const button = await within(dialog).findByRole("button", { name: "Send template" });
+    expect(within(dialog).getByText("Hi {{1}}, still looking?")).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    expect(await axe(dialog)).toHaveNoViolations();
+    const value = within(dialog).getByLabelText("Value 1");
+    fireEvent.change(value, { target: { value: " Ali " } });
+    expect(within(dialog).getByText("Hi Ali, still looking?")).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(await within(dialog).findByText("Template not sent")).toBeInTheDocument();
+    fireEvent.click(button);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.change(value, { target: { value: "Sara" } });
+    fail = false;
+    fireEvent.click(button);
+    expect(await screen.findByText("Template waiting to send")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent[0]!.body).toEqual({ template_name: "follow_up", language: "en_US", variables: ["Ali"] });
+    expect(sent[1]!.key).toBe(sent[0]!.key);
+    expect(sent[2]!.key).not.toBe(sent[0]!.key);
+  });
+
+  it("agent: no preview, values added by hand; refusals in words", async () => {
+    mockChat({ conversation: { window_hours: -2 } });
+    const sent = mockTemplates(() => apiError(429, "whatsapp.rate_limited", "Too many templates this hour."));
+    renderInbox();
+    const dialog = await open();
+    expect(await within(dialog).findByText("No preview")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a value" }));
+    expect(within(dialog).getByRole("button", { name: "Send template" })).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Value 1"), { target: { value: "Ali" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send template" }));
+    expect(await within(dialog).findByText(/20 templates this hour/)).toBeInTheDocument();
+    expect(sent[0]!.body).toEqual({ template_name: "follow_up", language: "en", variables: ["Ali"] });
+  });
+
+  it("no templates set up: says so; offered with no chat, not after opting out or while the window is open", async () => {
+    mockChat({ conversation: null });
+    mockTemplates(undefined, []);
+    const a = renderInbox();
+    expect(await within(await open()).findByText(/No templates are set up/)).toBeInTheDocument();
+    a.unmount();
+    mockChat({ conversation: { opted_out: true } });
+    const b = renderInbox();
+    await screen.findByText("This person asked not to receive WhatsApp messages.");
+    expect(screen.queryByRole("button", { name: "Send a template" })).not.toBeInTheDocument();
+    b.unmount();
+    mockChat();
+    renderInbox();
+    await box();
+    expect(screen.queryByRole("button", { name: "Send a template" })).not.toBeInTheDocument();
+  });
+
+  it("a sent template shows its name and values in the chat", async () => {
+    mockChat({ messages: [msg(3, "outbound", 1, { author: "team", msg_type: "template", body: "[template] follow_up: Ali" })] });
+    renderInbox();
+    expect(await screen.findByText("follow_up: Ali")).toBeInTheDocument();
+    expect(screen.getByText("Template")).toBeInTheDocument();
   });
 });

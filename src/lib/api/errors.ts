@@ -181,6 +181,16 @@ export function toApiError(error: unknown): ApiError {
 }
 
 /** User-facing message: server text for 4xx, generic copy for network/5xx. */
+/**
+ * The message the backend wrote for this error, or null when only our generic English fallback is
+ * available (no response, 5xx, empty message) — screens then show a translated one (`ui.error.message.*`).
+ */
+export function ownMessage(error: unknown): string | null {
+  const e = toApiError(error);
+  if (e.kind === "server" || e.kind === "network" || !e.message || e.message === FALLBACK_MESSAGES[e.kind]) return null;
+  return e.message;
+}
+
 export function errorMessage(error: unknown): string {
   const e = toApiError(error);
   if (e.kind === "server" || e.kind === "network") return FALLBACK_MESSAGES[e.kind];

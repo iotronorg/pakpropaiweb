@@ -86,6 +86,7 @@
 | Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
 | Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key. Contract: "Contracts shipped in backend session 47", FBG‑065 | **Integrated** (s23) | — |
 | Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` (+ `move-stage/` {stage}, `assign/` {agent_id} developer/admin accounts only, `suggest-agents/`, `activities/`, `score-history/` — lists not paginated; `pipeline/stages/`) | GET/PATCH/POST | Verified session 6; PATCH writes only `status`, `notes`;  `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |
+| Lead notes | SCR‑ORG‑011 | `leads/{id}/activities/` {notes ≤ 2000} | GET/POST | Append‑only; team notes have `meta.internal` (FBG‑045) | **Integrated** (s26) | — |
 | Unified messages | SCR‑ORG‑011/021 | `leads/{id}/messages/` | GET | WhatsApp + web messages from the one log; same shape and `before` cursor as contact messages. Used by the lead Conversation tab (session 7) | Ready (verified live) | FBG‑018 (delivery/read status) |
 | Legacy messages | — | `leads/{id}/conversations/` | GET | — | Legacy | Replace with `messages/` |
 | Send message | SCR‑ORG‑021 | `leads/{id}/send-message/` | POST | `{body}`; within 24 h window | Ready | FBG‑017 (templates outside window) |
@@ -100,7 +101,7 @@
 | Pipeline stages | SCR‑ORG‑103 | `leads/pipeline/stages/`, `…/reorder/`, `…/{id}/`, `…/{id}/archive/` | GET/POST/PATCH | owner/org admin only for changes; add `{name 1–60, kind open/won/lost, after?}` ≤ 20 stages, unique names; PATCH `{name?, kind?}` (kind only on an empty stage, 409 `pipeline.last_open`); reorder `{order}` = every active stage once; archive `{move_to}` required when it has leads → `{archived, moved}` | Ready | Verified session 6 |
 | Pipeline board | SCR‑ORG‑030 | `leads/pipeline/board/` + `leads/{id}/move-stage/` | GET/POST | `?per_stage=1–50` (default 20) → `{organization, stages:[{id,key,name,kind,position,count,leads:[card]}]}`; cards by priority then score, no phone; move by staff or the lead's agent | Ready | FBG‑058 (no paging/filters past 50) — verified session 6 |
 | Assignment rules | SCR‑ORG‑091 | `leads/assignment/rules/` | GET/**PATCH** (not PUT) | GET: `strategy` (best_match/round_robin/least_loaded), `match_city|area|language|specialization` (off/prefer/require), `only_available`, `max_open_leads` (1–1000 or null), `saved` (false = defaults, nothing stored), `choices`. PATCH: changed fields only; unknown fields 400; field errors `{field: msg}`. Read: org staff; write: owner, org admin, team manager (membership role via `X-Organization-ID`) | **Integrated** (FE‑CRM‑006, s7) | — |
-| Agent routing | SCR‑ORG‑091/085 | `leads/assignment/team/`, `…/team/{agent_id}/` | GET/PATCH | GET `{results: [{agent_id, name, employment_type, is_active, availability_status, cities, areas, languages, specializations, accepts_leads, max_open_leads (own), cap (in force), open_leads, receives_leads}]}`, no phones. PATCH only `accepts_leads`, `max_open_leads` → the row; areas/languages not editable here (FBG‑061) | **Integrated** (FE‑CRM‑006, s7) | FBG‑061 |
+| Agent routing | SCR‑ORG‑091/085 | `leads/assignment/team/`, `…/team/{agent_id}/` | GET/PATCH | GET `{results: [{agent_id, name, employment_type, is_active, availability_status, cities, areas, languages, specializations, accepts_leads, max_open_leads (own), cap (in force), open_leads, receives_leads}]}`, no phones. PATCH `accepts_leads`, `max_open_leads`, `cities`, `areas`, `languages`, `specializations` (s28) → the row | **Integrated** (FE‑CRM‑006, s7) | FBG‑061 |
 | Contacts | SCR‑ORG‑050/051 | `leads/contacts/`, `…/{user_id}/`, `…/{user_id}/messages/` | GET | — | **Backend ready (s46)**: FE to adopt | FBG‑002 (first gate by `User.role`) |
 | Tasks | SCR‑ORG‑015/016 | `leads/tasks/`, `leads/tasks/{id}/` | GET/POST/PATCH/DELETE | membership visibility (staff → org, agents → assigned or on their leads); filters `due=today|overdue|upcoming` (open only), `status`, `mine=true`, `lead`; ordered by `due_at`, 20/page; no DELETE (cancel = `status: cancelled`); agents create only for themselves; due must be future and ≤ 1 year; `remind_at` ≤ due | Ready | Filters verified session 6; FBG‑056 (no lead name) |
 | Offers | SCR‑ORG‑055/056 | `leads/offers/`, `…/{id}/`, `…/{id}/decide/`, `…/summary/` | GET/POST | never edited; counter via new offer with `previous` | Ready | — |
@@ -121,7 +122,7 @@
 | Threads (responder side) | SCR‑ORG‑020/022 | `threads/`, `threads/{id}/`, `…/messages/`, `…/read/`, `…/sharing/`, `…/close/`, `…/report/`, `…/block/`, `…/attachments/{attachment_id}/` | GET/POST | list returns consumer's own threads or responder threads. Used (session 7): `threads/?side=responder&page` (page‑number, newest first, `unread`, `counterpart` name/phone only when shared), `…/messages/?limit&offset` (plain array, newest first, `warnings`, `attachments`), `POST …/read/`; replies `POST …/messages/ {body}` with `Idempotency-Key` (201 message; 409 `enquiry.closed`; 429 limit/throttle; 403 blocked; body ≤ 2000) and `POST …/close/` (session 7, verified live). Agents see threads of leads assigned to them; managers the org's | Ready (verified live) | — |
 | Org realtime | SCR‑ORG‑000/021 | `ws/agent/org/{org_id}/` | WS | auth by `access_token` cookie on upgrade (or `?token=`); server → `connected`, `agent_message`, `pong`, `error`; client → `ping`, send | **Backend ready (s46)**: FE to adopt | FBG‑006 (events: inbound message, new lead, assignment, hand‑off, notification) |
 | Copilot stream | SCR‑ORG‑021 | `ws/agent/copilot/session/{session_id}/` | WS | `copilot_update` events | Ready | — |
-| Template send | SCR‑ORG‑023 | `leads/{id}/send-template/`, `whatsapp/templates/` | POST/GET | Idempotency‑Key required; see §15.4 | **Backend ready (s46)**: FE to adopt | FBG‑017 (§15.4) |
+| Template send | SCR‑ORG‑023 | `leads/{id}/send-template/`, `whatsapp/templates/` | POST/GET | Idempotency‑Key required; see §15.4 | **Integrated** (s27) | FBG‑091 (names only) |
 | Templates list | SCR‑ORG‑023/097 | `campaigns/templates/` | GET | approved templates | Ready | — |
 
 ## 6. Listings, media, AI assistant, insights
@@ -382,6 +383,8 @@ As built, two more types: `message.status` (delivery/read status from Meta, FBG�
 `event` (string), `path` (frontend path already computed server‑side), `entity: {type, id}`, `organization_id`.
 
 ## Contracts shipped in backend session 47 (2026‑12‑03)
+
+**Frontend (s25, FE‑CRM‑013):** adopted FBG‑063, 064, 066–070, 072, 074–076, 078, 080, 083–085. FBG‑065 was s23.
 
 These override older notes above that mention the same gap.
 

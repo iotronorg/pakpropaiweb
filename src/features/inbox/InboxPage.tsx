@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { useLead } from "@/features/leads/api";
+import { toApiError } from "@/lib/api/errors";
 import { formatPhone, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ import {
   oldestFirst,
   searchTerm,
   useInbox,
+  useConversation,
   useLeadMessages,
   useMarkConversationRead,
   useMarkThreadRead,
@@ -158,7 +160,8 @@ function InboxScreen({ orgId }: { orgId: string }) {
           <WhatsAppConversation
             key={open.id}
             orgId={orgId}
-            row={openRow}
+            sessionId={open.id}
+            listRow={openRow}
             listLoading={list.isPending}
             onBack={() => set({ open: null })}
           />
@@ -311,12 +314,13 @@ function ConversationHeader({ title, subtitle, onBack, actions }: { title: React
 }
 
 /**
- * A WhatsApp conversation, shown through its lead (messages, state, replies). Rows come from
- * the list: there is no single-conversation endpoint, so a link to one not on the loaded
- * list says so (FBG-063).
+ * A WhatsApp conversation, shown through its lead (messages, state, replies). The row comes from
+ * the list, or is read on its own when a link opens one that isn't loaded (FBG-064).
  */
-function WhatsAppConversation({ orgId, row, listLoading, onBack }: { orgId: string; row?: InboxRow; listLoading: boolean; onBack: () => void }) {
+function WhatsAppConversation({ orgId, sessionId, listRow, listLoading, onBack }: { orgId: string; sessionId: string; listRow?: InboxRow; listLoading: boolean; onBack: () => void }) {
   const t = useTranslations("inbox");
+  const single = useConversation(orgId, sessionId, !listRow && !listLoading);
+  const row = listRow ?? single.data;
   const leadId = row?.lead_id ?? "";
   const lead = useLead(orgId, leadId, Boolean(leadId));
   const log = useLeadMessages(orgId, leadId, Boolean(leadId));
@@ -335,8 +339,14 @@ function WhatsAppConversation({ orgId, row, listLoading, onBack }: { orgId: stri
   }, [row, unread, stamp, mutate]);
 
   if (!row) {
-    return listLoading ? (
+    const missing = single.error && toApiError(single.error).kind === "not_found";
+    return listLoading || single.isPending ? (
       <div className="p-4"><SkeletonRows rows={4} /></div>
+    ) : !missing ? (
+      <>
+        <ConversationHeader onBack={onBack} title={t("conversationLabel")} />
+        <div className="p-4"><ErrorState error={single.error} onRetry={() => single.refetch()} /></div>
+      </>
     ) : (
       <>
         <ConversationHeader onBack={onBack} title={t("notListed.title")} />

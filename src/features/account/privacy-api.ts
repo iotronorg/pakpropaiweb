@@ -1,5 +1,5 @@
 /**
- * FE-ACC-001 part 2: privacy endpoints, checked against pakpropai@b25ddb2 (code and live).
+ * FE-ACC-001 part 2: privacy endpoints, checked against pakpropai@c045d69 (code and live).
  *
  *   GET me/preferences/               {consent, consent_text, items[]}
  *   PUT me/preferences/consent/       {consent}; turning it off deletes every item and the 90-day activity
@@ -8,11 +8,13 @@
  *   POST compliance/export/           202 {id, status}; 200 with the open request if one is under an hour old
  *   GET compliance/export/{id}/       {id, status, requested_at, expires_at}; own exports only (404 otherwise)
  *   GET compliance/export/{id}/download/   JSON file; 404 once expired (7 days by default)
- *   DELETE compliance/my-data/        202, or 409 {detail} for owners, staff and open reservations.
+ *   GET compliance/export/            {results: own exports, newest first, at most 20} (FBG-084)
+ *   GET compliance/consent/           {results: [{purpose, chosen, is_active, editable, updated_at}]} (FBG-083)
+ *   POST compliance/consent/          {purpose, revoke} → {purpose, is_active}; AI memory is not editable there
+ *   DELETE compliance/my-data/        202 (cookies cleared), or 409 with a code (FBG-085): owners, staff, reservations.
  *                                     The account is blocked at once. There is no undo and no status to read.
  *
  * Not used:
- *   compliance/consent/ can't be read back, 404s outside EU/UK organizations, and nothing acts on it (FBG-083).
  *   compliance/rtbf/* is for admins erasing a customer, not for deleting your own account.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -60,6 +62,32 @@ export function useForget() {
   });
 }
 
+/* ── Choices ──────────────────────────────────────────────────────────────── */
+
+export type ConsentRow = { purpose: string; is_active: boolean; editable: boolean };
+
+/** The purposes this page has texts for, in order; AI memory has its own card. */
+export const CONSENT_PURPOSES = ["ai_processing", "marketing", "analytics"] as const;
+export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
+export const CONSENT_KEY = ["account", "consent"] as const;
+
+export function useConsents() {
+  return useQuery({
+    queryKey: CONSENT_KEY,
+    queryFn: async () => (await api.get<{ results: ConsentRow[] }>("/compliance/consent/")).data.results,
+  });
+}
+
+export function useSetConsent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ purpose, on }: { purpose: ConsentPurpose; on: boolean }) =>
+      (await api.post<{ purpose: string; is_active: boolean }>("/compliance/consent/", { purpose, revoke: !on })).data,
+    onSuccess: (r) =>
+      qc.setQueryData<ConsentRow[]>(CONSENT_KEY, (rows) => rows?.map((x) => (x.purpose === r.purpose ? { ...x, is_active: r.is_active } : x))),
+  });
+}
+
 /* ── Data export ──────────────────────────────────────────────────────────── */
 
 export type ExportStatus = "pending" | "processing" | "ready" | "expired";
@@ -80,6 +108,14 @@ export function useDataExport(id: string) {
   });
 }
 
+/** Newest first, at most 20 (FBG-084). */
+export function useExports() {
+  return useQuery({
+    queryKey: ["account", "exports"],
+    queryFn: async () => (await api.get<{ results: DataExport[] }>("/compliance/export/")).data.results,
+  });
+}
+
 export const requestExport = async () => (await api.post<{ id: string }>("/compliance/export/")).data.id;
 
 export async function downloadExport(id: string): Promise<void> {
@@ -92,33 +128,15 @@ export async function downloadExport(id: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** The API has no list of exports (FBG-084): remember the latest id in this browser. The id alone opens nothing. */
-const exportKey = (userId: string) => `realtron_export:${userId}`;
-export function rememberedExport(userId: string): string | null {
-  try {
-    return localStorage.getItem(exportKey(userId));
-  } catch {
-    return null;
-  }
-}
-export function rememberExport(userId: string, id: string | null): void {
-  try {
-    if (id) localStorage.setItem(exportKey(userId), id);
-    else localStorage.removeItem(exportKey(userId));
-  } catch {
-    /* storage blocked: the export page itself still works */
-  }
-}
-
 /* ── Account deletion ─────────────────────────────────────────────────────── */
 
 export const deleteMyAccount = () => api.delete("/compliance/my-data/");
 
 export type DeleteBlock = "owner" | "staff" | "reservation";
-/** The 409 has no machine code, only these English texts (apps/compliance/erasure.blocked_reason). */
-export function deleteBlock(detail: string): DeleteBlock | null {
-  if (detail.startsWith("Transfer the ownership")) return "owner";
-  if (detail.startsWith("Staff accounts")) return "staff";
-  if (detail.startsWith("A reservation")) return "reservation";
-  return null;
-}
+const BLOCKS: Record<string, DeleteBlock> = {
+  "account.owns_organization": "owner",
+  "account.staff": "staff",
+  "account.reservation_open": "reservation",
+};
+/** Why a deletion was refused, from the 409's code (FBG-085). */
+export const deleteBlock = (code: string): DeleteBlock | null => BLOCKS[code] ?? null;

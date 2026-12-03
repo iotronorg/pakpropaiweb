@@ -15,11 +15,21 @@
  * flow clears any stale session first (FBG-077).
  */
 import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { api } from "@/lib/api";
+import { toApiError } from "@/lib/api/errors";
 import type { User } from "@/types";
 
 export type MfaStatus = { enabled: boolean; required: boolean; enforced: boolean; recovery_codes_remaining: number };
 export type MfaSetup = { secret: string; otpauth_uri: string; qr_png: string };
+
+/** Tries left after a wrong code, and how long a lock lasts (FBG-076); null when the answer doesn't say. */
+export function mfaLimits(e: unknown): { left: number | null; minutes: number | null } {
+  const body = isAxiosError(e) && e.response?.data && typeof e.response.data === "object" ? (e.response.data as Record<string, unknown>) : {};
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const seconds = num(body.retry_after) ?? toApiError(e).retryAfterSeconds;
+  return { left: num(body.attempts_remaining), minutes: seconds == null ? null : Math.max(1, Math.ceil(seconds / 60)) };
+}
 
 export const MFA_STATUS_KEY = ["auth", "mfa"] as const;
 

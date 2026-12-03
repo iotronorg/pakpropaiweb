@@ -1,7 +1,7 @@
 /**
  * Design-system primitives: Button, StatusBadge, EmptyState, ErrorState, Skeleton.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge";
@@ -9,6 +9,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 import { axe } from "jest-axe";
+import { TestProviders } from "@/test/render";
+
+/** Primitives always render inside the app's providers (their default texts come from the `ui` messages). */
+const render = (ui: React.ReactElement, options?: Parameters<typeof rtlRender>[1]) => rtlRender(ui, { wrapper: TestProviders, ...options });
 
 function httpError(status: number, data: unknown) {
   const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;

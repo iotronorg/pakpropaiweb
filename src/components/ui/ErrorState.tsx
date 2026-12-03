@@ -5,7 +5,8 @@
  * FRONTEND_ARCHITECTURE §5.3. Accepts any thrown value and normalises it.
  */
 import { AlertCircle, Lock, WifiOff } from "lucide-react";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { useTranslations } from "next-intl";
+import { ownMessage, toApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -23,17 +24,12 @@ export function ErrorState({
   variant?: "inline" | "page";
   className?: string;
 }) {
+  const t = useTranslations("ui.error");
   const e = toApiError(error);
   const Icon = e.kind === "network" ? WifiOff : e.kind === "forbidden" || e.kind === "not_found" ? Lock : AlertCircle;
   const heading =
     title ??
-    (e.kind === "forbidden"
-      ? "No access"
-      : e.kind === "not_found"
-        ? "Not available"
-        : e.kind === "network"
-          ? "You're offline"
-          : "Couldn't load this");
+    t(`title.${e.kind === "forbidden" || e.kind === "not_found" || e.kind === "network" ? e.kind : "other"}`);
   const retryable = onRetry && e.kind !== "forbidden" && e.kind !== "not_found";
 
   return (
@@ -47,15 +43,15 @@ export function ErrorState({
     >
       <Icon aria-hidden className="mb-3 size-6 text-danger-fg" />
       <p className="text-base font-semibold text-default">{heading}</p>
-      <p className="mt-1 max-w-[52ch] text-sm text-muted">{errorMessage(e)}</p>
+      <p className="mt-1 max-w-[52ch] text-sm text-muted">{ownMessage(e) ?? t(`message.${e.kind}`)}</p>
       {e.requestId && (
         <p className="mt-2 text-xs text-subtle">
-          Reference: <span className="font-mono select-all">{e.requestId}</span>
+          {t("reference")} <span className="font-mono select-all">{e.requestId}</span>
         </p>
       )}
       {retryable && (
         <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
-          Try again
+          {t("retry")}
         </Button>
       )}
     </div>

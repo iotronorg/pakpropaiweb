@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useFieldControl } from "./Field";
 import { controlBox, invalidBorder } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { useTranslations } from "next-intl";
 
 export type ComboboxOption = { value: string; label: string; description?: string; disabled?: boolean };
 
@@ -49,10 +50,10 @@ export type ComboboxProps =
 export function Combobox(props: ComboboxProps) {
   const {
     options,
-    placeholder = "Select…",
-    searchPlaceholder = "Search…",
-    emptyText = "No matches",
-    loadingText = "Loading…",
+    placeholder: placeholderProp,
+    searchPlaceholder: searchPlaceholderProp,
+    emptyText: emptyTextProp,
+    loadingText: loadingTextProp,
     onSearchChange,
     loading = false,
     disabled,
@@ -62,6 +63,11 @@ export function Combobox(props: ComboboxProps) {
     className,
     clearLabel,
   } = props;
+  const tu = useTranslations("ui");
+  const placeholder = placeholderProp ?? tu("select");
+  const searchPlaceholder = searchPlaceholderProp ?? tu("search");
+  const emptyText = emptyTextProp ?? tu("noMatches");
+  const loadingText = loadingTextProp ?? tu("loading");
   const field = useFieldControl({ id, describedBy: props["aria-describedby"], invalid, required });
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

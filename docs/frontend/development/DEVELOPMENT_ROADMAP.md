@@ -8,7 +8,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 
 | Order | Phase | Milestone | Priority | Depends on | Backend gaps that must close | Status |
 |---|---|---|---|---|---|---|
-| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (16/22; nothing blocked; FE‑FOUND‑011 done s12) |
+| 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (19/22; FE‑FOUND‑013/016/017 done s29; FE‑FOUND‑012 waits for approval of `orval`) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (12/17 — shell, home v1, login switch, legacy links, session bootstrap s8, WhatsApp settings s11, org settings s13, team s14, invitations s15, setup guide + go‑live s16, two‑step sign‑in s17, MFA setup s18) |
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Completed** (8/8) — FE‑PROP‑004 done s12 on `markets/{code}/` |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (14/17; s23: FE‑CRM‑012 done; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
@@ -21,9 +21,9 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `npm run api:generate` produces types; CI fails on drift | Pending — FE‑FOUND‑012 (FBG‑027 shipped s46) |
-| 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | Partly — listing v1 fields guarded by a Jest source scan (`listing-v2.test.ts`, session 5); the rest is FE‑FOUND‑013 (scoped rollout) |
-| 3 | Every primitive has tests incl. keyboard and axe | Met for batches 1–2 and inputs; batch 3 (FE‑FOUND‑021) pending |
+| 1 | `npm run api:generate` produces types; CI fails on drift | Pending — FE‑FOUND‑012 (FBG‑027 shipped s46); waits for approval of `orval` (s29) |
+| 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | **Met (s29)** for migrated code — `design-system/no-raw-styles` (FE‑FOUND‑013); listing v1 fields by the `listing-v2.test.ts` source scan. Legacy screens join as they migrate |
+| 3 | Every primitive has tests incl. keyboard and axe | **Met** — batches 1–3 and inputs (batch 3 FE‑FOUND‑021, s5; corrected s29: this row still said pending) |
 | 4 | Capability matrix unit test matches ROLE_AND_PERMISSION_MATRIX §4 | **Met** (doc‑parity test) |
 | 5 | Query keys include org ID in WS‑ORG; interceptor sets `X-Organization-ID` from the route | **Met** — `/w/[orgId]` guard sets the header (tested end‑to‑end with MSW); `orgKey()` helper |
 
@@ -33,8 +33,8 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 2. ~~Adopt shipped contracts, batches 1–2~~ — **done s9/s10** (FE‑CRM‑009, FE‑CRM‑007 part 2, FE‑CRM‑010 unified inbox + conversation state). Batch 3 = FE‑CRM‑011 (routing FBG‑061 / KI‑FE‑060, lead detail follow‑ups KI‑FE‑049) — small, P2; take it after FE‑CRM‑008.
 3. ~~FE‑CRM‑008 bulk assign~~ — **done s10** (new lead → FE‑CRM‑012, blocked by FBG‑065). ~~FE‑ORG‑003 WhatsApp settings~~ — **done s11** (onboarding + go‑live → FE‑ORG‑006).
 4. ~~FE‑PROP‑004 + FE‑FOUND‑011 market config~~ — **done s12** (Phase 2 complete, ahead of backend T‑1070g‑2). ~~FE‑ORG‑002 org settings~~ — **done s13** (agency ORN in the profile; agent BRN → FE‑ACC‑001). ~~FE‑ORG‑004 Team~~ — **done s14**. ~~FE‑ACC‑002 invitations~~ — **done s15** (`/account` area exists). ~~FE‑ORG‑006~~ — **done s16**. ~~FE‑AUTH‑002~~ — **done s17**. ~~FE‑AUTH‑003~~ — **done s18**. ~~FE‑ACC‑001~~ — **done s19/s20**. ~~FE‑AUTH‑006~~ — **done s21**. ~~FE‑AUTH‑004~~ — **done s22**. **Next:** FE‑AUTH‑005.
-5. FE‑WA‑003 templates, FE‑CRM‑005 notes, realtime (FBG‑006) replacing polling.
-6. FE‑FOUND‑013 lint, FE‑FOUND‑020 Playwright projects, FE‑FOUND‑022 guards (with their first screens).
+5. ~~FE‑WA‑003 templates, FE‑CRM‑005 notes~~ — **done s26/s27**; ~~realtime (FBG‑006)~~ — **done s29** (FE‑FOUND‑017; refreshes queries, polling kept).
+6. ~~FE‑FOUND‑013 lint~~, ~~FE‑FOUND‑016~~ — **done s29**. **Next:** FE‑FOUND‑020 Playwright projects; FE‑FOUND‑022 guards with their first screens (FE‑MOD‑001, FE‑ADMIN‑001); FE‑FOUND‑012 after the `orval` answer.
 
 ## Deferred features
 
@@ -79,3 +79,8 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s22) | FE‑AUTH‑004 done; next FE‑AUTH‑005 | Last auth task of Phase 1 |
 | 2026‑12‑03 (s23) | FE‑AUTH‑005 and FE‑CRM‑012 done; FE‑CRM‑013 added (adopt backend session 47); next FE‑ORG‑005 | Backend `c045d69` closed FBG‑063…085, which unblocked FE‑CRM‑012 |
 | 2026‑12‑03 (s24) | FE‑ORG‑005 done: Phase 1 complete. Terms and Privacy rewritten and opened. Next FE‑CRM‑013 | Owner chose Home v2 and the legal pages |
+| 2026‑12‑03 (s25) | FE‑CRM‑013 done. Next FE‑CRM‑005 | Adopted the backend session 47 contracts |
+| 2026‑12‑03 (s26) | FE‑CRM‑005 done. Next FE‑WA‑003 | Notes timeline |
+| 2026‑12‑03 (s27) | FE‑WA‑003 done. Next FE‑CRM‑011 | Templates after 24 h |
+| 2026‑12‑03 (s28) | FE‑CRM‑011 done: Phase 3 complete. Next: the Phase 0 tasks | Last Phase 3 task |
+| 2026‑12‑03 (s29) | FE‑FOUND‑013, ‑016, ‑017 done. FE‑FOUND‑012 needs a new dev dependency (`orval`): asked the owner instead of starting it. Next: FE‑FOUND‑020 | Phase 0 tasks without new packages first |

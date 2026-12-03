@@ -119,8 +119,12 @@ describe("two-step page", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/organization"));
   });
 
-  it("wrong codes keep the challenge, warn before the lock and show it after the fifth", async () => {
-    const sent = mockVerify(() => HttpResponse.json({ detail: "Invalid or already used code." }, { status: 400 }));
+  it("wrong codes keep the challenge and warn with the backend's own count; none left shows the lock (FBG-076)", async () => {
+    let left = 5;
+    const sent = mockVerify(() => {
+      left -= 1;
+      return HttpResponse.json({ detail: "Invalid or already used code.", attempts_remaining: left }, { status: 400 });
+    });
     challenge();
     renderWithProviders(<MfaPage />);
     const attempt = async () => {
@@ -137,7 +141,6 @@ describe("two-step page", () => {
     expect(getMfaChallenge()).not.toBeNull();
     await attempt();
     expect(await screen.findByText(/1 more wrong code locks sign-in/)).toBeInTheDocument();
-    // the fifth wrong code locks (backend: failures >= 5) — no further try is offered
     fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(await screen.findByText("Too many attempts")).toBeInTheDocument();
@@ -146,7 +149,7 @@ describe("two-step page", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("expired challenge (401): sign in again; lockout (429): wait 15 minutes", async () => {
+  it("expired challenge (401): sign in again; lockout (429): wait as long as the answer says", async () => {
     mockVerify(() => HttpResponse.json({ detail: "MFA session expired. Log in again." }, { status: 401 }));
     challenge();
     const a = renderWithProviders(<MfaPage />);
@@ -156,12 +159,13 @@ describe("two-step page", () => {
     expect(getMfaChallenge()).toBeNull();
     a.unmount();
 
-    mockVerify(() => HttpResponse.json({ detail: "Too many attempts." }, { status: 429 }));
+    mockVerify(() => HttpResponse.json({ detail: "Too many attempts.", retry_after: 301 }, { status: 429 }));
     challenge();
     renderWithProviders(<MfaPage />);
     fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(await screen.findByText("Too many attempts")).toBeInTheDocument();
+    expect(screen.getByText(/Wait 6 minutes/)).toBeInTheDocument();
   });
 
   it("recovery code: switch, send as typed (trimmed), say how many remain, then continue", async () => {

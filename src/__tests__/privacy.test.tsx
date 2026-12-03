@@ -9,7 +9,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { AccountDeletedPage } from "@/features/account/AccountDeletedPage";
 import { ExportPage } from "@/features/account/ExportPage";
 import { PrivacyPage } from "@/features/account/PrivacyPage";
-import { deleteBlock, exportState, rememberExport, rememberedExport, type DataExport, type Memory } from "@/features/account/privacy-api";
+import { deleteBlock, exportState, type DataExport, type Memory } from "@/features/account/privacy-api";
 import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import type { Session } from "@/lib/session/types";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
@@ -41,10 +41,20 @@ const item = (id: string, key: string, value: unknown, source: "stated" | "infer
   id, market: "AE", key, value, source, confidence: 1, updated_at: "2026-12-03T08:00:00Z",
 });
 
+const consents = [
+  { purpose: "marketing", is_active: true, editable: true },
+  { purpose: "analytics", is_active: true, editable: true },
+  { purpose: "ai_memory", is_active: false, editable: false },
+  { purpose: "ai_processing", is_active: true, editable: true },
+  { purpose: "future_purpose", is_active: true, editable: true },
+];
+
 function mockMemory(start: Partial<Memory> = {}) {
   let current: Memory = { consent: false, consent_text: "x", items: [], ...start };
   const calls: string[] = [];
   server.use(
+    http.get(apiUrl("/compliance/export/"), () => HttpResponse.json({ results: [] })),
+    http.get(apiUrl("/compliance/consent/"), () => HttpResponse.json({ results: consents })),
     http.get(apiUrl("/me/preferences/"), () => HttpResponse.json(current)),
     http.put(apiUrl("/me/preferences/consent/"), async ({ request }) => {
       const { consent } = (await request.json()) as { consent: boolean };
@@ -71,6 +81,40 @@ function page(ui: React.ReactElement, session: Session = agent) {
   queryClient.setQueryDefaults(SESSION_QUERY_KEY, { staleTime: Infinity });
   return { ...renderWithProviders(<ToastProvider>{ui}</ToastProvider>, { session, queryClient }), queryClient };
 }
+
+describe("choices (FBG-083)", () => {
+  it("each choice is saved at once; AI memory and unknown purposes aren't listed here", async () => {
+    mockMemory();
+    const sent: unknown[] = [];
+    server.use(
+      http.post(apiUrl("/compliance/consent/"), async ({ request }) => {
+        const b = (await request.json()) as { purpose: string; revoke: boolean };
+        sent.push(b);
+        return HttpResponse.json({ purpose: b.purpose, is_active: !b.revoke });
+      }),
+    );
+    page(<PrivacyPage />);
+    const ai = await screen.findByRole("switch", { name: "AI replies to my messages" });
+    await screen.findByRole("switch", { name: "Remember my preferences" });
+    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    fireEvent.click(ai);
+    await waitFor(() => expect(ai).toHaveAttribute("aria-checked", "false"));
+    await waitFor(() => expect(ai).toBeEnabled());
+    fireEvent.click(ai);
+    await waitFor(() => expect(ai).toHaveAttribute("aria-checked", "true"));
+    expect(sent).toEqual([{ purpose: "ai_processing", revoke: true }, { purpose: "ai_processing", revoke: false }]);
+  });
+
+  it("a failed change says so and stays as it was", async () => {
+    mockMemory();
+    server.use(http.post(apiUrl("/compliance/consent/"), () => apiError(500, "server_error", "x")));
+    page(<PrivacyPage />);
+    const sw = await screen.findByRole("switch", { name: "Marketing messages" });
+    fireEvent.click(sw);
+    await screen.findByText("Couldn't save that change");
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+});
 
 describe("AI memory", () => {
   it("turns on at once; turning off asks first; accessible", async () => {
@@ -140,21 +184,23 @@ describe("data export", () => {
     expect(exportState({ ...EXP, status: "pending", expires_at: null })).toBe("pending");
   });
 
-  it("requesting opens the status page and remembers it for this user only", async () => {
+  it("requesting opens the status page", async () => {
     mockMemory();
     server.use(http.post(apiUrl("/compliance/export/"), () => HttpResponse.json({ id: "ex-1", status: "pending" }, { status: 202 })));
     page(<PrivacyPage />);
     fireEvent.click(screen.getByRole("button", { name: "Request my data" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/account/privacy/exports/ex-1"));
-    expect(rememberedExport("user-1")).toBe("ex-1");
-    expect(rememberedExport("user-2")).toBeNull();
   });
 
-  it("the last request is linked", () => {
+  it("earlier files are listed with their state (FBG-084)", async () => {
     mockMemory();
-    rememberExport("user-1", "ex-1");
-    page(<PrivacyPage />);
-    expect(screen.getByRole("link", { name: "Open my last request" })).toHaveAttribute("href", "/account/privacy/exports/ex-1");
+    server.use(http.get(apiUrl("/compliance/export/"), () => HttpResponse.json({ results: [EXP, { ...EXP, id: "ex-0", status: "expired", expires_at: null }] })));
+    const { container } = page(<PrivacyPage />);
+    const items = within(await screen.findByRole("list", { name: "Your data files" })).getAllByRole("listitem");
+    expect(within(items[0]).getByRole("link")).toHaveAttribute("href", "/account/privacy/exports/ex-1");
+    expect(items[0]).toHaveTextContent("Ready");
+    expect(items[1]).toHaveTextContent("Deleted");
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("ready: downloads the file; a file removed meanwhile is explained", async () => {
@@ -191,15 +237,12 @@ describe("data export", () => {
     page(<ExportPage id="ex-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Request a new file" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/account/privacy/exports/ex-2"));
-    expect(rememberedExport("user-1")).toBe("ex-2");
   });
 
-  it("an unknown request is explained and no longer linked", async () => {
-    rememberExport("user-1", "ex-1");
+  it("an unknown request is explained", async () => {
     server.use(http.get(apiUrl("/compliance/export/ex-1/"), () => apiError(404, "not_found", "x")));
     page(<ExportPage id="ex-1" />);
     await screen.findByText(/can't find this request/);
-    expect(rememberedExport("user-1")).toBeNull();
   });
 });
 
@@ -235,22 +278,22 @@ describe("delete account", () => {
     expect(calls()).toBe(1);
   });
 
-  it("when the backend can't sign out any more, the next page is told", async () => {
+  it("a refused sign-out doesn't stop it: the answer already cleared the cookies (FBG-085)", async () => {
     mockDelete(queued, false);
     page(<PrivacyPage />);
     await confirmWith("DELETE");
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login/account-deleted?wait=1"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login/account-deleted"));
   });
 
   it("a refusal is explained and the account stays", async () => {
-    mockDelete(() => apiError(409, "conflict", "A reservation is in progress."));
+    mockDelete(() => apiError(409, "account.reservation_open", "Any text."));
     page(<PrivacyPage />);
     await confirmWith("DELETE");
     await screen.findByText(/You have a reservation in progress/);
     expect(replace).not.toHaveBeenCalled();
-    expect(deleteBlock("Transfer the ownership of your organization first.")).toBe("owner");
-    expect(deleteBlock("Staff accounts are removed by an administrator.")).toBe("staff");
-    expect(deleteBlock("Something else")).toBeNull();
+    expect(deleteBlock("account.owns_organization")).toBe("owner");
+    expect(deleteBlock("account.staff")).toBe("staff");
+    expect(deleteBlock("account.blocked")).toBeNull();
   });
 
   it("owners get a link to their team instead of the button; admins are told who can do it", async () => {
@@ -264,14 +307,9 @@ describe("delete account", () => {
     expect(screen.getByText("An administrator removes staff accounts.")).toBeInTheDocument();
   });
 
-  it("the final page drops this tab's data; the wait note only when needed", () => {
+  it("the final page drops this tab's data", () => {
     const a = page(<AccountDeletedPage />);
     expect(a.queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
-    expect(screen.queryByText(/15 minutes/)).toBeNull();
-    a.unmount();
-    search = "wait=1";
-    page(<AccountDeletedPage />);
-    expect(screen.getByText(/15 minutes/)).toBeInTheDocument();
   });
 });
 

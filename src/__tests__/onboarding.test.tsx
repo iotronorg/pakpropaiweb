@@ -115,7 +115,7 @@ describe("setup guide", () => {
     render(<SetupGuidePage orgId={TEST_ORG_ID} />);
     await waitFor(() => expect(within(stepCard("Organization profile")).getByText("Can't check")).toBeInTheDocument());
     expect(within(stepCard("Market and licence")).getByText("Can't check")).toBeInTheDocument();
-    expect(screen.getAllByText(/Only the owner, signed in with an organization account/)).toHaveLength(2);
+    expect(screen.getAllByText(/We couldn't read the profile/)).toHaveLength(2);
     expect(screen.getByText("0 of 7 steps done")).toBeInTheDocument();
   });
 

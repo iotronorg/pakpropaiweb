@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * SCR-ACC-009 Privacy & data (FE-ACC-001) at /account/privacy: what the AI remembers, a copy of your data,
- * deleting the account. See privacy-api.ts for the backend rules and the two endpoints left out on purpose.
+ * SCR-ACC-009 Privacy & data (FE-ACC-001) at /account/privacy: choices, what the AI remembers, a copy of your data,
+ * deleting the account. See privacy-api.ts for the backend rules and the endpoint left out on purpose.
  */
 import { Download, Lock, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -20,11 +20,11 @@ import { Alert, Card, CardHeader, IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { logout } from "@/lib/api";
 import { errorMessage, toApiError } from "@/lib/api/errors";
-import { formatArea, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { formatArea, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { sessionClosed } from "@/lib/session/expiry";
 import { useSession } from "@/lib/session/use-session";
 import {
-  deleteBlock, deleteMyAccount, rememberExport, rememberedExport, requestExport, useForget, useMemory, useSetMemory,
+  CONSENT_PURPOSES, deleteBlock, deleteMyAccount, exportState, requestExport, useConsents, useExports, useForget, useMemory, useSetConsent, useSetMemory,
   type MemoryItem,
 } from "./privacy-api";
 
@@ -41,10 +41,48 @@ export function PrivacyPage() {
         </h1>
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </header>
+      <ConsentCard />
       <MemoryCard />
       <ExportCard />
       <DeleteCard />
     </div>
+  );
+}
+
+/* ── Choices ──────────────────────────────────────────────────────────────── */
+
+function ConsentCard() {
+  const t = useTranslations("accountPrivacy.choices");
+  const q = useConsents();
+  const set = useSetConsent();
+  const toast = useToast();
+  return (
+    <Card>
+      <CardHeader title={t("title")} description={t("body")} level={2} />
+      <div className="space-y-3 px-4 py-3">
+        {q.isPending ? (
+          <Skeleton className="h-32 w-full" />
+        ) : q.error ? (
+          <ErrorState error={q.error} onRetry={() => q.refetch()} />
+        ) : (
+          CONSENT_PURPOSES.map((purpose) => {
+            const row = q.data.find((r) => r.purpose === purpose && r.editable);
+            return row ? (
+              <Switch
+                key={purpose}
+                label={t(`${purpose}.label`)}
+                description={t(`${purpose}.body`)}
+                checked={row.is_active}
+                disabled={set.isPending}
+                onCheckedChange={(on) =>
+                  set.mutate({ purpose, on }, { onError: (e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }) })
+                }
+              />
+            ) : null;
+          })
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -163,14 +201,13 @@ function ExportCard() {
   const toast = useToast();
   const { data: session } = useSession();
   const [busy, setBusy] = useState(false);
-  const userId = session?.user.id;
-  const last = userId ? rememberedExport(userId) : null;
+  const locale = useLocale() as AppLocale;
+  const q = useExports();
 
   async function start() {
     setBusy(true);
     try {
       const id = await requestExport();
-      if (userId) rememberExport(userId, id);
       router.push(`/account/privacy/exports/${id}`);
     } catch (e) {
       toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
@@ -181,15 +218,24 @@ function ExportCard() {
   return (
     <Card>
       <CardHeader title={t("title")} description={t("body")} level={2} />
-      <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+      <div className="space-y-3 px-4 py-3">
         <Button variant="secondary" icon={<Download aria-hidden className="size-4" />} loading={busy} onClick={() => void start()}>
           {t("request")}
         </Button>
-        {last && (
-          <Link href={`/account/privacy/exports/${last}`} className={linkClass}>
-            {t("last")}
-          </Link>
-        )}
+        {q.error ? (
+          <ErrorState error={q.error} onRetry={() => q.refetch()} />
+        ) : q.data && q.data.length > 0 ? (
+          <ul className="divide-y divide-[var(--ds-border-default)]" aria-label={t("listLabel")}>
+            {q.data.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-x-3 py-2 text-sm">
+                <Link href={`/account/privacy/exports/${e.id}`} className={linkClass}>
+                  {t("requestedAt", { date: formatDateTime(e.requested_at, { locale, timeZone: session?.timeZone ?? undefined }) })}
+                </Link>
+                <span className="text-muted">{t(`states.${exportState(e)}`)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </Card>
   );
@@ -212,15 +258,14 @@ function DeleteCard() {
       await deleteMyAccount();
     } catch (e) {
       const api = toApiError(e);
-      const block = api.status === 409 ? deleteBlock(api.message) : null;
+      const block = api.status === 409 ? deleteBlock(api.code) : null;
       throw block ? new Error(t(`blocked.${block}`)) : e;
     }
     sessionClosed();
-    // The account is blocked as soon as the job runs. After that the backend refuses to sign out (and to clear
-    // its cookies), so a sign-in on this browser fails until the access cookie ends (FBG-085): the page says so.
-    const signedOut = await logout().then(() => true, () => false);
+    // The answer already cleared the cookies (FBG-085); this is for anything left, and may be refused.
+    await logout().catch(() => undefined);
     // The next page clears this tab's data: doing it here would make the account shell refetch the session.
-    router.replace(`/login/account-deleted${signedOut ? "" : "?wait=1"}`);
+    router.replace("/login/account-deleted");
   }
 
   return (

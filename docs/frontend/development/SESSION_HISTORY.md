@@ -834,3 +834,63 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Correction:** session 23 said the legal pages did not exist. They did; they were unreachable when signed out.
 
 **Blockers:** none. **Next:** FE‑CRM‑013, smallest contracts first (FBG‑063 delivery marks).
+
+## Session 25 — 2026‑12‑03
+
+**Objective and result:** FE‑CRM‑013 completed (14 contracts plus FBG‑068 and FBG‑085). Nothing half done.
+
+**Files created:** `src/features/account/{SessionsCard,LicenceCard}.tsx`, `src/features/account/sessions-api.ts`, `src/__tests__/account-sessions.test.tsx`.
+
+**Blockers:** none. **Next:** FE‑CRM‑005.
+
+## Session 26 — 2026‑12‑03
+
+**Objective and result:** FE‑CRM‑005 completed. Nothing half done.
+
+**Files created:** `src/features/leads/NotesTimeline.tsx`. **Modified:** `features/leads/{api.ts,LeadDetailPage.tsx}`, `messages/*`, `lead-detail.test.tsx`.
+
+**Blockers:** none. **Next:** FE‑WA‑003.
+
+## Session 27 — 2026‑12‑03
+
+**Objective and result:** FE‑WA‑003 completed. New backend gap FBG‑091 recorded.
+
+**Files created:** `src/features/inbox/{TemplateDialog.tsx,template-api.ts}`. **Modified:** `features/inbox/{Reply,MessageLog}.tsx`, `messages/*`, `inbox-reply.test.tsx`.
+
+**Blockers:** none. **Next:** FE‑CRM‑011.
+
+## Session 28 — 2026‑12‑03
+
+**Objective and result:** FE‑CRM‑011 completed. Phase 3 complete.
+
+**Files created:** `src/features/routing/ProfileDialog.tsx`. **Modified:** `features/routing/{api.ts,RoutingPage.tsx}`, `features/leads/LeadDetailPage.tsx`, `messages/*`, `routing.test.tsx`, `lead-detail.test.tsx`.
+
+**Blockers:** none. **Next:** the Phase 0 tasks.
+
+## Session 29 — 2026‑12‑03
+
+**Objective:** the Phase 0 tasks that need no new package: FE‑FOUND‑013, FE‑FOUND‑016, FE‑FOUND‑017.
+
+**Starting state:** HEAD `2a4c315`, sessions 25 to 28 uncommitted (kept). Checked first: tsc clean, 609/609 tests, matching the tracker.
+
+**Tasks completed:** FE‑FOUND‑013 (lint rule), FE‑FOUND‑016 (message checks, `ui` messages), FE‑FOUND‑017 (realtime, verified live). KI‑FE‑016 and KI‑FE‑019 fixed. Nothing half done.
+
+**Not started:** FE‑FOUND‑012 needs the new dev dependency `orval`: asked the owner. FE‑FOUND‑020 and ‑022 left for next session.
+
+**Files created:** `eslint-rules/design-system.cjs`, `src/lib/realtime/{manager.ts,routes.ts,react.tsx}`, `src/features/workspace/RealtimeIndicator.tsx`, tests `design-system-lint.test.ts`, `i18n-messages.test.ts`, `realtime.test.tsx`, `ui-i18n.test.tsx`.
+
+**Files modified:** `eslint.config.mjs`, `jest.setup.ts`, `src/features/workspace/OrgWorkspaceGuard.tsx`, `src/components/layout/workspace/AppShell.tsx`, `src/components/ui/{Dialog,Sheet,Toast,Select,Combobox,DataTable,MarketInputs,ErrorState,Stepper,StatTile}.tsx`, `src/lib/forms/index.tsx`, `src/lib/api/errors.ts`, `src/features/notifications/NotificationBell.tsx`, `src/features/auth/EnrolFlow.tsx`, `src/features/settings/{org-api.ts,parts.tsx}`, `src/messages/{en,ur,ar}.json` (`ui`, `workspace.realtime`), tests `ui-{overlays,primitives,inputs,batch3}.test.tsx` (render inside the app providers); gap analysis, changelog, trackers.
+
+**Bugs fixed:** primitives showed English labels and error texts in Urdu and Arabic; toasts swiped the wrong way in RTL; two `text-white` uses outside the tokens. Own bug found live and fixed: the manager kept retrying (with "Reconnecting") a room the backend refuses during the handshake.
+
+**Tests executed:** see TESTING_STATUS session 29.
+
+**Decisions:** FE‑ADR‑042 (lint scope), FE‑ADR‑043 (one message file per language), FE‑ADR‑044 (realtime refreshes queries, polling stays). New backend gap FBG‑092.
+
+**Problems encountered:** the rule file had to be CommonJS for Jest; the key scanner needed shadowing and `t.has` handling; a test assumed fixed jitter. All fixed and rerun.
+
+**Blockers:** none for the next task. FE‑FOUND‑012 waits for the `orval` answer.
+
+**Stopped at:** three tasks complete; uncommitted (owner commits).
+
+**Next session starts with:** FE‑FOUND‑020 — `npx playwright install chromium`, then projects in `playwright.config.ts`.

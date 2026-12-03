@@ -17,7 +17,7 @@ import { useSession } from "@/lib/session/use-session";
 import { RecoveryCodesReveal } from "./EnrolFlow";
 import { cleanTotp } from "./MfaPage";
 import { AccountSubPage } from "./MfaSetupPage";
-import { MFA_STATUS_KEY, regenerateRecoveryCodes } from "./mfa-api";
+import { mfaLimits, MFA_STATUS_KEY, regenerateRecoveryCodes } from "./mfa-api";
 
 export function RecoveryCodesPage() {
   const t = useTranslations("mfaSetup");
@@ -42,7 +42,7 @@ export function RecoveryCodesPage() {
       setCode("");
       setError(
         err.status === 429
-          ? { title: t("errors.lockedTitle"), body: t("errors.locked") }
+          ? { title: t("errors.lockedTitle"), body: t("errors.locked", { minutes: mfaLimits(e).minutes ?? 15 }) }
           : err.status === 400
             ? { title: t("errors.wrongTitle"), body: t("regen.wrong") }
             : { title: t("errors.genericTitle"), body: errorMessage(e) },

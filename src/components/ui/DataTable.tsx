@@ -32,6 +32,7 @@ import { Button } from "./Button";
 import { ErrorState } from "./ErrorState";
 import { SkeletonRows } from "./Skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { useTranslations } from "next-intl";
 
 export type DataTableColumnMeta = {
   label?: string;
@@ -70,17 +71,9 @@ export type DataTableProps<T> = {
   rowLabel?: (row: T) => string;
   /** Mobile (< md) card for a row; without it the table scrolls horizontally. */
   renderCard?: (row: T) => ReactNode;
-  /** Text overrides (English defaults; screens pass translated strings). */
+  /** Text overrides (defaults from the `ui.table` messages). */
   labels?: Partial<{ selectAll: string; selectRow: string; selected: (n: number) => string; clear: string; columns: string }>;
   className?: string;
-};
-
-const defaults = {
-  selectAll: "Select all rows",
-  selectRow: "Select row",
-  selected: (n: number) => `${n} selected`,
-  clear: "Clear selection",
-  columns: "Columns",
 };
 
 export function DataTable<T>({
@@ -104,7 +97,15 @@ export function DataTable<T>({
   labels,
   className,
 }: DataTableProps<T>) {
-  const l = { ...defaults, ...labels };
+  const tt = useTranslations("ui.table");
+  const l = {
+    selectAll: tt("selectAll"),
+    selectRow: tt("selectRow"),
+    selected: (count: number) => tt("selected", { count }),
+    clear: tt("clear"),
+    columns: tt("columns"),
+    ...labels,
+  };
   const [ownSorting, setOwnSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(initialColumnVisibility ?? {});

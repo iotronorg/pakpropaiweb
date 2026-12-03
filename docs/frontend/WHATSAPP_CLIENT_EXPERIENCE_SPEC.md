@@ -272,7 +272,7 @@ All pages are **mobile‑first**, load in < 2.5 s LCP on 4G, have no navigation 
 | Lead status / stage | Header | `stage`, `move-stage/` | Ready |
 | Hand‑off and control state | TakeControlBar, inbox filter "Needs reply" | `take-control/` | Partial (FBG‑016) |
 | Agent assignment | Header, bulk assign | `assign/`, `bulk-assign/` | Ready |
-| Internal notes | Activity composer ("Add note") | `PATCH leads/{id}/` notes / activities (verify note endpoint; FBG‑045) | Partial |
+| Internal notes | Notes list and "Add note" on the lead page (s26); not in the inbox panel | `POST leads/{id}/activities/` {notes} | Integrated on the lead |
 | Unread counts | Inbox list badges | — | Missing (FBG‑005) |
 | Conversation filters & search | Inbox filter bar | `whatsapp/history/?phone=&state=` | Partial (FBG‑005) |
 | Team inbox & ownership | "Mine / Unassigned / All" | assignment fields | Partial (FBG‑005) |

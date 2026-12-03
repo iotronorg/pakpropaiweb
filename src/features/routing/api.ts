@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * FE-CRM-006 lead routing (SCR-ORG-091) against pakpropai@0dc22d9 `apps/leads/assignment_views.py`:
+ * FE-CRM-006 lead routing (SCR-ORG-091) against pakpropai@c045d69 `apps/leads/assignment_views.py`:
  *
  *   GET   leads/assignment/rules/            {organization, strategy, match_city|area|language|specialization,
  *                                             only_available, max_open_leads, saved, choices}   (org staff)
  *   PATCH leads/assignment/rules/            changed fields only (spec said PUT)        (owner, org admin, team manager)
  *                                             400 {<field>: msg} — unknown fields refused; cap 1–1000 or null
  *   GET   leads/assignment/team/             {organization, results: TeamAgent[]}       (org staff)
- *   PATCH leads/assignment/team/{agent_id}/  {accepts_leads?, max_open_leads?} → TeamAgent
+ *   PATCH leads/assignment/team/{agent_id}/  {accepts_leads?, max_open_leads?, cities?, areas?, languages?, specializations?}
+ *                                             → TeamAgent; the last four only for the organization's own agents (FBG-061)
  *
  * Scope: the active membership named by `X-Organization-ID` (membership roles, no `User.role` gate).
- * Areas, languages and specializations are the agent's own profile (`agents/me/`), not editable here.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -58,6 +58,32 @@ export type TeamAgent = {
   receives_leads: boolean;
 };
 
+export type AgentProfile = Pick<TeamAgent, "cities" | "areas" | "languages" | "specializations">;
+export const TEXT_FIELDS = ["cities", "areas", "languages"] as const;
+export const SPECIALIZATIONS = ["residential_buy", "residential_rent", "commercial", "plots", "new_projects", "luxury", "industrial"] as const;
+export const LIST_MAX = 50;
+export const VALUE_MAX = 100;
+
+/** One value per line; spaces tidied, empty lines and repeats dropped (as the backend does). */
+export function parseLines(raw: string): string[] {
+  const seen = new Set<string>();
+  return raw
+    .split("\n")
+    .map((l) => l.trim().replace(/\s+/g, " "))
+    .filter((l) => l && !seen.has(l.toLowerCase()) && seen.add(l.toLowerCase()));
+}
+
+export const listProblem = (v: string[]): "tooMany" | "tooLong" | null =>
+  v.length > LIST_MAX ? "tooMany" : v.some((x) => x.length > VALUE_MAX) ? "tooLong" : null;
+
+/** Changed lists only; the order of specializations doesn't matter. */
+export function profileDiff(saved: AgentProfile, edited: AgentProfile): Partial<AgentProfile> {
+  const out: Partial<AgentProfile> = {};
+  for (const k of TEXT_FIELDS) if (saved[k].join("\n") !== edited[k].join("\n")) out[k] = edited[k];
+  if ([...saved.specializations].sort().join() !== [...edited.specializations].sort().join()) out.specializations = edited.specializations;
+  return out;
+}
+
 export const routingKeys = {
   rules: (orgId: WorkspaceOrgId) => orgKey(orgId, "routing", "rules"),
   team: (orgId: WorkspaceOrgId) => orgKey(orgId, "routing", "team"),
@@ -93,7 +119,7 @@ export function useSaveRules(orgId: WorkspaceOrgId) {
 export function useUpdateAgentRouting(orgId: WorkspaceOrgId) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ agentId, changes }: { agentId: string; changes: { accepts_leads?: boolean; max_open_leads?: number | null } }) =>
+    mutationFn: ({ agentId, changes }: { agentId: string; changes: { accepts_leads?: boolean; max_open_leads?: number | null } & Partial<AgentProfile> }) =>
       api.patch<TeamAgent>(`/leads/assignment/team/${encodeURIComponent(agentId)}/`, changes).then((r) => r.data),
     onSuccess: (row) =>
       qc.setQueryData<TeamAgent[]>(routingKeys.team(orgId), (rows) => rows?.map((r) => (r.agent_id === row.agent_id ? row : r))),

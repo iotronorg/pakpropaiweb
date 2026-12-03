@@ -291,3 +291,24 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** Fail everything and show a message (loses forms); sign‑in inside the message (repeats the two‑step flows).
 - **Consequences:** A waiting save shows as loading until sign‑in, then finishes by itself. Closing the tab drops it.
 - **Modules:** `src/lib/session/{expiry,use-session}.ts`, `src/lib/api/interceptors.ts`, `src/components/SessionExpiredDialog.tsx`, `src/app/providers.tsx`
+
+## FE‑ADR‑042 · Design‑system lint rule, scoped to migrated code
+- **Context:** FE‑FOUND‑013. The design system bans palette colours, hex values and left/right utilities, but legacy screens use them everywhere.
+- **Decision:** One local rule (`eslint-rules/design-system.cjs`, no new package) checks every string for those classes, after removing variants such as `md:`. It runs only on files listed in `eslint.config.mjs` (`features/*`, `/w`, `/account`, sign‑in pages, workspace shell, new primitives). The same block bans `fetch` and `dangerouslySetInnerHTML` there. Real exceptions take a disable comment with a reason. Listing v1 names stay guarded by `listing-v2.test.ts`.
+- **Alternatives:** A Tailwind lint plugin (new dependency, needs config for v4); the rule on all code (hundreds of legacy errors).
+- **Consequences:** Add a path to the list when its screen moves; never remove one. The rule reads strings, so a class built from pieces (`bg-${tone}-600`) isn't caught.
+- **Modules:** `eslint-rules/`, `eslint.config.mjs`
+
+## FE‑ADR‑043 · One message file per language; checks in a test
+- **Context:** FE‑FOUND‑016 asked for namespaced files. The three catalogues already use one top‑level key per feature (48), and every test and the request config load the whole file.
+- **Decision:** Keep `messages/{en,ur,ar}.json` with top‑level namespaces. `i18n-messages.test.ts` checks the same keys in all languages, valid ICU (with `other` in plurals), the same placeholders and tags as English, and that each key the code asks for exists (template keys as patterns; keys behind `t.has` are optional). Primitive defaults live in a `ui` namespace.
+- **Alternatives:** One file per namespace per language (≈150 files, a merge step in `request.ts`, no gain while every page gets the full catalogue).
+- **Consequences:** A missing or renamed key fails CI before the screen ships. The whole catalogue is still sent to the browser; split per route only if size becomes a problem.
+- **Modules:** `src/messages/*`, `src/__tests__/i18n-messages.test.ts`, `components/ui/*`
+
+## FE‑ADR‑044 · Realtime refreshes queries; polling stays
+- **Context:** FE‑FOUND‑017. The backend sends events on `ws/agent/org/{org}/` (FBG‑006) but they are best effort, and today only the primary organization is admitted (FBG‑092).
+- **Decision:** One `RealtimeManager` per tab, created by the workspace guard for the route organization when it is the person's primary one. Cookie auth (no token in the URL); backoff 1 s to 30 s with jitter; ping every 25 s, dead after two silent beats; 4003 or four failed handshakes before any open → stop quietly. Events only invalidate queries (`lib/realtime/routes.ts`), bursts merged over 250 ms. A reconnect refreshes all live domains. Screens keep their polling. The header shows a note only for "reconnecting" and "offline".
+- **Alternatives:** Write event data into the cache (fragile while events carry ids only); drop polling (events can be lost).
+- **Consequences:** Updates arrive within about a second where the socket works, with no change to any screen. `NEXT_PUBLIC_REALTIME=off` turns it off (Jest, or a deployment without `/ws/`). The legacy `useAgentRoom` pages still open their own socket.
+- **Modules:** `src/lib/realtime/*`, `features/workspace/{OrgWorkspaceGuard,RealtimeIndicator}.tsx`, `components/layout/workspace/AppShell.tsx`

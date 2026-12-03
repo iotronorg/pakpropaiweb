@@ -9,6 +9,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 import { useFieldControl } from "./Field";
+import { useTranslations } from "next-intl";
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 
@@ -29,9 +30,10 @@ export type SelectProps = {
 };
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
-  { options, value, defaultValue, onValueChange, placeholder = "Select…", disabled, invalid, name, id, size = "md", className, "aria-describedby": describedBy, ...aria },
+  { options, value, defaultValue, onValueChange, placeholder, disabled, invalid, name, id, size = "md", className, "aria-describedby": describedBy, ...aria },
   ref,
 ) {
+  const tu = useTranslations("ui");
   const field = useFieldControl({ id, describedBy, invalid });
   return (
     <RS.Root value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} name={name}>
@@ -49,7 +51,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
           className,
         )}
       >
-        <RS.Value placeholder={placeholder} />
+        <RS.Value placeholder={placeholder ?? tu("select")} />
         <RS.Icon>
           <ChevronDown aria-hidden className="size-4 text-muted" />
         </RS.Icon>

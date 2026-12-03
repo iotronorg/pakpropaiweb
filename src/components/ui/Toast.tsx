@@ -13,6 +13,8 @@
  */
 import * as RT from "@radix-ui/react-toast";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { useDirection } from "@radix-ui/react-direction";
+import { useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +38,9 @@ const iconTone: Record<ToastTone, string> = { success: "text-[var(--green-300)]"
 let nextId = 1;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tu = useTranslations("ui");
+  // Toasts sit at the inline end: swipe them away towards it (right in English, left in Urdu/Arabic).
+  const dir = useDirection();
   const [items, setItems] = useState<ToastItem[]>([]);
 
   const push = useCallback((t: ToastInput) => {
@@ -47,7 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={push}>
-      <RT.Provider swipeDirection="right" duration={5000} label="Notifications">
+      <RT.Provider swipeDirection={dir === "rtl" ? "left" : "right"} duration={5000} label={tu("notifications")}>
         {children}
         {items.map((t) => {
           const tone = t.tone ?? "success";
@@ -76,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </button>
                 </RT.Action>
               )}
-              <RT.Close aria-label="Dismiss" className="shrink-0 rounded-control p-0.5 text-[var(--slate-300)] hover:text-inverse focus-visible:outline-2 focus-visible:outline-focus">
+              <RT.Close aria-label={tu("dismiss")} className="shrink-0 rounded-control p-0.5 text-[var(--slate-300)] hover:text-inverse focus-visible:outline-2 focus-visible:outline-focus">
                 <X aria-hidden className="size-4" />
               </RT.Close>
             </RT.Root>

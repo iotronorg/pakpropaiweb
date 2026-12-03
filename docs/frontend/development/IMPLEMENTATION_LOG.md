@@ -382,3 +382,41 @@ Meaningful implementation changes, newest last.
 - **API:** `inbox/?filter=needs_reply`, `leads/?needs_reply&score_min=70`, `reports/agent-performance/?from`, `properties/` (status, `expires_before`), `properties/mine/`, `billing/usage/`.
 - **Limits:** replies show "100+" past one page (no total); "hot lead waiting" reads the first 20 hot leads and first 100 conversations; the published tab can't filter expiring listings.
 - **Verification:** TESTING_STATUS session 24.
+
+### 2026‑12‑03 · FE‑CRM‑013 · Backend session 47 contracts (session 25)
+- **Inbox:** delivery marks (FBG‑063); a link reads one conversation when it isn't on the list (FBG‑064). AI turned off by the person is explained for summary and suggestions (`ai.consent_off`).
+- **WhatsApp settings:** AI and automatic reply switches (FBG‑066), number not confirmed + reasons (FBG‑070), honest test message (FBG‑069), safe failure reason (FBG‑068; text with a link or token stays hidden), new text for old "[PHONE]" values (FBG‑067). Home shows "number not confirmed".
+- **Organization:** texts follow the new rule (owners and admins, FBG‑072); server theme by `?domain=` (FBG‑074); invite text (FBG‑075).
+- **Account:** sessions card (FBG‑080), licence card (FBG‑078), choices and file list (FBG‑083/084), deletion by code (FBG‑085), tries left and lock time (FBG‑076).
+- **Removed:** data file id kept in the browser (`rememberExport`); the 15‑minute note after deletion.
+- **Note:** "Sign out everywhere else" hides when no row is "this device": the backend would end this sign‑in too.
+
+### 2026‑12‑03 · FE‑CRM‑005 · Notes timeline (session 26)
+- **Code:** `features/leads/NotesTimeline.tsx`, `useAddNote`/`isTeamNote` in `api.ts`.
+- **API:** `GET/POST leads/{id}/activities/`; only rows with `meta.internal` are listed. Notes can't be edited or deleted (backend rule).
+- **Kept:** the old editable note, now named "Pinned note".
+- **Limit:** the POST takes no Idempotency‑Key. Without an answer the list reloads and the page says to check it before adding again.
+
+### 2026‑12‑03 · FE‑WA‑003 · Templates after 24 h (session 27)
+- **Code:** `features/inbox/TemplateDialog.tsx`, `template-api.ts`; button in `Reply.tsx` (window closed, or no chat yet); template rows in `MessageLog.tsx`.
+- **API:** `whatsapp/templates/`, `leads/{id}/send-template/` (Idempotency‑Key), `campaigns/templates/` for the preview.
+- **Rules:** preview and exact number of values for business/admin accounts; others add values by hand (FBG‑091). Templates with a media header, or values outside the body, are refused. Not offered after opt‑out.
+
+### 2026‑12‑03 · FE‑CRM‑011 · Routing and lead follow‑ups (session 28)
+- **Code:** `features/routing/ProfileDialog.tsx`, helpers in `api.ts`; source label and archived stage in `LeadDetailPage.tsx`.
+- **API:** `PATCH leads/assignment/team/{agent_id}/` with `cities`, `areas`, `languages`, `specializations` (≤ 50 values, ≤ 100 characters).
+- **Rule:** the backend refuses freelancers from outside the organization. `employment_type` alone doesn't tell them apart, so the button shows for everyone and the dialog warns for freelancers.
+
+### 2026‑12‑03 · FE‑FOUND‑013 · Design‑system lint rule (session 29)
+- **Code:** `eslint-rules/design-system.cjs` (`design-system/no-raw-styles`), `MIGRATED` paths in `eslint.config.mjs` with `fetch` and `dangerouslySetInnerHTML` bans.
+- **Adoption:** 6 hits in migrated code: 2 fixed (`text-on-brand`), 4 disabled with reasons (QR code on white, colours that are data).
+- **Verified:** `design-system-lint.test.ts`; lint total unchanged.
+
+### 2026‑12‑03 · FE‑FOUND‑016 · Message checks and `ui` messages (session 29)
+- **Code:** `i18n-messages.test.ts`; `ui` namespace (en/ur/ar); primitives read defaults from it, props still override; `ownMessage()` in `lib/api/errors.ts` keeps backend text and lets screens translate generic errors; toast swipe direction from `useDirection()`.
+- **Verified:** catalogue tests, `ui-i18n.test.tsx`, probe file for a missing key (caught, then deleted).
+
+### 2026‑12‑03 · FE‑FOUND‑017 · Realtime manager (session 29)
+- **Code:** `lib/realtime/{manager,routes,react}`; `RealtimeProvider` in `OrgWorkspaceGuard` (primary organization only, FBG‑092); `RealtimeIndicator` in the header.
+- **API:** `ws/agent/org/{org}/`, cookie on upgrade; events from API map §15.6; `{"type":"ping"}` → `pong`.
+- **Verified live:** see TESTING_STATUS session 29.

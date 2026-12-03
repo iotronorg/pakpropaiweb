@@ -15,6 +15,7 @@
  *   GET   leads/tasks/assignees/          the org's active agents and freelancers; staff only (FBG-056)
  *   POST  leads/{id}/summarize/           {summary, message_count?}; 503 when the model is unavailable
  *   GET   leads/{id}/activities/          newest first, not paginated
+ *   POST  leads/{id}/activities/ {notes}  add a team note (FBG-045; ≤ 2000 characters, never edited or deleted)
  *   GET   leads/{id}/score-history/       newest first, not paginated
  */
 import type { ConversationState } from "@/features/inbox/reply-api";
@@ -201,6 +202,23 @@ export function useActivities(orgId: WorkspaceOrgId, id: string, enabled: boolea
     queryFn: ({ signal }) => api.get<Activity[]>(`${one(id)}activities/`, { signal }).then((r) => r.data),
     enabled,
     staleTime: 30_000,
+  });
+}
+
+export const NOTE_MAX = 2000;
+/** Notes people wrote; the other "note" activities are automatic (task done, pinned note changed, …). */
+export const isTeamNote = (a: Activity) => a.action === "note" && a.meta?.internal === true;
+
+export function useAddNote(orgId: WorkspaceOrgId, id: string) {
+  const qc = useQueryClient();
+  const key = leadKeys.part(orgId, id, "activities");
+  return useMutation({
+    mutationFn: (notes: string) => api.post<Activity>(`${one(id)}activities/`, { notes }).then((r) => r.data),
+    onSuccess: (row) => {
+      qc.setQueryData<Activity[]>(key, (rows) => rows && [row, ...rows.filter((r) => r.id !== row.id)]);
+    },
+    // Also after a failure: without an answer the note may still have been saved.
+    onSettled: () => void qc.invalidateQueries({ queryKey: key }),
   });
 }
 

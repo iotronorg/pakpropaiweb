@@ -6,9 +6,10 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
+import { listProblem, parseLines, profileDiff } from "@/features/routing/api";
 import { RoutingPage, blockReason, parseCap, rulesDiff, type RulesResponse, type TeamAgent } from "@/features/routing";
 import { renderWithProviders } from "@/test/render";
-import { apiUrl, server, setupMswServer } from "@/test/server";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 import type { OrgRole } from "@/lib/session/types";
 
@@ -159,5 +160,59 @@ describe("Routing page", () => {
 
     renderRouting({ ...makeSession({ account: "agent", role: "agent", agentProfile: true }), timeZone: "Asia/Karachi" });
     expect(screen.getByText("You can't see lead routing")).toBeInTheDocument();
+  });
+});
+
+describe("agent matching (FE-CRM-011, FBG-061)", () => {
+  it("helpers: tidy lines, limits, changed lists only", () => {
+    expect(parseLines("  DHA   Phase 5 \n\ndha phase 5\nGulberg")).toEqual(["DHA Phase 5", "Gulberg"]);
+    expect(listProblem(Array.from({ length: 51 }, (_, i) => `a${i}`))).toBe("tooMany");
+    expect(listProblem(["x".repeat(101)])).toBe("tooLong");
+    const a = agent("1", { specializations: ["plots", "luxury"] });
+    expect(profileDiff(a, { ...a, specializations: ["luxury", "plots"], cities: [] })).toEqual({ cities: [] });
+  });
+
+  it("saves only what changed; accessible", async () => {
+    const sent = mockApi({ ...DEFAULTS, saved: true });
+    renderRouting(as("team_manager"));
+    fireEvent.click(await screen.findByRole("button", { name: "Matching for Agent 1" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await axe(dialog)).toHaveNoViolations();
+    const save = within(dialog).getByRole("button", { name: "Save matching" });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Areas"), { target: { value: "DHA\n DHA \nGulberg" } });
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Industrial" }));
+    fireEvent.click(save);
+    expect(await screen.findByText("Matching saved for Agent 1")).toBeInTheDocument();
+    expect(sent[0]).toEqual(["agent 1", { areas: ["DHA", "Gulberg"], specializations: ["plots", "industrial"] }]);
+    expect(await screen.findByText(/Areas: DHA, Gulberg/)).toBeInTheDocument();
+  });
+
+  it("freelancer: warned up front; the refusal is explained", async () => {
+    mockApi({ ...DEFAULTS, saved: true });
+    server.use(http.patch(apiUrl("/leads/assignment/team/:id/"), () => apiError(400, "validation_error", "A freelance agent sets their own areas and languages.")));
+    renderRouting();
+    fireEvent.click(await screen.findByRole("button", { name: "Matching for Omar" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/only the agent can change these/)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Areas"), { target: { value: "DHA" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save matching" }));
+    expect(await within(dialog).findByText("Only this agent can change these.")).toBeInTheDocument();
+  });
+
+  it("a refusal keeps the dialog and shows why; a too long line blocks saving", async () => {
+    mockApi({ ...DEFAULTS, saved: true });
+    server.use(http.patch(apiUrl("/leads/assignment/team/:id/"), () => apiError(400, "validation_error", "Invalid input.", { areas: ["Each value: 1 to 100 characters."] })));
+    renderRouting();
+    fireEvent.click(await screen.findByRole("button", { name: "Matching for Agent 1" }));
+    const dialog = await screen.findByRole("dialog");
+    const areas = within(dialog).getByLabelText("Areas");
+    fireEvent.change(areas, { target: { value: "x".repeat(101) } });
+    expect(within(dialog).getByText("Each line: at most 100 characters.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Save matching" })).toBeDisabled();
+    fireEvent.change(areas, { target: { value: "DHA" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save matching" }));
+    expect(await within(dialog).findByText("Each value: 1 to 100 characters.")).toBeInTheDocument();
+    expect(areas).toHaveValue("DHA");
   });
 });

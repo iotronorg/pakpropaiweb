@@ -6,17 +6,17 @@
  */
 import { AlertCircle, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 export type StepState = "complete" | "current" | "upcoming" | "error";
 export type Step = { id: string; label: string; description?: string; state?: StepState };
 
-const stateText: Record<StepState, string> = { complete: "completed", current: "current step", upcoming: "not started", error: "has errors" };
 
 export function Stepper({
   steps,
   current,
   orientation = "responsive",
-  label = "Progress",
+  label,
   className,
 }: {
   steps: Step[];
@@ -26,9 +26,10 @@ export function Stepper({
   label?: string;
   className?: string;
 }) {
+  const t = useTranslations("ui");
   const horizontal = orientation === "horizontal" ? "flex-row" : orientation === "vertical" ? "flex-col" : "flex-col md:flex-row";
   return (
-    <nav aria-label={label} className={className}>
+    <nav aria-label={label ?? t("progress")} className={className}>
       <ol className={cn("flex gap-3", horizontal, orientation !== "vertical" && "md:items-center")}>
         {steps.map((step, i) => {
           const state: StepState = step.state ?? (i < current ? "complete" : i === current ? "current" : "upcoming");
@@ -41,7 +42,7 @@ export function Stepper({
                   state === "complete" && "border-transparent bg-brand-solid text-on-brand",
                   state === "current" && "border-[var(--ds-brand-solid)] bg-surface text-brand-fg",
                   state === "upcoming" && "border-default bg-surface text-muted",
-                  state === "error" && "border-transparent bg-danger-solid text-white",
+                  state === "error" && "border-transparent bg-danger-solid text-on-brand",
                 )}
               >
                 {state === "complete" ? <Check className="size-4" /> : state === "error" ? <AlertCircle className="size-4" /> : i + 1}
@@ -49,7 +50,7 @@ export function Stepper({
               <span className="min-w-0">
                 <span className={cn("block text-sm", state === "current" ? "font-semibold text-default" : state === "error" ? "font-medium text-danger-fg" : "text-muted")}>
                   {step.label}
-                  <span className="sr-only">{`, step ${i + 1} of ${steps.length}, ${stateText[state]}`}</span>
+                  <span className="sr-only">{`, ${t("step.position", { n: i + 1, total: steps.length })}, ${t(`step.${state}`)}`}</span>
                 </span>
                 {step.description && <span className="block text-xs text-subtle">{step.description}</span>}
               </span>

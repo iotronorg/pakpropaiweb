@@ -28,6 +28,7 @@ const setLocale = jest.fn();
 jest.mock("@/i18n/setLocale", () => ({ setLocale: (l: string) => setLocale(l) }));
 
 setupMswServer();
+beforeEach(() => server.use(http.get(apiUrl("/auth/sessions/"), () => HttpResponse.json({ results: [] }))));
 afterEach(() => {
   replace.mockReset();
   push.mockReset();

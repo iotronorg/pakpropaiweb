@@ -28,6 +28,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 setupMswServer();
+beforeEach(() => server.use(http.get(apiUrl("/auth/sessions/"), () => HttpResponse.json({ results: [] }))));
 afterEach(() => {
   replace.mockReset();
   push.mockReset();

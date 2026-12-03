@@ -425,6 +425,12 @@
       "openDashboard": "Open current dashboard",
       "oldVersion": "Old version",
       "accountSettings": "Account settings"
+    },
+    "realtime": {
+      "reconnecting": "Reconnecting",
+      "reconnectingHint": "Live updates are paused while we reconnect. Pages still refresh on their own.",
+      "offline": "Offline",
+      "offlineHint": "You're offline. New messages and changes will show when you're back online."
     }
   },
   "home": {
@@ -505,7 +511,9 @@
       "inactiveBody": "Your number's details aren't being used, so replies go out from the platform's shared number. Turn the integration back on in WhatsApp settings.",
       "webhook_unverified": "WhatsApp isn't receiving messages",
       "webhook_unverifiedBody": "Meta hasn't confirmed the webhook yet, so incoming messages may not arrive.",
-      "openSettings": "Open WhatsApp settings"
+      "openSettings": "Open WhatsApp settings",
+      "number_unconfirmed": "WhatsApp number not confirmed",
+      "number_unconfirmedBody": "Messages to your number don't reach RealTron until Meta confirms it. Verify the connection in WhatsApp settings."
     },
     "appointmentStatus": {
       "scheduled": "Not confirmed",
@@ -1551,16 +1559,17 @@
       "unavailable": "Summaries are unavailable right now",
       "unavailableBody": "Try again in a few minutes.",
       "failed": "The summary couldn't be made",
-      "noMessages": "No messages with this lead yet, so there's nothing to summarize."
+      "noMessages": "No messages with this lead yet, so there's nothing to summarize.",
+      "consentOff": "This person turned AI off for their messages."
     },
     "notes": {
-      "title": "Notes",
-      "body": "Visible to your team.",
-      "save": "Save notes",
+      "title": "Pinned note",
+      "body": "One note your team can edit.",
+      "save": "Save pinned note",
       "discard": "Discard",
-      "saved": "Notes saved",
-      "failed": "Notes weren't saved",
-      "none": "No notes yet."
+      "saved": "Pinned note saved",
+      "failed": "The pinned note wasn't saved",
+      "none": "No pinned note."
     },
     "tasksTab": {
       "title": "Open tasks",
@@ -1594,6 +1603,21 @@
     "scoreTab": {
       "title": "Score history",
       "empty": "No changes yet."
+    },
+    "timeline": {
+      "title": "Notes",
+      "body": "Only your team sees these. A note can't be changed after you add it.",
+      "label": "New note",
+      "placeholder": "Write a note",
+      "left": "{count, plural, one {{n} character left} other {{n} characters left}}",
+      "add": "Add note",
+      "added": "Note added",
+      "failed": "The note wasn't added",
+      "unsure": "No answer from the server",
+      "unsureBody": "Check the list below before you add it again.",
+      "empty": "No notes yet.",
+      "someone": "Former team member",
+      "showAll": "Show all {count} notes"
     }
   },
   "pipeline": {
@@ -1736,7 +1760,7 @@
       "tryAgain": "Try again",
       "windowOpen": "WhatsApp allows replies until {time} (24 hours after their last message).",
       "windowClosed": "The 24-hour WhatsApp window is closed",
-      "windowClosedBody": "WhatsApp only allows free messages within 24 hours of the person's last message. Approved message templates will make it possible to write first — not available yet.",
+      "windowClosedBody": "WhatsApp only allows free messages within 24 hours of their last message. You can send an approved template.",
       "whatsappLabel": "WhatsApp reply",
       "placeholder": "Write a reply…",
       "placeholderTakeOver": "Take over to reply",
@@ -1754,7 +1778,7 @@
       "closeBody": "Neither side can send messages after it's closed.",
       "cancel": "Cancel",
       "closed": "Enquiry closed",
-      "noChat": "This person hasn't messaged your WhatsApp number yet, so you can't write to them there. Approved message templates will make it possible to write first — not available yet.",
+      "noChat": "This person hasn't messaged your WhatsApp number yet. You can write first with an approved template.",
       "optedOut": "This person asked not to receive WhatsApp messages.",
       "blockedChat": "This WhatsApp conversation is blocked.",
       "handoff": "They asked for a person",
@@ -1763,7 +1787,8 @@
       "sendFailedBody": "Nothing was sent. Your text is still here; try again in a moment.",
       "handoffReasons": {
         "talk_to_agent": "They asked to talk to someone from your team. Take over to answer."
-      }
+      },
+      "consentOff": "This person turned AI off for their messages."
     },
     "filtersLabel": "Show",
     "filters": {
@@ -1798,11 +1823,47 @@
     },
     "notListed": {
       "title": "Conversation not found",
-      "body": "It isn't in your inbox list. It may belong to a lead you can't see, or be further down the list."
+      "body": "It may have been removed, or belong to a lead you can't see."
     },
     "noLead": {
       "title": "No lead for this person",
       "body": "Messages are kept with a lead. This person has none in this organization yet."
+    },
+    "delivery": {
+      "queued": "Waiting to send",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Not delivered"
+    },
+    "templateMessage": "Template",
+    "template": {
+      "open": "Send a template",
+      "title": "Send a WhatsApp template",
+      "body": "When they answer, you can write freely for 24 hours.",
+      "none": "No templates are set up yet. Ask RealTron support to add them.",
+      "template": "Template",
+      "language": "Language",
+      "languageHelp": "Must be the language approved at Meta.",
+      "value": "Value {n}",
+      "addValue": "Add a value",
+      "removeValue": "Remove value {n}",
+      "preview": "Preview",
+      "noPreview": "No preview",
+      "noPreviewBody": "We can't read this template's text. Add one value for each blank, in order. With the wrong number, WhatsApp won't deliver it.",
+      "unsupported": "This template needs a picture or a value we can't send yet. Choose another.",
+      "consent": "Only write to people who agreed to hear from you.",
+      "send": "Send template",
+      "queued": "Template waiting to send",
+      "queuedBody": "The mark in the chat shows if it arrives.",
+      "failed": "Template not sent",
+      "problems": {
+        "notApproved": "This template can't be used any more. Choose another.",
+        "optedOut": "This person asked not to receive WhatsApp messages.",
+        "rateLimited": "You've sent 20 templates this hour. Try again in the next hour.",
+        "noPhone": "This person has no WhatsApp number.",
+        "withheld": "This person stopped sharing contact details."
+      }
     }
   },
   "routing": {
@@ -1876,7 +1937,7 @@
     "save": "Save",
     "team": {
       "title": "Team",
-      "body": "Who gets new leads now. Areas, languages and specializations come from each agent's own profile.",
+      "body": "Who gets new leads now, and what each agent is matched on.",
       "empty": "No agents in this organization yet.",
       "freelance": "Freelance",
       "receives": "Gets new leads",
@@ -1905,9 +1966,10 @@
         "commercial": "Commercial",
         "plots": "Plots and land",
         "new_projects": "New projects",
-        "luxury": "Luxury"
+        "luxury": "Luxury",
+        "industrial": "Industrial"
       },
-      "noProfile": "No cities, areas, languages or specializations on their profile.",
+      "noProfile": "No cities, areas, languages or specializations yet.",
       "accepts": "Accepts new leads",
       "resumed": "{name} gets new leads again",
       "paused": "{name} is paused",
@@ -1922,7 +1984,21 @@
       "capHelp": "Leave empty to use the team limit.",
       "useTeamLimit": "Team limit",
       "cancel": "Cancel",
-      "saveCap": "Save limit"
+      "saveCap": "Save limit",
+      "profile": {
+        "edit": "Matching",
+        "editFor": "Matching for {name}",
+        "title": "Matching for {name}",
+        "body": "New leads are matched on these. They are also on the agent's own profile.",
+        "oneLine": "One per line.",
+        "languagesHelp": "One per line, in English: English, Urdu or Arabic.",
+        "tooMany": "At most {max} lines.",
+        "tooLong": "Each line: at most {max} characters.",
+        "save": "Save matching",
+        "saved": "Matching saved for {name}",
+        "freelance": "If this freelancer is from outside your organization, only the agent can change these.",
+        "freelanceRefused": "Only this agent can change these."
+      }
     }
   },
   "notificationCenter": {
@@ -2153,7 +2229,9 @@
       "webhook_unverified": "Waiting for Meta",
       "webhook_unverifiedBody": "Meta hasn't confirmed the webhook yet, so incoming messages may not arrive. Check the webhook URL and verify token in your Meta app.",
       "connected": "Connected",
-      "connectedBody": "Your number is connected and Meta delivers incoming messages."
+      "connectedBody": "Your number is connected and Meta delivers incoming messages.",
+      "number_unconfirmed": "Number not confirmed",
+      "number_unconfirmedBody": "Messages to your number don't reach RealTron yet. Choose Verify connection so Meta can confirm the number is yours."
     },
     "mode": {
       "sandbox": "Sandbox",
@@ -2178,10 +2256,16 @@
       "verifyOkBody": "Meta accepted your Phone number ID and access token.",
       "verifyFailed": "Connection didn't work",
       "metaUnreachable": "Meta couldn't be reached. Try again in a minute.",
-      "testSent": "Test message queued",
-      "testSentBody": "If Meta accepts it, it arrives in a minute or two. If it doesn't arrive, verify the connection — RealTron keeps retrying in the background.",
+      "testSent": "Test message sent",
+      "testSentBody": "WhatsApp accepted it. It should arrive in a minute.",
       "testFailed": "Test message not sent",
-      "testUpstream": "Meta didn't send the message. Check the access token and number, then verify the connection."
+      "testUpstream": "WhatsApp didn't accept the message. Check the access token and number, then verify the connection.",
+      "verifyOkNoNumber": "Meta accepted your details. To receive messages, save the WhatsApp Business Account ID and verify again.",
+      "numberProblem": {
+        "taken": "Another organization already uses this number.",
+        "notYours": "Meta doesn't list this number under your WhatsApp Business Account. Check both IDs.",
+        "credentials": "Save the WhatsApp Business Account ID and access token first."
+      }
     },
     "connection": {
       "title": "Connection details",
@@ -2190,7 +2274,7 @@
         "label": "Business number",
         "help": "As clients see it, with country code, e.g. +923001234567.",
         "invalid": "Enter the number with + and country code, e.g. +923001234567.",
-        "mangled": "The number you saved couldn't be stored: the server replaced it with \"[PHONE]\". It's only shown to people, so messaging still works."
+        "mangled": "Your earlier number was stored as \"[PHONE]\" by mistake. Enter it again."
       },
       "phone_number_id": {
         "label": "Phone number ID",
@@ -2302,7 +2386,8 @@
       "needs": "Save the WhatsApp Business Account ID and access token first.",
       "confirmTitle": "Go live with your WhatsApp number?",
       "confirmBody": "Your sandbox leads, chats and listings move to your live number. This can't be undone from here.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "reason": "Reason: {reason}"
     },
     "guide": {
       "title": "How to connect your WhatsApp Business number",
@@ -2331,7 +2416,20 @@
       "confirmBody": "RealTron stops using your number's details: replies go out from the platform's shared number and Meta's checks for your number stop working, until you turn it back on.",
       "failed": "Couldn't save",
       "turnOff": "Turn off",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "auto": {
+        "label": "Automatic replies",
+        "body": "When off, nothing is answered automatically and messages wait in the inbox. STOP, START and sign-in codes still work.",
+        "on": "Automatic replies turned on",
+        "off": "Automatic replies turned off"
+      },
+      "ai": {
+        "label": "AI replies",
+        "body": "When off, the AI stays silent and messages wait for your team.",
+        "needsAuto": "Turn on automatic replies to use AI replies.",
+        "on": "AI replies turned on",
+        "off": "AI replies turned off"
+      }
     }
   },
   "orgProfile": {
@@ -2343,12 +2441,12 @@
     },
     "blocked": {
       "account": {
-        "title": "Profile changes aren't available for your account yet",
-        "body": "RealTron can only change this organization's profile from a business (developer) account for now. Contact RealTron support to update it."
+        "title": "Only owners and admins can change this",
+        "body": "Ask an owner or admin of this organization."
       },
       "owner": {
-        "title": "Only the owner can change the profile",
-        "body": "The organization's name, contact details and logo can be changed by its owner for now. Branding and features may still be open to you."
+        "title": "This profile can't be opened",
+        "body": "Reload the page. If it happens again, contact RealTron support."
       }
     },
     "details": {
@@ -2516,8 +2614,8 @@
       "body": "Only the organization's owners and admins manage settings."
     },
     "blocked": {
-      "title": "Feature settings aren't available for your account yet",
-      "body": "RealTron can only change features from a business (developer) account for now. Contact RealTron support to change them."
+      "title": "Only owners and admins can change this",
+      "body": "Ask an owner or admin of this organization."
     },
     "list": {
       "title": "AI features",
@@ -2653,7 +2751,7 @@
     "invite": {
       "open": "Invite member",
       "title": "Invite a member",
-      "body": "The person needs a RealTron account with this phone number. They join once they accept the invite.",
+      "body": "The person sees the invite once they have a RealTron account with this phone number. They join when they accept it.",
       "phone": "Phone number",
       "phoneHelp": "International format, starting with + and the country code.",
       "phoneInvalid": "Enter a phone number in international format, e.g. <ltr>+971501234567</ltr>.",
@@ -2728,7 +2826,7 @@
     "checking": "Checking your setup…",
     "progress": "{done} of {total} steps done",
     "progressLabel": "Setup progress",
-    "profileBlocked": "Only the owner, signed in with an organization account, can see the profile here. Ask them to check it.",
+    "profileBlocked": "We couldn't read the profile. Reload the page.",
     "status": {
       "done": "Done",
       "todo": "To do",
@@ -2861,7 +2959,7 @@
     },
     "locked": {
       "title": "Too many attempts",
-      "body": "Two-step sign-in is paused for this account. Wait 15 minutes, then sign in again."
+      "body": "Two-step sign-in is paused for this account. Wait {minutes, plural, one {# minute} other {# minutes}}, then sign in again."
     },
     "noAccess": {
       "title": "Signed in",
@@ -2925,6 +3023,23 @@
         "mismatch": "The passwords don't match.",
         "wrongCurrent": "Your current password is incorrect."
       }
+    },
+    "sessions": {
+      "title": "Where you're signed in",
+      "body": "Sign out any device you don't recognize, then change your password.",
+      "empty": "This sign-in will appear here soon.",
+      "device": "{browser} on {system}",
+      "unknown": "Unknown device",
+      "current": "This device",
+      "lastUsed": "Last used {date}",
+      "end": "Sign out",
+      "endLabel": "Sign out {device}, last used {date}",
+      "ended": "Device signed out",
+      "failed": "Couldn't sign that device out",
+      "endOthers": "Sign out everywhere else",
+      "confirmTitle": "Sign out everywhere else?",
+      "confirmBody": "Every other device has to sign in again. You stay signed in here.",
+      "cancel": "Cancel"
     }
   },
   "mfaSetup": {
@@ -2977,7 +3092,7 @@
       "wrongTitle": "That code didn't work",
       "wrong": "Check that the time on your phone is set automatically, then enter the current code.",
       "lockedTitle": "Too many attempts",
-      "locked": "Wait 15 minutes, then try again.",
+      "locked": "Wait {minutes, plural, one {# minute} other {# minutes}}, then try again.",
       "alreadyOnTitle": "Already on",
       "alreadyOn": "Two-step verification is already set up for this account.",
       "genericTitle": "Something went wrong"
@@ -3037,6 +3152,15 @@
       "ntn": "Check the NTN.",
       "locale": "Choose a language.",
       "time_zone": "Choose a time zone."
+    },
+    "licence": {
+      "title": "Agent licence",
+      "body": "Some markets need it before your listings can be published.",
+      "label": "Licence number",
+      "help": "In the UAE, this is your BRN.",
+      "save": "Save licence",
+      "saved": "Licence number saved",
+      "failed": "Couldn't save the licence number"
     }
   },
   "accountNotifications": {
@@ -3143,7 +3267,6 @@
       "body": "One file with your profile, messages, leads, listings and other records about you.",
       "request": "Request my data",
       "requestNew": "Request a new file",
-      "last": "Open my last request",
       "failed": "That didn't work",
       "back": "Privacy & data",
       "pageTitle": "Your data file",
@@ -3159,7 +3282,14 @@
       "expired": "This file was deleted",
       "expiredBody": "Data files are kept for a limited time. Request a new one.",
       "missing": "We can't find this request. It may have been made with another account.",
-      "gone": "The file is no longer available."
+      "gone": "The file is no longer available.",
+      "listLabel": "Your data files",
+      "states": {
+        "pending": "Preparing",
+        "processing": "Preparing",
+        "ready": "Ready",
+        "expired": "Deleted"
+      }
     },
     "delete": {
       "title": "Delete your account",
@@ -3188,9 +3318,24 @@
     "deleted": {
       "title": "Your account is being deleted",
       "body": "You are signed out. Removing your data usually takes a few minutes.",
-      "waitTitle": "Using another account here?",
-      "wait": "Signing in on this browser can fail for up to 15 minutes. Try again after that.",
       "signIn": "Go to sign in"
+    },
+    "choices": {
+      "title": "Your choices",
+      "body": "Each change takes effect at once.",
+      "failed": "Couldn't save that change",
+      "ai_processing": {
+        "label": "AI replies to my messages",
+        "body": "When off, your chats wait for a person."
+      },
+      "marketing": {
+        "label": "Marketing messages",
+        "body": "When off, you get no campaigns or offers."
+      },
+      "analytics": {
+        "label": "Usage statistics",
+        "body": "When off, what you do is not counted."
+      }
     }
   },
   "sessionExpired": {
@@ -3383,5 +3528,60 @@
     "all": "Accept all",
     "essential": "Essential only",
     "manage": "Manage"
+  },
+  "ui": {
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "notifications": "Notifications",
+    "select": "Select…",
+    "search": "Search…",
+    "noMatches": "No matches",
+    "loading": "Loading…",
+    "table": {
+      "selectAll": "Select all rows",
+      "selectRow": "Select row",
+      "selected": "{count} selected",
+      "clear": "Clear selection",
+      "columns": "Columns"
+    },
+    "countryCode": "Country code",
+    "unit": "Unit",
+    "fixErrors": "Please fix the following",
+    "progress": "Progress",
+    "step": {
+      "position": "step {n} of {total}",
+      "complete": "completed",
+      "current": "current step",
+      "upcoming": "not started",
+      "error": "has errors"
+    },
+    "delta": {
+      "flat": "No change",
+      "up": "Up {value}",
+      "down": "Down {value}"
+    },
+    "error": {
+      "title": {
+        "forbidden": "No access",
+        "not_found": "Not available",
+        "network": "You're offline",
+        "other": "Couldn't load this"
+      },
+      "reference": "Reference:",
+      "retry": "Try again",
+      "message": {
+        "network": "Can't reach the server. Check your connection and try again.",
+        "unauthenticated": "Your session has ended. Sign in again.",
+        "forbidden": "You don't have permission to do this.",
+        "feature_disabled": "This feature isn't available.",
+        "not_found": "Not found, or you don't have access.",
+        "conflict": "This was changed by someone else. Refresh and try again.",
+        "validation": "Some details need attention.",
+        "throttled": "Too many requests. Wait a moment and try again.",
+        "server": "Something went wrong on our side. Try again shortly.",
+        "unknown": "Something went wrong. Try again."
+      }
+    },
+    "cancel": "Cancel"
   }
 }

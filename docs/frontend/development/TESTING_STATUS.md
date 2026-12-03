@@ -435,3 +435,72 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 **Live check** (Chrome, isolated `fecheck` stack on `c045d69`, removed afterwards): Home as owner, agent and viewer, each sees only their widgets; three owner links opened with no error; Home at 375 px in Urdu and Arabic without sideways scrolling; legal pages signed out (en/ur/ar, 375 px); sign‑up (organization) and cookie banner links. Console: only the known `agents/me/` 404 (KI‑FE‑034).
 
 **Not checked live:** agent sign‑up legal links (step 2 of the form), manager and CRM operator homes, real first‑reply times (data had no replies). Covered by component tests, except the agent form's placement of the note.
+
+## Session 25 — FE‑CRM‑013
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 52 suites, 595/595 (new `account-sessions`) |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint src` | ✘ 50 problems, all old (KI‑FE‑001) |
+| Production build | `npm run build` | ✔ |
+
+**Live check** (Chrome, isolated `fecheck` stack on `c045d69`, removed afterwards): delivery marks; unknown conversation; AI and automatic reply switches kept after reload; verify and test message failures (no internet in the stack); owner opens profile and features, viewer refused; sign out everywhere else (2 → 1, the other device got 401); agent licence saved; choice kept after reload; data file listed; account deletion leaves no auth cookies; theme by domain; Profile, Security and Privacy at 375 px in Urdu and Arabic, WhatsApp settings in Arabic, no sideways scrolling.
+
+**Not checked live (component tests only, or none):** Meta confirming a number and a delivered test message (needs real Meta); MFA tries left; a link to a conversation outside the loaded list; `ai.consent_off` (no test); org admin on profile/features; invites.
+
+## Session 26 — FE‑CRM‑005
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 52 suites, 599/599 (`lead-detail` +4) |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint src` | ✘ 50 problems, all old (KI‑FE‑001) |
+| Production build | `npm run build` | ✔ |
+
+**Live check** (Chrome, isolated `fecheck` stack, removed afterwards): owner and agent add notes and see each other's; pinned note change stays out of the list and shows in Activity; lost connection keeps the text; viewer sees no form; two audit rows; 375 px in Urdu and Arabic without sideways scrolling.
+
+**Not checked live:** manager, CRM operator and freelance agent.
+
+## Session 27 — FE‑WA‑003
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 52 suites, 604/604 (`inbox-reply` +5) |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint src` | ✘ 50 problems, all old (KI‑FE‑001) |
+| Production build | `npm run build` | ✔ |
+
+**Live check** (Chrome, isolated `fecheck` stack with `WHATSAPP_AGENT_TEMPLATES` set, removed afterwards): owner sends with two values to a closed chat; agent sends to a person with no chat; opt‑out during sending is refused in words; 375 px in Urdu and Arabic.
+
+**Not checked live:** delivery by Meta (the stack has no internet), the preview with real Meta data, the 20‑per‑hour limit, the button inside the Inbox screen (same component, tested). Covered by component tests except delivery.
+
+## Session 28 — FE‑CRM‑011
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 52 suites, 609/609 (`routing` +4, `lead-detail` +1) |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint src` | ✘ 50 problems, all old (KI‑FE‑001) |
+| Production build | `npm run build` | ✔ |
+
+**Live check** (Chrome, isolated `fecheck` stack, removed afterwards): owner and team manager edit; outside freelancer refused in words; agent has no access; lead source in words; archived stage reads as the first; 375 px in Urdu and Arabic. The first run failed because the seeded agent was a freelancer; that also showed the button rule was too strict (fixed).
+
+**Not checked live:** org admin; a freelance agent who belongs to the organization; that a new lead is then routed by the edited values.
+
+## Session 29 — FE‑FOUND‑013, FE‑FOUND‑016, FE‑FOUND‑017
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 56 suites, 636/636 (new: `design-system-lint` 5, `i18n-messages` 5, `realtime` 14, `ui-i18n` 3) |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint` | ✘ 51 problems, all old (KI‑FE‑001); new and changed files clean; the new rule finds 0 in migrated code |
+| Production build | `npx next build` | ✔ (run after the last code change) |
+
+**Rule checks:** the lint rule caught 6 real hits on first run (handled); a probe file with a missing key and a template key made `i18n-messages` fail as expected, then was deleted.
+
+**Live check** (Chrome, isolated `fecheck` stack, removed afterwards; owner of org A who is org admin of org B): socket `ws://localhost:8000/ws/agent/org/{A}/` with no token, `connected` frame; a lead created by a separate API request appeared in the open Leads list without reload (`lead.created` frame received); browser offline → "Offline" note; back online → new socket, `connected`, note gone; org B → no socket attempt and no note (after the fix); Urdu 375 px: note mirrored, icon only, full text for screen readers. Console: no errors apart from two failed‑resource 404s, most likely the known `agents/me/` probe (KI‑FE‑034); their URLs were not recorded.
+
+**Not checked live:** message, hand‑off and notification events (need WhatsApp traffic; covered by the routing unit test); the heartbeat timeout against a real dead connection (unit test only); production (`wss://`, FBG‑028).
+
+**Note:** the `act(...)` warnings printed by 17 older suites were there before this session (checked for `app-shell` by removing the new indicator).

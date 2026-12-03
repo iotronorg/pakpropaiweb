@@ -9,7 +9,7 @@ import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
 import { InboxPage, type InboxRow, type Message, type Thread } from "@/features/inbox";
 import { renderWithProviders } from "@/test/render";
-import { apiUrl, server, setupMswServer } from "@/test/server";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 
 let mockSearch = "";
@@ -211,9 +211,51 @@ describe("Inbox — open a WhatsApp conversation", () => {
 
   it("a conversation that isn't on the list says so", async () => {
     mockApi();
+    server.use(http.get(apiUrl("/inbox/whatsapp/S404/"), () => apiError(404, "not_found", "Conversation not found.")));
     mockSearch = "wa=S404";
     renderInbox();
     expect(await screen.findAllByText("Conversation not found")).not.toHaveLength(0);
+  });
+
+  it("a link opens a conversation that isn't on the loaded list, and marks it read (FBG-064)", async () => {
+    const calls = mockApi();
+    server.use(http.get(apiUrl("/inbox/whatsapp/S77/"), () => HttpResponse.json(row("S77", { unread_count: 1, contact: { name: "Far Away", phone: null, contact_withheld: true } }))));
+    mockSearch = "wa=S77";
+    renderInbox();
+    expect(await screen.findByRole("heading", { name: "Far Away" })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toContain("read wa S77"));
+  });
+
+  it("a failed read offers retry instead of 'not found'", async () => {
+    mockApi();
+    server.use(http.get(apiUrl("/inbox/whatsapp/S77/"), () => apiError(503, "unavailable", "Down")));
+    mockSearch = "wa=S77";
+    renderInbox();
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText("Conversation not found")).not.toBeInTheDocument();
+  });
+
+  it("shows where our WhatsApp messages got to (FBG-063); nothing when unknown", async () => {
+    mockApi();
+    server.use(
+      http.get(apiUrl("/leads/L1/messages/"), () =>
+        HttpResponse.json({
+          results: [
+            msg(3, "team", "Third", "2026-12-01T10:03:00Z", { delivery_status: "failed" }),
+            msg(2, "team", "Second", "2026-12-01T10:02:00Z", { delivery_status: "read" }),
+            msg(1, "team", "First", "2026-12-01T10:01:00Z", { delivery_status: null }),
+          ],
+          next: null,
+        }),
+      ),
+    );
+    mockSearch = "wa=S1";
+    renderInbox();
+    const log = await screen.findByRole("log", { name: "Conversation" });
+    const items = await within(log).findAllByRole("listitem");
+    expect(items[0]).not.toHaveTextContent(/Sent|Delivered|Read/);
+    expect(items[1]).toHaveTextContent("Read");
+    expect(items[2]).toHaveTextContent("Not delivered");
   });
 
   it("a conversation without a lead has no reply area", async () => {

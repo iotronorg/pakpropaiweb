@@ -36,7 +36,7 @@ export function NotificationBell({ orgId }: { orgId: string }) {
         >
           <Bell aria-hidden className="size-5" />
           {unread > 0 && (
-            <span aria-hidden className="absolute end-1 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[10px] font-bold leading-4 text-white">
+            <span aria-hidden className="absolute end-1 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[10px] font-bold leading-4 text-on-brand">
               {badge}
             </span>
           )}

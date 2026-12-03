@@ -9,6 +9,27 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 29: FE‑FOUND‑013, ‑016, ‑017
+
+- Gap FBG‑092 added (live updates only in the primary organization).
+- Decisions FE‑ADR‑042 (lint scope), FE‑ADR‑043 (one message file per language), FE‑ADR‑044 (realtime refreshes queries; polling stays).
+
+## 2026-12-03 — Frontend session 28: FE‑CRM‑011
+
+- Routing profile editing integrated (API map, inventory, master spec).
+
+## 2026-12-03 — Frontend session 27: FE‑WA‑003
+
+- Template send integrated (API map, inventory). Gap FBG‑091 added.
+
+## 2026-12-03 — Frontend session 26: FE‑CRM‑005
+
+- WhatsApp spec and API map: internal notes integrated.
+
+## 2026-12-03 — Frontend session 25: FE‑CRM‑013
+
+- API map: backend session 47 contracts marked adopted.
+
 ## 2026-12-03 — Frontend session 24: FE‑ORG‑005, legal pages
 
 - Screen inventory: SCR‑ORG‑001 v2 and SCR‑PUB‑002 Built. API map: agent performance and usage on Home. Gap analysis: FBG‑090 added.

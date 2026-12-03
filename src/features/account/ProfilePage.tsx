@@ -5,8 +5,7 @@
  * CNIC, NTN and filer status (masked until revealed). Saves only what changed (account-api.ts). A new language
  * is applied by setting the locale cookie and reloading (RTL needs a fresh document).
  *
- * The agent's own licence number (BRN) isn't here: `agents/me/` neither returns nor accepts it (FBG-078 —
- * KI-FE-078 stays open).
+ * The agent's licence number (LicenceCard) has its own form: it belongs to the agent profile.
  */
 import { Eye, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,6 +23,7 @@ import { useToast } from "@/components/ui/Toast";
 import { LOCALE_LABELS, locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
 import { errorMessage, toApiError } from "@/lib/api/errors";
+import { useSession } from "@/lib/session/use-session";
 import {
   formatCnic,
   isPakistani,
@@ -37,12 +37,14 @@ import {
   type MyProfile,
   type ProfileDraft,
 } from "./account-api";
+import { LicenceCard } from "./LicenceCard";
 
 const AUTO = "auto";
 
 export function ProfilePage() {
   const t = useTranslations("accountProfile");
   const q = useMyProfile();
+  const { data: session } = useSession();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <header>
@@ -57,7 +59,10 @@ export function ProfilePage() {
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />
       ) : (
-        <ProfileForm key={q.dataUpdatedAt} profile={q.data} />
+        <>
+          <ProfileForm key={q.dataUpdatedAt} profile={q.data} />
+          {session?.hasAgentProfile && <LicenceCard />}
+        </>
       )}
     </div>
   );

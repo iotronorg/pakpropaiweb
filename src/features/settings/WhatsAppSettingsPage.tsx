@@ -41,6 +41,7 @@ import {
   isSecretSet,
   savedDisplayPhone,
   isUpstreamFailure,
+  numberProblem,
   profilePayload,
   sameProfile,
   toConnectionDraft,
@@ -124,6 +125,7 @@ const STATE_TONE: Record<ConnectionState, Tone> = {
   not_configured: "neutral",
   missing_credentials: "warning",
   inactive: "warning",
+  number_unconfirmed: "warning",
   webhook_unverified: "warning",
   connected: "success",
 };
@@ -132,12 +134,13 @@ function Overview({ orgId, config }: { orgId: string; config: WaConfig }) {
   const t = useTranslations("waSettings");
   const fmt = useFmt();
   const phone = useSession().data?.user.phone ?? "";
-  const verify = useVerifyConnection();
+  const verify = useVerifyConnection(orgId);
   const test = useSendTestMessage();
   const provisioning = useProvisioning(orgId);
   const state = connectionState(config);
   const hasCredentials = !!config.phone_number_id && isSecretSet(config.access_token);
   const mode = provisioning.data?.operational_mode;
+  const problem = verify.isError ? numberProblem(verify.error) : null;
 
   return (
     <Card>
@@ -191,12 +194,12 @@ function Overview({ orgId, config }: { orgId: string; config: WaConfig }) {
         <div aria-live="polite">
           {verify.isSuccess && (
             <Alert tone={verify.data.ok ? "success" : "danger"} title={verify.data.ok ? t("overview.verifyOk") : t("overview.verifyFailed")}>
-              {verify.data.ok ? t("overview.verifyOkBody") : verify.data.detail}
+              {!verify.data.ok ? verify.data.detail : verify.data.receives_messages === false ? t("overview.verifyOkNoNumber") : t("overview.verifyOkBody")}
             </Alert>
           )}
           {verify.isError && (
             <Alert tone="danger" title={t("overview.verifyFailed")}>
-              {isUpstreamFailure(verify.error) ? t("overview.metaUnreachable") : errorMessage(verify.error)}
+              {isUpstreamFailure(verify.error) ? t("overview.metaUnreachable") : problem ? t(`overview.numberProblem.${problem}`) : errorMessage(verify.error)}
             </Alert>
           )}
           {test.isSuccess && (
@@ -225,7 +228,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /* ── Integration switch (saved at once) ──────────────────────────────────
- * `ai_enabled` / `auto_reply_enabled` are not offered: the backend reads neither (FBG-066).
+ * AI and automatic replies follow the backend's rules (FBG-066): no automatic replies means no AI either.
  */
 
 function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig }) {
@@ -236,6 +239,12 @@ function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig 
 
   const apply = (value: boolean) =>
     save.mutateAsync({ is_active: value }).then(() => toast({ tone: "success", title: value ? t("onToast") : t("offToast") }));
+
+  const setReply = (key: "ai_enabled" | "auto_reply_enabled", value: boolean) =>
+    save
+      .mutateAsync({ [key]: value })
+      .then(() => toast({ tone: "success", title: t(`${key === "ai_enabled" ? "ai" : "auto"}.${value ? "on" : "off"}`) }))
+      .catch((e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }));
 
   return (
     <Card>
@@ -250,6 +259,26 @@ function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig 
             if (next) apply(true).catch((e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }));
             else setConfirmOff(true);
           }}
+        />
+      </div>
+      <div className="border-t border-default px-4 py-2">
+        <Switch
+          className="py-2 md:py-2"
+          label={<span className="font-medium">{t("auto.label")}</span>}
+          description={t("auto.body")}
+          checked={config.auto_reply_enabled}
+          disabled={save.isPending}
+          onCheckedChange={(v) => setReply("auto_reply_enabled", v)}
+        />
+      </div>
+      <div className="border-t border-default px-4 py-2">
+        <Switch
+          className="py-2 md:py-2"
+          label={<span className="font-medium">{t("ai.label")}</span>}
+          description={config.auto_reply_enabled ? t("ai.body") : t("ai.needsAuto")}
+          checked={config.ai_enabled && config.auto_reply_enabled}
+          disabled={save.isPending || !config.auto_reply_enabled}
+          onCheckedChange={(v) => setReply("ai_enabled", v)}
         />
       </div>
       <ConfirmDialog
@@ -534,6 +563,8 @@ export function GoLive({ orgId, config }: { orgId: string; config: WaConfig }) {
 
   const record = status.data ?? null;
   const mode = record?.operational_mode ?? "sandbox";
+  const detail = record?.error_detail ?? "";
+  const safeReason = /token=|EAA|https?:/i.test(detail) ? "" : detail;
 
   return (
     <Card>
@@ -548,10 +579,10 @@ export function GoLive({ orgId, config }: { orgId: string; config: WaConfig }) {
             {mode === "production" && <Alert tone="success" title={t("live")}>{t("liveBody")}</Alert>}
             {mode === "provisioning" && <Alert tone="info" title={t("running")}>{t("runningBody")}</Alert>}
             {mode === "failed" && (
-              // `error_detail` is not shown: the backend copies Meta request URLs into it, access token
-              // included (FBG-068). The step list says where it stopped.
+              // Safe text since FBG-068; texts that could still hold a token stay hidden.
               <Alert tone="danger" title={t("failedTitle")}>
                 {t("failedBody")}
+                {safeReason && <span dir="auto" className="mt-1 block">{t("reason", { reason: safeReason })}</span>}
               </Alert>
             )}
             {(mode === "sandbox" || !["production", "provisioning", "failed"].includes(mode)) && (

@@ -37,6 +37,7 @@ export const PHONE_MAX = 20;
 export const LICENCE_MAX = 50;
 export const LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_LOGO_BYTES = 10 * 1024 * 1024; // settings.IMAGE_MAX_BYTES
+// eslint-disable-next-line design-system/no-raw-styles -- the backend's default report colour (data sent to the API), not styling
 export const DEFAULT_REPORT_COLOR = "#1B4F72";
 
 export type OrgProfile = {
@@ -67,8 +68,8 @@ export type OrgProfile = {
 
 /**
  * Why the profile can't be edited here:
- * - `account`: the backend refuses this account type (403 — only developer accounts, FBG-072);
- * - `owner`:   not the owner of this organization (404, or the backend answered another organization).
+ * - `account`: not an owner or admin of the active organization (403, FBG-072);
+ * - `owner`:   no organization, or the backend answered another one (never shown or edited).
  */
 export type ProfileBlock = "account" | "owner";
 export type ProfileResult = { profile: OrgProfile } | { blocked: ProfileBlock };
@@ -80,9 +81,8 @@ export const orgSettingsKeys = {
 };
 
 /**
- * `organizations/me/` for the route organization. The backend may answer a *different* organization (the
- * caller's own, when they aren't the owner of the active one — FBG-072): that answer is never shown or
- * edited; it reads as "owner only".
+ * `organizations/me/` for the route organization, for its owners and admins (FBG-072). Guard: an answer for
+ * another organization is never shown or edited.
  */
 export function useOrgProfile(orgId: WorkspaceOrgId) {
   return useQuery<ProfileResult>({
@@ -287,6 +287,7 @@ export type OrgTheme = {
 };
 
 /** RealTron's own brand colour (cobalt-600, FRONTEND_DESIGN_SYSTEM §2.1) — what the workspace shows unthemed. */
+// eslint-disable-next-line design-system/no-raw-styles -- brand colour as data for the contrast check and "Use RealTron colour"
 export const REALTRON_BRAND = "#2E44C8";
 
 export function useOrgTheme(orgId: WorkspaceOrgId) {

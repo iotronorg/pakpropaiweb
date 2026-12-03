@@ -308,7 +308,7 @@ Each journey lists the screens (inventory IDs) and endpoints. Steps that depend 
 
 ### J6 — Team lead distribution (team manager)
 1. Routing page (SCR‑ORG‑091): strategy (best match / round robin / least loaded), city/area/language/specialization matching (off/prefer/require), caps, availability rule (`GET/PATCH leads/assignment/rules/`).
-2. Per‑agent routing: pause and own lead limit (`leads/assignment/team/{agent_id}/`); areas, languages and specializations are shown from the agent's own profile (editing them here needs FBG‑061).
+2. Per‑agent routing: pause and own lead limit (`leads/assignment/team/{agent_id}/`); areas, languages and specializations of the organization's own agents are editable here (s28).
 3. Leads table: filter unassigned (**FBG‑015**), select many → **Assign** (`POST leads/bulk-assign/`) or per lead **Suggest agents** (`GET leads/{id}/suggest-agents/`) → assign.
 4. Pipeline board: drag card → `POST leads/{id}/move-stage/`.
 

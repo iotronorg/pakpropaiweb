@@ -60,6 +60,10 @@ export type Message = {
   has_media: boolean;
   lead_id: string | null;
   created_at: string;
+  /** Outbound WhatsApp rows only (FBG-063); null = unknown. */
+  delivery_status?: "queued" | "sent" | "delivered" | "read" | "failed" | null;
+  status_at?: string | null;
+  error_code?: string | null;
 };
 export type Thread = {
   id: string;
@@ -100,6 +104,18 @@ export function useInbox(orgId: WorkspaceOrgId, filter: InboxFilter, q: string) 
         })
         .then((r) => r.data),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    refetchInterval: POLL_LIST,
+  });
+}
+
+/** One WhatsApp conversation, for a link to one that isn't on the loaded list (FBG-064). 404 when not yours. */
+export function useConversation(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
+  return useQuery<InboxRow>({
+    // Under "list" so that marking it read refreshes it too.
+    queryKey: [...inboxKeys.all(orgId), "list", "one", id],
+    queryFn: ({ signal }) => api.get<InboxRow>(`/inbox/whatsapp/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
+    enabled,
+    retry: false,
     refetchInterval: POLL_LIST,
   });
 }

@@ -181,16 +181,16 @@ export type WhatsAppConfig = {
   display_phone: string;
   is_active: boolean;
   webhook_verified_at: string | null;
-  /** Not read by the backend (FBG-066), so it is no health signal. */
-  ai_enabled?: boolean;
+  receives_messages?: boolean;
 };
 
-export type WhatsAppHealth = "healthy" | "not_connected" | "inactive" | "webhook_unverified";
+export type WhatsAppHealth = "healthy" | "not_connected" | "inactive" | "number_unconfirmed" | "webhook_unverified";
 
-/** Most severe problem first; "healthy" only when nothing needs the owner. `ai_enabled` is ignored (FBG-066). */
+/** Most severe problem first; "healthy" only when nothing needs the owner. AI off is a choice, not a problem. */
 export function whatsAppHealth(config: WhatsAppConfig): WhatsAppHealth {
   if (!config.phone_number_id) return "not_connected";
   if (!config.is_active) return "inactive";
+  if (config.receives_messages === false) return "number_unconfirmed";
   if (!config.webhook_verified_at) return "webhook_unverified";
   return "healthy";
 }

@@ -76,8 +76,9 @@ export function workspaceBrandVars(theme: TenantTheme): string[] {
 export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
   const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
   try {
-    const res = await fetch(`${base}/theme/`, {
-      headers: { Host: host },
+    // The server can't send another Host, so the visitor's domain is named (FBG-074).
+    const domain = host.split(':')[0].toLowerCase()
+    const res = await fetch(`${base}/theme/${domain ? `?domain=${encodeURIComponent(domain)}` : ''}`, {
       next: { revalidate: 300 },
     })
     if (!res.ok) return PLATFORM_DEFAULTS

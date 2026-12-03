@@ -5,7 +5,7 @@
  * detail's Conversation tab: oldest first, day separators in the viewer's
  * zone, "Show earlier messages" for older pages, newest kept in view.
  */
-import { Bot, Image as ImageIcon, ShieldAlert } from "lucide-react";
+import { AlertCircle, Bot, Check, CheckCheck, Clock, Image as ImageIcon, ShieldAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
@@ -91,12 +91,28 @@ function BubbleFrame({ mine, ai, children, meta }: { mine: boolean; ai?: boolean
   );
 }
 
+const DELIVERY = { queued: Clock, sent: Check, delivered: CheckCheck, read: CheckCheck, failed: AlertCircle } as const;
+
+/** Where our WhatsApp message got to, in words as well as an icon. */
+function Delivery({ status }: { status: Message["delivery_status"] }) {
+  const t = useTranslations("inbox.delivery");
+  if (!status || !(status in DELIVERY)) return null;
+  const Icon = DELIVERY[status];
+  return (
+    <span className={cn("ms-1 inline-flex items-center gap-1", status === "failed" && "font-medium text-danger-fg", status === "read" && "text-brand-fg")}>
+      · <Icon aria-hidden className="size-3" />
+      {t(status)}
+    </span>
+  );
+}
+
 /** A CRM / WhatsApp message (`leads/contacts/{id}/messages/`, `leads/{id}/messages/`). */
 export function Bubble({ m }: { m: Message }) {
   const t = useTranslations("inbox");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const mine = m.author !== "person";
+  const template = m.msg_type === "template" && m.body?.startsWith("[template] ") ? m.body.slice("[template] ".length) : null;
   const who = m.author === "automated" ? t("assistant") : m.author === "team" ? m.sender_name || t("team") : null;
   return (
     <BubbleFrame
@@ -112,6 +128,7 @@ export function Bubble({ m }: { m: Message }) {
           )}
           {m.channel !== "whatsapp" && `${t.has(`channels.${m.channel}`) ? t(`channels.${m.channel}` as "channels.web") : m.channel} · `}
           <time dateTime={m.created_at}>{formatTime(m.created_at, { locale, timeZone })}</time>
+          <Delivery status={m.delivery_status} />
         </>
       }
     >
@@ -121,7 +138,15 @@ export function Bubble({ m }: { m: Message }) {
           {t("media")}
         </p>
       )}
-      {m.body && <p className="whitespace-pre-line break-words text-default" dir="auto">{m.body}</p>}
+      {template ? (
+        // The backend logs the template's name and values, not its text.
+        <>
+          <p className="text-xs text-muted">{t("templateMessage")}</p>
+          <p className="break-words text-default" dir="auto">{template}</p>
+        </>
+      ) : (
+        m.body && <p className="whitespace-pre-line break-words text-default" dir="auto">{m.body}</p>
+      )}
     </BubbleFrame>
   );
 }

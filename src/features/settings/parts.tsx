@@ -68,6 +68,7 @@ export function ColorField({
         <input
           type="color"
           aria-label={pickerLabel}
+          // eslint-disable-next-line design-system/no-raw-styles -- the native colour picker needs a hex value
           value={(hex ?? "#000000").toLowerCase()}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
           className="h-9 w-12 shrink-0 cursor-pointer rounded-control border border-default bg-surface p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

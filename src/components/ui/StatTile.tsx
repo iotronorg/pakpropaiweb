@@ -8,6 +8,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./Skeleton";
+import { useTranslations } from "next-intl";
 
 export type StatDelta = {
   /** Change as a number (e.g. 12.5 for +12.5 %); 0 = no change. */
@@ -49,11 +50,12 @@ export function StatTile({
 }
 
 function Delta({ value, display, comparison, goodWhen = "up" }: StatDelta) {
+  const t = useTranslations("ui.delta");
   const dir = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const shown = display ?? String(Math.abs(value));
   const tone = dir === "flat" ? "text-muted" : dir === goodWhen ? "text-success-fg" : "text-danger-fg";
   const Icon = dir === "up" ? ArrowUpRight : dir === "down" ? ArrowDownRight : ArrowRight;
-  const words = dir === "flat" ? "No change" : `${dir === "up" ? "Up" : "Down"} ${shown}`;
+  const words = dir === "flat" ? t("flat") : t(dir, { value: shown });
   return (
     <p className={cn("mt-1 flex items-center gap-1 text-xs font-medium", tone)}>
       <Icon aria-hidden className="size-3.5 rtl:-scale-x-100" />

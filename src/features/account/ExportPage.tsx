@@ -9,7 +9,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -17,7 +17,7 @@ import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
-import { downloadExport, exportState, rememberExport, rememberedExport, requestExport, useDataExport } from "./privacy-api";
+import { downloadExport, exportState, requestExport, useDataExport } from "./privacy-api";
 
 const SLOW_MS = 10 * 60_000;
 
@@ -29,12 +29,7 @@ export function ExportPage({ id }: { id: string }) {
   const q = useDataExport(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const userId = session?.user.id;
   const missing = !!q.error && toApiError(q.error).kind === "not_found";
-
-  useEffect(() => {
-    if (missing && userId && rememberedExport(userId) === id) rememberExport(userId, null);
-  }, [missing, userId, id]);
 
   const when = (v: string) => formatDateTime(v, { locale, timeZone: session?.timeZone ?? undefined });
 
@@ -54,7 +49,6 @@ export function ExportPage({ id }: { id: string }) {
   const again = () =>
     run(async () => {
       const next = await requestExport();
-      if (userId) rememberExport(userId, next);
       router.replace(`/account/privacy/exports/${next}`);
     });
 

@@ -3,7 +3,7 @@
 /**
  * SCR-ACC-002 Security — the password card (SCR-ACC-003, FE-ACC-001) and the two-step verification card
  * (FE-AUTH-003). A password change revokes every session on the backend, so the card then asks the user to
- * sign in again (rather than letting the next token refresh fail). The backend has no session list (FBG-080). Status from `auth/mfa/`; set up and new recovery codes open their own pages; turning it off
+ * sign in again (rather than letting the next token refresh fail). The session list is SessionsCard. Status from `auth/mfa/`; set up and new recovery codes open their own pages; turning it off
  * asks for a current code and signs the user out everywhere (the backend clears the cookies and revokes
  * sessions). Accounts that must use MFA (owners, org admins, platform staff) can't turn it off — an
  * administrator resets it.
@@ -28,6 +28,7 @@ import { cleanTotp } from "@/features/auth/MfaPage";
 import { LOW_RECOVERY_CODES, disableMfa, useMfaStatus } from "@/features/auth/mfa-api";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { changePassword } from "./account-api";
+import { SessionsCard } from "./SessionsCard";
 
 const linkButton =
   "inline-flex h-9 items-center justify-center rounded-control px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -47,6 +48,7 @@ export function SecurityPage() {
       </header>
       <PasswordCard />
       <MfaCard />
+      <SessionsCard />
     </div>
   );
 }

@@ -6,7 +6,7 @@
  * Header: name, phone (or "not shared"), score, status, pipeline stage, agent.
  * Actions: move stage (`pipeline.move`), change status / notes (`leads.edit`),
  * assign from the suggested agents (`leads.assign`, developer accounts — FBG-002).
- * Tabs: Overview (AI summary, score factors, preferences, notes) · Conversation
+ * Tabs: Overview (AI summary, score factors, preferences, pinned note, notes timeline FE-CRM-005) · Conversation
  * (FE-WA-001/002: messages, take over, reply) · Tasks · Viewings · Activity · Score history. Tab in `?tab=`.
  *
  * Not here yet: Matches, Offers (P2), WhatsApp templates (FBG-017).
@@ -50,6 +50,7 @@ import {
   type Lead,
   type ScoreFactors,
 } from "./api";
+import { NotesTimeline } from "./NotesTimeline";
 
 const TABS = ["overview", "conversation", "tasks", "viewings", "activity", "score"] as const;
 
@@ -184,7 +185,11 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
                     { onSuccess: (l) => toast({ tone: "success", title: t("moved", { stage: l.stage?.name ?? "" }) }), onError: fail },
                   )
                 }
-                options={stages.data.map((s) => ({ value: s.id, label: s.name }))}
+                options={[
+                  // A lead can sit in an archived stage: shown, but not one to move to.
+                  ...(stages.data.some((s) => s.id === lead.stage!.id) ? [] : [{ value: lead.stage.id, label: lead.stage.name, disabled: true }]),
+                  ...stages.data.map((s) => ({ value: s.id, label: s.name })),
+                ]}
               />
             ) : (
               <span className="text-sm font-medium text-default">{lead.stage?.name ?? t("noStage")}</span>
@@ -284,6 +289,7 @@ export function AssignDialog({ orgId, lead, open, onOpenChange }: { orgId: strin
 
 function Overview({ orgId, lead }: { orgId: string; lead: Lead }) {
   const t = useTranslations("lead");
+  const tSource = useTranslations("leadList.source");
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
   const timeZone = session?.timeZone ?? undefined;
@@ -299,6 +305,7 @@ function Overview({ orgId, lead }: { orgId: string; lead: Lead }) {
       <div className="space-y-4">
         <Summary leadId={lead.id} />
         <Notes orgId={orgId} lead={lead} />
+        <NotesTimeline orgId={orgId} leadId={lead.id} />
       </div>
       <div className="space-y-4">
         <Card className="p-4">
@@ -307,7 +314,7 @@ function Overview({ orgId, lead }: { orgId: string; lead: Lead }) {
             <Detail label={t("intent")}>{lead.intent ? t.has(`intents.${lead.intent}`) ? t(`intents.${lead.intent}` as "intents.buy") : lead.intent : t("unknown")}</Detail>
             <Detail label={t("budget")}><span dir="ltr">{budget}</span></Detail>
             <Detail label={t("location")}>{lead.location_interest ? <bdi>{lead.location_interest}</bdi> : t("unknown")}</Detail>
-            <Detail label={t("source")}>{lead.source || t("unknown")}</Detail>
+            <Detail label={t("source")}>{lead.source ? (tSource.has(lead.source) ? tSource(lead.source) : lead.source) : t("unknown")}</Detail>
             <Detail label={t("created")}>{formatDate(lead.created_at, { locale, timeZone })}</Detail>
             <Detail label={t("lastContact")}>{lead.last_contacted_at ? formatDateTime(lead.last_contacted_at, { locale, timeZone }) : t("never")}</Detail>
           </dl>
@@ -387,7 +394,7 @@ function Summary({ leadId }: { leadId: string }) {
         </>
       ) : err ? (
         <Alert tone={err.status === 503 ? "warning" : "danger"} title={err.status === 503 ? t("unavailable") : t("failed")}>
-          {err.status === 503 ? t("unavailableBody") : errorMessage(summarize.error)}
+          {err.status === 503 ? t("unavailableBody") : err.code === "ai.consent_off" ? t("consentOff") : errorMessage(summarize.error)}
         </Alert>
       ) : (
         <p className="text-sm text-muted">{t("intro")}</p>
@@ -537,7 +544,7 @@ function ActivityTab({ orgId, leadId, active }: { orgId: string; leadId: string;
                     {formatDateTime(a.created_at, { locale, timeZone })}
                   </time>
                 </div>
-                {a.notes && <p className="mt-0.5 break-words text-default" dir="auto" lang="en">{a.notes}</p>}
+                {a.notes && <p className="mt-0.5 whitespace-pre-line break-words text-default" dir="auto" lang={a.action === "note" ? undefined : "en"}>{a.notes}</p>}
                 <p className="mt-0.5 text-xs text-muted">{a.actor_name ? t.rich("by", { name: a.actor_name, b: (c) => <bdi>{c}</bdi> }) : t("system")}</p>
               </li>
             ))}

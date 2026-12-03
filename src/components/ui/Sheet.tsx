@@ -7,6 +7,7 @@
  */
 import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export function SheetContent({
   footer?: ReactNode;
   className?: string;
 }) {
+  const tu = useTranslations("ui");
   return (
     <RD.Portal>
       <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(18,22,27,0.35)] data-[state=open]:animate-ds-fade-in" />
@@ -44,7 +46,7 @@ export function SheetContent({
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-default px-5">
           <RD.Title className="min-w-0 flex-1 truncate text-base font-semibold">{title}</RD.Title>
           <RD.Close
-            aria-label="Close"
+            aria-label={tu("close")}
             className="-me-2 inline-flex size-8 items-center justify-center rounded-control text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X aria-hidden className="size-4" />

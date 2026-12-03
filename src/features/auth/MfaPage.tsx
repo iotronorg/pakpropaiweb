@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * SCR-AUTH-002 two-step verification (FE-AUTH-002) at /login/mfa, against pakpropai@b25ddb2
+ * SCR-AUTH-002 two-step verification (FE-AUTH-002) at /login/mfa, against pakpropai@c045d69
  * apps/users/mfa_views.MfaVerifyView:
  *
  *   POST auth/mfa/verify/ {mfa_token, code} → {user, method: "totp"|"recovery", recovery_codes_remaining}
@@ -9,9 +9,8 @@
  *        429 locked (5 wrong codes → 15 min) or throttled (20/min).
  *
  * The challenge comes from /login in memory (`mfa-challenge.ts`); without it the page says to sign in again.
- * The backend doesn't report attempts left, so the page counts this visit's wrong codes, warns before the
- * lock and shows it after the fifth (the backend's count is per account, so an earlier visit's wrong codes
- * can bring the lock sooner — the 429 then shows it). After a recovery code, the page says how many remain before continuing.
+ * A wrong code says how many tries are left and a lock how long it lasts (FBG-076): the page warns near the
+ * lock. After a recovery code, it says how many remain before continuing.
  */
 import { KeyRound, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -26,9 +25,12 @@ import { toApiError } from "@/lib/api/errors";
 import { clearMfaChallenge, getMfaChallenge, type MfaChallenge } from "@/lib/session/mfa-challenge";
 import { usePostSignIn } from "@/lib/session/post-sign-in";
 import type { User } from "@/types";
+import { mfaLimits } from "./mfa-api";
 
-/** Wrong codes before the backend locks the second step (apps/users/mfa.py MAX_FAILURES). */
-export const MFA_MAX_FAILURES = 5;
+/** Tries left from which the page warns about the lock. */
+const WARN_FROM = 2;
+/** The lock's length when the answer doesn't say. */
+const LOCK_MINUTES = 15;
 
 type VerifyResponse = { user: User; method: "totp" | "recovery"; recovery_codes_remaining: number };
 
@@ -87,8 +89,7 @@ function MfaForm({ challenge }: { challenge: MfaChallenge }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [failures, setFailures] = useState(0);
-  const [state, setState] = useState<"form" | "expired" | "locked" | "noAccess" | { recoveryLeft: number; user: User }>("form");
+  const [state, setState] = useState<"form" | "expired" | "noAccess" | { lockedMinutes: number } | { recoveryLeft: number; user: User }>("form");
 
   const ready = useRecovery ? code.trim().length >= 8 : code.length === 6;
 
@@ -111,16 +112,11 @@ function MfaForm({ challenge }: { challenge: MfaChallenge }) {
         clearMfaChallenge();
         setState("expired");
       } else if (err.status === 429) {
-        setState("locked");
+        setState({ lockedMinutes: mfaLimits(e).minutes ?? LOCK_MINUTES });
       } else {
-        const n = failures + 1;
-        setFailures(n);
-        // The backend locks once the fifth wrong code is counted (check_not_locked: failures >= MAX_FAILURES).
-        if (n >= MFA_MAX_FAILURES) {
-          setState("locked");
-          return;
-        }
-        setError(n >= MFA_MAX_FAILURES - 2 ? t("wrongCodeWarn", { left: MFA_MAX_FAILURES - n }) : t("wrongCode"));
+        const { left } = mfaLimits(e);
+        if (left === 0) return setState({ lockedMinutes: LOCK_MINUTES });
+        setError(left != null && left <= WARN_FROM ? t("wrongCodeWarn", { left }) : t("wrongCode"));
       }
     } finally {
       setBusy(false);
@@ -144,12 +140,12 @@ function MfaForm({ challenge }: { challenge: MfaChallenge }) {
       </Card>
     );
   }
-  if (state === "locked") {
+  if (typeof state === "object" && "lockedMinutes" in state) {
     return (
       <Card>
         <div className="space-y-4 p-5">
           <Alert tone="danger" title={t("locked.title")}>
-            {t("locked.body")}
+            {t("locked.body", { minutes: state.lockedMinutes })}
           </Alert>
           <SignInAgain />
         </div>

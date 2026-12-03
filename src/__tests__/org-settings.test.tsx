@@ -191,15 +191,15 @@ describe("Organization profile", () => {
   it("never shows another organization's profile (backend answered the caller's own org — FBG-072)", async () => {
     mockProfile({ get: () => HttpResponse.json({ ...PROFILE, id: OTHER_ORG_ID, name: "My Other Agency" }) });
     page(<OrgProfilePage orgId={TEST_ORG_ID} />, as("org_admin"));
-    expect(await screen.findByText("Only the owner can change the profile")).toBeInTheDocument();
+    expect(await screen.findByText("This profile can't be opened")).toBeInTheDocument();
     expect(screen.queryByText("My Other Agency")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("client-account owner gets 403: explained, no form", async () => {
+  it("refused (403): explained, no form", async () => {
     mockProfile({ get: () => HttpResponse.json(null, { status: 403 }) });
     page(<OrgProfilePage orgId={TEST_ORG_ID} />, as("owner", "client"));
-    expect(await screen.findByText("Profile changes aren't available for your account yet")).toBeInTheDocument();
+    expect(await screen.findByText("Only owners and admins can change this")).toBeInTheDocument();
   });
 
   it("logo: a wrong file type is refused before upload; a good one is sent as multipart", async () => {
@@ -355,10 +355,10 @@ describe("Features", () => {
     expect(screen.getByText("Set by RealTron")).toBeInTheDocument();
   });
 
-  it("403 for a client account: explained", async () => {
+  it("refused (403): explained", async () => {
     mockConfig(() => HttpResponse.json(null, { status: 403 }));
     page(<FeaturesPage orgId={TEST_ORG_ID} />, as("owner", "client"));
-    expect(await screen.findByText("Feature settings aren't available for your account yet")).toBeInTheDocument();
+    expect(await screen.findByText("Only owners and admins can change this")).toBeInTheDocument();
   });
 });
 

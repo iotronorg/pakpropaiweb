@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * FE-ORG-003 WhatsApp settings (SCR-ORG-102) against pakpropai@b25ddb2:
+ * FE-ORG-003 WhatsApp settings (SCR-ORG-102) against pakpropai@c045d69:
  *
  *   GET   whatsapp/config/               OrgWhatsAppConfigSerializer + `configured` (FBG-047: reading never
  *                                         creates a row; secrets come back as "••••••••" when set, "" when not)
  *   PATCH whatsapp/config/               partial; the mask string or an omitted key keeps a secret; answers the
  *                                         config without `configured`; queues a profile push to Meta when a token
  *                                         and phone number ID are set
- *   POST  whatsapp/config/verify/        {ok, detail} — 400 missing credentials / Meta refused, 502 unreachable
- *   POST  whatsapp/config/test-message/  {ok} — sent to the caller's own phone; 400 no phone, 502 Meta failed
+ *   POST  whatsapp/config/verify/        {ok, receives_messages, detail, code?} — 400 missing credentials / Meta refused /
+ *                                         number not yours or taken (FBG-070), 502 unreachable
+ *   POST  whatsapp/config/test-message/  {ok} — sent to the caller's own phone; 400 no phone, 502 not accepted (FBG-069)
  *   POST  whatsapp/config/sync/          {status:"queued", synced_at} — 404 no config, 400 no credentials
  *   GET   provisioning/status/           OrgProvisioningRecord — 404 until provisioning was first started
  *   POST  provisioning/start/            202 — 409 already production, 400 no WABA ID / token
@@ -45,6 +46,8 @@ export type WaConfig = {
   webhook_verified_at: string | null;
   ai_enabled: boolean;
   auto_reply_enabled: boolean;
+  /** Meta confirmed the saved number is this organization's (FBG-070); read only. */
+  receives_messages?: boolean;
   otp_template_name: string;
   waba_id: string;
   directory_keywords: string[];
@@ -94,11 +97,18 @@ export function useSaveWaConfig(orgId: WorkspaceOrgId) {
   });
 }
 
-export type CheckResult = { ok: boolean; detail?: string };
+export type CheckResult = { ok: boolean; detail?: string; receives_messages?: boolean };
 
-export function useVerifyConnection() {
+export function useVerifyConnection(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<CheckResult>("/whatsapp/config/verify/").then((r) => r.data),
+    onSuccess: ({ receives_messages }) => {
+      if (receives_messages === undefined) return;
+      const key = waKeys.config(orgId);
+      // Same time stamp: the forms are keyed by it, and a check must not clear unsaved typing.
+      qc.setQueryData<WaConfig>(key, (c) => c && { ...c, receives_messages }, { updatedAt: qc.getQueryState(key)?.dataUpdatedAt });
+    },
   });
 }
 
@@ -146,13 +156,14 @@ export function useProvisioningAction(orgId: WorkspaceOrgId) {
 
 /* ── Derived state ───────────────────────────────────────────────────────── */
 
-export type ConnectionState = "not_configured" | "missing_credentials" | "inactive" | "webhook_unverified" | "connected";
+export type ConnectionState = "not_configured" | "missing_credentials" | "inactive" | "number_unconfirmed" | "webhook_unverified" | "connected";
 
 /** Where the connection stands, most basic problem first. AI off is reported separately. */
 export function connectionState(c: WaConfig): ConnectionState {
   if (!c.configured && !c.phone_number_id) return "not_configured";
   if (!c.phone_number_id || !c.access_token) return "missing_credentials";
   if (!c.is_active) return "inactive";
+  if (c.receives_messages === false) return "number_unconfirmed";
   if (!c.webhook_verified_at) return "webhook_unverified";
   return "connected";
 }
@@ -165,9 +176,8 @@ export type ConnectionField = (typeof CONNECTION_FIELDS)[number];
 export type ConnectionDraft = Record<ConnectionField | SecretField, string>;
 
 /**
- * The saved business number when it is a real number. The backend's PII middleware rewrites "+digits" in
- * PATCH bodies to "[PHONE]" (whatsapp/config/ isn't on PRIVACY_MASK_FIELD_ALLOWLIST — FBG-067), so a
- * stored value can be the mask: treat that as not saved.
+ * The saved business number when it is a real number. Until FBG-067 the
+ * backend stored "[PHONE]" instead, and old rows still hold it: treat that as not saved.
  */
 export function savedDisplayPhone(c: Pick<WaConfig, "display_phone">): string {
   const v = c.display_phone ?? "";
@@ -234,6 +244,13 @@ export function profilePayload(saved: WaConfig, p: ProfileDraft): Partial<WaConf
 }
 
 export const sameProfile = (a: ProfileDraft, b: ProfileDraft) => a.vertical === b.vertical && a.greeting.trim() === b.greeting.trim();
+
+/** Reasons Meta can't confirm the number (FBG-070); others show the server's own text. */
+export const NUMBER_PROBLEMS = ["whatsapp.number_taken", "whatsapp.number_not_yours", "whatsapp.credentials_missing"] as const;
+export function numberProblem(e: unknown): "taken" | "notYours" | "credentials" | null {
+  const { code } = toApiError(e);
+  return code === NUMBER_PROBLEMS[0] ? "taken" : code === NUMBER_PROBLEMS[1] ? "notYours" : code === NUMBER_PROBLEMS[2] ? "credentials" : null;
+}
 
 /** 502 from verify / test message: Meta could not be reached or refused — the server text is not shown. */
 export const isUpstreamFailure = (e: unknown) => {

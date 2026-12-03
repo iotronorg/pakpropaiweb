@@ -12,7 +12,8 @@
 import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { errorMessage } from "@/lib/api/errors";
+import { useTranslations } from "next-intl";
+import { ownMessage, toApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -39,6 +40,7 @@ export function DialogContent({
   hideClose?: boolean;
   className?: string;
 }) {
+  const tu = useTranslations("ui");
   return (
     <RD.Portal>
       <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(18,22,27,0.45)] data-[state=open]:animate-ds-fade-in" />
@@ -64,7 +66,7 @@ export function DialogContent({
           </div>
           {!hideClose && (
             <RD.Close
-              aria-label="Close"
+              aria-label={tu("close")}
               className="-me-2 -mt-1 inline-flex size-8 items-center justify-center rounded-control text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <X aria-hidden className="size-4" />
@@ -88,7 +90,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   destructive = false,
   onConfirm,
   children,
@@ -106,6 +108,7 @@ export function ConfirmDialog({
   /** Extra content, e.g. a reason field or typed-name confirmation. */
   children?: ReactNode;
 }) {
+  const tu = useTranslations("ui");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,7 +119,7 @@ export function ConfirmDialog({
       await onConfirm();
       onOpenChange(false);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(ownMessage(e) ?? tu(`error.message.${toApiError(e).kind}`));
     } finally {
       setBusy(false);
     }
@@ -138,7 +141,7 @@ export function ConfirmDialog({
         footer={
           <>
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
-              {cancelLabel}
+              {cancelLabel ?? tu("cancel")}
             </Button>
             <Button variant={destructive ? "danger" : "primary"} onClick={confirm} loading={busy}>
               {confirmLabel}
