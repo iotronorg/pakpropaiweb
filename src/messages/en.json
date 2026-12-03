@@ -440,7 +440,9 @@
       "hot": "Hot leads",
       "hotHint": "Score 70 or more",
       "unassigned": "Unassigned",
-      "avgScore": "Average score"
+      "avgScore": "Average score",
+      "firstReply": "First reply",
+      "firstReplyHint": "Typical time, last 7 days"
     },
     "attention": {
       "title": "Needs attention",
@@ -448,7 +450,9 @@
       "unassigned": "{count, plural, =1 {# lead has no agent} other {# leads have no agent}}",
       "overdue": "{count, plural, =1 {# overdue task} other {# overdue tasks}}",
       "unconfirmed": "{count, plural, =1 {# upcoming viewing not confirmed} other {# upcoming viewings not confirmed}}",
-      "allClear": "All clear — nothing is waiting on you."
+      "allClear": "All clear — nothing is waiting on you.",
+      "replies": "{count, plural, =1 {# conversation needs a reply} other {# conversations need a reply}}",
+      "repliesMore": "{count}+ conversations need a reply"
     },
     "viewings": {
       "title": "Today's viewings",
@@ -510,6 +514,56 @@
       "cancelled": "Cancelled",
       "no_show": "No-show",
       "rescheduled": "Rescheduled"
+    },
+    "duration": {
+      "min": "{n} min",
+      "hour": "{n} h",
+      "day": "{n} d"
+    },
+    "insights": {
+      "title": "Act now",
+      "hotWaiting": "{count, plural, =1 {# hot lead has waited 2 hours or more} other {# hot leads have waited 2 hours or more}}",
+      "closing": "{count, plural, =1 {# WhatsApp chat closes for replies within 2 hours} other {# WhatsApp chats close for replies within 2 hours}}",
+      "unanswered": "{count, plural, =1 {# enquiry from the last 7 days has no reply} other {# enquiries from the last 7 days have no reply}}"
+    },
+    "team": {
+      "title": "Team results",
+      "description": "Last 7 days, fastest first reply on top",
+      "empty": "No agents in the team yet.",
+      "agent": "Agent",
+      "unnamed": "Unnamed agent",
+      "firstReply": "First reply",
+      "answered": "Answered",
+      "viewings": "Viewings done",
+      "ofTotal": "{done} of {total}",
+      "more": "{count, plural, =1 {# more agent} other {# more agents}}"
+    },
+    "listings": {
+      "title": "Listings needing action",
+      "empty": "No listing needs action.",
+      "suspended": "{count, plural, =1 {# listing is suspended} other {# listings are suspended}}",
+      "expiring": "{count, plural, =1 {# listing expires within 7 days} other {# listings expire within 7 days}}",
+      "draft": "{count, plural, =1 {# draft to finish} other {# drafts to finish}}",
+      "pending_review": "{count, plural, =1 {# listing is waiting for review} other {# listings are waiting for review}}"
+    },
+    "plan": {
+      "title": "Plan usage",
+      "plan": "Current plan",
+      "plans": {
+        "trial": "Trial",
+        "basic": "Basic",
+        "professional": "Professional",
+        "enterprise": "Enterprise"
+      },
+      "agents": "Agents",
+      "inventory": "Listings",
+      "wa_tokens": "AI replies this month",
+      "of": "{used} of {limit}",
+      "unlimited": "{used} (no limit)",
+      "near": "Close to the limit",
+      "reached": "Limit reached",
+      "upTo": "Up to {limit}",
+      "noLimit": "No limit"
     }
   },
   "listings": {
@@ -2007,6 +2061,34 @@
       "submit": "Assign",
       "done": "{count, plural, =1 {# lead given to {name}} other {# leads given to {name}}}",
       "doneNone": "All of them were already with {name}"
+    },
+    "new": {
+      "open": "Add lead",
+      "title": "Add a lead",
+      "body": "For someone who called or walked in. They won't get a message.",
+      "name": "Name",
+      "nameRequired": "Enter the person's name.",
+      "phone": "Phone number",
+      "phoneCountry": "Country code",
+      "phoneInvalid": "Enter a valid phone number.",
+      "intent": "Looking to",
+      "notSure": "Not sure yet",
+      "budget_min": "Budget from",
+      "budget_max": "Budget to",
+      "budgetOrder": "The lowest budget is above the highest.",
+      "location": "City or area they want",
+      "agent": "Agent",
+      "noAgent": "No agent yet",
+      "agentsFailed": "Couldn't load agents. You can assign one later.",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "submit": "Add lead",
+      "done": "{name} added",
+      "duplicateTitle": "This number already has an open lead",
+      "duplicateMine": "Nothing was added. Open the lead you already have.",
+      "duplicateOther": "Nothing was added. A colleague is handling it, so ask your manager.",
+      "openLead": "Open lead",
+      "forbidden": "You can't add leads here. Ask an owner or admin."
     }
   },
   "leadPicker": {
@@ -3119,5 +3201,187 @@
     "leave": "Leave this page and sign in (unsaved work is lost)",
     "notYet": "You're not signed in yet.",
     "failed": "Couldn't check. Try again."
+  },
+  "auth": {
+    "language": "Language",
+    "required": "Fill this in.",
+    "name": "Your full name",
+    "emailInvalid": "Enter a valid email address.",
+    "continue": "Continue",
+    "back": "Back",
+    "backToSignIn": "Back to sign in",
+    "haveAccount": "Already have an account? <link>Sign in</link>",
+    "terms": "By creating an account you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+    "phone": {
+      "label": "WhatsApp number",
+      "country": "Country code",
+      "help": "We send a 6-digit code to this number.",
+      "codeHelp": "We send a code to this number to check it's yours. For another country, start with +.",
+      "invalid": "Enter a valid phone number."
+    },
+    "password": {
+      "label": "Password",
+      "create": "Create a password",
+      "new": "New password",
+      "confirm": "Confirm password",
+      "rules": "At least 8 characters, not only numbers, not a common password.",
+      "show": "Show password",
+      "hide": "Hide password",
+      "strength": "Strength: {level}",
+      "weak": "weak",
+      "fair": "fair",
+      "strong": "strong",
+      "short": "Use at least 8 characters.",
+      "numeric": "Don't use only numbers.",
+      "mismatch": "The passwords don't match."
+    },
+    "errors": {
+      "network": "Can't reach the server. Check your connection and try again.",
+      "server": "Something went wrong. Try again shortly.",
+      "throttled": "Too many tries. Wait up to an hour, then try again.",
+      "throttledFor": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+    },
+    "code": {
+      "label": "6-digit code",
+      "help": "The code works for 5 minutes.",
+      "send": "Send code",
+      "sentTitle": "Check WhatsApp",
+      "sentTo": "We sent a code to <phone></phone> on WhatsApp.",
+      "verifyTitle": "Verify your number",
+      "wrong": "That code is wrong or has expired.",
+      "incomplete": "Enter all 6 digits.",
+      "sendFailed": "Couldn't send the code. Check the number and try again.",
+      "resend": "Send a new code",
+      "resendIn": "New code in {seconds} s",
+      "resent": "New code requested. Use the latest one.",
+      "otherNumber": "Use another number"
+    },
+    "login": {
+      "title": "Sign in",
+      "subtitle": "For agents, agencies and their teams.",
+      "methods": "How to sign in",
+      "passwordTab": "Password",
+      "codeTab": "WhatsApp code",
+      "identifier": "Email or phone (with + and country code)",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "missing": "Enter your email or phone and your password.",
+      "wrong": "Wrong email, phone or password.",
+      "inactive": "This account isn't active. If you applied as an agent, it's still waiting for approval.",
+      "noPassword": "This account has no password yet. Use Forgot password to set one, or sign in with a WhatsApp code.",
+      "newOrg": "New agency or developer? <link>Register your organization</link>",
+      "newAgent": "Agent? <link>Apply as an agent</link>",
+      "noAccess": {
+        "title": "Use WhatsApp to continue",
+        "body": "Your account works on WhatsApp. The web workspace is for agents and agency teams.",
+        "other": "Sign in with another account"
+      }
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your number and we'll send a reset code on WhatsApp.",
+      "newTitle": "Set a new password",
+      "maybeSent": "Check WhatsApp",
+      "maybeSentBody": "If <phone></phone> has an account, a code is on its way.",
+      "submit": "Save password and sign in",
+      "doneTitle": "Password saved"
+    },
+    "org": {
+      "title": "Register your organization",
+      "subtitle": "Create a workspace for your team. You become its owner.",
+      "about": "Your organization",
+      "you": "You",
+      "name": "Organization name",
+      "type": "What kind of organization is it?",
+      "types": {
+        "agency": {
+          "label": "Agency",
+          "body": "Sells and rents property for clients"
+        },
+        "brokerage": {
+          "label": "Brokerage",
+          "body": "A firm that manages a group of brokers"
+        },
+        "developer": {
+          "label": "Developer",
+          "body": "Builds and sells its own projects"
+        },
+        "community_development": {
+          "label": "Community development",
+          "body": "Plans and sells housing communities"
+        },
+        "enterprise": {
+          "label": "Enterprise",
+          "body": "Several offices or a corporate portfolio"
+        }
+      },
+      "country": "Country",
+      "countryHelp": "Sets your currency, area units and time zone.",
+      "noMarket": "We don't have local settings for this country yet, so default settings apply.",
+      "countryPlaceholder": "Choose a country",
+      "countrySearch": "Search countries",
+      "countryNone": "No country found",
+      "email": "Work email",
+      "submit": "Create workspace",
+      "verify": "Verify and continue",
+      "noCodeTitle": "No code?",
+      "noCode": "Your account is ready. You can <link>sign in</link> with your number or email and the password you just chose."
+    },
+    "agent": {
+      "title": "Apply as an agent",
+      "subtitle": "We review every application before the account opens.",
+      "steps": {
+        "label": "Application steps",
+        "account": "Account",
+        "profile": "Work profile",
+        "code": "Verify"
+      },
+      "email": "Email",
+      "type": "How do you work?",
+      "types": {
+        "individual": "On my own",
+        "agency": "For an agency",
+        "developer": "For a developer"
+      },
+      "teamTitle": "Joining a team on RealTron?",
+      "teamBody": "Ask the team to invite this phone number. The invitation appears once you've verified it and your application is approved.",
+      "company": "Company name",
+      "designation": "Job title",
+      "licence": "Licence number",
+      "licenceHelp": "Your agent licence, where your country requires one.",
+      "years": "Years of experience",
+      "yearsInvalid": "Enter a whole number from 0 to 99.",
+      "city": "Main city",
+      "cities": "Other cities",
+      "areas": "Areas you cover",
+      "commas": "Separate with commas.",
+      "specializations": "What do you handle?",
+      "specs": {
+        "residential_buy": "Homes for sale",
+        "residential_rent": "Homes to rent",
+        "commercial": "Commercial",
+        "plots": "Plots and land",
+        "new_projects": "New projects",
+        "luxury": "Luxury",
+        "industrial": "Industrial"
+      },
+      "whatsapp": "Another WhatsApp number for clients",
+      "whatsappHelp": "Leave empty to use your main number.",
+      "bio": "About you",
+      "bioHelp": "2 to 4 sentences about your experience.",
+      "submit": "Send application",
+      "verify": "Verify number",
+      "doneTitle": "Application sent",
+      "doneAlert": "Your number is verified",
+      "doneBody": "We'll review your application. You can sign in once it's approved."
+    }
+  },
+  "cookies": {
+    "label": "Cookie consent",
+    "body": "We use essential cookies to keep you signed in and safe. We use no optional cookies today. If we add analytics cookies, they follow the choice you make here.",
+    "privacy": "Privacy Policy",
+    "all": "Accept all",
+    "essential": "Essential only",
+    "manage": "Manage"
   }
 }

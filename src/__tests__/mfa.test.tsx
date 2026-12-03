@@ -194,12 +194,12 @@ describe("sign-in page hand-off", () => {
   it("a password sign-in that needs a second step stores the challenge in memory and opens /login/mfa", async () => {
     server.use(http.post(apiUrl("/auth/login/"), () => HttpResponse.json({ mfa_required: true, mfa_token: "from-login", methods: ["totp", "recovery_code"] })));
     renderWithProviders(<LoginPage />);
-    fireEvent.change(await screen.findByPlaceholderText("you@example.com or +1 555 123 4567"), { target: { value: "+971500000001" } });
-    fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "secret-pass" } });
-    fireEvent.submit(screen.getByPlaceholderText("••••••••").closest("form")!);
+    fireEvent.change(await screen.findByLabelText(/Email or phone/), { target: { value: "+971500000001" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "secret-pass" } });
+    fireEvent.submit(screen.getByLabelText(/^Password/, { selector: "input" }).closest("form")!);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login/mfa"));
     expect(getMfaChallenge()).toMatchObject({ token: "from-login", methods: ["totp", "recovery_code"], next: null });
-    expect(screen.queryByText(/Invalid credentials/)).toBeNull();
+    expect(screen.queryByText(/Wrong email, phone or password/)).toBeNull();
     // never in storage
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("from-login");
   });
@@ -207,9 +207,9 @@ describe("sign-in page hand-off", () => {
   it("enrolment required: an enroll challenge (not usable for verify) and /login/mfa/setup", async () => {
     server.use(http.post(apiUrl("/auth/login/"), () => HttpResponse.json({ mfa_enrollment_required: true, mfa_token: "enrol-from-login" })));
     renderWithProviders(<LoginPage />);
-    fireEvent.change(await screen.findByPlaceholderText("you@example.com or +1 555 123 4567"), { target: { value: "+971500000001" } });
-    fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "secret-pass" } });
-    fireEvent.submit(screen.getByPlaceholderText("••••••••").closest("form")!);
+    fireEvent.change(await screen.findByLabelText(/Email or phone/), { target: { value: "+971500000001" } });
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), { target: { value: "secret-pass" } });
+    fireEvent.submit(screen.getByLabelText(/^Password/, { selector: "input" }).closest("form")!);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login/mfa/setup"));
     expect(getMfaChallenge(Date.now(), "enroll")).toMatchObject({ token: "enrol-from-login" });
     expect(getMfaChallenge(Date.now(), "verify")).toBeNull();

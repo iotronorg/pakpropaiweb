@@ -5,6 +5,7 @@
  *
  *   GET   leads/                          FBG-015 filters (see list-query.ts); scope by membership with
  *                                         X-Organization-ID (FBG-002): staff → org, agents → assigned
+ *   POST  leads/                          a lead added by hand (NewLeadDialog; pakpropai@c045d69)
  *   GET   leads/{id}/                     same scope
  *   PATCH leads/{id}/ {status?, notes?}   other fields are read-only
  *   POST  leads/{id}/move-stage/ {stage, note?}   staff or the lead's agent; 409 pipeline.* / 400 {stage}
@@ -134,6 +135,31 @@ export function useBulkAssign(orgId: WorkspaceOrgId) {
     mutationFn: ({ leadIds, agentId }: { leadIds: string[]; agentId: number }) =>
       api.post<{ assigned: number }>("/leads/bulk-assign/", { lead_ids: leadIds, agent_id: agentId }).then((r) => r.data.assigned ?? 0),
     // Lists, details, the board and Home's numbers all show the agent.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: leadKeys.all(orgId) }),
+        qc.invalidateQueries({ queryKey: orgKey(orgId, "pipeline") }),
+      ]),
+  });
+}
+
+export type NewLead = {
+  name: string;
+  phone: string;
+  intent?: string;
+  budget_min?: number;
+  budget_max?: number;
+  location_interest?: string;
+  notes?: string;
+  assigned_agent_id?: number;
+};
+
+/** Add a lead by hand (FE-CRM-012, FBG-065). */
+export function useCreateLead(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, key }: { body: NewLead; key: string }) =>
+      api.post<Lead>("/leads/", body, { headers: { "Idempotency-Key": key } }).then((r) => r.data),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: leadKeys.all(orgId) }),

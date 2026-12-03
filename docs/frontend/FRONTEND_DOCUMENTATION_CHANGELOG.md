@@ -9,6 +9,23 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-03 — Frontend session 24: FE‑ORG‑005, legal pages
+
+- Screen inventory: SCR‑ORG‑001 v2 and SCR‑PUB‑002 Built. API map: agent performance and usage on Home. Gap analysis: FBG‑090 added.
+
+## 2026-12-03 — Frontend session 23: FE‑AUTH‑005, FE‑CRM‑012
+
+- Screen inventory: SCR‑AUTH‑001, 003, 004, 005 and SCR‑ORG‑012 Built.
+- API map: sign‑in, reset, registration and lead create Integrated.
+- Gap analysis: FBG‑086…089 added.
+
+## 2026-12-03 — Backend session 47: FBG‑063…085 closed
+
+- Gap analysis v1.8: every gap from frontend sessions 10–20 is closed in the backend (column Class has the contract).
+- API map: new section "Contracts shipped in backend session 47".
+- Known issues: the KI‑FE items that waited for these gaps are "backend fixed, frontend to adopt".
+- **Changed behaviour to adopt:** `GET compliance/export/` lists (POST creates); an invite to an unknown number is 201, not 404; `test-message` can be 502; `POST leads/` has a new body.
+
 ## 2026-12-03 — Frontend session 22: session‑expired message (FE‑AUTH‑004)
 
 - Screen inventory: SCR‑AUTH‑011 Built.

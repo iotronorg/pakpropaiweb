@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildCsp, createNonce } from "@/lib/security/csp";
 
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/payments/return", "/payments/deal-lock"];
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock"];
 
 /**
  * Membership-based workspaces (FRONTEND_ARCHITECTURE §4.2). The proxy only

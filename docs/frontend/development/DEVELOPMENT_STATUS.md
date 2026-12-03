@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑03 · end of session 22 · branch `development` @ `015a6cd` (owner commit "session 25") + uncommitted session 22. **Claude never commits** (owner instruction). Backend `pakpropai` @ `b25ddb2` (unchanged).
+Last updated: 2026‑12‑03 · end of session 24 · branch `development` @ `e09c7de` + uncommitted sessions 23 and 24 (and the backend team's uncommitted session‑47 doc edits). **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
 
 ## Snapshot
 
@@ -9,13 +9,13 @@ Last updated: 2026‑12‑03 · end of session 22 · branch `development` @ `015
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
 | **Phase 0 progress** | 16 of 22 Completed (73 %; FE‑FOUND‑011 s12), 0 Blocked, 6 Pending |
-| **Phase 1 progress** | 15 of 17 Completed (last: FE‑AUTH‑004, s22), 0 In Progress, 0 Blocked, 2 Pending (FE‑AUTH‑005, FE‑ORG‑005) |
+| **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
-| **Phase 3 progress** | 13 of 17 Completed (s10: FE‑CRM‑010 unified inbox + conversation state, FE‑CRM‑008 bulk assign; s9: FE‑CRM‑007, FE‑CRM‑009); FE‑CRM‑005, FE‑CRM‑011, FE‑WA‑003 Pending; FE‑CRM‑012 (new lead) Blocked on FBG‑065 |
-| **MVP progress** | 52 of 85 tracked MVP tasks Completed (61 %; s22: FE‑AUTH‑004) — counted from the task rows (Phases 0–4, 7a, 8). Phase 1–8 tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑AUTH‑004 — session‑expired message (session 22, verified live) |
-| **Current task** | None open. Next: FE‑AUTH‑005 |
-| **Current module** | Phase 1: FE‑AUTH‑005 → FE‑ORG‑005 |
+| **Phase 3 progress** | 14 of 17 Completed (last: FE‑CRM‑012 add a lead, s23), 0 Blocked; FE‑CRM‑005, FE‑CRM‑011, FE‑WA‑003 Pending |
+| **MVP progress** | 55 of 85 tracked MVP tasks Completed (65 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑ORG‑005 — home v2 (session 24, verified live) |
+| **Current task** | None open. Next: FE‑CRM‑013 |
+| **Current module** | Phase 3: FE‑CRM‑013 (adopt backend session 47) |
 
 ## Completed features (verified)
 
@@ -70,15 +70,25 @@ Last updated: 2026‑12‑03 · end of session 22 · branch `development` @ `015
 
 - Privacy & data (FE‑ACC‑001 part 2, s20, verified live): `/account/privacy` — AI memory on/off, see and forget items; data copy with status page and download; account deletion with a typed word, ending at `/login/account-deleted`. Owners and staff see why they can't delete.
 
+- Public sign‑in pages (FE‑AUTH‑005, s23, verified live): `/login` (password or WhatsApp code), `/forgot-password`, `/register` (agent: account → work profile → code → "application sent"), `/register/organization` (ends signed in). English, Urdu, Arabic; clear messages for wrong details, inactive accounts and too many tries.
+
+- Add a lead by hand (FE‑CRM‑012, s23, verified live as owner): "Add lead" on `/w/[orgId]/leads`; a number that already has an open lead adds nothing and links to that lead when the person may open it.
+- Home v2 (FE‑ORG‑005, s24, verified live as owner, agent, viewer): replies waiting, Act now, team results, listings needing action, plan usage, first‑reply time; every item links to its screen.
+- Terms `/terms` and Privacy `/privacy-policy` (s24, verified live): en/ur/ar, open to everyone, linked from sign‑up, cookie banner and landing footer. Pending legal review (KI‑FE‑097).
+
 ## In progress
 
 None.
 
 ## Blocked
 
-- FE‑CRM‑012 New lead — FBG‑065 (`POST leads/`: `user` required but not writable; phone, name, intent, budget, location, source, organization read‑only). Everything else: Tasks that waited on backend gaps were moved to Pending after backend session 46 (verify each shipped contract in the backend code before building — API map §15 lists differences from the proposals). FBG‑062 was decided by the owner (viewers: totals only, matrix updated) — no open backend gap affects the UI.
+None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open task can start.
 
 ## Frontend / backend readiness
+
+- **Backend session 47 (`c045d69`) closed FBG‑063…085**, including the P0 security gaps FBG‑068, 073, 082. The older notes below about those gaps are history. Adopted so far: FBG‑065 (s23). The rest wait for FE‑CRM‑013 and the KI‑FE rows marked "frontend to adopt" (contracts: API map, "Contracts shipped in backend session 47").
+- New backend gaps from s23: **FBG‑086** (no way to resend the organization sign‑up code), FBG‑087 (organization sign‑up accepts common passwords), FBG‑088 (browser can't read the wait time), FBG‑089 (sign‑in limit is 3 an hour per network).
+- New backend gap from s24: **FBG‑090** plan usage counts are wrong for listings and agents. Owner decisions s24: keep 22 sign‑up countries; FBG‑086…089 stay recorded.
 
 - Backend `pakpropai` @ `b25ddb2`: session 46 shipped the contracts for FBG‑001…061 (except Future FBG‑003/019/029/031/032/033). Verified in code and live this session: FBG‑001 (bootstrap), FBG‑002/009/049 membership scoping with `X-Organization-ID`. The rest are documented (API map §15) but not yet adopted by the frontend — each built screen still uses its workaround until adopted (KNOWN_ISSUES "backend fixed (s46), FE to adopt").
 - New backend gaps from s20 (recorded, not changed): **FBG‑082 (P0 security)** client accounts read every organization's privacy log and screenings; FBG‑083 consent per purpose unusable; FBG‑084 no export list; FBG‑085 a deleted account's cookies block sign‑in for up to 15 minutes.
@@ -90,19 +100,18 @@ None.
 
 ## Current known state
 
-- Typecheck clean; 545/545 Jest tests pass (48 suites); production build passes (session 22).
+- Typecheck clean; 582/582 Jest tests pass (51 suites); production build passes (session 24).
 - Lint: 51 problems (20 errors / 31 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Session 22 work is uncommitted (owner commits); HEAD is `015a6cd`.
+- Sessions 23 and 24 are uncommitted (owner commits); HEAD is `e09c7de`.
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action
 
-1. **FE‑AUTH‑005 — registration (agent, organization) and password reset re‑skin (P1).** Steps: read SCR‑AUTH‑003…005 and the backend registration views; rebuild with the design system in en/ur/ar; keep the working reset flow (KI‑FE‑092, tests in `auth-store-removal.test.tsx`); check live.
-2. FE‑ORG‑005 home v2. Small: KI‑FE‑093 marketplace crash.
-3. Tell the owner: **FBG‑082 (P0, new: clients read every organization's privacy log and screenings)**; FBG‑073 and FBG‑068 remain P0; FBG‑079 P1; FBG‑078 (agent BRN, before AE launch); FBG‑074; KI‑FE‑085 spec decision.
+1. **FE‑CRM‑013 — adopt backend session 47** (new task, P1). Take the smallest first: FBG‑063 delivery marks, FBG‑064 single conversation, FBG‑067 business number, FBG‑072 settings for org admins, FBG‑076 tries left.
+2. Owner before launch: lawyer review and the facts listed in KI‑FE‑097; sign‑in limit FBG‑089; plan counts FBG‑090.
 
 Local backend recipe (sessions 5–20; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).

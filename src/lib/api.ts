@@ -293,7 +293,8 @@ export const registerOrganization = (data: Record<string, unknown>) =>
   _publicApi.post("/organizations/register/", data);
 
 export const verifyOrgRegistrationOtp = (phone: string, code: string) =>
-  _publicApi.post("/organizations/register/verify-otp/", { phone, code });
+  // With credentials: the answer sets the auth cookies.
+  api.post("/organizations/register/verify-otp/", { phone, code });
 
 export const approveAgent = (id: number) =>
   api.post(`/agents/${id}/approve/`);

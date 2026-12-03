@@ -11,7 +11,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 | 1 | 0 Foundation | M‑FE‑0 | P0 | — | FBG‑027 (typed client) | **In Progress** (16/22; nothing blocked; FE‑FOUND‑011 done s12) |
 | 2 | 1 Core workspace | M‑FE‑1 | P0 | Phase 0 | FBG‑001, FBG‑035, FBG‑037 | **In Progress** (12/17 — shell, home v1, login switch, legacy links, session bootstrap s8, WhatsApp settings s11, org settings s13, team s14, invitations s15, setup guide + go‑live s16, two‑step sign‑in s17, MFA setup s18) |
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Completed** (8/8) — FE‑PROP‑004 done s12 on `markets/{code}/` |
-| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (13/17; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
+| 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (14/17; s23: FE‑CRM‑012 done; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
 | 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
 | 6 | 8 QA & production readiness | M‑FE‑MVP | P0 | all MVP phases | FBG‑028 | Pending |
@@ -77,3 +77,5 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s20) | FE‑ACC‑001 done; next FE‑AUTH‑006 (P0) | Per‑purpose consent switches left out: the backend can't read or use them (FBG‑083) |
 | 2026‑12‑03 (s21) | FE‑AUTH‑006 done, with the password reset fix; next FE‑AUTH‑004 | The reset page used the removed store |
 | 2026‑12‑03 (s22) | FE‑AUTH‑004 done; next FE‑AUTH‑005 | Last auth task of Phase 1 |
+| 2026‑12‑03 (s23) | FE‑AUTH‑005 and FE‑CRM‑012 done; FE‑CRM‑013 added (adopt backend session 47); next FE‑ORG‑005 | Backend `c045d69` closed FBG‑063…085, which unblocked FE‑CRM‑012 |
+| 2026‑12‑03 (s24) | FE‑ORG‑005 done: Phase 1 complete. Terms and Privacy rewritten and opened. Next FE‑CRM‑013 | Owner chose Home v2 and the legal pages |

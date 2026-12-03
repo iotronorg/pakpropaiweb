@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardList, UserX } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, MessageCircleReply, UserX } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { toApiError } from "@/lib/api/errors";
 import { formatNumber, formatTime, type AppLocale } from "@/lib/format";
@@ -22,7 +22,9 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { StatusBadge, statusTone, type Tone } from "@/components/ui/StatusBadge";
 import {
   useLeadStats,
+  useNeedsReply,
   useOrgAIStats,
+  usePerformance,
   usePipelineSnapshot,
   useTasks,
   useTokenBudget,
@@ -34,15 +36,15 @@ import {
 } from "./api";
 import type { Scope } from "./layout";
 
-type Ctx = { orgId: WorkspaceOrgId; timeZone?: string };
+export type Ctx = { orgId: WorkspaceOrgId; timeZone?: string };
 
-function isForbidden(error: unknown): boolean {
+export function isForbidden(error: unknown): boolean {
   const kind = toApiError(error).kind;
   return kind === "forbidden" || kind === "not_found";
 }
 
 /** Card shell shared by list widgets. */
-function Widget({
+export function Widget({
   title,
   description,
   scope,
@@ -77,7 +79,7 @@ function Widget({
 }
 
 /** Loading / error / hidden handling for a query; renders `children(data)` on success. */
-function QueryBody<T>({
+export function QueryBody<T>({
   query,
   rows = 3,
   children,
@@ -89,6 +91,28 @@ function QueryBody<T>({
   if (query.isPending) return <SkeletonRows rows={rows} className="p-4" />;
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   return <>{children(query.data as T)}</>;
+}
+
+/** A list row that opens the screen where the item is handled. */
+export function ItemLink({ href, icon, tone, children }: { href: string; icon: ReactNode; tone: "danger" | "warning" | "info"; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center gap-3 px-4 py-3 text-sm text-default hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-control [&_svg]:size-4",
+          { danger: "bg-danger-subtle text-danger-fg", warning: "bg-warning-subtle text-warning-fg", info: "bg-info-subtle text-info-fg" }[tone],
+        )}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">{children}</span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-subtle rtl:rotate-180" />
+    </Link>
+  );
 }
 
 /* ── WhatsApp banner ─────────────────────────────────────────────────────── */
@@ -123,7 +147,7 @@ export function WhatsAppBanner({ orgId, settingsHref }: Ctx & { settingsHref: st
 
 function Kpi({ label, value, hint, loading }: { label: string; value: string; hint?: string; loading: boolean }) {
   return (
-    <Card className="px-4 py-3">
+    <Card className="px-4 py-3 last:odd:col-span-2 lg:last:odd:col-span-1">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="mt-1">
         {loading ? (
@@ -137,10 +161,25 @@ function Kpi({ label, value, hint, loading }: { label: string; value: string; hi
   );
 }
 
-export function KpiStrip({ orgId, scope }: Ctx & { scope: Scope }) {
+/** Minutes as "12 min", "3 h" or "2 d". */
+export function useDuration() {
+  const t = useTranslations("home.duration");
+  const locale = useLocale() as AppLocale;
+  return (minutes: number) => {
+    const [unit, n] = minutes < 60 ? (["min", minutes] as const) : minutes < 2880 ? (["hour", minutes / 60] as const) : (["day", minutes / 1440] as const);
+    return t(unit, { n: formatNumber(n, { locale, maximumFractionDigits: unit === "min" ? 0 : 1 }) });
+  };
+}
+
+export function KpiStrip({ orgId, timeZone, scope, firstReply }: Ctx & { scope: Scope; firstReply: boolean }) {
   const t = useTranslations("home.kpi");
   const locale = useLocale() as AppLocale;
   const query = useLeadStats(orgId, true);
+  const performance = usePerformance(orgId, timeZone, firstReply);
+  const duration = useDuration();
+  // Refused or failed: the other numbers stay (the team card shows the error).
+  const showReply = firstReply && !performance.error;
+  const median = performance.data?.totals.enquiries.median_first_reply_minutes;
   if (query.error && isForbidden(query.error)) return null;
   if (query.error) {
     return (
@@ -154,11 +193,14 @@ export function KpiStrip({ orgId, scope }: Ctx & { scope: Scope }) {
   const loading = query.isPending;
   return (
     <section aria-label={t("label")}>
-      <dl className={cn("grid grid-cols-2 gap-3", scope === "org" ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+      <dl className={cn("grid grid-cols-2 gap-3", { 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" }[3 + Number(scope === "org") + Number(showReply)])}>
         <Kpi label={t("newToday")} value={n(d?.new_today)} loading={loading} />
         <Kpi label={t("hot")} value={n(d?.hot_leads)} hint={t("hotHint")} loading={loading} />
         {scope === "org" && <Kpi label={t("unassigned")} value={n(d?.unassigned)} loading={loading} />}
         <Kpi label={t("avgScore")} value={n(d?.avg_score, 1)} loading={loading} />
+        {showReply && (
+          <Kpi label={t("firstReply")} value={median == null ? "—" : duration(median)} hint={t("firstReplyHint")} loading={performance.isPending} />
+        )}
       </dl>
     </section>
   );
@@ -166,21 +208,24 @@ export function KpiStrip({ orgId, scope }: Ctx & { scope: Scope }) {
 
 /* ── Needs attention ─────────────────────────────────────────────────────── */
 
-type AttentionItem = { key: string; icon: ReactNode; label: string; tone: Tone };
+type AttentionItem = { key: string; icon: ReactNode; label: string; tone: Tone; href: string };
 
 export function NeedsAttention({
   orgId,
   unassigned,
   tasks,
   viewings,
-}: Ctx & { unassigned: boolean; tasks: Scope | null; viewings: Scope | null }) {
+  replies,
+}: Ctx & { unassigned: boolean; tasks: Scope | null; viewings: Scope | null; replies: Scope | null }) {
   const t = useTranslations("home.attention");
   const stats = useLeadStats(orgId, unassigned);
   const overdue = useTasks(orgId, { due: "overdue" }, tasks !== null);
   const unconfirmed = useUpcomingAppointments(orgId, "scheduled", viewings !== null);
 
+  const waiting = useNeedsReply(orgId, replies !== null);
+
   type Source = { isPending: boolean; error: unknown; refetch: () => unknown };
-  const usable = ([unassigned ? stats : null, tasks ? overdue : null, viewings ? unconfirmed : null] as Array<Source | null>).filter(
+  const usable = ([unassigned ? stats : null, tasks ? overdue : null, viewings ? unconfirmed : null, replies ? waiting : null] as Array<Source | null>).filter(
     (q): q is Source => q !== null && !(q.error && isForbidden(q.error)),
   );
   if (usable.length === 0) return null;
@@ -189,19 +234,25 @@ export function NeedsAttention({
   const failed = usable.find((q) => q.error);
 
   const items: AttentionItem[] = [];
+  const base = `/w/${orgId}`;
+  const waitingCount = waiting.data?.rows.length ?? 0;
+  if (replies && waitingCount > 0) {
+    const label = waiting.data?.hasMore ? t("repliesMore", { count: waitingCount }) : t("replies", { count: waitingCount });
+    items.push({ key: "replies", icon: <MessageCircleReply />, label, tone: "danger", href: `${base}/inbox?filter=needs_reply` });
+  }
   if (unassigned && stats.data && stats.data.unassigned > 0) {
-    items.push({ key: "unassigned", icon: <UserX />, label: t("unassigned", { count: stats.data.unassigned }), tone: "warning" });
+    items.push({ key: "unassigned", icon: <UserX />, label: t("unassigned", { count: stats.data.unassigned }), tone: "warning", href: `${base}/leads?view=unassigned` });
   }
   const overdueCount = overdue.data ? (overdue.data.total ?? overdue.data.items.length) : 0;
   if (tasks && overdueCount > 0) {
-    items.push({ key: "overdue", icon: <ClipboardList />, label: t("overdue", { count: overdueCount }), tone: "danger" });
+    items.push({ key: "overdue", icon: <ClipboardList />, label: t("overdue", { count: overdueCount }), tone: "danger", href: `${base}/tasks?tab=overdue` });
   }
   const unconfirmedCount = unconfirmed.data ? (unconfirmed.data.total ?? unconfirmed.data.items.length) : 0;
   if (viewings && unconfirmedCount > 0) {
-    items.push({ key: "unconfirmed", icon: <CalendarClock />, label: t("unconfirmed", { count: unconfirmedCount }), tone: "warning" });
+    items.push({ key: "unconfirmed", icon: <CalendarClock />, label: t("unconfirmed", { count: unconfirmedCount }), tone: "warning", href: `${base}/calendar` });
   }
 
-  const scope: Scope = unassigned || tasks === "org" || viewings === "org" ? "org" : "mine";
+  const scope: Scope = unassigned || tasks === "org" || viewings === "org" || replies === "org" ? "org" : "mine";
 
   return (
     <Widget headingId="home-attention" title={t("title")} description={t("description")} scope={scope}>
@@ -221,17 +272,10 @@ export function NeedsAttention({
           {items.length > 0 && (
             <ul className="divide-y divide-default">
               {items.map((item) => (
-                <li key={item.key} className="flex items-center gap-3 px-4 py-3 text-sm text-default">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-control [&_svg]:size-4",
-                      item.tone === "danger" ? "bg-danger-subtle text-danger-fg" : "bg-warning-subtle text-warning-fg",
-                    )}
-                  >
-                    {item.icon}
-                  </span>
-                  {item.label}
+                <li key={item.key}>
+                  <ItemLink href={item.href} icon={item.icon} tone={item.tone === "danger" ? "danger" : "warning"}>
+                    {item.label}
+                  </ItemLink>
                 </li>
               ))}
             </ul>

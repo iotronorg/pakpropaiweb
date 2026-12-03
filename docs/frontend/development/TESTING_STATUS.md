@@ -402,3 +402,36 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 - **White‑label in the layout:** with the org's `custom_domain` set to `fecheck.test` (test DB, reverted) the backend `theme/` answered the saved colour for `Host: fecheck.test`, but the Next page still had defaults: Node `fetch` drops the `Host` header (confirmed with a one‑line `node -e` fetch) → FBG‑074 / KI‑FE‑080. `--ds-brand-*` output covered by unit tests only.
 - **API errors/console:** owner `agents/me/` 404 (KI‑FE‑034); client admin 403 on `me/` and `me/config/` (expected, explained in the UI); 429s on `auth/csrf/`/login during back‑to‑back test logins (throttle; absent on the paced re‑run). Stack and dev server removed; pre‑existing `pakpropai-test-*`/`rt-load-*` containers untouched; backend repo unchanged.
 
+## Session 23 — FE‑AUTH‑005 and FE‑CRM‑012
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 50 suites, 570/570 (new `auth-pages` 18, `new-lead` 7; `auth-store-removal` and `mfa` updated for the new pages) |
+| Type check | `npx tsc --noEmit` | ✔ no errors |
+| Lint | `npx eslint .` (after FE‑AUTH‑005); changed files (after FE‑CRM‑012) | ✘ 51 problems, all old (KI‑FE‑001); changed files ✔ 0 |
+| Production build | `npm run build` | ✔ success (run after each task) |
+
+**Live check:** `next start` + Chrome against a fresh isolated `fecheck` stack on backend `c045d69` (read‑only repo, dead proxy, test data only; removed afterwards, other containers untouched, backend repo clean). Codes were set in the test database.
+
+- Organization: register → wrong code refused → right code → signed in at `/w/{org}`; a used phone shows the error on its field.
+- Agent: common password sent back to the first step with the server's reason; register → code → "Application sent"; signing in then says it waits for approval.
+- Sign in: wrong details, too many tries (dev limit 60 an hour, used up with curl), success by email; WhatsApp code success.
+- Forgot password: common password refused; new password signs in.
+- Add lead (owner): created, opens the lead, shows in the list; same number again → "already has an open lead" with a link.
+- 375 px: sign in (Urdu), organization (Arabic), agent (English), add lead (Urdu): no sideways scrolling. Screenshots reviewed.
+- Console: only expected 4xx answers and the known `agents/me/` 404 (KI‑FE‑034).
+
+**Not checked live:** forced two‑step set‑up after organization sign‑up, resend buttons, the wait in minutes (FBG‑088), adding a lead as an agent, choosing an agent, a duplicate the person may not open. All are covered by component tests except where the backend decides.
+
+## Session 24 — Legal pages and FE‑ORG‑005
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 51 suites, 582/582 (new `legal-pages` 7; `home-dashboard` +4; `proxy` +1) |
+| Type check | `npx tsc --noEmit` | ✔ no errors |
+| Lint | `npm run lint` | ✘ 51 problems, all old (KI‑FE‑001); new code 0 |
+| Production build | `npm run build` | ✔ success |
+
+**Live check** (Chrome, isolated `fecheck` stack on `c045d69`, removed afterwards): Home as owner, agent and viewer, each sees only their widgets; three owner links opened with no error; Home at 375 px in Urdu and Arabic without sideways scrolling; legal pages signed out (en/ur/ar, 375 px); sign‑up (organization) and cookie banner links. Console: only the known `agents/me/` 404 (KI‑FE‑034).
+
+**Not checked live:** agent sign‑up legal links (step 2 of the form), manager and CRM operator homes, real first‑reply times (data had no replies). Covered by component tests, except the agent form's placement of the note.

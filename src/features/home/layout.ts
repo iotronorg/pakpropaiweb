@@ -3,9 +3,7 @@
  * from capabilities only — never role names. A widget never asks for data the
  * server would refuse or silently scope to nothing.
  *
- * v1 (FE-ORG-001) builds the widgets whose data source is Ready. Deferred to
- * FE-ORG-005: team leaderboard, listings needing action, plan usage, AI
- * insights card; the hand-off item in Needs attention waits for FBG-016.
+ * v1: FE-ORG-001. v2 (FE-ORG-005): replies, team results, listings, plan usage, insights.
  */
 import type { Capability } from "@/lib/permissions/matrix";
 
@@ -23,13 +21,23 @@ export type HomeLayout = {
   myTasks: boolean;
   pipeline: Scope | null;
   aiHealth: boolean;
+  /** Conversations waiting for a reply (Needs attention). */
+  attentionReplies: Scope | null;
+  /** First-reply KPI; "org" also shows the team card. */
+  performance: Scope | null;
+  listings: Scope | null;
+  planUsage: boolean;
+  insights: Scope | null;
 };
 
-export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfile: boolean }): HomeLayout {
+export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfile: boolean; personal?: boolean }): HomeLayout {
   const has = (c: Capability) => caps.has(c);
   const leads: Scope | null = has("leads.view_all") ? "org" : has("leads.view_assigned") ? "mine" : null;
   const tasks: Scope | null = has("tasks.view_all") ? "org" : has("tasks.view_own") ? "mine" : null;
   const calendar: Scope | null = has("calendar.view_all") ? "org" : has("calendar.view_own") ? "mine" : null;
+
+  const inbox: Scope | null = has("inbox.view_all") ? "org" : has("inbox.view_assigned") ? "mine" : null;
+  const self = has("reports.view_self");
 
   return {
     whatsAppBanner: has("whatsapp.configure"),
@@ -45,6 +53,14 @@ export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfil
     // The board is scoped like the lead list: an agent sees their own leads.
     pipeline: has("pipeline.view") ? (leads ?? "org") : null,
     aiHealth: has("ai.usage_view"),
+    attentionReplies: inbox,
+    // The report belongs to an organization, and needs an agent profile for "my" row.
+    performance: has("reports.view_org") ? "org" : self && opts.hasAgentProfile && !opts.personal ? "mine" : null,
+    // `properties/mine/` is empty without an organization.
+    listings: has("listings.manage_org") ? "org" : self && has("listings.manage_own") && !opts.personal ? "mine" : null,
+    planUsage: has("billing.manage"),
+    // Built from leads + inbox; managers and agents (master spec §5.1.3), not CRM operators or viewers.
+    insights: leads && inbox && (self || has("reports.view_org")) ? leads : null,
   };
 }
 
@@ -53,5 +69,5 @@ export function hasAnyWidget(layout: HomeLayout): boolean {
 }
 
 export function hasAttention(layout: HomeLayout): boolean {
-  return layout.attentionUnassigned || layout.attentionTasks !== null || layout.attentionViewings !== null;
+  return layout.attentionUnassigned || layout.attentionTasks !== null || layout.attentionViewings !== null || layout.attentionReplies !== null;
 }

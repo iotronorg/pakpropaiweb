@@ -26,6 +26,7 @@ const NO_REFRESH_PATHS = [
   "/auth/mfa/verify/",
   "/auth/logout/",
   "/auth/registration/",
+  "/organizations/register/",
   "/auth/password/reset/",
 ];
 

@@ -10,11 +10,11 @@
  * filters and actions (`leads.view_all`, `leads.assign`).
  *
  * Staff with `leads.assign` select rows (this page) and give them to one agent
- * (`leads/bulk-assign/`, FE-CRM-008). Not here: new lead (SCR-ORG-012 — `POST leads/`
- * can't take the person, phone or organization: FBG-065), saved views (P3), export (P2).
+ * (`leads/bulk-assign/`, FE-CRM-008). "Add lead" (`leads.create`) opens NewLeadDialog
+ * (FE-CRM-012). Not here: saved views (P3), export (P2).
  */
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { Lock, MessageCircleReply, Search, SlidersHorizontal, UserPlus, UserRound, X } from "lucide-react";
+import { Lock, MessageCircleReply, Plus, Search, SlidersHorizontal, UserPlus, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { leadHref, useAssignees, useLeadList, useStages, type LeadRow, type Stage } from "./api";
 import { BulkAssignDialog } from "./BulkAssignDialog";
 import { AssignDialog } from "./LeadDetailPage";
+import { NewLeadDialog } from "./NewLeadDialog";
 import {
   activeLeadFilters,
   DEFAULT_LEAD_SORT,
@@ -79,6 +80,8 @@ function LeadsScreen({ orgId }: { orgId: string }) {
   const query = useMemo(() => parseLeadQuery(new URLSearchParams(searchParams.toString())), [searchParams]);
   const orgWide = useCan("leads.view_all");
   const canAssign = useCan("leads.assign");
+  const canCreate = useCan("leads.create");
+  const [adding, setAdding] = useState(false);
   const stagesAllowed = useCan("pipeline.view");
   const views: readonly LeadListQuery["view"][] = orgWide ? LEAD_VIEWS : LEAD_VIEWS.filter((v) => v !== "unassigned");
   const view = views.includes(query.view) ? query.view : "all";
@@ -133,9 +136,17 @@ function LeadsScreen({ orgId }: { orgId: string }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted">{orgWide ? t("subtitleOrg") : t("subtitleOwn")}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted">{orgWide ? t("subtitleOrg") : t("subtitleOwn")}</p>
+        </div>
+        {canCreate && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
+            {t("new.open")}
+          </Button>
+        )}
       </header>
 
       <Tabs value={view} onValueChange={(v) => update({ view: v as LeadListQuery["view"] })}>
@@ -230,6 +241,8 @@ function LeadsScreen({ orgId }: { orgId: string }) {
           )}
         </TabsContent>
       </Tabs>
+
+      {adding && <NewLeadDialog orgId={orgId} onClose={() => setAdding(false)} />}
 
       {bulk && (
         <BulkAssignDialog

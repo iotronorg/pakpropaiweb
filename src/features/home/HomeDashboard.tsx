@@ -15,6 +15,7 @@ import { useSession } from "@/lib/session/use-session";
 import { Card } from "@/components/ui/Surface";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { hasAnyWidget, hasAttention, homeLayout } from "./layout";
+import { Insights, ListingsToFix, PlanUsageCard, TeamPerformance } from "./widgets-v2";
 import { AiHealth, KpiStrip, MyTasksToday, NeedsAttention, PipelineSnapshot, TodaysViewings, WhatsAppBanner } from "./widgets";
 
 export function HomeDashboard({ orgId }: { orgId: string }) {
@@ -25,7 +26,7 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
   const { data: session } = useSession();
   if (!session) return null; // the guard renders children only with a session
 
-  const layout = homeLayout(caps, { hasAgentProfile: session.hasAgentProfile });
+  const layout = homeLayout(caps, { hasAgentProfile: session.hasAgentProfile, personal: orgId === "me" });
   const column = orgColumnForRoute(session, orgId);
   const org = session.memberships.find((m) => m.organization.id === orgId)?.organization;
   const timeZone = session.timeZone ?? undefined;
@@ -33,8 +34,9 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
   // The banner shows only with `whatsapp.configure` (home layout), so the settings page is open to the reader.
   const whatsAppSettings = `/w/${orgId}/settings/whatsapp`;
 
-  const left = hasAttention(layout) || layout.viewings !== null;
-  const right = layout.myTasks || layout.pipeline !== null || layout.aiHealth;
+  const team = layout.performance === "org";
+  const left = hasAttention(layout) || layout.viewings !== null || team;
+  const right = layout.myTasks || layout.pipeline !== null || layout.aiHealth || layout.listings !== null || layout.planUsage;
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 md:px-6">
@@ -47,7 +49,7 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
       </header>
 
       {layout.whatsAppBanner && <WhatsAppBanner {...ctx} settingsHref={whatsAppSettings} />}
-      {layout.kpis && <KpiStrip {...ctx} scope={layout.kpis} />}
+      {layout.kpis && <KpiStrip {...ctx} scope={layout.kpis} firstReply={layout.performance !== null} />}
 
       {left || right ? (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
@@ -59,16 +61,21 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
                   unassigned={layout.attentionUnassigned}
                   tasks={layout.attentionTasks}
                   viewings={layout.attentionViewings}
+                  replies={layout.attentionReplies}
                 />
               )}
+              {layout.insights && <Insights {...ctx} scope={layout.insights} performance={layout.performance !== null} />}
               {layout.viewings && <TodaysViewings {...ctx} scope={layout.viewings} />}
+              {team && <TeamPerformance {...ctx} />}
             </div>
           )}
           {right && (
             <div className={left ? "flex flex-col gap-4 lg:col-span-5" : "flex flex-col gap-4 lg:col-span-12"}>
               {layout.myTasks && <MyTasksToday {...ctx} />}
               {layout.pipeline && <PipelineSnapshot {...ctx} scope={layout.pipeline} />}
+              {layout.listings && <ListingsToFix {...ctx} scope={layout.listings} />}
               {layout.aiHealth && <AiHealth {...ctx} />}
+              {layout.planUsage && <PlanUsageCard {...ctx} />}
             </div>
           )}
         </div>

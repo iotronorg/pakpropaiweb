@@ -1,0 +1,266 @@
+"use client";
+
+/** Shared pieces of the public auth pages (FE-AUTH-005): page shell, password field, WhatsApp code form. */
+import { isAxiosError } from "axios";
+import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Alert, Card } from "@/components/ui/Surface";
+import { locales, type Locale } from "@/i18n/config";
+import { setLocale } from "@/i18n/setLocale";
+import { toApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
+
+export const linkClass =
+  "rounded-control font-medium text-brand-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", ur: "اردو", ar: "العربية" };
+
+export function AuthShell({ title, subtitle, wide = false, children, footer }: { title: string; subtitle?: ReactNode; wide?: boolean; children: ReactNode; footer?: ReactNode }) {
+  const t = useTranslations("auth");
+  const locale = useLocale();
+  return (
+    <main id="main-content" className="min-h-dvh bg-canvas px-4 py-8">
+      <div className={cn("mx-auto w-full space-y-6", wide ? "max-w-2xl" : "max-w-sm")}>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className={cn(linkClass, "flex items-center gap-2 font-semibold text-default")}>
+            <span aria-hidden className="flex size-8 items-center justify-center rounded-control bg-brand-solid text-sm font-bold text-on-brand">
+              R
+            </span>
+            <bdi>RealTron AI</bdi>
+          </Link>
+          <select
+            aria-label={t("language")}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as Locale)}
+            className="h-9 rounded-control border border-default bg-surface px-2 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {locales.map((l) => (
+              <option key={l} value={l} lang={l}>
+                {LANGUAGE_NAMES[l]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-default">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        </div>
+        {children}
+        {footer && <div className="space-y-2 text-center text-sm text-muted">{footer}</div>}
+      </div>
+    </main>
+  );
+}
+
+export function AuthCard({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
+  return (
+    <Card>
+      {onSubmit ? (
+        <form
+          noValidate
+          className="space-y-4 p-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+        >
+          {children}
+        </form>
+      ) : (
+        <div className="space-y-4 p-5">{children}</div>
+      )}
+    </Card>
+  );
+}
+
+/** Always in the page, so screen readers announce an error that appears in it. */
+export function FormError({ children }: { children: string | null }) {
+  return <div aria-live="polite">{children && <Alert tone="danger" title={children} />}</div>;
+}
+
+/** "By creating an account you agree to…" with both legal pages linked (new tab: the form keeps its values). */
+export function TermsNote() {
+  const t = useTranslations("auth");
+  const to = (href: string) =>
+    function LegalLink(chunks: ReactNode) {
+      return (
+        <Link href={href} target="_blank" className={cn(linkClass, "underline")}>
+          {chunks}
+        </Link>
+      );
+    };
+  return <p className="text-[13px] text-muted">{t.rich("terms", { terms: to("/terms"), privacy: to("/privacy-policy") })}</p>;
+}
+
+// ── Passwords ────────────────────────────────────────────────────────────
+
+/** What the backend's validators refuse that the browser can tell (it also refuses common passwords). */
+export function passwordIssue(pw: string): "short" | "numeric" | null {
+  if (pw.length < 8) return "short";
+  return /^\d+$/.test(pw) ? "numeric" : null;
+}
+
+export function passwordStrength(pw: string): 1 | 2 | 3 {
+  if (passwordIssue(pw)) return 1;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/].filter((r) => r.test(pw)).length;
+  return kinds >= 3 || (kinds === 2 && pw.length >= 12) ? 3 : kinds === 2 ? 2 : 1;
+}
+
+const STRENGTH_KEYS = { 1: "weak", 2: "fair", 3: "strong" } as const;
+const STRENGTH_BAR = { 1: "w-1/3 bg-danger-solid", 2: "w-2/3 bg-warning-solid", 3: "w-full bg-success-solid" } as const;
+
+export function PasswordField({ label, value, onChange, error, meter = false, autoComplete, required = true, name }: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  /** New passwords: shows the rules and how strong it is. */
+  meter?: boolean;
+  autoComplete: "current-password" | "new-password";
+  required?: boolean;
+  name?: string;
+}) {
+  const t = useTranslations("auth.password");
+  const [show, setShow] = useState(false);
+  const strength = passwordStrength(value);
+  return (
+    <div>
+      <Field label={label} name={name} error={error} helper={meter ? t("rules") : undefined} required={required}>
+        <Input
+          size="lg"
+          type={show ? "text" : "password"}
+          dir="ltr"
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          endAdornment={
+            <button
+              type="button"
+              aria-label={show ? t("hide") : t("show")}
+              onClick={() => setShow((v) => !v)}
+              className="-me-2 rounded-control p-2 hover:text-default focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              {show ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+            </button>
+          }
+        />
+      </Field>
+      {meter && value && (
+        <div className="mt-2">
+          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className={cn("h-full rounded-full transition-[width] duration-150", STRENGTH_BAR[strength])} />
+          </div>
+          <p className="mt-1 text-[13px] text-muted">{t("strength", { level: t(STRENGTH_KEYS[strength]) })}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Errors ───────────────────────────────────────────────────────────────
+
+/**
+ * Field messages of a 400. Some auth views answer plain `serializer.errors`, which the error envelope
+ * doesn't repeat as `fields`, so the body is read too.
+ */
+export function serverFields(error: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  const api = toApiError(error);
+  for (const [k, v] of Object.entries(api.fields)) if (v[0]) out[k] = v.join(" ");
+  const body: unknown = isAxiosError(error) && error.response?.status === 400 ? error.response.data : null;
+  if (body && typeof body === "object") {
+    for (const [k, v] of Object.entries(body)) if (!out[k] && Array.isArray(v) && v.length && v.every((x) => typeof x === "string")) out[k] = v.join(" ");
+  }
+  return out;
+}
+
+/** Messages for failures that don't depend on the form: too many tries, offline, server error. Else null. */
+export function useCommonError() {
+  const t = useTranslations("auth.errors");
+  return (error: unknown): string | null => {
+    const e = toApiError(error);
+    if (e.kind === "throttled") return e.retryAfterSeconds ? t("throttledFor", { minutes: Math.max(1, Math.ceil(e.retryAfterSeconds / 60)) }) : t("throttled");
+    if (e.kind === "network") return t("network");
+    if (e.kind === "server") return t("server");
+    return null;
+  };
+}
+
+// ── WhatsApp code ────────────────────────────────────────────────────────
+
+export const RESEND_SECONDS = 60;
+
+export function cleanCode(v: string) {
+  // Arabic and Persian keyboards type other digits.
+  return v
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/\D/g, "")
+    .slice(0, 6);
+}
+
+export function CodeField({ value, onChange, error, autoFocus = true }: { value: string; onChange: (v: string) => void; error?: string; autoFocus?: boolean }) {
+  const t = useTranslations("auth.code");
+  return (
+    <Field label={t("label")} helper={t("help")} error={error} required>
+      <Input
+        size="lg"
+        dir="ltr"
+        autoFocus={autoFocus}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        inputClassName="text-center font-mono text-lg tracking-[0.4em]"
+        placeholder="000000"
+        value={value}
+        onChange={(e) => onChange(cleanCode(e.target.value))}
+      />
+    </Field>
+  );
+}
+
+/** "Send a new code", off for a minute after each send. `onResend` throws when sending failed. */
+export function ResendButton({ onResend, onError }: { onResend: () => Promise<unknown>; onError: (e: unknown) => void }) {
+  const t = useTranslations("auth.code");
+  const [left, setLeft] = useState(RESEND_SECONDS);
+  const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
+  const waiting = left > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [waiting]);
+  return (
+    <div>
+      <Button
+        type="button"
+        variant="link"
+        loading={busy}
+        disabled={waiting}
+        onClick={async () => {
+          setBusy(true);
+          setResent(false);
+          try {
+            await onResend();
+            setResent(true);
+            setLeft(RESEND_SECONDS);
+          } catch (e) {
+            onError(e);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {waiting ? t("resendIn", { seconds: left }) : t("resend")}
+      </Button>
+      <p aria-live="polite" className="text-[13px] text-muted">
+        {resent ? t("resent") : ""}
+      </p>
+    </div>
+  );
+}

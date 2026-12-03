@@ -18,6 +18,13 @@ describe("proxy", () => {
     expect(location(proxy(request("/forgot-password")))).toBeNull();
   });
 
+  it("opens the legal pages to everyone, signed in or not", () => {
+    for (const path of ["/terms", "/privacy-policy"]) {
+      expect(location(proxy(request(path)))).toBeNull();
+      expect(location(proxy(request(path, { access_token: "t", user_role: "agent" })))).toBeNull();
+    }
+  });
+
   it("keeps legacy role routing", () => {
     expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/w");
     expect(location(proxy(request("/", { access_token: "t", user_role: "developer" })))).toBe("http://app.test/w");

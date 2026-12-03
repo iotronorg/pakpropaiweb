@@ -14,6 +14,10 @@ import { adaptPageNumber, type Page } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { dayBounds } from "@/features/calendar/time";
+import type { InboxRow } from "@/features/inbox/api";
+import { listingKeys } from "@/features/listings/api";
+import { dayKey } from "@/lib/format";
+import type { Scope } from "./layout";
 
 /** Home numbers are glanceable, not live: refetch on focus after a minute. */
 const STALE = 60_000;
@@ -201,3 +205,134 @@ export function useWhatsAppConfig(orgId: WorkspaceOrgId, enabled: boolean) {
 }
 
 export type { Page };
+
+/* ── Home v2 (FE-ORG-005; shapes verified in pakpropai@c045d69) ──────────── */
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** The performance report covers the last 7 days, today included. */
+const PERFORMANCE_DAYS = 7;
+export const EXPIRING_DAYS = 7;
+export const HOT_SCORE = 70; // same limit as `leads/stats/`
+const INBOX_LIMIT = 100; // the backend's maximum
+
+/** inbox/?filter=needs_reply — there is no total, so past one page the count is "100+". */
+export function useNeedsReply(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "inbox", "home-needs-reply"),
+    queryFn: () =>
+      api
+        .get<{ results: InboxRow[]; next_cursor: string | null }>("/inbox/", { params: { filter: "needs_reply", limit: INBOX_LIMIT } })
+        .then((r) => ({ rows: r.data.results, hasMore: r.data.next_cursor !== null })),
+    enabled,
+    staleTime: STALE,
+  });
+}
+
+/** Hot leads the backend marks as waiting for a reply (first page, hottest first). */
+export function useHotWaiting(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "leads", "list", "home-hot-waiting"),
+    queryFn: () =>
+      api
+        .get("/leads/", { params: { needs_reply: "true", score_min: String(HOT_SCORE), ordering: "-score" } })
+        .then((r) => adaptPageNumber<{ id: string }>(r.data).items.map((l) => l.id)),
+    enabled,
+    staleTime: STALE,
+  });
+}
+
+type EnquiryStats = { received: number; answered: number; unanswered: number; median_first_reply_minutes: number | null; answered_within_1h_pct: number | null };
+type ViewingStats = { scheduled: number; completed: number; no_show: number; cancelled: number };
+type LeadResults = { assigned: number; qualified: number; closed: number };
+export type AgentPerformance = { agent_id: number; name: string; enquiries: EnquiryStats; viewings: ViewingStats; leads: LeadResults };
+export type PerformanceReport = { agents: AgentPerformance[]; totals: { enquiries: EnquiryStats; viewings: ViewingStats; leads: LeadResults } };
+
+/** Managers and viewers get every agent; an agent gets only their own row. */
+export function usePerformance(orgId: WorkspaceOrgId, timeZone: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "reports", "home-performance"),
+    queryFn: () =>
+      api
+        .get<PerformanceReport>("/reports/agent-performance/", {
+          params: { from: dayKey(new Date(Date.now() - (PERFORMANCE_DAYS - 1) * DAY), timeZone) },
+        })
+        .then((r) => r.data),
+    enabled,
+    staleTime: 5 * STALE,
+  });
+}
+
+/** Fastest median first reply first; agents with no answered enquiry last, in the server's order. */
+export function rankAgents(agents: AgentPerformance[]): AgentPerformance[] {
+  const m = (a: AgentPerformance) => a.enquiries.median_first_reply_minutes ?? Infinity;
+  return [...agents].sort((a, b) => (m(a) === m(b) ? 0 : m(a) - m(b)));
+}
+
+export type ListingAction = "draft" | "pending_review" | "suspended" | "expiring";
+export type ListingCounts = Record<ListingAction, number>;
+const LIVE = ["published", "under_offer"];
+
+/** Organization: four counts from `properties/`. Mine: counted from `properties/mine/` (not paginated). */
+export function useListingActions(orgId: WorkspaceOrgId, scope: Scope | null) {
+  return useQuery({
+    queryKey: [...listingKeys.all(orgId), "home-actions", scope],
+    queryFn: async (): Promise<ListingCounts> => {
+      const soon = Date.now() + EXPIRING_DAYS * DAY;
+      if (scope === "mine") {
+        const { data } = await api.get<Array<{ status: string; expires_at: string | null }>>("/properties/mine/");
+        const n = (s: string) => data.filter((p) => p.status === s).length;
+        return {
+          draft: n("draft"),
+          pending_review: n("pending_review"),
+          suspended: n("suspended"),
+          expiring: data.filter((p) => LIVE.includes(p.status) && p.expires_at && Date.parse(p.expires_at) < soon).length,
+        };
+      }
+      const count = (params: Record<string, string>) =>
+        api.get("/properties/", { params }).then((r) => {
+          const page = adaptPageNumber<unknown>(r.data);
+          return page.total ?? page.items.length;
+        });
+      const [draft, pending_review, suspended, expiring] = await Promise.all([
+        count({ status: "draft" }),
+        count({ status: "pending_review" }),
+        count({ status: "suspended" }),
+        count({ status: LIVE.join(","), expires_before: new Date(soon).toISOString() }),
+      ]);
+      return { draft, pending_review, suspended, expiring };
+    },
+    enabled: scope !== null,
+    staleTime: 2 * STALE,
+  });
+}
+
+export type UsageEntry = { used: number; limit: number | null; remaining: number | null };
+export type PlanUsage = { plan: string; usage: Partial<Record<"agents" | "inventory" | "wa_tokens", UsageEntry>> };
+
+export function usePlanUsage(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery({
+    queryKey: orgKey(orgId, "billing", "usage"),
+    queryFn: () => api.get<PlanUsage>("/billing/usage/").then((r) => r.data),
+    enabled,
+    staleTime: 5 * STALE,
+  });
+}
+
+/**
+ * Plain rules over the lists above (no AI call): hot leads waiting 2 hours or more, and WhatsApp
+ * 24-hour reply windows that close within 2 hours.
+ */
+export function replyInsights(rows: InboxRow[], hotLeadIds: string[], now = Date.now()): { hotWaiting: number; closing: number } {
+  const hot = new Set(hotLeadIds);
+  const waiting = new Set<string>();
+  let closing = 0;
+  for (const r of rows) {
+    if (r.lead_id && hot.has(r.lead_id) && r.last_message && now - Date.parse(r.last_message.at) >= 2 * HOUR) waiting.add(r.lead_id);
+    if (r.window_open && r.window_expires_at) {
+      const left = Date.parse(r.window_expires_at) - now;
+      if (left > 0 && left <= 2 * HOUR) closing += 1;
+    }
+  }
+  return { hotWaiting: waiting.size, closing };
+}

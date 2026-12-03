@@ -21,7 +21,7 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// The legacy sign-in page animates with framer-motion, whose reduced-motion listener jsdom rejects.
+// The legacy sidebar animates with framer-motion, whose reduced-motion listener jsdom rejects.
 jest.mock("framer-motion", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const strip = ({ initial, animate, exit, transition, variants, whileHover, whileTap, layout, ...rest }: Record<string, unknown>) => (
@@ -86,9 +86,8 @@ describe("password reset", () => {
     const { container } = renderWithProviders(<ForgotPasswordPage />);
     fireEvent.change(container.querySelector("input")!, { target: { value: "+971500000004" } });
     fireEvent.submit(container.querySelector("form")!);
-    await screen.findByLabelText("Confirm password");
-    // The motion stand-in remounts the form on every change: find each field again.
-    for (const label of ["New password", "Confirm password"]) fireEvent.change(screen.getByLabelText(label), { target: { value: "Fresh!Pass2027" } });
+    fireEvent.change(await screen.findByLabelText(/6-digit code/), { target: { value: "123456" } });
+    for (const label of [/^New password/, /^Confirm password/]) fireEvent.change(screen.getByLabelText(label), { target: { value: "Fresh!Pass2027" } });
     fireEvent.submit(container.querySelector("form")!);
   }
   it("signs in and goes to the user's home", async () => {
@@ -102,6 +101,6 @@ describe("password reset", () => {
   });
   it("a wrong code says so", async () => {
     await reset(() => apiError(400, "bad_request", "Invalid code."));
-    await screen.findByText(/Invalid or expired reset code/);
+    await screen.findByText(/That code is wrong or has expired/);
   });
 });

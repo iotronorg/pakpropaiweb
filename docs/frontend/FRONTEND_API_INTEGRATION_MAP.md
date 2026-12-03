@@ -39,9 +39,9 @@
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
 | CSRF cookie | app start | `auth/csrf/` | GET | sets `csrftoken` | Ready | — |
-| Password sign‑in | SCR‑AUTH‑001 | `auth/login/` | POST | `{identifier, password}` → `{user}` + cookies, or `{mfa_required, mfa_token, methods}`, or `{mfa_enrollment_required, mfa_token}`; header `X-MFA-Enrollment-Required` | Ready | — |
-| OTP send | SCR‑AUTH‑001/003, SCR‑PUB‑016 | `auth/otp/send/` | POST | `{phone, purpose}` (`otp_login`, `registration_verify`, reset) | Ready | — |
-| OTP verify (sign‑in) | SCR‑AUTH‑001 | `auth/otp/verify/` | POST | `{phone, code}` → as login | Ready | — |
+| Password sign‑in | SCR‑AUTH‑001 | `auth/login/` | POST | `{identifier, password}` → `{user}` + cookies, or `{mfa_required, mfa_token, methods}`, or `{mfa_enrollment_required, mfa_token}`; header `X-MFA-Enrollment-Required` | **Integrated** (s23) | — |
+| OTP send | SCR‑AUTH‑001/003, SCR‑PUB‑016 | `auth/otp/send/` | POST | `{phone, purpose}` (`otp_login`, `registration_verify`, reset) | **Integrated** (s23) | — |
+| OTP verify (sign‑in) | SCR‑AUTH‑001 | `auth/otp/verify/` | POST | `{phone, code}` → as login | **Integrated** (s23) | — |
 | MFA status | SCR‑ACC‑002 | `auth/mfa/` | GET | `{enabled, required, enforced, recovery_codes_remaining}` | **Integrated** (s18) | — |
 | MFA challenge | SCR‑AUTH‑002 | `auth/mfa/verify/` | POST | `{mfa_token, code}` (TOTP or recovery code, backend normalises) → `{user, method: totp|recovery, recovery_codes_remaining}` + cookies with `mfa: true`; 400 wrong code (challenge stays valid), 401 challenge expired/used, 429 locked/throttled | **Integrated** (s17) | FBG‑076 |
 | TOTP setup / confirm / disable | SCR‑ACC‑004, SCR‑AUTH‑006, SCR‑ACC‑002 | `auth/mfa/totp/setup/`, `…/confirm/`, `…/disable/` | POST | setup `{mfa_token?}` → `{secret, otpauth_uri, qr_png}` (400 when already on); confirm `{code, mfa_token?}` → `{recovery_codes, user}` + new cookies, other sessions revoked; disable `{code}` (TOTP or recovery) → 204, cookies cleared, 403 where required | **Integrated** (s18) | FBG‑077 |
@@ -51,10 +51,10 @@
 | Current user | bootstrap | `auth/me/` | GET/PATCH | `{id, phone, name, email, role, is_filer, ntn, cnic, last_active, created_at, is_phone_verified}` | **Backend ready (s46)**: FE to adopt | FBG‑001: add `platform_role`, `mfa_enabled`, memberships, moderated markets, feature flags (or new `auth/session/`). FBG‑035: locale/time zone |
 | Own profile (PATCH) | SCR‑ACC‑001 | `auth/me/` | PATCH | writable `name, email, locale ('' / en / ur / ar), time_zone ('' or IANA), cnic, ntn, is_filer`; validation errors in `error_info.fields`; `cnic` format not checked (FBG‑081) | **Integrated** (s19) | FBG‑081 |
 | Notification preferences | SCR‑ACC‑006 | `auth/me/notification-preferences/` | GET/PATCH | one boolean per channel (`whatsapp/sms/email/push_enabled`) and per event (`lead_updates, appointment_reminders, deal_updates, report_ready, saved_searches, marketing`) + `updated_at`; a send needs channel AND event on | **Integrated** (s19) | — |
-| Password reset | SCR‑AUTH‑003 | `auth/password/reset/request/`, `…/confirm/` | POST | `{phone}`; `{phone, code, new_password}` | Ready | — |
+| Password reset | SCR‑AUTH‑003 | `auth/password/reset/request/`, `…/confirm/` | POST | `{phone}`; `{phone, code, new_password}` | **Integrated** (s23) | — |
 | Change password | SCR‑ACC‑003 | `auth/password/change/` | POST | `{current_password, new_password}` → 200, every session revoked; 400 `{detail}` wrong current or plain `{new_password: [...]}` (envelope added without `fields` — read the body) | **Integrated** (s19) | — |
-| Agent registration | SCR‑AUTH‑004 | `agents/register/`, `auth/registration/verify-otp/` | POST | profile fields; `{phone, code}` | Ready | FBG‑011 (personal org) |
-| Org registration | SCR‑AUTH‑005 | `organizations/register/`, `…/register/verify-otp/` | POST | org + owner fields; OTP | Ready | — |
+| Agent registration | SCR‑AUTH‑004 | `agents/register/`, `auth/registration/verify-otp/` | POST | profile fields; `{phone, code}` | **Integrated** (s23) | FBG‑011 (personal org) |
+| Org registration | SCR‑AUTH‑005 | `organizations/register/`, `…/register/verify-otp/` | POST | org + owner fields; OTP | **Integrated** (s23) | — |
 
 ## 3. Organizations, membership, invitations
 
@@ -84,7 +84,7 @@
 |---|---|---|---|---|---|---|
 | Lead list | SCR‑ORG‑010 | `leads/` | GET | Page pagination (20); FBG‑015 filters `stage`, `status`, `intent`, `source`, `assigned_agent` (id/`me`/`none`), `score_min`, `created_after`/`created_before` (exclusive), `needs_reply`, `q`, `ordering`; membership scope with `X-Organization-ID` | **Integrated** (FE‑CRM‑001, s8, verified live) | Agent picker uses `leads/tasks/assignees/` (`agents/team/` is still developer/admin only) |
 | Lead stats | SCR‑ORG‑001/010 | `leads/stats/` | GET | totals, hot (score ≥ 70), unassigned, new today (local day) | Ready | — |
-| Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key. **Verified s10: can't take the person** — `phone`, `name`, `intent`, budget, location, `source`, `organization` read‑only; `Lead.user` required but not a field | Missing (FBG‑065) | — |
+| Lead create | SCR‑ORG‑012 | `leads/` | POST | Idempotency‑Key. Contract: "Contracts shipped in backend session 47", FBG‑065 | **Integrated** (s23) | — |
 | Lead detail/update | SCR‑ORG‑011 | `leads/{id}/` (+ `move-stage/` {stage}, `assign/` {agent_id} developer/admin accounts only, `suggest-agents/`, `activities/`, `score-history/` — lists not paginated; `pipeline/stages/`) | GET/PATCH/POST | Verified session 6; PATCH writes only `status`, `notes`;  `id, phone (nullable), contact_withheld, name, intent, intent_score, score_factors, location_interest, assigned_agent_id, assigned_agent_name, wa_session_id, stage{…}, routing_state, status, source, …` | Ready | FBG‑016 (hand‑off and 24 h window state) |
 | Unified messages | SCR‑ORG‑011/021 | `leads/{id}/messages/` | GET | WhatsApp + web messages from the one log; same shape and `before` cursor as contact messages. Used by the lead Conversation tab (session 7) | Ready (verified live) | FBG‑018 (delivery/read status) |
 | Legacy messages | — | `leads/{id}/conversations/` | GET | — | Legacy | Replace with `messages/` |
@@ -199,7 +199,7 @@
 
 | Feature | Screen | Endpoint | Method | Status | Notes |
 |---|---|---|---|---|---|
-| Agent performance (real events) | SCR‑ORG‑080 | `reports/agent-performance/` | GET | Ready | response time, conversions, viewings |
+| Agent performance (real events) | SCR‑ORG‑080 | `reports/agent-performance/` | GET | Integrated on Home (s24); SCR‑ORG‑080 not built | response time, conversions, viewings |
 | My stats | SCR‑ORG‑001/080 | `reports/my-stats/` | GET | Ready | agent personal |
 | Speed leaderboard | SCR‑ORG‑080 | `reports/leaderboard/` | GET | Ready | — |
 | Funnel | SCR‑ORG‑081 | `reports/funnel/` | GET | Ready | — |
@@ -215,7 +215,7 @@
 
 | Feature | Screen | Endpoint | Method | Status | Backend work |
 |---|---|---|---|---|---|
-| Usage | SCR‑ORG‑110, SCR‑ORG‑003 | `billing/usage/` | GET | `{plan, limits, usage}`; owner/org admin only (403 others); no plan status/expiry in the answer | **Read for the plan name (s16, go‑live checklist)**; SCR‑ORG‑110 not built | — |
+| Usage | SCR‑ORG‑110, SCR‑ORG‑003 | `billing/usage/` | GET | `{plan, limits, usage}`; owner/org admin only (403 others); no plan status/expiry in the answer | **Read for the plan name (s16) and Home limits (s24; counts wrong, FBG‑090)**; SCR‑ORG‑110 not built | — |
 | Checkout | SCR‑ORG‑110 | `billing/checkout/` | POST | Ready (Idempotency‑Key) | FBG‑010 (plan catalogue as data) |
 | Customer portal | SCR‑ORG‑110 | `billing/portal/` | POST | Ready | — |
 | Invoices | SCR‑ORG‑111 | `billing/invoices/` | GET | Ready | PK manual invoices (`ManualInvoice`) — verify they appear here (FBG‑040) |
@@ -380,3 +380,33 @@ As built, two more types: `message.status` (delivery/read status from Meta, FBG�
 ### 15.8 Notification list item — FBG‑007 (SHIPPED additive fields)
 
 `event` (string), `path` (frontend path already computed server‑side), `entity: {type, id}`, `organization_id`.
+
+## Contracts shipped in backend session 47 (2026‑12‑03)
+
+These override older notes above that mention the same gap.
+
+| Gap | Contract |
+|---|---|
+| FBG‑063 | `delivery_status`, `status_at`, `error_code` on outbound WhatsApp rows of `leads/{id}/messages/` and `leads/contacts/{id}/messages/` |
+| FBG‑064 | `GET inbox/whatsapp/{id}/`: one row in the list shape; 404 when not yours |
+| FBG‑065 | `POST leads/` {phone, name, intent?, budget_min?, budget_max?, location_interest?, notes?, assigned_agent_id?}: 201; 409 `lead.duplicate` with `lead_id` (null when you may not open it). Staff and agents only; agents add for themselves. The lead shows the typed name, never the account name |
+| FBG‑066 | `ai_enabled` off: the AI is silent and the message waits in the inbox. `auto_reply_enabled` off: no automatic replies. STOP/START and sign-in codes always work. Keywords and support hours are still unused: do not offer them |
+| FBG‑067 | The display number and greeting are stored as typed (no `[PHONE]`) |
+| FBG‑068 | `error_detail` is safe text. Old stored texts are replaced by the migration |
+| FBG‑069 | A test message that WhatsApp refuses answers 502 `whatsapp.send_failed` |
+| FBG‑070 | A number receives only after Meta confirms it is the organization's (`whatsapp/config/verify/` → `receives_messages`; codes `whatsapp.number_taken`, `whatsapp.number_not_yours`, `whatsapp.credentials_missing`) |
+| FBG‑071 | The country defaults to the organization's market |
+| FBG‑072 | `organizations/me/` and its config follow the membership and `X-Organization-ID` |
+| FBG‑073 | Platform fields are refused in the profile |
+| FBG‑074 | `theme/?domain=` resolves a tenant for server rendering |
+| FBG‑075 | `POST organizations/me/members/` answers 201 with the same shape for any number (400 for a malformed one). An invite to a new number appears after that person proves the number |
+| FBG‑076 | MFA answers carry `attempts_remaining` and `retry_after` |
+| FBG‑077 | The enrolment challenge wins over a cookie |
+| FBG‑078 | `agents/me/` reads and writes `license_number` |
+| FBG‑079 | An agent can no longer set organization, featured or active |
+| FBG‑080 | `GET auth/sessions/`, `DELETE auth/sessions/` (all others), `DELETE auth/sessions/{id}/`; 401 code `auth.session_ended` on refresh |
+| FBG‑081 | The CNIC is checked when saved |
+| FBG‑082 | Privacy log, screenings, exports, PII summary and erasure are limited to the organization's own managers and platform admins |
+| FBG‑083 | `GET/POST compliance/consent/` in every market: marketing, analytics, ai_processing take effect at once. 403 `ai.consent_off` from web chat, lead summary and suggested replies |
+| FBG‑084 | `GET compliance/export/` lists your own exports (it no longer creates one: use POST) |
+| FBG‑085 | `my-data/` DELETE clears the cookies; 409 codes `account.owns_organization`, `account.reservation_open`, `account.staff`. Sign-in, refresh and sign-out ignore a dead cookie |

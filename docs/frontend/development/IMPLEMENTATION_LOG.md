@@ -359,3 +359,26 @@ Meaningful implementation changes, newest last.
 - **Code:** `expiry.ts`, `SessionExpiredDialog.tsx`; interceptors wait and replay, and skip refresh calls while waiting; `PrivacyPage` closes the session before signing out; test server answers the refresh with 401 and resets the user after each test.
 - **Messages:** `sessionExpired.*` (en/ur/ar).
 - **Verification:** 545/545 Jest (48 suites); tsc clean; lint 51; build passes; live (TESTING_STATUS session 22).
+
+### 2026‑12‑03 · FE‑AUTH‑005 · Sign in, forgot password, registration (session 23)
+- **Code:** `src/features/auth/*`: shared page frame with language picker, password field with rules and strength, code field (accepts Arabic and Urdu digits), resend after 60 s, one `useCompleteSignIn` for every sign‑in answer (home, second step, forced set‑up). Organization code check now sends credentials; `/organizations/register/` added to the no‑refresh paths.
+- **API:** `auth/login`, `auth/otp/send|verify`, `auth/password/reset/*`, `agents/register`, `auth/registration/verify-otp`, `organizations/register` + `verify-otp`, `markets/`.
+- **Messages:** `auth.*` (en/ur/ar).
+- **Verification:** TESTING_STATUS session 23.
+
+### 2026‑12‑03 · FE‑CRM‑012 · Add a lead by hand (session 23)
+- **Code:** `NewLeadDialog.tsx`, `useCreateLead` (Idempotency‑Key: same details reuse it, a changed detail makes a new one), button on the Leads list for `leads.create`.
+- **API:** `POST leads/` (FBG‑065), 409 `lead.duplicate`.
+- **Messages:** `leadList.new.*` (en/ur/ar).
+- **Verification:** TESTING_STATUS session 23.
+
+### 2026‑12‑03 · Legal pages (session 24, owner request)
+- **Code:** `src/content/legal/*` (text per language, server only), `src/features/legal/LegalPage.tsx`, `/terms`, `/privacy-policy`; `TermsNote` in `features/auth/parts.tsx`; `PUBLIC_PATHS` in `src/proxy.ts`; cookie banner translated.
+- **Kept from the old text:** no refunds, 30‑day price notice, 90 days of data, arbitration, both emails.
+- **Corrected:** removed storage‑region choice and "analytics cookies (Sentry)"; added AI, AI memory, payment companies, real retention times.
+
+### 2026‑12‑03 · FE‑ORG‑005 · Home v2 (session 24)
+- **Code:** `widgets-v2.tsx` (Insights, TeamPerformance, ListingsToFix, PlanUsageCard); `api.ts`, `layout.ts`, `widgets.tsx` (linked rows, first‑reply KPI).
+- **API:** `inbox/?filter=needs_reply`, `leads/?needs_reply&score_min=70`, `reports/agent-performance/?from`, `properties/` (status, `expires_before`), `properties/mine/`, `billing/usage/`.
+- **Limits:** replies show "100+" past one page (no total); "hot lead waiting" reads the first 20 hot leads and first 100 conversations; the published tab can't filter expiring listings.
+- **Verification:** TESTING_STATUS session 24.

@@ -792,3 +792,45 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑AUTH‑004 complete; nothing half done; uncommitted (owner commits).
 
 **Next session starts with:** FE‑AUTH‑005 — read SCR‑AUTH‑003…005 and the backend registration views first.
+
+## Session 23 — 2026‑12‑03
+
+**Objective:** FE‑AUTH‑005 (sign‑in and sign‑up pages), then FE‑CRM‑012 (add a lead), which the backend had just unblocked.
+
+**Starting state:** HEAD `e09c7de`; four doc files already edited and uncommitted (backend session 47 closing FBG‑063…085; kept). Tests 545/545 and tsc clean before any change.
+
+**Tasks worked on / completed:** FE‑AUTH‑005 → Completed. FE‑CRM‑012 → Completed. Nothing left half done. Added FE‑CRM‑013 (Pending).
+
+**Files created:** `src/features/auth/{parts,LoginPage,ForgotPasswordPage,OrgRegisterPage,AgentRegisterPage}.tsx`, `src/features/auth/use-complete-sign-in.ts`, `src/features/leads/NewLeadDialog.tsx`, `src/__tests__/{auth-pages,new-lead}.test.tsx`.
+
+**Files modified:** `src/app/{login,forgot-password,register,register/organization}/page.tsx`, `src/features/leads/{LeadsPage.tsx,api.ts}`, `src/lib/api.ts`, `src/lib/api/interceptors.ts`, `src/messages/{en,ur,ar}.json`, `src/__tests__/{auth-store-removal,mfa}.test.tsx`; API map, screen inventory, gap analysis, changelog, trackers.
+
+**Bugs fixed:** organization sign‑up never signed the person in (the code check dropped the cookies) and skipped two‑step set‑up; its "Resend" sent a code that could never work; new agents were told to sign in before approval; inactive accounts were told their password was wrong; the agent form's organization picker sent a field the API ignores.
+
+**Tests executed:** see TESTING_STATUS session 23.
+
+**Decisions:** the organization sign‑up still offers every country it did before; countries without a market say that default settings apply. The agent form has no organization picker: no public list exists, so teams invite the agent.
+
+**Problems encountered:** test‑script mistakes only (cookie banner over a button, a wrong assumption about the dev sign‑in limit, a tab with the same name as a field); fixed and rerun.
+
+**Blockers:** none.
+
+**Stopped at:** both tasks complete; uncommitted (owner commits).
+
+**Next session starts with:** FE‑ORG‑005 home v2 — read its task row and SCR‑ORG‑001 first, then check each endpoint in the backend.
+
+## Session 24 — 2026‑12‑03
+
+**Objective:** owner answers: Home v2, write and link the legal pages, keep 22 countries, leave FBG‑086…089 recorded.
+
+**Completed:** legal pages; FE‑ORG‑005 (Phase 1 complete). Nothing half done.
+
+**Files created:** `src/content/legal/{types,en,ur,ar,index}.ts`, `src/features/legal/LegalPage.tsx`, `src/features/home/widgets-v2.tsx`, `src/__tests__/legal-pages.test.tsx`.
+
+**Files modified:** `src/app/{terms,privacy-policy}/page.tsx`, `src/proxy.ts`, `src/components/CookieConsentBanner.tsx`, `src/features/auth/{parts,AgentRegisterPage,OrgRegisterPage}.tsx`, `src/features/home/{api,layout,widgets,HomeDashboard}`, `src/messages/*`, `src/__tests__/{home-dashboard,proxy}.test.tsx|ts`, trackers.
+
+**Bugs fixed:** legal pages were closed to signed‑out people and made untrue claims; legal links missing on sign‑up; cookie banner English only and promised analytics cookies that don't exist.
+
+**Correction:** session 23 said the legal pages did not exist. They did; they were unreachable when signed out.
+
+**Blockers:** none. **Next:** FE‑CRM‑013, smallest contracts first (FBG‑063 delivery marks).

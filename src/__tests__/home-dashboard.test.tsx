@@ -32,6 +32,11 @@ describe("homeLayout", () => {
       myTasks: false, // no agent profile → nothing can be assigned to them
       pipeline: "org",
       aiHealth: true,
+      attentionReplies: "org",
+      performance: "org",
+      listings: "org",
+      planUsage: true,
+      insights: "org",
     });
   });
 
@@ -52,6 +57,11 @@ describe("homeLayout", () => {
       myTasks: true,
       pipeline: "mine",
       aiHealth: false,
+      attentionReplies: "mine",
+      performance: "mine",
+      listings: "mine",
+      planUsage: false,
+      insights: "mine",
     });
   });
 
@@ -86,12 +96,34 @@ const appointment = (id: string, over: Record<string, unknown>) => ({
   scheduled_at: at(0, 15), duration_minutes: 60, status: "confirmed", location: "", meeting_url: "", timezone: "UTC", ...over,
 });
 
+const enquiries = (over: Record<string, unknown> = {}) => ({ received: 0, answered: 0, unanswered: 0, median_first_reply_minutes: null, answered_within_1h_pct: null, ...over });
+const agentRow = (id: number, name: string, enq: Record<string, unknown> = {}, completed = 0) => ({
+  agent_id: id, name, enquiries: enquiries(enq), viewings: { scheduled: 0, completed, no_show: 0, cancelled: 0 }, leads: { assigned: 0, qualified: 0, closed: 0 },
+});
+const report = (agents: ReturnType<typeof agentRow>[], totals: Record<string, unknown> = {}) => ({
+  agents, totals: { enquiries: enquiries(totals), viewings: { scheduled: 0, completed: 0, no_show: 0, cancelled: 0 }, leads: { assigned: 0, qualified: 0, closed: 0 } },
+});
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const inboxRow = (id: string, over: Record<string, unknown> = {}) => ({
+  kind: "whatsapp", id, lead_id: null, needs_reply: true, window_open: null, window_expires_at: null,
+  last_message: { direction: "in", preview: "", at: ago(5) }, ...over,
+});
+
 function mockBackend(overrides: Parameters<typeof server.use> = []) {
   server.use(
     ...overrides,
     http.get(apiUrl("/whatsapp/config/"), () =>
       HttpResponse.json({ phone_number_id: "", display_phone: "", is_active: false, webhook_verified_at: null, ai_enabled: true }),
     ),
+    http.get(apiUrl("/inbox/"), ({ request }) => {
+      expect(new URL(request.url).searchParams.get("filter")).toBe("needs_reply");
+      return HttpResponse.json({ results: [], next_cursor: null });
+    }),
+    http.get(apiUrl("/leads/"), () => HttpResponse.json(page([]))),
+    http.get(apiUrl("/reports/agent-performance/"), () => HttpResponse.json(report([]))),
+    http.get(apiUrl("/properties/"), () => HttpResponse.json(page([], { count: 0 }))),
+    http.get(apiUrl("/properties/mine/"), () => HttpResponse.json([])),
+    http.get(apiUrl("/billing/usage/"), () => HttpResponse.json({ plan: "basic", limits: {}, usage: {} })),
     http.get(apiUrl("/leads/stats/"), () => HttpResponse.json({ hot_leads: 12, unassigned: 3, avg_score: 54.25, new_today: 5 })),
     http.get(apiUrl("/leads/tasks/"), ({ request }) => {
       const q = new URL(request.url).searchParams;
@@ -238,6 +270,121 @@ describe("HomeDashboard", () => {
     expect(await screen.findByText("No viewings today.")).toBeInTheDocument();
     expect(await screen.findByText("All clear — nothing is waiting on you.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("v2, owner: replies, insights, team ranking, listings and plan usage, each linked", async () => {
+    mockBackend([
+      http.get(apiUrl("/inbox/"), () =>
+        HttpResponse.json({
+          results: [
+            inboxRow("s1", { lead_id: "hot-1", last_message: { direction: "in", preview: "", at: ago(180) } }),
+            inboxRow("s2", { lead_id: "hot-2" }), // hot, but only 5 minutes ago
+            inboxRow("s3", { window_open: true, window_expires_at: ago(-60) }),
+          ],
+          next_cursor: "more",
+        }),
+      ),
+      http.get(apiUrl("/leads/"), ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        expect([q.get("needs_reply"), q.get("score_min")]).toEqual(["true", "70"]);
+        return HttpResponse.json(page([{ id: "hot-1" }, { id: "hot-2" }]));
+      }),
+      http.get(apiUrl("/reports/agent-performance/"), ({ request }) => {
+        expect(new URL(request.url).searchParams.get("from")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        return HttpResponse.json(
+          report(
+            [agentRow(1, "No Replies"), agentRow(2, "Slow Sam", { received: 4, answered: 2, median_first_reply_minutes: 90 }), agentRow(3, "Fast Fay", { received: 2, answered: 2, median_first_reply_minutes: 12 }, 3)],
+            { unanswered: 2, median_first_reply_minutes: 45 },
+          ),
+        );
+      }),
+      http.get(apiUrl("/properties/"), ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        const counts: Record<string, number> = { draft: 4, pending_review: 0, suspended: 1 };
+        if (q.get("expires_before")) expect(q.get("status")).toBe("published,under_offer");
+        return HttpResponse.json(page([], { count: q.get("expires_before") ? 2 : counts[q.get("status")!] }));
+      }),
+      http.get(apiUrl("/billing/usage/"), () =>
+        HttpResponse.json({
+          plan: "basic", limits: {},
+          usage: { agents: { used: 8, limit: 10, remaining: 2 }, inventory: { used: 0, limit: null, remaining: null }, wa_tokens: { used: 5000, limit: 5000, remaining: 0 } },
+        }),
+      ),
+    ]);
+    const { container } = renderHome(owner());
+    const link = (name: string) => screen.findByRole("link", { name });
+    const base = `/w/${TEST_ORG_ID}`;
+
+    expect(await link("3+ conversations need a reply")).toHaveAttribute("href", `${base}/inbox?filter=needs_reply`);
+    expect(await link("3 leads have no agent")).toHaveAttribute("href", `${base}/leads?view=unassigned`);
+    expect(await link("2 overdue tasks")).toHaveAttribute("href", `${base}/tasks?tab=overdue`);
+    expect(await link("1 upcoming viewing not confirmed")).toHaveAttribute("href", `${base}/calendar`);
+    expect(await link("1 hot lead has waited 2 hours or more")).toHaveAttribute("href", `${base}/leads?view=needs_reply&score_min=70`);
+    expect(await link("1 WhatsApp chat closes for replies within 2 hours")).toBeInTheDocument();
+    expect(await link("2 enquiries from the last 7 days have no reply")).toBeInTheDocument();
+    expect(await link("1 listing is suspended")).toHaveAttribute("href", `${base}/listings?tab=suspended`);
+    expect(await link("2 listings expire within 7 days")).toBeInTheDocument();
+    expect(await link("4 drafts to finish")).toBeInTheDocument();
+    expect(screen.queryByText(/waiting for review/)).not.toBeInTheDocument();
+
+    const team = screen.getByRole("region", { name: "Team results" });
+    expect((await within(team).findAllByRole("rowheader")).map((h) => h.textContent)).toEqual(["Fast Fay", "Slow Sam", "No Replies"]);
+    expect(within(team).getByRole("row", { name: /Slow Sam/ })).toHaveTextContent("1.5 h2 of 4");
+    expect(within(screen.getByRole("region", { name: "Lead summary" })).getByText("45 min")).toBeInTheDocument();
+
+    const plan = screen.getByRole("region", { name: "Plan usage" });
+    expect(await within(plan).findByRole("meter", { name: "AI replies this month" })).toHaveAttribute("aria-valuenow", "100");
+    expect(within(plan).getByText("Limit reached")).toBeInTheDocument();
+    // FBG-090: the server's agent and listing counts are wrong, so only the limits are shown.
+    expect(within(plan).getAllByRole("meter")).toHaveLength(1);
+    expect(within(plan).getByText("Up to 10")).toBeInTheDocument();
+    expect(within(plan).getByText("No limit")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("v2, agent: own listings and reply time; never asks for billing or organization listings", async () => {
+    const asked: string[] = [];
+    const record = (path: string) => http.get(apiUrl(path), () => (asked.push(path), apiError(403, "permission_denied", "Forbidden.")));
+    mockBackend([
+      record("/billing/usage/"),
+      record("/properties/"),
+      http.get(apiUrl("/properties/mine/"), () =>
+        HttpResponse.json([
+          { status: "draft", expires_at: null },
+          { status: "published", expires_at: ago(-60 * 24 * 3) },
+          { status: "published", expires_at: ago(-60 * 24 * 30) },
+          { status: "sold", expires_at: ago(60) },
+        ]),
+      ),
+      http.get(apiUrl("/reports/agent-performance/"), () => HttpResponse.json(report([agentRow(7, "Me")], { median_first_reply_minutes: 30 }))),
+    ]);
+    renderHome({ ...makeSession({ account: "agent", role: "agent", agentProfile: true }), timeZone: "UTC" });
+
+    expect(await screen.findByRole("link", { name: "1 draft to finish" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 listing expires within 7 days" })).toBeInTheDocument();
+    expect(await screen.findByText("30 min")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Team results" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Act now" })).not.toBeInTheDocument(); // nothing found
+    expect(asked).toEqual([]);
+  });
+
+  it("v2, viewer: team results only; no lead list, inbox, listings or billing calls", async () => {
+    const asked: string[] = [];
+    const record = (path: string) => http.get(apiUrl(path), () => (asked.push(path), apiError(403, "permission_denied", "Forbidden.")));
+    mockBackend([record("/inbox/"), record("/leads/"), record("/properties/"), record("/properties/mine/"), record("/billing/usage/"), record("/leads/pipeline/board/")]);
+    renderHome(makeSession({ account: "client", role: "viewer" }));
+    expect(await screen.findByText("No agents in the team yet.")).toBeInTheDocument();
+    expect(asked).toEqual([]);
+  });
+
+  it("a failed report keeps the other KPIs and offers retry on the team card", async () => {
+    mockBackend([http.get(apiUrl("/reports/agent-performance/"), () => apiError(503, "unavailable", "Service unavailable."))]);
+    renderHome(owner());
+    const team = await screen.findByRole("region", { name: "Team results" });
+    expect(await within(team).findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    const kpis = screen.getByRole("region", { name: "Lead summary" });
+    expect(within(kpis).getByText("Hot leads")).toBeInTheDocument();
+    expect(within(kpis).queryByText("First reply")).not.toBeInTheDocument();
   });
 
   it("a role with no home widgets gets an explanation instead of a blank page", () => {
