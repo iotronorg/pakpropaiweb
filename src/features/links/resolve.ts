@@ -13,25 +13,33 @@
  *                                                 own enquiry → the consumer page, FE-PUB-004)
  *   conversation      GET inbox/whatsapp/{id}/   (FBG-064)
  */
-import { api } from "@/lib/api";
+import type { AxiosRequestConfig } from "axios";
 import { toApiError } from "@/lib/api/errors";
+import { inboxWhatsappRetrieve } from "@/lib/api/generated/endpoints/inbox/inbox";
+import { leadsAppointmentsRetrieve, leadsRetrieve } from "@/lib/api/generated/endpoints/leads/leads";
+import { threadsRetrieve } from "@/lib/api/generated/endpoints/threads/threads";
 import { isLinkId, workspaceHref, type LinkKind, type LinkTarget } from "@/lib/links";
 import type { Session } from "@/lib/session/types";
 
 export type ResolvableKind = Exclude<LinkKind, "listing">; // listings: the public page (FE-PUB-002)
 
+/** What the resolver reads from any detail answer (FBG-041 `organization_id`; threads' `side`). */
+type Found = { organization_id?: string | null; side?: string } | void;
+
 type Rule = {
-  endpoint: (id: string) => string;
+  /** Generated client call (FE-FOUND-012); the id arrives already encoded. */
+  fetch: (id: string, options: AxiosRequestConfig) => Promise<Found>;
   /** False when the object was found but is not a professional's to open (e.g. the consumer side). */
-  accept?: (data: Record<string, unknown>) => boolean;
+  accept?: (data: Exclude<Found, void>) => boolean;
 };
 
 const RULES: Record<ResolvableKind, Rule> = {
-  lead: { endpoint: (id) => `/leads/${id}/` },
-  leadTasks: { endpoint: (id) => `/leads/${id}/` },
-  appointment: { endpoint: (id) => `/leads/appointments/${id}/` },
-  thread: { endpoint: (id) => `/threads/${id}/`, accept: (d) => d.side !== "user" },
-  conversation: { endpoint: (id) => `/inbox/whatsapp/${id}/` },
+  lead: { fetch: leadsRetrieve },
+  leadTasks: { fetch: leadsRetrieve },
+  appointment: { fetch: leadsAppointmentsRetrieve },
+  thread: { fetch: threadsRetrieve, accept: (d) => d.side !== "user" },
+  // The schema gives this answer no body type (FBG-094); only success matters here.
+  conversation: { fetch: inboxWhatsappRetrieve },
 };
 
 /** At most this many memberships are tried (one request each). */
@@ -54,13 +62,9 @@ export async function resolveLink(target: LinkTarget & { kind: ResolvableKind },
   const rule = RULES[target.kind];
   const orgs = probeOrder(session);
   for (const org of orgs) {
-    let data: Record<string, unknown>;
+    let data: Exclude<Found, void>;
     try {
-      const res = await api.get<Record<string, unknown>>(rule.endpoint(encodeURIComponent(target.id)), {
-        headers: { "X-Organization-ID": org },
-        signal,
-      });
-      data = res.data ?? {};
+      data = (await rule.fetch(encodeURIComponent(target.id), { headers: { "X-Organization-ID": org }, signal })) ?? {};
     } catch (e) {
       const kind = toApiError(e).kind;
       if (kind === "not_found" || kind === "forbidden" || kind === "feature_disabled") continue;

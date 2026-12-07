@@ -1,0 +1,52 @@
+# Frontend checks (FE-FOUND-012 drift check, owner decision 2026-12-07). Checks only: nothing is
+# deployed and no secrets are used. The API is mocked in the browser for E2E (tests/support/api.ts).
+name: Frontend CI
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint (migrated code; legacy files are KI-FE-001)
+        run: npm run lint:new
+      - name: Unit and component tests
+        run: npx jest --ci
+      - name: API client matches the schema snapshot
+        run: npm run api:check
+      - name: Production build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke (desktop, 375 px, RTL) on the production server
+        run: npx playwright test
+        env:
+          E2E_SERVER: start
+          CI: "true"
+      - name: Keep Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

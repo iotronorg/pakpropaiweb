@@ -538,3 +538,23 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 **Live check** (isolated `fecheck` stack on backend `c045d69`, repo mounted read‑only, outbound HTTP blocked, seed `seed_s30.py` in the scratchpad, test data only: Sara owns Fecheck A (primary) and is org admin in Fecheck B; one lead each in A, B and C). API first, with curl: lead A → 200 with no header or A's id, 404 with B's, 403 with C's; lead B → 200 only with B's id; lead C → 404/404/403. This matches what the resolver assumes. Browser (Playwright, dev server): signed out `/leads/{B}/tasks` → `/login?next=`; real sign‑in through the form → back to the link → `/w/{B}/leads/{B}?tab=tasks`; `/leads/{A}` → `/w/{A}/leads/{A}`; `/leads/{C}` → "This link isn't available to your account" with both workspaces listed; an unknown thread id → same. Same checks at 375 px and in Arabic (cookies reused: only one real sign‑in, FBG‑089). Screenshots looked at: unavailable state at 375 px and in Arabic (mirrored). Console: only the expected 404s (the probes and the known `agents/me/` probe, KI‑FE‑034). Stack removed afterwards; the pre‑existing containers were untouched; backend repo clean.
 
 **Not checked live:** appointment, thread (responder) and conversation redirects (unit + smoke tests only; the seed had no viewings, enquiries or WhatsApp sessions); a person with more than 10 memberships.
+
+## Session 31 — FE‑FOUND‑012
+
+| Check | Command | Result |
+|---|---|---|
+| Schema export | backend container, repo read‑only: `python manage.py spectacular --validate --file …` | ✔ no warnings; 354 paths |
+| Generation | `npm run api:generate` | ✔ 833 files; transformer dropped one stray parameter (FBG‑093) |
+| Drift check | `npm run api:check` | ✔ matches; probes: a hand edit to `model/lead.ts` and a changed description in the snapshot each → exit 1 naming the file; both restored, check green again |
+| Unit/component tests | `npx jest` | ✔ 58 suites, 653/653 (new `generated-client` 3) in three runs. One earlier run reported 1 suite failed with no test failing and no error shown; not reproduced in 3 runs after it |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test --workers=3` | ✔ 76/76 |
+| Type check | `npx tsc --noEmit` | ✔ (834 generated files included) |
+| Lint | `npx eslint` | ✘ 51 problems, all old (KI‑FE‑001), unchanged; generated folder ignored |
+| Production build | `npm run build` | ✔ |
+| Audit | `npm audit` | 19 moderate, all Jest 29's `glob@7` (new advisory, not from orval): KI‑FE‑104 |
+
+**Not covered:** running the check in CI (there is no pipeline); refreshing from a live staging URL (`api:schema` with a URL was not run, there is no staging address here).
+
+### Session 31 — CI workflow
+
+`.github/workflows/frontend-ci.yml` added (owner decision). Its steps run locally in the same order (except `npm ci`): `npx tsc --noEmit` ✔ · `npm run lint:new` ✔ (0 problems; removed the one old unused‑parameter warning in `tests/rtl-layout.spec.ts`) · `npx jest --ci` ✔ 653/653 · `npm run api:check` ✔ · `npm run build` ✔ · `E2E_SERVER=start CI=true npx playwright test` ✔ 76/76. YAML parsed with js‑yaml. **Not run on GitHub yet** (needs the owner's push); not verified there: `npm ci` with npm's install‑script approval, the Ubuntu browser install.

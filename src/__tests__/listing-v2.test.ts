@@ -11,12 +11,15 @@ import { join, relative } from "node:path";
 import { categoryLabel, defaultSizeUnit, listingSize } from "@/lib/listings";
 
 const SRC = join(__dirname, "..");
+const GENERATED = join(SRC, "lib", "api", "generated");
 const V1 = /\b(area_marla|area_unit|area_sqm|property_type)\b/;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "__tests__" ? [] : sourceFiles(path);
+    // `lib/api/generated` mirrors the backend schema, which still lists the deprecated aliases (FE-FOUND-012);
+    // code that reads them from the generated types is still caught where it reads them.
+    if (statSync(path).isDirectory()) return name === "__tests__" || path === GENERATED ? [] : sourceFiles(path);
     return /\.(ts|tsx)$/.test(name) ? [path] : [];
   });
 }

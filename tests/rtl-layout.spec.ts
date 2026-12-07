@@ -39,7 +39,7 @@ test.describe("RTL layout (Arabic locale)", () => {
     expect(bodyScrollWidth).toBeLessThanOrEqual(bodyClientWidth + 1);
   });
 
-  test("sidebar renders on the right side in RTL mode", async ({ page, context }) => {
+  test("sidebar renders on the right side in RTL mode", async ({ page }) => {
     // Log in as a test user (skipped if not in a full E2E environment)
     // This test checks the sidebar position relative to the viewport
     // by inspecting the computed left/right offset of the sidebar element.

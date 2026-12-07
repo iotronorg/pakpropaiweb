@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑07 (session 30: FE‑FOUND‑020 and FE‑PUB‑001 completed; session 29: FE‑FOUND‑013, FE‑FOUND‑016 and FE‑FOUND‑017 completed; FE‑FOUND‑012 waits for approval of the `orval` package; session 24: FE‑ORG‑005 and the legal pages completed; session 23: FE‑AUTH‑005 and FE‑CRM‑012 completed; Phase 1 summary row corrected; session 22: FE‑AUTH‑004 completed; session 21: FE‑AUTH‑006 completed; session 20: FE‑ACC‑001 completed — privacy & data; session 19: FE‑ACC‑001 part 1 — profile, password, notifications; session 18: FE‑AUTH‑003 MFA setup + recovery codes completed; session 17: FE‑AUTH‑002 two‑step sign‑in completed; session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
+Last updated: 2026‑12‑07 (session 31: FE‑FOUND‑012 completed; session 30: FE‑FOUND‑020 and FE‑PUB‑001 completed; session 29: FE‑FOUND‑013, FE‑FOUND‑016 and FE‑FOUND‑017 completed; FE‑FOUND‑012 waits for approval of the `orval` package; session 24: FE‑ORG‑005 and the legal pages completed; session 23: FE‑AUTH‑005 and FE‑CRM‑012 completed; Phase 1 summary row corrected; session 22: FE‑AUTH‑004 completed; session 21: FE‑AUTH‑006 completed; session 20: FE‑ACC‑001 completed — privacy & data; session 19: FE‑ACC‑001 part 1 — profile, password, notifications; session 18: FE‑AUTH‑003 MFA setup + recovery codes completed; session 17: FE‑AUTH‑002 two‑step sign‑in completed; session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
 
 ---
 
@@ -14,7 +14,7 @@ Last updated: 2026‑12‑07 (session 30: FE‑FOUND‑020 and FE‑PUB‑001 co
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 20 | 0 | 0 | 2 |
+| M‑FE‑0 Foundation | 0 | 22 | 21 | 0 | 0 | 1 |
 | M‑FE‑1 Workspace usable | 1 | 17 | 17 | 0 | 0 | 0 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 8 | 0 | 0 | 0 |
 | M‑FE‑3 Agent workspace pilot | 3 | 17 | 17 | 0 | 0 | 0 |
@@ -114,9 +114,12 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Tests:** `market-attributes.test.tsx` (config merge, attribute rules, licence keys); `api-core.test.ts` (+ dotted keys).
 
 ### FE-FOUND-012 · Generated typed API client (OpenAPI → orval)
-- **Status:** Pending (unblocked: FBG‑027 shipped in backend s46 — public schema on staging via `OPENAPI_SCHEMA_PUBLIC`, or the CI `openapi-schema` artifact) · **Priority:** P0
+- **Status:** Completed (session 31) · **Priority:** P0 · `orval@8.52` dev dependency approved by the owner 2026‑12‑07
 - **Description:** `npm run api:generate` into `src/lib/api/generated/` with the shared Axios instance as mutator; CI drift check.
-- **Waiting for:** owner approval of the new dev dependency `orval` (asked session 29). Nothing else blocks it.
+- **Built:** snapshot `openapi/openapi.yaml` (backend `c045d69`, `manage.py spectacular --validate`, OpenAPI 3.1, 354 paths), kept exactly as exported; `openapi/transform.cjs` fixes invalid input before generation and prints each fix (FBG‑093); `orval.config.ts` (`tags-split`, `axios-functions`) → `src/lib/api/generated/{endpoints,model}` (833 files); mutator `src/lib/api/generated-client.ts` (`apiRequest`: shared instance, strips the schema's `/api/v1`). Scripts: `api:generate`, `api:check` (generates into a temp folder and compares; exit 1 on any difference, works before anything is committed), `api:schema -- <file|url>` (refresh the snapshot). Generated code is ignored by ESLint and by the listing‑v1 source scan.
+- **First user:** the link resolver (`features/links/resolve.ts`) calls `leadsRetrieve`, `leadsAppointmentsRetrieve`, `threadsRetrieve`, `inboxWhatsappRetrieve`. Other screens keep their hand‑written calls and move over when they are next touched (FE‑ADR‑047).
+- **Acceptance:** `npm run api:generate` produces types ✔; drift fails the check ✔ (tested: a hand edit and a schema change each gave exit 1, then restored); generated calls carry cookies/org header/request id ✔ (`generated-client.test.ts`). CI: `.github/workflows/frontend-ci.yml` (owner decision 2026‑12‑07; checks only, no deploy, no secrets): `npm ci`, `tsc`, `lint:new` (migrated code, 0 warnings), `jest --ci`, `api:check`, build, Playwright on `next start`; traces uploaded on failure. Every step passed locally in order; the first GitHub run happens on the owner's next push.
+- **Tests:** `generated-client.test.ts` (3), `link-resolver.test.tsx` (13, now through the generated client).
 
 ### FE-FOUND-013 · Lint rules for the design system
 - **Status:** **Completed** (session 29) · **Priority:** P1

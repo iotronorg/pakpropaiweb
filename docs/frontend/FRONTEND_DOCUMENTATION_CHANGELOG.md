@@ -9,6 +9,11 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 31: FE‑FOUND‑012
+
+- Gaps FBG‑093 (stray path parameter in the schema) and FBG‑094 (conversation detail has no response schema) added.
+- Decision FE‑ADR‑047 (generated client from a committed schema snapshot; gradual adoption). Owner decisions: `orval` approved, CI workflow added (checks only), Jest 30 deferred.
+
 ## 2026-12-07 — Frontend session 30: FE‑FOUND‑020, FE‑PUB‑001
 
 - Screen inventory: SCR‑PUB‑010 link resolver built (now also `/leads/[id]`, `/viewings/[id][/feedback]`, `/inbox/whatsapp/[id]`).

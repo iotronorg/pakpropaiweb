@@ -21,7 +21,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `npm run api:generate` produces types; CI fails on drift | Pending — FE‑FOUND‑012 (FBG‑027 shipped s46); waits for approval of `orval` (s29) |
+| 1 | `npm run api:generate` produces types; CI fails on drift | **Met (s31)**: `api:generate` + `api:check` (exit 1 on drift), run by `.github/workflows/frontend-ci.yml` (first GitHub run pending the owner's push) |
 | 2 | Lint forbids palette classes, hex, physical direction utilities, listing v1 fields | **Met (s29)** for migrated code — `design-system/no-raw-styles` (FE‑FOUND‑013); listing v1 fields by the `listing-v2.test.ts` source scan. Legacy screens join as they migrate |
 | 3 | Every primitive has tests incl. keyboard and axe | **Met** — batches 1–3 and inputs (batch 3 FE‑FOUND‑021, s5; corrected s29: this row still said pending) |
 | 4 | Capability matrix unit test matches ROLE_AND_PERMISSION_MATRIX §4 | **Met** (doc‑parity test) |
@@ -84,4 +84,5 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s27) | FE‑WA‑003 done. Next FE‑CRM‑011 | Templates after 24 h |
 | 2026‑12‑03 (s28) | FE‑CRM‑011 done: Phase 3 complete. Next: the Phase 0 tasks | Last Phase 3 task |
 | 2026‑12‑03 (s29) | FE‑FOUND‑013, ‑016, ‑017 done. FE‑FOUND‑012 needs a new dev dependency (`orval`): asked the owner instead of starting it. Next: FE‑FOUND‑020 | Phase 0 tasks without new packages first |
+| 2026‑12‑07 (s31) | Owner approved `orval`; FE‑FOUND‑012 done. Phase 0 left: FE‑FOUND‑022 (with the moderation screens). Next: FE‑MOD‑001 + FE‑FOUND‑022 | Approval received |
 | 2026‑12‑07 (s30) | FE‑FOUND‑020 done (Playwright desktop / 375 px / RTL, smoke specs on browser mocks); FE‑PUB‑001 done (link resolver, verified live). Next: FE‑MOD‑001 + FE‑FOUND‑022 | Phase 0 left: FE‑FOUND‑012 (owner answer), FE‑FOUND‑022 (built with its first screens) |

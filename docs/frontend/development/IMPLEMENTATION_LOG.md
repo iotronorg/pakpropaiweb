@@ -432,3 +432,9 @@ Meaningful implementation changes, newest last.
 - **Code:** `lib/links/index.ts` (path shapes → kind/id; `/w` screen per kind; ids checked), `features/links/{resolve.ts,LinkResolverPage.tsx}`, seven thin route pages, `proxy.ts` (`LINK_PREFIXES` follow the workspace rule), `AccessDenied` reason `link`, messages `workspace.linkTitle/linkBody`, `links.opening` (en/ur/ar). Notifications now use the same table (behaviour unchanged, its tests pass).
 - **API:** `GET leads/{id}/`, `leads/appointments/{id}/`, `threads/{id}/`, `inbox/whatsapp/{id}/` with `X-Organization-ID` per membership. Checked in the backend: no header = primary membership; another org's id = 403; object outside the org = 404 (`core/permissions.get_active_membership`, `enquiries/services.responder_q`).
 - **Verified:** Jest, Playwright smoke in three projects, live on an isolated backend (TESTING_STATUS session 30). ADR: FE‑ADR‑046.
+
+### 2026‑12‑07 · FE‑FOUND‑012 · Generated typed API client (session 31)
+- **Code:** `openapi/{openapi.yaml,transform.cjs}`, `orval.config.ts`, `src/lib/api/generated-client.ts`, `src/lib/api/generated/**` (generated), `scripts/{api-check,api-schema}.mjs`, npm scripts, ESLint ignore, listing‑v1 scan exclusion.
+- **Adoption:** link resolver switched to the generated calls (behaviour unchanged; its 13 tests pass).
+- **Backend gaps found:** FBG‑093 (stray `pk` path parameter, fixed in the transformer), FBG‑094 (conversation detail has no response schema).
+- **Verified:** TESTING_STATUS session 31. ADR: FE‑ADR‑047.

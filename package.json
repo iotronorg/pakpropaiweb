@@ -7,8 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:new": "eslint --max-warnings=0 src/features src/components/layout/workspace src/app/w src/app/account src/app/403 src/app/login src/app/register src/app/forgot-password src/app/terms src/app/privacy-policy src/app/leads src/app/appointments src/app/viewings src/app/threads src/app/inbox src/lib scripts tests",
     "test": "jest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "api:generate": "orval --config orval.config.ts",
+    "api:check": "node scripts/api-check.mjs",
+    "api:schema": "node scripts/api-schema.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -59,6 +63,7 @@
     "jest-environment-jsdom": "^29.7.0",
     "jest-fixed-jsdom": "^0.0.11",
     "msw": "^2.15.0",
+    "orval": "^8.52.0",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.10",
     "typescript": "^5"

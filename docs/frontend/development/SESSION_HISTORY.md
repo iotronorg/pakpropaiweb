@@ -920,3 +920,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** both tasks complete; isolated stack removed; uncommitted (owner commits).
 
 **Next session starts with:** FE‑MOD‑001 with FE‑FOUND‑022. Read SCR‑MOD‑* and the moderation API rows first, then check each endpoint in `pakpropai/apps/moderation`.
+
+## Session 31 — 2026‑12‑07
+
+**Objective:** owner said "continue and ask what is needed". Asked about `orval` → approved. Did FE‑FOUND‑012 (P0, now unblocked) before moderation. Asked two follow‑ups: CI workflow → add (checks only); Jest 30 upgrade → record only.
+
+**Starting state:** session 30 work uncommitted, all green.
+
+**Tasks completed:** FE‑FOUND‑012 (generated client, drift check, CI workflow). Nothing half done.
+
+**Files created:** `openapi/{openapi.yaml,transform.cjs}`, `orval.config.ts`, `src/lib/api/generated-client.ts`, `src/lib/api/generated/**` (833 generated files), `scripts/{api-check,api-schema}.mjs`, `src/__tests__/generated-client.test.ts`, `.github/workflows/frontend-ci.yml`.
+
+**Files modified:** `package.json` / `package-lock.json` (`orval` dev dependency; scripts `api:*`, `lint:new`), `eslint.config.mjs` (ignore generated), `src/features/links/resolve.ts` (generated calls), `src/__tests__/listing-v2.test.ts` (skip generated), `tests/rtl-layout.spec.ts` (unused parameter); gap analysis (FBG‑093, FBG‑094), trackers.
+
+**Bugs fixed:** none in the app. Backend schema problems recorded: FBG‑093, FBG‑094.
+
+**Tests executed:** TESTING_STATUS session 31 (Jest 653/653 ×3, E2E 76/76, tsc, lint:new, api:check incl. two drift probes, build).
+
+**Decisions:** FE‑ADR‑047; owner decisions saved (orval, CI, Jest 30 deferred).
+
+**Problems encountered:** orval refused the schema (stray `pk` parameter) → transformer. The listing‑v1 scan flagged the generated mirror of the backend's deprecated fields → scan skips the generated folder. One Jest run reported a failed suite with no failing test; not reproduced in three later runs.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑FOUND‑012 complete; uncommitted.
+
+**Next session starts with:** FE‑MOD‑001 with FE‑FOUND‑022. Read SCR‑MOD‑* and the moderation API rows, then check `pakpropai/apps/moderation`; use the generated client for the new screens.
