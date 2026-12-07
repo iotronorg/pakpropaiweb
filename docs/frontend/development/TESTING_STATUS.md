@@ -584,3 +584,16 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 | Live, isolated backend `c045d69` | fecheck stack, test data, removed after | ✔ seeded with backend services (`duplicates.refresh` → cluster of 3 from 2 listers, fingerprint 2; `enquiries.create`/`post`/`safety.report`). API shapes match the hand `Cluster` type and the generated thread model. UI as ops admin: confirmed with a chosen original (API: `confirmed`, canonical = chosen), split one listing (2 left), read the thread (warning "Asks for payment" on the deposit message), closed it with a note (API: report `closed`, note saved, thread `closed`). Screenshots desktop, 375 px, RTL: no horizontal scroll; RTL order correct |
 
 **Not covered:** a thread with photos live (seed had none; unit test covers the blob path); dissolving a cluster live (unit test only).
+
+## Session 33 — FE‑PUB‑002
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest --ci` | ✔ 61 suites, 701/701 (new `public-listing.test.tsx` 14: server read without cookies, 404/5xx, similar query + excludes itself, route redirect / 404 / signed‑in not‑public page, metadata, page content + axe, price on request / per year / licences, gallery, no photos, copy link, manager banner probe order, private owner, no manage / errors; `proxy.test.ts` +1) |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test` | ✔ 100 passed, 1 legacy skip. New `tests/smoke/listing.spec.ts` 4 × 3 projects (visitor page incl. canonical + similar, id/reference redirect, 404 status, manager banner on a non‑public listing) on the server‑side mock |
+| Type check / lint | `npx tsc --noEmit`, `npm run lint:new`, `npx eslint .` | ✔ / ✔ 0 / ✘ 50 old (unchanged) |
+| API drift / build | `npm run api:check`, `npm run build` | ✔ / ✔ (`/listings/[slugOrId]` dynamic) |
+| Live, isolated backend `c045d69` | fecheck stack, test data (private lister, 3 published + 1 draft, `seed_s33.py`), removed after | ✔ 6/6 (× 3 projects): real listing renders with similar card, id → slug redirect, draft 404 for visitors; the signed‑in lister opening the draft by id sees "Your listing · Draft" with "Manage it where you listed it." (private owner, no workspace). Screenshots reviewed (desktop, 375 px, RTL); three layout fixes made and re‑checked |
+
+**Not covered:** photos, nearby places and licence numbers against real data (seed had none; unit and smoke tests cover them); an organization manager live (unit + smoke cover the workspace link); share sheet on a real phone.
+

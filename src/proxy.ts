@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildCsp, createNonce } from "@/lib/security/csp";
 
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock"];
+// `/listings/` is the public listing page (FE-PUB-002): open to everyone, signed in or not.
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/"];
 
 /**
  * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so

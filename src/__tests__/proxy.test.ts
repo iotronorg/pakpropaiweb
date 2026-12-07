@@ -25,6 +25,12 @@ describe("proxy", () => {
     }
   });
 
+  it("opens public listing pages to everyone, any role", () => {
+    const path = "/listings/corner-house-rt-lhr-2026-000000001";
+    expect(location(proxy(request(path)))).toBeNull();
+    for (const user_role of ["agent", "client", "admin", "developer"]) expect(location(proxy(request(path, { access_token: "t", user_role })))).toBeNull();
+  });
+
   it("keeps legacy role routing", () => {
     expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/w");
     expect(location(proxy(request("/", { access_token: "t", user_role: "developer" })))).toBe("http://app.test/w");

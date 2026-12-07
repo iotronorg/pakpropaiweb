@@ -8,12 +8,14 @@ import { defineConfig, devices } from "@playwright/test";
  *   npx playwright test                      → `next dev` (reused if already running)
  *   npm run build && E2E_SERVER=start npx playwright test   → production server
  *
- * Specs mock the API in the browser (`tests/support/api.ts`), so no backend is
- * needed. Signed-in specs against a real backend belong to FE-QA-002.
+ * Specs mock the API in the browser (`tests/support/api.ts`), and server-side
+ * reads go to `tests/support/public-api.mjs`, so no backend is needed. A reused
+ * `next dev` must have been started with API_INTERNAL_URL for the listing spec. Signed-in specs against a real backend belong to FE-QA-002.
  */
 const PORT = 3000;
 const BASE_URL = `http://localhost:${PORT}`;
 const production = process.env.E2E_SERVER === "start";
+const PUBLIC_API_PORT = 3999;
 
 /** Cookies and storage every project starts with: cookie banner already answered. */
 function startState(locale?: string) {
@@ -60,10 +62,20 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], locale: "ar", storageState: startState("ar") },
     },
   ],
-  webServer: {
-    command: production ? `npm run start -- -p ${PORT}` : "npm run dev",
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    // Server-rendered public pages read the API on the server: they get this mock (FE-PUB-002).
+    {
+      command: `node tests/support/public-api.mjs`,
+      url: `http://127.0.0.1:${PUBLIC_API_PORT}/health`,
+      reuseExistingServer: !process.env.CI,
+      env: { PUBLIC_API_PORT: String(PUBLIC_API_PORT) },
+    },
+    {
+      command: production ? `npm run start -- -p ${PORT}` : "npm run dev",
+      url: BASE_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { API_INTERNAL_URL: `http://127.0.0.1:${PUBLIC_API_PORT}/api/v1` },
+    },
+  ],
 });

@@ -3937,5 +3937,98 @@
       "note": "اندرونی نوٹ (اختیاری)",
       "noteHelp": "صرف ماڈریٹر دیکھتے ہیں۔ رپورٹ کنندہ کو بتایا جاتا ہے کہ جائزہ ہو گیا۔ {count}/{max}"
     }
+  },
+  "publicListing": {
+    "noPhotos": "ابھی کوئی تصویر نہیں۔",
+    "photos": "{count, plural, one {# تصویر} other {# تصاویر}}",
+    "photoAlt": "{title}، تصویر {n} از {count}",
+    "previousPhoto": "پچھلی تصویر",
+    "nextPhoto": "اگلی تصویر",
+    "photoCount": "{n} / {count}",
+    "showPhoto": "تصویر {n} دکھائیں",
+    "share": "شیئر کریں",
+    "copied": "لنک کاپی ہو گیا",
+    "manage": {
+      "label": "آپ کی لسٹنگ",
+      "title": "آپ کی لسٹنگ · {status}",
+      "action": "لسٹنگ کا انتظام کریں",
+      "noWorkspace": "جہاں سے لسٹ کی تھی وہیں سے انتظام کریں۔",
+      "hint": {
+        "draft": "صرف آپ دیکھ سکتے ہیں۔ شائع کرنے کے لیے جائزے کے لیے جمع کرائیں۔",
+        "pending_review": "ماڈریٹر اسے جانچ رہا ہے۔ یہ ابھی عوامی نہیں۔",
+        "suspended": "یہ ہٹا دی گئی ہے اور عوامی نہیں۔ آپ ایک بار اپیل کر سکتے ہیں۔",
+        "expired": "اس کی مدت ختم ہو گئی اور یہ عوامی نہیں۔ دوبارہ دکھانے کے لیے تجدید کریں۔",
+        "published": "یہ وہ عوامی صفحہ ہے جو خریدار دیکھتے ہیں۔",
+        "other": "یہ عوامی نہیں۔"
+      }
+    },
+    "priceOnRequest": "قیمت درخواست پر",
+    "per": {
+      "per_month": "{price} / ماہ",
+      "per_year": "{price} / سال",
+      "per_sqm": "{price} / مربع میٹر"
+    },
+    "fact": {
+      "purpose": "مقصد",
+      "type": "قسم",
+      "size": "رقبہ",
+      "bedrooms": "بیڈ رومز",
+      "bathrooms": "باتھ رومز",
+      "floor": "منزل",
+      "yearBuilt": "تعمیر",
+      "parking": "پارکنگ",
+      "furnishing": "فرنشنگ",
+      "completion": "تکمیل",
+      "pets": "پالتو جانوروں کی اجازت",
+      "installments": "اقساط"
+    },
+    "floorOf": "{floor} از {total}",
+    "yes": "ہاں",
+    "no": "نہیں",
+    "licence": {
+      "permit": "پرمٹ نمبر",
+      "brn": "ایجنٹ BRN",
+      "orn": "ایجنسی ORN"
+    },
+    "whatsappText": "السلام علیکم، مجھے {title} ({ref}) میں دلچسپی ہے۔",
+    "verified": "تصدیق شدہ",
+    "keyFacts": "اہم معلومات",
+    "description": "پراپرٹی کے بارے میں",
+    "amenities": "سہولیات",
+    "where": "مقام",
+    "approximate": "دکھایا گیا مقام تقریبی ہے۔",
+    "nearbyKind": {
+      "school": "اسکول",
+      "hospital": "ہسپتال",
+      "metro": "میٹرو اسٹیشن",
+      "train_station": "ریلوے اسٹیشن",
+      "bus_stop": "بس اسٹاپ",
+      "mosque": "مسجد",
+      "park": "پارک",
+      "mall": "شاپنگ مال",
+      "supermarket": "سپر مارکیٹ",
+      "airport": "ہوائی اڈہ"
+    },
+    "km": "تقریباً {km} کلومیٹر",
+    "nearbyApprox": "فاصلے تقریبی ہیں۔",
+    "negotiable": "قابلِ گفت و شنید",
+    "deposit": "ڈپازٹ {amount}",
+    "serviceCharge": "سروس چارج {amount}",
+    "askWhatsapp": "واٹس ایپ پر پوچھیں",
+    "listedBy": "لسٹ کنندہ",
+    "listerType": {
+      "organization": "ایک ایجنسی",
+      "freelance_agent": "ایک ایجنٹ",
+      "client": "نجی مالک",
+      "platform": "RealTron"
+    },
+    "published": "لسٹ کی گئی {date}",
+    "updated": "تازہ کاری {date}",
+    "similar": "ملتی جلتی لسٹنگز",
+    "notPublicTitle": "یہ لسٹنگ دستیاب نہیں",
+    "notPublicBody": "ہو سکتا ہے یہ فروخت یا کرائے پر جا چکی ہو، ہٹا دی گئی ہو، یا ابھی عوامی نہ ہو۔",
+    "home": "ہوم پیج پر جائیں",
+    "failedTitle": "یہ لسٹنگ لوڈ نہیں ہو سکی",
+    "failedBody": "براہِ کرم تھوڑی دیر بعد دوبارہ کوشش کریں۔"
   }
 }

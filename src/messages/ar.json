@@ -3937,5 +3937,98 @@
       "note": "ملاحظة داخلية (اختياري)",
       "noteHelp": "يراها المشرفون فقط. يُبلَّغ المبلِّغ بأن البلاغ رُوجع. {count}/{max}"
     }
+  },
+  "publicListing": {
+    "noPhotos": "لا صور بعد.",
+    "photos": "{count, plural, one {صورة واحدة} other {# صور}}",
+    "photoAlt": "{title}، الصورة {n} من {count}",
+    "previousPhoto": "الصورة السابقة",
+    "nextPhoto": "الصورة التالية",
+    "photoCount": "{n} / {count}",
+    "showPhoto": "عرض الصورة {n}",
+    "share": "مشاركة",
+    "copied": "تم نسخ الرابط",
+    "manage": {
+      "label": "إعلانك",
+      "title": "إعلانك · {status}",
+      "action": "إدارة الإعلان",
+      "noWorkspace": "أدِره من حيث نشرته.",
+      "hint": {
+        "draft": "لا يراه غيرك. أرسله للمراجعة لنشره.",
+        "pending_review": "يراجعه مشرف. ليس منشوراً بعد.",
+        "suspended": "أُزيل وليس منشوراً. يمكنك الطعن مرة واحدة.",
+        "expired": "انتهت مدته وليس منشوراً. جدّده ليظهر مجدداً.",
+        "published": "هذه الصفحة العامة التي يراها المشترون.",
+        "other": "ليس منشوراً."
+      }
+    },
+    "priceOnRequest": "السعر عند الطلب",
+    "per": {
+      "per_month": "{price} / شهرياً",
+      "per_year": "{price} / سنوياً",
+      "per_sqm": "{price} / م²"
+    },
+    "fact": {
+      "purpose": "الغرض",
+      "type": "النوع",
+      "size": "المساحة",
+      "bedrooms": "غرف النوم",
+      "bathrooms": "الحمّامات",
+      "floor": "الطابق",
+      "yearBuilt": "سنة البناء",
+      "parking": "مواقف",
+      "furnishing": "التأثيث",
+      "completion": "الإنجاز",
+      "pets": "يُسمح بالحيوانات",
+      "installments": "التقسيط"
+    },
+    "floorOf": "{floor} من {total}",
+    "yes": "نعم",
+    "no": "لا",
+    "licence": {
+      "permit": "رقم التصريح",
+      "brn": "BRN الوسيط",
+      "orn": "ORN الوكالة"
+    },
+    "whatsappText": "مرحباً، أنا مهتم بـ {title} ({ref}).",
+    "verified": "موثّق",
+    "keyFacts": "معلومات أساسية",
+    "description": "عن العقار",
+    "amenities": "المرافق",
+    "where": "الموقع",
+    "approximate": "الموقع المعروض تقريبي.",
+    "nearbyKind": {
+      "school": "مدرسة",
+      "hospital": "مستشفى",
+      "metro": "محطة مترو",
+      "train_station": "محطة قطار",
+      "bus_stop": "موقف حافلات",
+      "mosque": "مسجد",
+      "park": "حديقة",
+      "mall": "مركز تسوق",
+      "supermarket": "سوبرماركت",
+      "airport": "مطار"
+    },
+    "km": "نحو {km} كم",
+    "nearbyApprox": "المسافات تقريبية.",
+    "negotiable": "قابل للتفاوض",
+    "deposit": "تأمين {amount}",
+    "serviceCharge": "رسوم الخدمة {amount}",
+    "askWhatsapp": "اسأل عبر واتساب",
+    "listedBy": "المعلِن",
+    "listerType": {
+      "organization": "وكالة",
+      "freelance_agent": "وسيط",
+      "client": "مالك خاص",
+      "platform": "RealTron"
+    },
+    "published": "نُشر {date}",
+    "updated": "حُدّث {date}",
+    "similar": "إعلانات مشابهة",
+    "notPublicTitle": "هذا الإعلان غير متاح",
+    "notPublicBody": "ربما بِيع أو أُجّر أو أُزيل، أو لم يُنشر بعد.",
+    "home": "الذهاب إلى الصفحة الرئيسية",
+    "failedTitle": "تعذّر تحميل هذا الإعلان",
+    "failedBody": "يرجى المحاولة بعد قليل."
   }
 }

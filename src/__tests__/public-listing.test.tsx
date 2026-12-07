@@ -1,0 +1,281 @@
+/**
+ * FE-PUB-002 public listing page: server data (no credentials, 404 → not public, similar listings
+ * exclude the listing), the route (canonical redirect, 404, signed-in "not public" page), the page
+ * content, the gallery, sharing, and the manager's status banner.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { axe } from "jest-axe";
+import { createTranslator } from "next-intl";
+import messages from "@/messages/en.json";
+import { getPublicListing, getSimilarListings, isUuid, listingPath, type PublicListing } from "@/features/public-listing/data";
+import { ListingPage } from "@/features/public-listing/ListingPage";
+import { Gallery } from "@/features/public-listing/Gallery";
+import { ShareButton } from "@/features/public-listing/ShareButton";
+import { ManageBanner, findManaged } from "@/features/public-listing/ManageBanner";
+import { renderWithProviders } from "@/test/render";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
+import { OTHER_ORG_ID, TEST_ORG_ID, makeSession } from "@/test/fixtures";
+
+setupMswServer();
+
+jest.mock("next-intl/server", () => ({
+  getTranslations: async (namespace?: string) => createTranslator({ locale: "en", messages, namespace: namespace as never }),
+  getLocale: async () => "en",
+}));
+
+const mockCookies = new Set<string>();
+const mockNotFound = jest.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
+const mockRedirect = jest.fn((to: string) => {
+  throw new Error(`REDIRECT ${to}`);
+});
+jest.mock("next/headers", () => ({ cookies: async () => ({ has: (n: string) => mockCookies.has(n) }) }));
+jest.mock("next/navigation", () => ({
+  notFound: () => mockNotFound(),
+  permanentRedirect: (to: string) => mockRedirect(to),
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
+  usePathname: () => "/listings/x",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+beforeEach(() => {
+  mockCookies.clear();
+  mockNotFound.mockClear();
+  mockRedirect.mockClear();
+});
+
+const ID = "0f0e0d0c-0b0a-4908-8706-050403020100";
+const image = (n: number) => ({ url: `https://media.example/p${n}.jpg`, thumbnail_url: `https://media.example/p${n}t.jpg`, alt_text: "", width: 1200, height: 800 });
+const LISTING = {
+  id: ID,
+  ref_no: "RT-LHR-2026-000000001",
+  title: "Corner house, DHA 5",
+  city: "Lahore",
+  location: "DHA Phase 5",
+  price: 25000000,
+  currency: "PKR",
+  price_type: "total",
+  purpose: "sale",
+  category: "residential",
+  subtype: null,
+  size: "10 Marla",
+  bedrooms: 4,
+  bathrooms: 5,
+  verified: true,
+  slug: "corner-house-dha-5-rt-lhr-2026-000000001",
+  image: image(1),
+  description: "Sunny corner plot.",
+  status: "published",
+  country: "PK",
+  size_m2: 252.9,
+  plot_size_m2: null,
+  floor: null,
+  total_floors: null,
+  year_built: 2019,
+  parking_spaces: 2,
+  pets_allowed: null,
+  furnishing: "semi_furnished",
+  completion: "ready",
+  installments: false,
+  price_on_request: false,
+  price_negotiable: true,
+  deposit: null,
+  service_charge: null,
+  amenities: [{ key: "gas", labels: { en: "Gas", ur: "گیس" } }],
+  attributes: {},
+  images: [image(1), image(2)],
+  latitude: 31.4,
+  longitude: 74.4,
+  location_precision: "approximate",
+  location_path: "DHA Phase 5, Lahore",
+  lister: { type: "organization", name: "Crescent Homes", slug: "crescent", licences: null },
+  published_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-12-01T10:00:00Z",
+  nearby: { items: [{ kind: "school", name: "Beaconhouse", about_km: 0.8 }], approximate: true, attribution: "© OpenStreetMap contributors" },
+} as unknown as PublicListing;
+
+describe("data", () => {
+  it("reads the public endpoint without credentials; 404 = not public; 5xx = error", async () => {
+    let cookie: string | null = "unset";
+    server.use(
+      http.get(apiUrl("/public/listings/:key/"), ({ request, params }) => {
+        cookie = request.headers.get("cookie");
+        if (params.key === "gone") return apiError(404, "not_found", "Listing not found.");
+        if (params.key === "boom") return apiError(500, "server_error", "boom");
+        return HttpResponse.json(LISTING);
+      }),
+    );
+    expect(await getPublicListing("corner-house-dha-5-rt-lhr-2026-000000001")).toEqual({ kind: "found", listing: LISTING });
+    expect(cookie).toBeNull();
+    expect(await getPublicListing("gone")).toEqual({ kind: "not_public" });
+    expect(await getPublicListing("boom")).toEqual({ kind: "error" });
+    expect(await getPublicListing("  ")).toEqual({ kind: "not_public" });
+  });
+
+  it("similar: same market, purpose, category and city; never the listing itself; failures → none", async () => {
+    let query = "";
+    server.use(
+      http.get(apiUrl("/public/listings/search/"), ({ request }) => {
+        query = new URL(request.url).search;
+        const card = (id: string) => ({ ...LISTING, id, slug: `s-${id}` });
+        return HttpResponse.json({ results: [card(ID), card("a"), card("b")].map((listing) => ({ listing })), total: 3, next_cursor: null, ranking_version: "1", sort: "relevance" });
+      }),
+    );
+    const cards = await getSimilarListings(LISTING);
+    expect(cards.map((c) => c.id)).toEqual(["a", "b"]);
+    for (const part of ["market=PK", "purpose=sale", "category=residential", "location=Lahore", "collapse_duplicates=true", "limit=5"]) expect(query).toContain(part);
+    server.use(http.get(apiUrl("/public/listings/search/"), () => apiError(400, "bad_request", "x")));
+    expect(await getSimilarListings(LISTING)).toEqual([]);
+  });
+
+  it("helpers", () => {
+    expect(listingPath("a b")).toBe("/listings/a%20b");
+    expect(isUuid(ID)).toBe(true);
+    expect(isUuid("rt-lhr-2026-000000001")).toBe(false);
+  });
+});
+
+describe("route", () => {
+  async function route(key: string) {
+    const { default: Page } = await import("@/app/listings/[slugOrId]/page");
+    return Page({ params: Promise.resolve({ slugOrId: key }) });
+  }
+
+  it("redirects other addresses to the canonical slug", async () => {
+    server.use(http.get(apiUrl("/public/listings/:key/"), () => HttpResponse.json(LISTING)));
+    await expect(route(ID)).rejects.toThrow(`REDIRECT /listings/${LISTING.slug}`);
+  });
+
+  it("not public → 404 for visitors, the explained page for a signed-in visitor opening it by id", async () => {
+    server.use(http.get(apiUrl("/public/listings/:key/"), () => apiError(404, "not_found", "Listing not found.")));
+    await expect(route(ID)).rejects.toThrow("NEXT_NOT_FOUND");
+    mockCookies.add("access_token");
+    const page = await route(ID);
+    expect(mockNotFound).toHaveBeenCalledTimes(1);
+    expect(page).toBeTruthy();
+    // A slug can't be looked up in the private API: 404 even when signed in.
+    await expect(route("some-slug-rt-1")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("metadata: title, description, canonical, image; not public → not indexed", async () => {
+    const { generateMetadata } = await import("@/app/listings/[slugOrId]/page");
+    server.use(http.get(apiUrl("/public/listings/:key/"), ({ params }) => (params.key === "gone" ? apiError(404, "not_found", "x") : HttpResponse.json(LISTING))));
+    const meta = await generateMetadata({ params: Promise.resolve({ slugOrId: LISTING.slug }) });
+    expect(meta.title).toBe("Corner house, DHA 5 — RealTron AI");
+    expect(meta.description).toBe("Sunny corner plot.");
+    expect(meta.alternates?.canonical).toBe(`/listings/${LISTING.slug}`);
+    expect(JSON.stringify(meta.openGraph)).toContain("https://media.example/p1.jpg");
+    const gone = await generateMetadata({ params: Promise.resolve({ slugOrId: "gone" }) });
+    expect(gone.robots).toEqual({ index: false });
+  });
+});
+
+describe("page", () => {
+  it("shows price, facts, description, amenities, place with nearby + attribution, lister; accessible", async () => {
+    const ui = await ListingPage({ listing: LISTING, signedIn: false });
+    const { container } = renderWithProviders(ui);
+    expect(screen.getByRole("heading", { level: 1, name: "Corner house, DHA 5" })).toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+    expect(screen.getAllByText(/PKR/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Negotiable")).toBeInTheDocument();
+    const facts = screen.getByRole("heading", { name: "Key facts" }).parentElement!;
+    expect(within(facts).getByText(messages.listings.purpose.sale)).toBeInTheDocument();
+    expect(within(facts).getByText("Semi-furnished")).toBeInTheDocument();
+    expect(within(facts).getByText("10 Marla")).toBeInTheDocument();
+    expect(screen.getByText("Gas")).toBeInTheDocument();
+    expect(screen.getByText("The location shown is approximate.")).toBeInTheDocument();
+    expect(screen.getByText(/© OpenStreetMap contributors/)).toBeInTheDocument();
+    expect(screen.getByText("Crescent Homes")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your listing" })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("price on request and rent per month; licence numbers where a market requires them", async () => {
+    const rent = { ...LISTING, price: null, price_on_request: true } as PublicListing;
+    const { unmount } = renderWithProviders(await ListingPage({ listing: rent, signedIn: false }));
+    expect(screen.getAllByText("Price on request")).toHaveLength(2);
+    unmount();
+    const ae = { ...LISTING, price: 120000, currency: "AED", price_type: "per_year", lister: { ...LISTING.lister, licences: { permit: "7112345678", agent_brn: "45678", agency_orn: null } } } as PublicListing;
+    renderWithProviders(await ListingPage({ listing: ae, signedIn: false }));
+    expect(screen.getAllByText(/\/ year/)).toHaveLength(2);
+    expect(screen.getByText("7112345678")).toBeInTheDocument();
+    expect(screen.getByText("Agent BRN")).toBeInTheDocument();
+    expect(screen.queryByText("Agency ORN")).not.toBeInTheDocument();
+  });
+});
+
+describe("gallery and share", () => {
+  it("moves between photos with buttons and thumbnails", () => {
+    renderWithProviders(<Gallery images={[image(1), image(2), image(3)]} title="House" />);
+    const main = () => screen.getByRole("img", { name: /House, photo/ });
+    expect(main()).toHaveAttribute("src", "https://media.example/p1.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Next photo" }));
+    expect(main()).toHaveAttribute("src", "https://media.example/p2.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Previous photo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous photo" }));
+    expect(main()).toHaveAttribute("src", "https://media.example/p3.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Show photo 1" }));
+    expect(screen.getByRole("button", { name: "Show photo 1" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("no photos says so", () => {
+    renderWithProviders(<Gallery images={[]} title="House" />);
+    expect(screen.getByText("No photos yet.")).toBeInTheDocument();
+  });
+
+  it("copies the link when there is no share sheet", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderWithProviders(<ShareButton title="House" path="/listings/house-rt-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/listings/house-rt-1`));
+    expect(await screen.findByRole("button", { name: /Link copied/ })).toBeInTheDocument();
+  });
+});
+
+describe("manager banner", () => {
+  const session = makeSession({ role: "owner" });
+
+  it("probes memberships then no organization; a manager gets status and the workspace link", async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get(apiUrl(`/properties/${ID}/`), ({ request }) => {
+        const org = request.headers.get("X-Organization-ID");
+        asked.push(org);
+        if (org === OTHER_ORG_ID) return apiError(404, "not_found", "x");
+        return HttpResponse.json({ id: ID, status: "pending_review", can_manage: true, organization_id: TEST_ORG_ID });
+      }),
+    );
+    const two = makeSession({ role: "owner" });
+    two.memberships = [{ ...two.memberships[0]!, organization: { ...two.memberships[0]!.organization, id: OTHER_ORG_ID }, isPrimary: true }, { ...two.memberships[0]!, isPrimary: false }];
+    expect(await findManaged(ID, two)).toEqual({ status: "pending_review", orgId: TEST_ORG_ID });
+    expect(asked).toEqual([OTHER_ORG_ID, TEST_ORG_ID]);
+
+    renderWithProviders(<ManageBanner id={ID} />, { session });
+    expect(await screen.findByText("Your listing · Pending review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage listing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings/${ID}`);
+  });
+
+  it("a private owner (no organization) is found by the last probe; no workspace link", async () => {
+    server.use(
+      http.get(apiUrl(`/properties/${ID}/`), ({ request }) =>
+        request.headers.get("X-Organization-ID") ? apiError(404, "not_found", "x") : HttpResponse.json({ id: ID, status: "draft", can_manage: true, organization_id: null }),
+      ),
+    );
+    renderWithProviders(<ManageBanner id={ID} />, { session: makeSession({ account: "client" }) });
+    expect(await screen.findByText("Your listing · Draft")).toBeInTheDocument();
+    expect(screen.getByText("Manage it where you listed it.")).toBeInTheDocument();
+  });
+
+  it("someone who can read but not manage sees nothing; errors show nothing", async () => {
+    server.use(http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ id: ID, status: "published", can_manage: false, organization_id: TEST_ORG_ID })));
+    expect(await findManaged(ID, session)).toBeNull();
+    server.use(http.get(apiUrl(`/properties/${ID}/`), () => apiError(500, "server_error", "x")));
+    expect(await findManaged(ID, session)).toBeNull();
+    server.use(http.get(apiUrl("/auth/me/"), () => apiError(401, "not_authenticated", "x")));
+    const { container } = renderWithProviders(<ManageBanner id={ID} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

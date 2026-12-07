@@ -450,3 +450,10 @@ Meaningful implementation changes, newest last.
 - **API:** generated `moderationDuplicates*` (cast to the hand type, FBG‑097), `moderationThreads*`. Checked in the backend: `IsGlobalModerator`, `cluster_dict`, `confirm`/`split`/`_leave` (dissolve), `safety.decide` (`enquiry.decided`/`own_thread`), read logging (`_log_read`), message warnings.
 - **Found in review:** the phone‑only back link had no accessible name (FE‑MOD‑001 code) — fixed; active tab hidden off‑screen on phones — scrolled into view; "Private lister" on every card hid that listers differ — numbered.
 - **Verified:** TESTING_STATUS session 32 (FE‑MOD‑002).
+
+### 2026‑12‑07 · FE‑PUB‑002 · Public listing page + manager banner (session 33)
+- **Code:** `features/public-listing/{data.ts,ListingPage,Gallery,ShareButton,ManageBanner,PublicHeader,NotPublic}.tsx`, `app/listings/[slugOrId]/{page,not-found}.tsx`; `proxy.ts` (`/listings/` public); `features/auth/parts.tsx` (`LanguagePicker` extracted, `AuthShell` uses it); messages `publicListing` (en/ur/ar); lint scope; `playwright.config.ts` (second web server) + `tests/support/public-api.mjs`.
+- **API:** server `fetch` of `public/listings/{slug_or_id}/` and `public/listings/search/` (generated types `PublicListing`, `PublicCard`, `PublicSearch`); browser `propertiesRetrieve` with `X-Organization-ID` per membership (`probeOrder`), then empty (the backend reads an empty header as none). Checked in the backend: `public_views.py`, `public_listings.py` (`lookup`, `detail`, `_lister`, `_nearby`), `markets/licensing.public`, `geo` POI kinds, `OrganizationContextMiddleware`.
+- **Found while checking live:** search collapses near‑identical listings from one lister (`collapse_duplicates`), so "similar" showed one of two seeded neighbours — expected. On phones the price was below the description → also shown under the title; dangling separator before the reference; "For: For sale" → "Purpose".
+- **Verified:** TESTING_STATUS session 33. ADR: FE‑ADR‑049. Gaps FBG‑098, FBG‑099; KI‑FE‑106.
+

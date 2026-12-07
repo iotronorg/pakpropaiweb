@@ -3912,5 +3912,98 @@
       "note": "Internal note (optional)",
       "noteHelp": "Only moderators see it. The reporter is told the report was reviewed. {count}/{max}"
     }
+  },
+  "publicListing": {
+    "noPhotos": "No photos yet.",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "photoAlt": "{title}, photo {n} of {count}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "photoCount": "{n} / {count}",
+    "showPhoto": "Show photo {n}",
+    "share": "Share",
+    "copied": "Link copied",
+    "manage": {
+      "label": "Your listing",
+      "title": "Your listing · {status}",
+      "action": "Manage listing",
+      "noWorkspace": "Manage it where you listed it.",
+      "hint": {
+        "draft": "Only you can see it. Submit it for review to publish it.",
+        "pending_review": "A moderator is checking it. It isn't public yet.",
+        "suspended": "It was taken down and isn't public. You can appeal once.",
+        "expired": "It expired and isn't public. Renew it to show it again.",
+        "published": "This is the public page buyers see.",
+        "other": "It isn't public."
+      }
+    },
+    "priceOnRequest": "Price on request",
+    "per": {
+      "per_month": "{price} / month",
+      "per_year": "{price} / year",
+      "per_sqm": "{price} / m²"
+    },
+    "fact": {
+      "purpose": "Purpose",
+      "type": "Type",
+      "size": "Size",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "floor": "Floor",
+      "yearBuilt": "Built",
+      "parking": "Parking",
+      "furnishing": "Furnishing",
+      "completion": "Completion",
+      "pets": "Pets allowed",
+      "installments": "Instalments"
+    },
+    "floorOf": "{floor} of {total}",
+    "yes": "Yes",
+    "no": "No",
+    "licence": {
+      "permit": "Permit no.",
+      "brn": "Agent BRN",
+      "orn": "Agency ORN"
+    },
+    "whatsappText": "Hi, I'm interested in {title} ({ref}).",
+    "verified": "Verified",
+    "keyFacts": "Key facts",
+    "description": "About this property",
+    "amenities": "Amenities",
+    "where": "Location",
+    "approximate": "The location shown is approximate.",
+    "nearbyKind": {
+      "school": "School",
+      "hospital": "Hospital",
+      "metro": "Metro station",
+      "train_station": "Train station",
+      "bus_stop": "Bus stop",
+      "mosque": "Mosque",
+      "park": "Park",
+      "mall": "Shopping mall",
+      "supermarket": "Supermarket",
+      "airport": "Airport"
+    },
+    "km": "about {km} km",
+    "nearbyApprox": "Distances are approximate.",
+    "negotiable": "Negotiable",
+    "deposit": "Deposit {amount}",
+    "serviceCharge": "Service charge {amount}",
+    "askWhatsapp": "Ask on WhatsApp",
+    "listedBy": "Listed by",
+    "listerType": {
+      "organization": "An agency",
+      "freelance_agent": "An agent",
+      "client": "Private owner",
+      "platform": "RealTron"
+    },
+    "published": "Listed {date}",
+    "updated": "updated {date}",
+    "similar": "Similar listings",
+    "notPublicTitle": "This listing isn't available",
+    "notPublicBody": "It may have been sold, rented or removed, or it isn't public yet.",
+    "home": "Go to the home page",
+    "failedTitle": "We couldn't load this listing",
+    "failedBody": "Please try again in a moment."
   }
 }

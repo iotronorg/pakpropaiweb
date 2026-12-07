@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 33: FE‑PUB‑002
+
+- Screen inventory: SCR‑PUB‑011 built (no map; compare left to FE‑PUB‑004). API map rows for public listing and search updated.
+- Gaps FBG‑098 (public listing has no contact channel) and FBG‑099 (attribute labels) added.
+- Decision FE‑ADR‑049 (public pages read the API on the server without credentials; `API_INTERNAL_URL`; server‑side E2E mock).
+
 ## 2026-12-07 — Frontend session 32: FE‑MOD‑001, FE‑MOD‑002
 
 - FE‑MOD‑002: SCR‑MOD‑005/006 built; API map rows updated; gap FBG‑097 (duplicate cluster endpoints untyped) added.

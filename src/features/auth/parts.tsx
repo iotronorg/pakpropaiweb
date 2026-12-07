@@ -20,9 +20,27 @@ export const linkClass =
 
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", ur: "اردو", ar: "العربية" };
 
-export function AuthShell({ title, subtitle, wide = false, children, footer }: { title: string; subtitle?: ReactNode; wide?: boolean; children: ReactNode; footer?: ReactNode }) {
+/** The site language (cookie + reload), for pages outside a workspace. */
+export function LanguagePicker() {
   const t = useTranslations("auth");
   const locale = useLocale();
+  return (
+    <select
+      aria-label={t("language")}
+      value={locale}
+      onChange={(e) => setLocale(e.target.value as Locale)}
+      className="h-9 rounded-control border border-default bg-surface px-2 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      {locales.map((l) => (
+        <option key={l} value={l} lang={l}>
+          {LANGUAGE_NAMES[l]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function AuthShell({ title, subtitle, wide = false, children, footer }: { title: string; subtitle?: ReactNode; wide?: boolean; children: ReactNode; footer?: ReactNode }) {
   return (
     <main id="main-content" className="min-h-dvh bg-canvas px-4 py-8">
       <div className={cn("mx-auto w-full space-y-6", wide ? "max-w-2xl" : "max-w-sm")}>
@@ -33,18 +51,7 @@ export function AuthShell({ title, subtitle, wide = false, children, footer }: {
             </span>
             <bdi>RealTron AI</bdi>
           </Link>
-          <select
-            aria-label={t("language")}
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-            className="h-9 rounded-control border border-default bg-surface px-2 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            {locales.map((l) => (
-              <option key={l} value={l} lang={l}>
-                {LANGUAGE_NAMES[l]}
-              </option>
-            ))}
-          </select>
+          <LanguagePicker />
         </div>
         <div>
           <h1 className="text-2xl font-semibold text-default">{title}</h1>

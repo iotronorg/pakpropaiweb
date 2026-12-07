@@ -172,8 +172,8 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready | — |
-| Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready | — |
+| Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready · **used s33** (server read, no credentials, revalidate 60 s; no contact field FBG‑098, no attribute labels FBG‑099) | — |
+| Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready · **used s33** for "similar" on SCR‑PUB‑011 (market, purpose, category, city, limit 5) | — |
 | Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` | Ready | — |
 | Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready | — |
 | Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready | — |

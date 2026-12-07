@@ -972,3 +972,30 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑MOD‑001 and FE‑MOD‑002 complete; isolated stack removed; uncommitted.
 
 **Next session starts with:** FE‑PUB‑002 (public listing page, SSR, owner status banner). Read SCR‑PUB‑* and check the public listing endpoints (`properties/{id}/` for anonymous visitors, `visible_to(None)`) in `pakpropai/apps/properties` first.
+
+## Session 33 — 2026‑12‑07
+
+**Objective:** owner said "continue" — next tracker task FE‑PUB‑002 (public listing page, SSR, owner status banner).
+
+**Starting state:** session 32 committed by the owner (`fcebe53`), all green.
+
+**Tasks completed:** FE‑PUB‑002 (SCR‑PUB‑011).
+
+**Files created:** `src/features/public-listing/{data.ts,index.ts,ListingPage.tsx,Gallery.tsx,ShareButton.tsx,ManageBanner.tsx,PublicHeader.tsx,NotPublic.tsx}`, `src/app/listings/[slugOrId]/{page,not-found}.tsx`, `src/__tests__/public-listing.test.tsx`, `tests/smoke/listing.spec.ts`, `tests/support/public-api.mjs`.
+
+**Files modified:** `src/features/auth/parts.tsx` (`LanguagePicker`), `src/proxy.ts`, `src/messages/{en,ur,ar}.json`, `eslint.config.mjs`, `package.json` (`lint:new`), `playwright.config.ts`, `src/__tests__/proxy.test.ts`.
+
+**Bugs fixed:** none outside the task (layout fixes from the live screenshots are part of it).
+
+**Tests executed:** TESTING_STATUS session 33 (Jest 701/701, E2E 100 + 1 legacy skip, tsc, lint:new, api:check, build, live check 6/6).
+
+**Decisions:** FE‑ADR‑049 (public pages read the API on the server without credentials; `API_INTERNAL_URL`; server‑side E2E mock).
+
+**Problems encountered:** no lister contact in the public API (FBG‑098) and no attribute labels (FBG‑099), recorded; the live Playwright config must drop the new mock web server.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑PUB‑002 complete; isolated stack removed; temporary live spec deleted; uncommitted.
+
+**Next session starts with:** FE‑PUB‑003 (viewing page + .ics, feedback, saved search stop). Read SCR‑PUB‑* for viewings and saved searches and check the consumer/token endpoints in `pakpropai/apps/viewings` and `apps/searches`; `/viewings/[id]` is already the professional resolver page (FE‑PUB‑001).
+
