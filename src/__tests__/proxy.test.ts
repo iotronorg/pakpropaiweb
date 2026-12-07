@@ -99,6 +99,16 @@ describe("proxy", () => {
     expect(isWorkspacePath("/work")).toBe(false);
   });
 
+  it("admin console: a session cookie gets through (the console checks the role); signed out keeps next", () => {
+    expect(isWorkspacePath("/admin")).toBe(true);
+    expect(isWorkspacePath("/admin/organizations/abc")).toBe(true);
+    expect(isWorkspacePath("/administrator")).toBe(false);
+    expect(location(proxy(request("/admin/users", { access_token: "t", user_role: "agent" })))).toBeNull();
+    expect(location(proxy(request("/admin/users?q=1")))).toBe(`http://app.test/login?next=${encodeURIComponent("/admin/users?q=1")}`);
+    // A deactivated account's page opens without a session.
+    expect(location(proxy(request("/suspended")))).toBeNull();
+  });
+
   it("moderation: any account type with a session gets through; the layout checks the scope", () => {
     expect(isWorkspacePath("/moderation")).toBe(true);
     expect(isWorkspacePath("/moderation/items/abc")).toBe(true);

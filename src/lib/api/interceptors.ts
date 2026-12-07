@@ -5,7 +5,8 @@
  *                            did not set it explicitly)
  *   3. X-CSRFToken           on POST/PUT/PATCH/DELETE
  *   4. 401 → one shared token refresh for all concurrent requests, replay once
- *      (not for `link_scope`: a one-page session from a message link, FBG-014).
+ *      (not for `link_scope`: a one-page session from a message link, FBG-014; not for
+ *      `user_inactive`: the account was deactivated → `/suspended`, SCR-AUTH-010).
  *      Concurrent refreshes would race the backend's refresh-token rotation, so
  *      they must be single-flight.
  *
@@ -49,6 +50,23 @@ function isLinkScoped(error: AxiosError): boolean {
   return data?.error_info?.code === "link_scope";
 }
 
+/**
+ * A 401 for a deactivated account: a refresh can't fix it either. simplejwt answers
+ * `{"detail": "User is inactive", "code": "user_inactive", "error_info": {"code": "authentication_failed"}}`
+ * (pakpropai@c045d69, checked live): the specific code is the top-level one; the envelope's is generic (FBG-104).
+ */
+function isInactive(error: AxiosError): boolean {
+  const data = error.response?.data as { code?: unknown; error_info?: { code?: unknown } } | undefined;
+  return data?.code === "user_inactive" || data?.error_info?.code === "user_inactive";
+}
+
+function defaultAccountInactive(): void {
+  if (typeof window === "undefined" || window.location.pathname === "/suspended") return;
+  // Intentional hard navigation: outside React, and it drops every in-memory cache of the refused session.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
+  window.location.assign("/suspended");
+}
+
 function isNoRefreshPath(url: string | undefined): boolean {
   if (!url) return false;
   return NO_REFRESH_PATHS.some((p) => url.includes(p));
@@ -58,6 +76,8 @@ export type InterceptorOptions = {
   baseUrl: string;
   /** The refresh was refused. A returned promise makes the request wait, then replay; otherwise it fails. */
   onSessionExpired?: () => void | Promise<void>;
+  /** The account was deactivated (`user_inactive`). Defaults to opening `/suspended`. */
+  onAccountInactive?: () => void;
   /** Injected for tests. */
   refresh?: () => Promise<unknown>;
 };
@@ -81,6 +101,7 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
     options.refresh ??
     (() => axios.post(`${options.baseUrl}/auth/token/refresh/`, {}, { withCredentials: true }));
   const onSessionExpired = options.onSessionExpired ?? defaultSessionExpired;
+  const onAccountInactive = options.onAccountInactive ?? defaultAccountInactive;
 
   let refreshInFlight: Promise<unknown> | null = null;
 
@@ -102,6 +123,10 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
     (res) => res,
     async (error: AxiosError) => {
       const original = error.config as RetriableConfig | undefined;
+      if (error.response?.status === 401 && isInactive(error)) {
+        onAccountInactive();
+        return Promise.reject(error);
+      }
       if (error.response?.status !== 401 || !original || original._retry || isNoRefreshPath(original.url) || isLinkScoped(error)) {
         return Promise.reject(error);
       }

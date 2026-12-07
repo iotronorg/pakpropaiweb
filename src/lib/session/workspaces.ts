@@ -27,7 +27,8 @@ export function workspacesFor(session: Session): Workspace[] {
   }
   const scope = moderationScope(session);
   if (scope === "*" || scope.length > 0) out.push({ kind: "moderation", path: "/moderation" });
-  if (session.user.accountType === "admin" && session.platformRole) out.push({ kind: "admin", path: "/admin" });
+  // Every admin account, with or without a platform role (no role = legacy full admin, KI-FE-109).
+  if (session.user.accountType === "admin") out.push({ kind: "admin", path: "/admin" });
   if (out.length === 0 && session.user.accountType === "client") out.push({ kind: "client", path: "/client" });
   return out;
 }

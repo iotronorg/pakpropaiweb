@@ -9,6 +9,13 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 36: FE‑ADMIN‑001, FE‑FOUND‑022
+
+- Screen inventory: SCR‑ADM‑001 (overview, rebuilt) and SCR‑AUTH‑010 (`/suspended`, deactivated while signed in) built. API map: overview figures row.
+- Role matrix §5.2: billing admins also see Analytics and Market trends (same report data as Reports).
+- Gaps FBG‑104 (deactivated-account code) and FBG‑105 (agent list filter in the schema) added.
+- Decision FE‑ADR‑052 (console shell, a capability per page, failing closed).
+
 ## 2026-12-07 — Frontend session 35: FE‑PUB‑004
 
 - Screen inventory: SCR‑PUB‑015 (consumer thread), SCR‑PUB‑016 (link sign‑in, a card on the page rather than a modal sheet), SCR‑PUB‑017 (compare) and SCR‑AUTH‑009 (`/client`, which also lists the person's enquiries) built. API map: consumer thread row added, public compare and enquiries rows detailed.

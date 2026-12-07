@@ -7,10 +7,11 @@
  *   /saved-searches/{id}?stop=…     an alert's stop link
  *   /viewings/…, /threads/…         message-link pages: signed out they ask for the WhatsApp code (FE-PUB-004)
  *   /compare                        the public comparison
+ *   /suspended                      the account was deactivated; the page ends the session (SCR-AUTH-010)
  */
 const PREFIXES = ["/listings/", "/l/", "/viewings/", "/threads/"];
 
 export function worksSignedOut(pathname: string, search: string): boolean {
-  if (pathname === "/compare" || PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  if (pathname === "/compare" || pathname === "/suspended" || PREFIXES.some((p) => pathname.startsWith(p))) return true;
   return pathname.startsWith("/saved-searches/") && new URLSearchParams(search).has("stop");
 }

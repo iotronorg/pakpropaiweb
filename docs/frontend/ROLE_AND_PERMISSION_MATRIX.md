@@ -200,8 +200,10 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | **Billing** — Revenue, Org usage | ✔ | — | — | — | ✔ | — |
 | **System** — Feature flags, SLA & circuits, Observability, Security events | ✔ | ✔ | — | — | — | — |
 | **Audit** — Audit events, System log | ✔ | ✔ | — | ✔ | — | — |
-| **Insights** — Analytics, Reports, Market trends, Benchmarks | ✔ | ✔ | — | — | Reports | — |
+| **Insights** — Analytics, Reports, Market trends, Benchmarks | ✔ | ✔ | — | — | Analytics, Reports, Market trends ¹ | — |
 | **Platform admins** | ✔ | — | — | — | — | — |
+
+¹ Corrected s36 (FE‑ADMIN‑001): the three pages read the same report data, which billing admins may read (`PlatformReports`); benchmarks and property audits stay `admin.system`. Every console page's capability is in `src/features/admin/sections.ts`.
 
 ## 6. Known enforcement mismatches (backend uses `User.role`)
 

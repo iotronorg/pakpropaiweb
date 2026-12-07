@@ -783,17 +783,17 @@ export const resolveConflict = (
 
 // ── SLA / Resilience ────────────────────────────────────────────────────────
 export const getSlaStatus = () =>
-  api.get('/api/v1/sla/status/').then((r) => r.data as import('@/types').SlaStatus)
+  api.get('/sla/status/').then((r) => r.data as import('@/types').SlaStatus)
 
 export const resetCircuit = (service: string) =>
   api.post(`/sla/circuits/${service}/reset/`).then((r) => r.data)
 
 // ── Organization Theme ──────────────────────────────────────────────────────
 export const getOrgTheme = () =>
-  api.get('/api/v1/organizations/me/theme/').then((r) => r.data as import('@/types').OrgTheme)
+  api.get('/organizations/me/theme/').then((r) => r.data as import('@/types').OrgTheme)
 
 export const updateOrgTheme = (data: Partial<import('@/types').OrgTheme>) =>
-  api.put('/api/v1/organizations/me/theme/', data).then((r) => r.data as import('@/types').OrgTheme)
+  api.put('/organizations/me/theme/', data).then((r) => r.data as import('@/types').OrgTheme)
 
 // ── Voice Channel ──────────────────────────────────────────────────────────────
 export const getVoiceCalls = (params?: Record<string, string>) =>

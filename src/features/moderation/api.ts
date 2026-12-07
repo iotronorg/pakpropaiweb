@@ -51,11 +51,13 @@ function toSummary(raw: Record<string, unknown>): QueueSummary {
   return { review: n("review"), edited: n("edited"), reported: n("reported"), appeal: n("appeal"), overdue: n("overdue"), threads: n("threads"), markets };
 }
 
-export function useQueueSummary() {
+/** `enabled` lets the admin overview ask only for global moderators (FE-ADMIN-001). */
+export function useQueueSummary(enabled = true) {
   return useQuery({
     queryKey: moderationKeys.queues(),
     queryFn: ({ signal }) => moderationQueuesRetrieve({ signal }).then(toSummary),
     refetchInterval: 60_000,
+    enabled,
   });
 }
 

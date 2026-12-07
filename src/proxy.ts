@@ -6,7 +6,8 @@ import { buildCsp, createNonce } from "@/lib/security/csp";
 // `/compare` is the public comparison shared from WhatsApp (FE-PUB-004).
 // `/viewings/` and `/threads/` open signed out too (FE-PUB-004): the page asks for the WhatsApp code
 // itself (SCR-PUB-016) and keeps the visitor there; a password sign-in is one link away.
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/", "/compare", "/viewings/", "/threads/"];
+// `/suspended` (SCR-AUTH-010): the session was refused because the account was deactivated.
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/", "/compare", "/viewings/", "/threads/", "/suspended"];
 
 /**
  * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so
@@ -23,11 +24,13 @@ const LINK_PREFIXES = ["/leads/", "/appointments/", "/inbox/whatsapp/", "/saved-
  */
 // `/moderation` (WS-MOD, FE-MOD-001): market moderators can have any account type, so only the session
 // cookie is checked; the moderation layout checks the scope (FE-FOUND-022).
-const WORKSPACE_PREFIXES = ["/w/", "/account/", "/moderation/", ...LINK_PREFIXES];
+// `/admin` (WS-ADM, FE-ADMIN-001): the console checks the platform role and each section's capability
+// from the session; the legacy account-type cookie no longer routes it (a signed-out visit keeps `next`).
+const WORKSPACE_PREFIXES = ["/w/", "/account/", "/moderation/", "/admin/", ...LINK_PREFIXES];
 // `/account` (WS-ACC, FE-ACC-002): the user's own pages, for every account type — so, like /w, only a
 // session cookie is checked; the account layout loads the session.
 // `/client` (SCR-AUTH-009, FE-PUB-004): a consumer's page on the web; the page itself checks the session.
-const WORKSPACE_PAGES = ["/403", "/w", "/account", "/moderation", "/client"];
+const WORKSPACE_PAGES = ["/403", "/w", "/account", "/moderation", "/client", "/admin"];
 
 export function isWorkspacePath(pathname: string): boolean {
   return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));

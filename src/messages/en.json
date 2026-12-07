@@ -434,7 +434,9 @@
       "reconnectingHint": "Live updates are paused while we reconnect. Pages still refresh on their own.",
       "offline": "Offline",
       "offlineHint": "You're offline. New messages and changes will show when you're back online."
-    }
+    },
+    "consoleTitle": "No access to the platform console",
+    "consoleBody": "The console is for RealTron staff with a platform role. Your account doesn't have one."
   },
   "home": {
     "title": "Home",
@@ -4357,5 +4359,110 @@
         "body": "Please try again in a moment."
       }
     }
+  },
+  "admin": {
+    "loading": "Loading the platform console…",
+    "title": "Platform console",
+    "back": "Back to my workspace",
+    "account": "My account",
+    "signOut": "Sign out",
+    "nav": {
+      "label": "Console sections",
+      "open": "Open the console menu",
+      "otherWorkspace": "Opens Moderation",
+      "groups": {
+        "people": "People",
+        "marketplace": "Marketplace",
+        "ai": "AI",
+        "compliance": "Compliance",
+        "system": "System",
+        "audit": "Audit",
+        "insights": "Insights",
+        "platformAdmins": "Platform admins"
+      },
+      "items": {
+        "overview": "Overview",
+        "notifications": "Notifications",
+        "users": "Users",
+        "organizations": "Organizations",
+        "agents": "Agents",
+        "listings": "Listings",
+        "verification": "Verification",
+        "fraud": "Fraud",
+        "moderation": "Moderation",
+        "aiCosts": "AI costs",
+        "screenings": "Screenings",
+        "privacy": "Privacy operations",
+        "config": "Configuration and flags",
+        "sla": "SLA and circuits",
+        "observability": "Observability",
+        "systemLog": "System log",
+        "analytics": "Analytics",
+        "reports": "Reports",
+        "marketTrends": "Market trends",
+        "benchmarks": "Audit benchmarks",
+        "propertyAudits": "Property audits",
+        "adminAccounts": "Admin accounts",
+        "platformRoles": "Platform roles"
+      }
+    },
+    "role": {
+      "super_admin": "Super admin",
+      "ops_admin": "Operations admin",
+      "ai_admin": "AI admin",
+      "compliance_admin": "Compliance admin",
+      "billing_admin": "Billing admin",
+      "support_admin": "Support admin",
+      "legacy": "Admin, no platform role"
+    },
+    "legacy": {
+      "title": "Your account has no platform role",
+      "body": "It works as a full admin for now, but some sections refuse it and this will end. Ask a super admin to give you the role you need."
+    },
+    "denied": {
+      "title": "This section isn't part of your role",
+      "body": "Your platform role doesn't include this page. Ask a super admin if you need it.",
+      "overview": "Go to the overview"
+    },
+    "overview": {
+      "title": "Overview",
+      "subtitle": "What needs attention across RealTron, for the parts your role covers.",
+      "failed": "Couldn't load this figure.",
+      "retry": "Try again",
+      "attention": "Needs attention",
+      "platform": "Platform",
+      "agents": "Agent applications waiting",
+      "verifications": "Verification requests waiting",
+      "moderation": "Open moderation items",
+      "overdue": "{count, plural, =1 {1 overdue} other {# overdue}}",
+      "noneOverdue": "None overdue",
+      "fraud": "Fraud alerts, last 7 days",
+      "fraudHint": "{count, plural, =1 {1 blocked entry} other {# blocked entries}}",
+      "organizations": "Active organizations",
+      "aiCost": "AI cost, last 7 days",
+      "aiCostHint": "{count, plural, =1 {1 conversation} other {# conversations}}",
+      "aiCostUnpriced": "{count, plural, =1 {1 turn has no price, so the total is low} other {# turns have no price, so the total is low}}",
+      "killSwitches": "AI stops in force",
+      "killSwitchesOn": "The assistant is stopped somewhere",
+      "killSwitchesOff": "The assistant is running everywhere",
+      "circuits": "Outside services",
+      "circuitsOk": "All working",
+      "circuitsOpen": "{count, plural, =1 {1 cut off} other {# cut off}}",
+      "circuitsRecovering": "Recovering: {names}",
+      "circuitsTotal": "{count, plural, =1 {1 service watched} other {# services watched}}",
+      "security": {
+        "title": "Recent security events",
+        "description": "The newest refused or suspicious requests. Event names are as the system records them.",
+        "none": "No security events recorded."
+      }
+    }
+  },
+  "suspended": {
+    "title": "Your account isn't active",
+    "body": "RealTron has deactivated this account, so you've been signed out and can't use it.",
+    "contact": "If you think this is a mistake, contact RealTron support on WhatsApp and give them the number you sign in with.",
+    "contactNoNumber": "If you think this is a mistake, contact RealTron support and give them the number you sign in with.",
+    "whatsapp": "Contact support on WhatsApp",
+    "signIn": "Back to sign in"
   }
 }

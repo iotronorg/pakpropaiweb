@@ -1051,3 +1051,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑ADMIN‑001 with the rest of FE‑FOUND‑022 (admin guards, `/suspended`). Read the Phase 7a rows, SCR‑ADM‑* and the admin API rows; check `pakpropai` admin views and `platform_role` permissions first.
 
+## Session 36 — 2026‑12‑07
+
+**Objective:** continue after session 35 — FE‑ADMIN‑001 with the rest of FE‑FOUND‑022 (admin guards, `/suspended`).
+
+**Starting state:** session 35 committed by the owner (`34740d7`), working tree clean; trackers matched the code.
+
+**Tasks completed:** FE‑ADMIN‑001 (console shell, SCR‑ADM‑001 overview), FE‑FOUND‑022 (admin section guards, `/suspended` SCR‑AUTH‑010). Phase 0 is complete.
+
+**Files created:** `src/features/admin/{sections.ts,api.ts,AdminShell.tsx,OverviewPage.tsx,index.ts}`, `src/features/auth/SuspendedPage.tsx`, `src/app/suspended/page.tsx`, `src/__tests__/admin-console.test.tsx`, `tests/smoke/admin.spec.ts`.
+
+**Files modified:** `src/app/admin/{layout,page}.tsx` (new shell, new overview; the legacy overview is gone), `src/lib/permissions/capabilities.ts` (`platformColumn`), `src/lib/session/{workspaces,signed-out-pages}.ts`, `src/lib/api/interceptors.ts` (`user_inactive`), `src/lib/api.ts` (three double prefixes), `src/features/workspace/AccessDenied.tsx` (reason `console`), `src/features/moderation/api.ts` (`useQueueSummary(enabled)`), `src/proxy.ts`, messages en/ur/ar, `eslint.config.mjs`, `package.json` (lint scope), tests `api-core`, `proxy`; trackers, screen inventory, API map, gap analysis, role matrix §5.2, documentation changelog.
+
+**Bugs fixed:** (in the new work) the `/admin` route entry matched every sub‑path, so an unmapped page would have opened to all staff — found by the new test, now exact; the "deactivated" code was assumed to be in `error_info.code` — live it is the top‑level `code` (FBG‑104), mocks corrected; on phones the role was invisible — shown in the menu; "Moderation" truncated by its note — icon instead. (Existing) three API calls still had the double `/api/v1` prefix (legacy SLA page, theme card) — fixed.
+
+**Tests executed:** TESTING_STATUS session 36 (Jest 767/767, E2E 139 + 1 legacy skip, tsc, lint:new, full lint unchanged at 50, api:check, build, live 5/5 on an isolated backend).
+
+**Decisions:** FE‑ADR‑052. Admin accounts without a platform role keep access as full admins with a warning (matches the backend; owner to assign roles, KI‑FE‑109). Billing admins see Analytics and Market trends (matrix §5.2 corrected). Retired legacy pages kept for super admins, unlisted (deleting needs the owner).
+
+**Problems encountered:** the seed's AI stop needed a `Market` object, not a code; one full Jest run reported a suite failing to run (5 fewer tests) — three runs after it were fully green; the suite wasn't identified.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑ADMIN‑001 and FE‑FOUND‑022 complete; isolated stack and `next start` stopped; live scripts in the scratchpad only; backend repo clean; uncommitted.
+
+**Next session starts with:** FE‑ADMIN‑002 (users and platform admins). Read `pakpropai/apps/users/admin_views.py` first.
+

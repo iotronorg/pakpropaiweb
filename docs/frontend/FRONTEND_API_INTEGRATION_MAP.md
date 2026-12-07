@@ -238,6 +238,7 @@
 
 | Feature | Screen | Endpoint | Method | Status | Backend work |
 |---|---|---|---|---|---|
+| Overview figures | SCR‑ADM‑001 | `organizations/?is_active=true`, `agents/?status=pending` (param not in the schema), `verification/queue/?status=pending` (unpaged, `count`), `verification/fraud/stats/`, `moderation/queues/` (global moderators), `sla/status/`, `ai/kill-switches/?active=true` (`IsAIAdmin \| IsOpsAdmin`: exact roles), `ai/costs/?start=`, `security/events/` | GET | **Used s36** (one request per figure, by capability; 403 hides the figure) | FBG‑105 |
 | Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` | GET/POST/PATCH/DELETE | **Backend ready (s46)**: FE to adopt | FBG‑021 (platform role write verify), FBG‑039 (memberships, MFA reset via API) |
 | Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
 | Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready | — |

@@ -25,13 +25,17 @@ const kindIcon: Record<Workspace["kind"], typeof Building2> = {
   client: User,
 };
 
-/** `link`: a backend link (FE-PUB-001) that none of the person's workspaces can open. */
-export type DeniedReason = "no_access" | "invalid" | "suspended" | "link";
+/**
+ * `link`: a backend link (FE-PUB-001) that none of the person's workspaces can open.
+ * `console`: the platform console for someone who isn't platform staff (FE-ADMIN-001).
+ */
+export type DeniedReason = "no_access" | "invalid" | "suspended" | "link" | "console";
 
 const MESSAGES = {
   invalid: ["invalidOrgTitle", "invalidOrgBody"],
   suspended: ["suspendedTitle", "suspendedBody"],
   link: ["linkTitle", "linkBody"],
+  console: ["consoleTitle", "consoleBody"],
   no_access: ["noAccessTitle", "noAccessBody"],
 } as const satisfies Record<DeniedReason, readonly [string, string]>;
 

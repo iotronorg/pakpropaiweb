@@ -179,6 +179,24 @@ describe("interceptor pipeline", () => {
     expect(onSessionExpired).not.toHaveBeenCalled();
   });
 
+  it("a deactivated account (401 user_inactive) goes to /suspended without a refresh", async () => {
+    const refresh = jest.fn().mockResolvedValue({});
+    const { client, onSessionExpired } = makeClient(
+      // The body the backend sends (live, pakpropai@c045d69): simplejwt's code at the top, a generic envelope code.
+      () => ({ status: 401, data: { detail: "User is inactive", code: "user_inactive", error_info: { status: 401, code: "authentication_failed", message: "User is inactive" } } }),
+      refresh,
+    );
+    const onAccountInactive = jest.fn();
+    // Same client, with the inactive handler injected.
+    client.interceptors.response.clear();
+    installInterceptors(client, { baseUrl: "http://api", refresh, onSessionExpired, onAccountInactive });
+    await expect(client.get("/auth/me/")).rejects.toBeInstanceOf(AxiosError);
+    expect(onAccountInactive).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+    expect(worksSignedOut("/suspended", "")).toBe(true);
+  });
+
   it("pages that work signed out don't send a failed session to sign-in", () => {
     expect(worksSignedOut("/l/abc", "")).toBe(true);
     expect(worksSignedOut("/listings/corner-rt-1", "")).toBe(true);

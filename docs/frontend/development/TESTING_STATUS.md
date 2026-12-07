@@ -621,3 +621,15 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 
 **Not covered:** the WhatsApp code sign‑in end‑to‑end live (the stack can't deliver codes; unit test covers verify → page); a lister's photo arriving while not both sharing (backend leaves it out; unit tests rely on that); Urdu live (smoke covers RTL with Arabic); `display_currency` conversion live (unit test covers the display).
 
+## Session 36 — FE‑ADMIN‑001 + FE‑FOUND‑022
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest --ci` | ✔ 65 suites, 767/767 (three consecutive runs). One earlier run reported a suite failing to run (5 fewer tests); not reproduced, not identified. New `admin-console.test.tsx` 15: route mapping (longest prefix, segment-aware, fails closed — caught `/admin` matching everything), every page under `src/app/admin` mapped, nav per role (support, AI, billing, compliance, super) and every visible item opens for that role, no-role admin = super column + console workspace, helpers; guard: signed out → `next`, not staff → refused, section outside role → explained, grouped nav with current page + axe, legacy admin warning, phone menu; overview: super admin figures/links/requests + axe, only the role's requests (support: one), 403 hidden + 500 retried; `/suspended` logs out + axe. `api-core.test.ts` +1 (real `user_inactive` body → no refresh, `/suspended` handler), `proxy.test.ts` +1 |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test` | ✔ 139 passed, 1 legacy skip. New `tests/smoke/admin.spec.ts` 3 × 3 projects (compliance admin overview + nav + section denial; owner refused; deactivated → `/suspended`, logged out). First run failed on phones (role badge hidden) → role shown in the phone menu |
+| Type check / lint | `npx tsc --noEmit`, `npm run lint:new`, `npx eslint .` | ✔ / ✔ 0 / ✘ 50 old (unchanged) |
+| API drift / build | `npm run api:check`, `npm run build` | ✔ / ✔ |
+| Live, isolated backend `c045d69` | fecheck stack (read-only repo, `tmpfs` media, dead proxy), seed `seed_s36.py` (super, compliance, AI, support admins, an admin without a platform role, two agencies, a pending agent, a PK market AI stop); `next start` on :3000, Chrome; removed after | ✔ 5/5: super admin overview from the real API (1 application waiting, 2 organizations, 1 AI stop, circuits, no security events) and six legacy section pages inside the new shell, 375 px with menu; compliance admin sees only their sections, `/admin/sla` explained; AI admin sees AI cost and stops only; admin without a role: warning, AI stops hidden (real 403); Arabic 375 px RTL without sideways scroll; deactivating a signed-in account (DB update) → next page opens `/suspended`, session cookies gone. Found and fixed: `/api/v1/api/v1/sla/status/` on the legacy SLA page; the real `user_inactive` body. Console: only expected 401/403 |
+
+**Not covered:** the legacy section pages' own behaviour (unchanged; migrated by FE‑ADMIN‑002…007); Urdu live (smoke covers RTL with Arabic); security events with rows live (none recorded on a fresh stack; unit test covers the list).
+
