@@ -1,0 +1,387 @@
+"use client";
+
+/**
+ * SCR-MOD-003 Item review: the listing as the moderator judges it (text, price, flags, reports, appeal),
+ * photos and address when the backend lets this moderator read the listing (FBG-095), and the decision
+ * panel. Only decisions the backend accepts for the listing's status are offered (`rules.ts`). The
+ * decision sends back the `digest` that was shown: a listing edited meanwhile is refused (409 changed)
+ * and reloaded. Shortcuts: A/R/S/D choose a decision, N opens the next open item.
+ */
+import { AlertTriangle, ArrowLeft, Flag, ImageOff, MessageSquareWarning, Scale } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { RadioGroup } from "@/components/ui/Choice";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Field } from "@/components/ui/Field";
+import { Textarea } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Alert, Card } from "@/components/ui/Surface";
+import { useToast } from "@/components/ui/Toast";
+import { ownMessage, toApiError } from "@/lib/api/errors";
+import { formatDateTime, formatMoney, formatRelative, type AppLocale } from "@/lib/format";
+import { fetchModerationItem, nextOpenItemId, useDecide, useModerationItem, useModerationListing, type ModerationDetail } from "./api";
+import { queueQuery, readFilters } from "./ItemsPage";
+import {
+  KNOWN_FLAGS,
+  NOTE_MAX,
+  REASON_CODES,
+  SHORTCUTS,
+  allowedDecisions,
+  decisionLabel,
+  needsReasonCode,
+  type Decision,
+} from "./rules";
+
+export function ItemReviewPage({ id }: { id: string }) {
+  const t = useTranslations("moderation");
+  const tListing = useTranslations("listings");
+  const locale = useLocale() as AppLocale;
+  const search = useSearchParams();
+  const filters = readFilters(search);
+  const back = `/moderation/items${queueQuery(filters)}`;
+  const item = useModerationItem(id);
+
+  if (item.isPending) {
+    return (
+      <div aria-busy="true" className="space-y-4">
+        <span className="sr-only">{t("loading")}</span>
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
+  if (item.isError) {
+    const kind = toApiError(item.error).kind;
+    if (kind === "not_found" || kind === "forbidden") {
+      return (
+        <div className="space-y-4">
+          <BackLink href={back} />
+          <h1 className="text-2xl font-semibold text-default">{t("review.notFoundTitle")}</h1>
+          <p className="text-sm text-muted">{t("review.notFoundBody")}</p>
+        </div>
+      );
+    }
+    return <ErrorState variant="page" error={item.error} onRetry={() => void item.refetch()} />;
+  }
+
+  const d = item.data;
+  return (
+    <div className="space-y-6">
+      <BackLink href={back} />
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold text-default">
+          <bdi>{d.title || t("items.untitled")}</bdi>
+        </h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>{d.ref_no}</span>
+          <StatusBadge tone="brand" label={t(`reason.${d.reason}`)} />
+          <StatusBadge tone="neutral" label={t("review.listingStatus", { status: tListing.has(`status.${d.listing_status}`) ? tListing(`status.${d.listing_status}`) : d.listing_status })} />
+          {d.market && <StatusBadge tone="neutral" label={d.market} />}
+          <StatusBadge tone="neutral" label={t(`owner.${d.owner_type === "organization" ? "organization" : "private"}`)} />
+          {d.status === "open" &&
+            (d.overdue ? (
+              <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(d.due_at, { locale }) })} />
+            ) : (
+              <span>{t("review.due", { when: formatRelative(d.due_at, { locale }) })}</span>
+            ))}
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {d.reason === "appeal" && d.appeal_text && (
+            <Card className="space-y-2 p-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-default">
+                <Scale aria-hidden className="size-4 text-muted" />
+                {t("review.appeal")}
+              </h2>
+              <p className="whitespace-pre-wrap text-sm text-default">
+                <bdi>{d.appeal_text}</bdi>
+              </p>
+            </Card>
+          )}
+          <Flags flags={d.flags} />
+          <Listing item={d} locale={locale} />
+          <Reports item={d} locale={locale} />
+        </div>
+        <aside className="lg:sticky lg:top-20 lg:self-start">
+          {d.status === "open" ? <DecisionPanel item={d} filters={filters} /> : <Outcome item={d} locale={locale} />}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function BackLink({ href }: { href: string }) {
+  const t = useTranslations("moderation");
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+      {t("review.back")}
+    </Link>
+  );
+}
+
+function Flags({ flags }: { flags: unknown }) {
+  const t = useTranslations("moderation");
+  const list = Array.isArray(flags) ? flags.filter((f): f is string => typeof f === "string") : [];
+  if (list.length === 0) return null;
+  return (
+    <Card className="space-y-2 p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-default">
+        <AlertTriangle aria-hidden className="size-4 text-warning-fg" />
+        {t("review.flags")}
+      </h2>
+      <ul className="space-y-2">
+        {list.map((f) => (
+          <li key={f} className="text-sm">
+            <span className="font-medium text-default">{(KNOWN_FLAGS as readonly string[]).includes(f) ? t(`flag.${f}.label`) : f}</span>
+            {(KNOWN_FLAGS as readonly string[]).includes(f) && <span className="block text-muted">{t(`flag.${f}.help`)}</span>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
+  const t = useTranslations("moderation");
+  const listing = useModerationListing(item.listing);
+  const photos = listing.data?.images?.filter((i) => i.thumbnail_url || i.url) ?? [];
+  return (
+    <Card className="space-y-4 p-4">
+      <h2 className="text-sm font-semibold text-default">{t("review.listing")}</h2>
+      {listing.isPending ? (
+        <Skeleton className="h-24 w-full" />
+      ) : listing.isError ? (
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <ImageOff aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("review.noPhotos")}
+        </p>
+      ) : photos.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {photos.slice(0, 9).map((p) => (
+            <li key={p.id}>
+              <a href={p.url ?? p.thumbnail_url ?? "#"} target="_blank" rel="noreferrer noopener" className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                {/* eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage) */}
+                <img
+                  src={p.thumbnail_url ?? p.url ?? ""}
+                  alt={p.alt_text || p.caption || t("review.photoAlt")}
+                  className="aspect-[4/3] w-full rounded-control border border-default object-cover"
+                  loading="lazy"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">{t("review.zeroPhotos")}</p>
+      )}
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-muted">{t("review.price")}</dt>
+          <dd className="font-medium tabular-nums text-default">{item.price != null ? formatMoney(item.price, item.currency, { locale }) : "—"}</dd>
+        </div>
+        {listing.data && (
+          <div>
+            <dt className="text-muted">{t("review.place")}</dt>
+            <dd className="text-default">
+              <bdi>{[listing.data.location, listing.data.city].filter(Boolean).join(", ") || "—"}</bdi>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <div>
+        <h3 className="text-sm text-muted">{t("review.description")}</h3>
+        <p className="mt-1 whitespace-pre-wrap text-sm text-default">
+          <bdi>{item.description || "—"}</bdi>
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function Reports({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
+  const t = useTranslations("moderation");
+  if (!item.reports?.length) return null;
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-default">
+        <MessageSquareWarning aria-hidden className="size-4 text-muted" />
+        {t("review.reports", { count: item.reports.length })}
+      </h2>
+      <ul className="divide-y divide-default">
+        {item.reports.map((r) => (
+          <li key={r.id} className="py-2 text-sm first:pt-0 last:pb-0">
+            <span className="font-medium text-default">{t(`report.${r.category}`)}</span>
+            <span className="text-subtle"> · {formatRelative(r.created_at, { locale })}</span>
+            {r.text && (
+              <p className="mt-1 whitespace-pre-wrap text-muted">
+                <bdi>{r.text}</bdi>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-subtle">{t("review.reportersHidden")}</p>
+    </Card>
+  );
+}
+
+function Outcome({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
+  const t = useTranslations("moderation");
+  return (
+    <Card className="space-y-2 p-4">
+      <h2 className="text-sm font-semibold text-default">{t("review.decided")}</h2>
+      <p className="text-sm text-default">{t(`status.${item.status}`)}</p>
+      {item.reason_code && <p className="text-sm text-muted">{t(`reasonCode.${item.reason_code}`)}</p>}
+      {item.note && (
+        <p className="whitespace-pre-wrap text-sm text-muted">
+          <bdi>{item.note}</bdi>
+        </p>
+      )}
+      {item.decided_at && <p className="text-xs text-subtle">{formatDateTime(item.decided_at, { locale })}</p>}
+    </Card>
+  );
+}
+
+function DecisionPanel({ item, filters }: { item: ModerationDetail; filters: { reason: string; market: string } }) {
+  const t = useTranslations("moderation");
+  const router = useRouter();
+  const toast = useToast();
+  const decide = useDecide(item.id);
+  const options = allowedDecisions(item.listing_status);
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const [reasonCode, setReasonCode] = useState("");
+  const [note, setNote] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [goingNext, setGoingNext] = useState(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const missingReason = !!decision && needsReasonCode(decision) && !reasonCode;
+
+  async function goNext() {
+    setGoingNext(true);
+    try {
+      const next = await nextOpenItemId(item.id, filters);
+      router.push(next ? `/moderation/items/${encodeURIComponent(next)}${queueQuery(filters)}` : `/moderation/items${queueQuery(filters)}`);
+      if (!next) toast({ title: t("review.queueEmpty") });
+    } catch (e) {
+      toast({ tone: "error", title: t("review.nextFailed"), description: ownMessage(e) ?? undefined });
+    } finally {
+      setGoingNext(false);
+    }
+  }
+
+  // Shortcuts (not while typing, not with modifier keys).
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const el = e.target instanceof HTMLElement ? e.target : null;
+    if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.closest("[role=listbox],[role=dialog]"))) return;
+    const action = SHORTCUTS[e.key.toLowerCase()];
+    if (!action) return;
+    if (action === "next") {
+      e.preventDefault();
+      void goNext();
+    } else if (options.includes(action)) {
+      e.preventDefault();
+      setDecision(action);
+      setRefusal(null);
+      submitRef.current?.focus();
+    }
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  function submit() {
+    setSubmitted(true);
+    if (!decision || missingReason) return;
+    setRefusal(null);
+    decide.mutate(
+      { decision, seen: item.digest, ...(reasonCode ? { reason_code: reasonCode as (typeof REASON_CODES)[number] } : {}), ...(note.trim() ? { note: note.trim() } : {}) },
+      {
+        onSuccess: () => {
+          toast({ tone: "success", title: t("review.done", { decision: t(`decision.${decisionLabel(decision, item.listing_status)}`) }) });
+          void goNext();
+        },
+        onError: (e) => {
+          const err = toApiError(e);
+          // The listing changed or someone else decided: show the current state and say why.
+          if (err.code === "moderation.changed") {
+            setRefusal(t("review.refused.changed"));
+            // Same digest on a fresh read = nobody edited it; the server refused the one we sent (FBG-096).
+            const sent = item.digest;
+            void fetchModerationItem(item.id)
+              .then((fresh) => fresh.digest === sent && setRefusal(t("review.refused.stuck")))
+              .catch(() => undefined);
+          } else if (err.code === "moderation.decided") setRefusal(t("review.refused.decided"));
+          else if (err.code === "moderation.own_listing") setRefusal(t("review.refused.own"));
+          else if (err.code === "moderation.forbidden") setRefusal(t("review.refused.market"));
+          else if (err.status === 409) setRefusal(ownMessage(e) ?? t("review.refused.state"));
+          else setRefusal(ownMessage(e) ?? t("review.refused.other"));
+        },
+      },
+    );
+  }
+
+  return (
+    <Card className="space-y-4 p-4">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-default">
+        <Flag aria-hidden className="size-4 text-muted" />
+        {t("review.decide")}
+      </h2>
+      {refusal && <Alert tone="warning" title={refusal} />}
+      <Field label={t("review.decision")} group error={submitted && !decision ? t("review.chooseDecision") : undefined} required>
+        <RadioGroup
+          name="decision"
+          value={decision ?? ""}
+          onValueChange={(v) => {
+            setDecision(v as Decision);
+            setRefusal(null);
+          }}
+          options={options.map((o) => ({
+            value: o,
+            label: (
+              <span>
+                {t(`decision.${decisionLabel(o, item.listing_status)}`)} <kbd className="ms-1 rounded-badge border border-default px-1 text-[11px] text-subtle">{o[0]!.toUpperCase()}</kbd>
+              </span>
+            ),
+            description: t(`decision.${decisionLabel(o, item.listing_status)}Help`),
+          }))}
+        />
+      </Field>
+      {decision && needsReasonCode(decision) && (
+        <Field label={t("review.reasonCode")} required error={submitted && missingReason ? t("review.chooseReason") : undefined}>
+          <Select
+            value={reasonCode}
+            onValueChange={setReasonCode}
+            placeholder={t("review.reasonPlaceholder")}
+            options={REASON_CODES.map((c) => ({ value: c, label: t(`reasonCode.${c}`) }))}
+          />
+        </Field>
+      )}
+      <Field label={t("review.note")} helper={t("review.noteHelp", { count: note.length, max: NOTE_MAX })}>
+        <Textarea value={note} maxLength={NOTE_MAX} rows={3} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button ref={submitRef} onClick={submit} loading={decide.isPending}>
+          {t("review.confirm")}
+        </Button>
+        <Button variant="secondary" onClick={() => void goNext()} loading={goingNext}>
+          {t("review.next")} <kbd className="ms-1 rounded-badge border border-default px-1 text-[11px] text-subtle">N</kbd>
+        </Button>
+      </div>
+    </Card>
+  );
+}

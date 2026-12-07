@@ -19,6 +19,8 @@ const MIGRATED = [
   // FE-PUB-001 link resolver pages
   "src/app/{leads,appointments,viewings,threads,inbox}/**/*.{ts,tsx}",
   "src/lib/links/**/*.ts",
+  // FE-MOD-001 moderation workspace
+  "src/app/moderation/**/*.{ts,tsx}",
 ];
 
 const eslintConfig = defineConfig([

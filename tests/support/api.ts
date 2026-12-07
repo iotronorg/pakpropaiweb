@@ -17,6 +17,8 @@ export type MockOptions = {
   role?: string | null;
   /** Extra answers by path below `/api/v1/` (e.g. `"leads/stats/"`), checked before the fallback. */
   routes?: Record<string, unknown>;
+  /** Markets the person moderates (FE-MOD-001 market moderator). */
+  moderatorMarkets?: string[];
 };
 
 const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
@@ -72,7 +74,7 @@ const LIST_PATHS = new Set([
   "notifications/",
 ]);
 
-function meBody(role: string | null) {
+function meBody(role: string | null, moderatorMarkets: string[] = []) {
   return {
     id: "e2e-user",
     name: "Sara Ahmed",
@@ -85,7 +87,7 @@ function meBody(role: string | null) {
     mfa_enabled: false,
     mfa_required: false,
     features: {},
-    moderator_markets: [],
+    moderator_markets: moderatorMarkets,
     is_global_moderator: false,
     active_organization_id: role ? ORG_ID : null,
     memberships: role
@@ -97,7 +99,7 @@ function meBody(role: string | null) {
 /** Answer every API call in the browser: the session, `routes`, then an empty page for anything else. */
 export async function mockApi(page: Page, opts: MockOptions = {}) {
   const role = opts.role === undefined ? "owner" : opts.role;
-  const routes: Record<string, unknown> = { ...DEFAULTS, "auth/me/": meBody(role), ...opts.routes };
+  const routes: Record<string, unknown> = { ...DEFAULTS, "auth/me/": meBody(role, opts.moderatorMarkets), ...opts.routes };
 
   const unknown = new Set<string>();
   await page.route(/\/api\/v1\//, async (route: Route) => {

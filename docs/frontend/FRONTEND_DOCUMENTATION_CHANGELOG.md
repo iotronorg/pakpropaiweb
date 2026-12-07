@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 32: FE‑MOD‑001
+
+- Screen inventory: SCR‑MOD‑001…004 built; SCR‑MOD‑004 route corrected to `/moderation/items?reason=appeal` (appeals are queue items; `moderation/appeals/` is the lister's POST). API map rows updated the same way.
+- Gaps FBG‑095 (market moderators get no photos/address) and FBG‑096 (PII masking corrupts the decision digest, P1) added.
+- Decision FE‑ADR‑048 (moderation as its own workspace; decision rules mirror the backend).
+
 ## 2026-12-07 — Frontend session 31: FE‑FOUND‑012
 
 - Gaps FBG‑093 (stray path parameter in the schema) and FBG‑094 (conversation detail has no response schema) added.

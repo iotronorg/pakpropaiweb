@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑07 · end of session 31 · branch `development` @ `c745861` (sessions 25 to 29 committed by the owner) + uncommitted sessions 30 and 31. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
+Last updated: 2026‑12‑07 · end of session 32 · branch `development` @ `f64a623` (sessions 30 and 31 committed by the owner; message says "session 30") + uncommitted session 32. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
 
 ## Snapshot
 
@@ -8,15 +8,15 @@ Last updated: 2026‑12‑07 · end of session 31 · branch `development` @ `c74
 |---|---|
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
-| **Phase 0 progress** | 21 of 22 Completed (95 %; FE‑FOUND‑012 s31), 0 Blocked, 1 Pending (FE‑FOUND‑022, built with the moderation screens) |
+| **Phase 0 progress** | 21 of 22 Completed (95 %), 0 Blocked, 1 In Progress (FE‑FOUND‑022: account + moderation guards done; admin guards and `/suspended` left) |
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | **17 of 17 Completed** (last: FE‑CRM‑011, s28) |
-| **Phase 4 progress** | 1 of 6 Completed (FE‑PUB‑001, s30) |
-| **MVP progress** | 64 of 85 tracked MVP tasks Completed (75 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑FOUND‑012 — generated typed API client + CI workflow (session 31) |
-| **Current task** | None open. Next: FE‑MOD‑001 with FE‑FOUND‑022 (moderation guard) |
-| **Current module** | Phase 4 (link pages & moderation); Phase 0 has one task left (FE‑FOUND‑022) |
+| **Phase 4 progress** | 2 of 6 Completed (FE‑PUB‑001 s30, FE‑MOD‑001 s32) |
+| **MVP progress** | 65 of 85 tracked MVP tasks Completed (76 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑MOD‑001 — moderation workspace with its guard (session 32) |
+| **Current task** | None open. Next: FE‑MOD‑002 (duplicates and thread reports, global moderators) |
+| **Current module** | Phase 4 (moderation & link pages); FE‑FOUND‑022 finishes with FE‑ADMIN‑001 |
 
 ## Completed features (verified)
 
@@ -109,13 +109,14 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Current known state
 
-- Typecheck clean; 653/653 Jest tests pass (58 suites); Playwright 76/76 on `next start`; `api:check` green; production build passes (session 31). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
-- Lint: 51 problems (20 errors / 31 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
-- Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
+- Typecheck clean; 674/674 Jest tests pass (59 suites); Playwright 85 passed + 1 legacy skip on `next start`; `api:check` green; production build passes (session 32). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
+- Lint: 50 problems (20 errors / 30 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
+- Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; moderators without another workspace go to `/moderation` (s32); solo agents still use the legacy dashboard (`/w/me` isn't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Sessions 30 and 31 are uncommitted (owner commits); HEAD is `c745861`, which holds sessions 25 to 29 (its message says "session 28").
+- Session 32 is uncommitted (owner commits); HEAD is `f64a623`, which holds sessions 30 and 31.
+- Moderation (s32): market moderators decide from the text only — no photos or address (FBG‑095). Some listings can't be decided at all because the backend's PII masking corrupts the digest (FBG‑096, P1); the UI says so.
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action

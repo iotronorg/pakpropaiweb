@@ -16,10 +16,12 @@ const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "
  * the session bootstrap, and the API enforces it. The legacy `user_role` cookie
  * (account type) must not route these paths.
  */
-const WORKSPACE_PREFIXES = ["/w/", "/account/", ...LINK_PREFIXES];
+// `/moderation` (WS-MOD, FE-MOD-001): market moderators can have any account type, so only the session
+// cookie is checked; the moderation layout checks the scope (FE-FOUND-022).
+const WORKSPACE_PREFIXES = ["/w/", "/account/", "/moderation/", ...LINK_PREFIXES];
 // `/account` (WS-ACC, FE-ACC-002): the user's own pages, for every account type — so, like /w, only a
 // session cookie is checked; the account layout loads the session.
-const WORKSPACE_PAGES = ["/403", "/w", "/account"];
+const WORKSPACE_PAGES = ["/403", "/w", "/account", "/moderation"];
 
 export function isWorkspacePath(pathname: string): boolean {
   return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));

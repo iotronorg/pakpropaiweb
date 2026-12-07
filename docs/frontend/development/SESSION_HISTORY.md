@@ -946,3 +946,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑FOUND‑012 complete; uncommitted.
 
 **Next session starts with:** FE‑MOD‑001 with FE‑FOUND‑022. Read SCR‑MOD‑* and the moderation API rows, then check `pakpropai/apps/moderation`; use the generated client for the new screens.
+
+## Session 32 — 2026‑12‑07
+
+**Objective:** owner said "continue with FE‑MOD‑001" — moderation workspace, with the moderation part of FE‑FOUND‑022.
+
+**Starting state:** sessions 30 and 31 committed by the owner (`f64a623`), all green.
+
+**Tasks completed:** FE‑MOD‑001 (SCR‑MOD‑001…004). FE‑FOUND‑022 In Progress (moderation guard done; admin guards and `/suspended` left).
+
+**Files created:** `src/features/moderation/{api.ts,rules.ts,index.ts,ModerationShell.tsx,QueuePage.tsx,ItemsPage.tsx,ItemReviewPage.tsx}`, `src/app/moderation/{layout.tsx,page.tsx,items/page.tsx,items/[id]/page.tsx}`, `src/__tests__/moderation.test.tsx`, `tests/smoke/moderation.spec.ts`.
+
+**Files modified:** `src/proxy.ts`, `src/lib/session/workspaces.ts`, `src/components/layout/Sidebar.tsx`, `src/messages/{en,ur,ar}.json`, `eslint.config.mjs`, `package.json` (`lint:new` scope), `src/__tests__/proxy.test.ts`, `tests/support/api.ts`.
+
+**Bugs fixed:** shortcut handler crashed on key events whose target isn't an element (found by tests).
+
+**Tests executed:** TESTING_STATUS session 32 (Jest 674/674, E2E 85 + 1 legacy skip, tsc, lint:new, api:check, build, live check).
+
+**Decisions:** FE‑ADR‑048. Spec corrected: appeals are items with `reason=appeal` (`moderation/appeals/` is the lister's POST).
+
+**Problems encountered:** the live check found FBG‑096 (backend masks digit runs in the decision digest → some listings can't be decided); recorded, UI explains it (KI‑FE‑105). FBG‑095 confirmed (no photos for market moderators). Two undocumented flag codes added.
+
+**Blockers:** none for the frontend. FBG‑096 (P1) needs a backend fix.
+
+**Stopped at:** FE‑MOD‑001 complete; isolated stack removed; uncommitted.
+
+**Next session starts with:** FE‑MOD‑002 (duplicate clusters, thread reports; global moderators). Check `moderation/duplicates/*` and `moderation/threads/*` in `pakpropai/apps/moderation` first.

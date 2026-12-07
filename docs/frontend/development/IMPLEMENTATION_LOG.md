@@ -438,3 +438,9 @@ Meaningful implementation changes, newest last.
 - **Adoption:** link resolver switched to the generated calls (behaviour unchanged; its 13 tests pass).
 - **Backend gaps found:** FBG‑093 (stray `pk` path parameter, fixed in the transformer), FBG‑094 (conversation detail has no response schema).
 - **Verified:** TESTING_STATUS session 31. ADR: FE‑ADR‑047.
+
+### 2026‑12‑07 · FE‑MOD‑001 · Moderation workspace (session 32)
+- **Code:** `features/moderation/{api.ts,rules.ts,ModerationShell,QueuePage,ItemsPage,ItemReviewPage}.tsx`, `app/moderation/{layout,page}.tsx`, `items/page.tsx`, `items/[id]/page.tsx`; `proxy.ts` (`/moderation` prefixes), `lib/session/workspaces.ts` (`moderation` is built → login destination), legacy `Sidebar.tsx` (admin link for global moderators), messages `moderation.*` + `nav.moderation` (en/ur/ar), lint scope (MIGRATED + `lint:new`), `tests/support/api.ts` (`moderatorMarkets`).
+- **API:** generated `moderationQueuesRetrieve`, `moderationItemsList`, `moderationItemsRetrieve`, `moderationItemsDecisionCreate`, `propertiesRetrieve`. Checked in the backend: scope (`scope_items`), decision rules (`decide`), flag codes (`checks.py`, `duplicates.py`), reason codes, report categories.
+- **Found while checking live:** FBG‑096 (PII masking corrupts `seen` → 409 changed forever for some listings) — the UI now tells this from a real edit; two flag codes missing from the spec (`image_reused`, `reposted_after_takedown`) added; FBG‑095 (no photos for market moderators) confirmed.
+- **Verified:** TESTING_STATUS session 32. ADR: FE‑ADR‑048.

@@ -67,4 +67,12 @@ describe("proxy", () => {
     expect(isWorkspacePath("/4031")).toBe(false);
     expect(isWorkspacePath("/work")).toBe(false);
   });
+
+  it("moderation: any account type with a session gets through; the layout checks the scope", () => {
+    expect(isWorkspacePath("/moderation")).toBe(true);
+    expect(isWorkspacePath("/moderation/items/abc")).toBe(true);
+    expect(isWorkspacePath("/moderations")).toBe(false);
+    expect(location(proxy(request("/moderation/items", { access_token: "t", user_role: "agent" })))).toBeNull();
+    expect(location(proxy(request("/moderation?x=1")))).toBe(`http://app.test/login?next=${encodeURIComponent("/moderation?x=1")}`);
+  });
 });

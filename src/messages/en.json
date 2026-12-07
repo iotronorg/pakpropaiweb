@@ -33,7 +33,8 @@
     "signOut": "Sign out",
     "marketplace": "Marketplace",
     "voice": "Voice",
-    "newWorkspace": "New workspace"
+    "newWorkspace": "New workspace",
+    "moderation": "Moderation"
   },
   "roles": {
     "admin": "Administrator",
@@ -3588,5 +3589,188 @@
   },
   "links": {
     "opening": "Opening the link…"
+  },
+  "moderation": {
+    "loading": "Loading moderation…",
+    "title": "Moderation",
+    "back": "Back to my workspace",
+    "signOut": "Sign out",
+    "scope": {
+      "all": "All markets",
+      "markets": "Markets: {markets}"
+    },
+    "nav": {
+      "label": "Moderation sections",
+      "overview": "Queues",
+      "items": "Items",
+      "appeals": "Appeals"
+    },
+    "queues": {
+      "title": "Queues",
+      "subtitle": "Open listing reviews in your markets, highest priority first.",
+      "overdue": "{count, plural, one {# item is past its deadline} other {# items are past their deadline}}",
+      "open": "Open queue",
+      "threads": "{count, plural, =0 {No open thread reports.} one {# open thread report (its screen comes later).} other {# open thread reports (their screen comes later).}}"
+    },
+    "reason": {
+      "review": "Waiting for review",
+      "edited": "Edited after approval",
+      "reported": "Reported by users",
+      "appeal": "Appeals"
+    },
+    "status": {
+      "open": "Open",
+      "approved": "Approved",
+      "rejected": "Returned to the lister",
+      "suspended": "Taken down",
+      "dismissed": "No action",
+      "withdrawn": "Withdrawn by the lister"
+    },
+    "owner": {
+      "organization": "Agency listing",
+      "private": "Private listing"
+    },
+    "items": {
+      "title": "Items",
+      "subtitle": "Highest priority first, then the nearest deadline.",
+      "untitled": "Untitled listing",
+      "col": {
+        "listing": "Listing",
+        "reason": "Why",
+        "market": "Market",
+        "signals": "Signals",
+        "due": "Deadline",
+        "status": "Result"
+      },
+      "filter": {
+        "status": "Status",
+        "reason": "Why",
+        "allReasons": "All reasons",
+        "market": "Market",
+        "allMarkets": "All markets"
+      },
+      "caption": "Moderation items",
+      "emptyOpen": "Nothing waiting. The queue is clear.",
+      "empty": "No items match these filters.",
+      "pager": {
+        "label": "Pages",
+        "summary": "Page {page} of {pages}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "priority": "High priority",
+      "flags": "{count, plural, one {# flag} other {# flags}}",
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "overdue": "Overdue · {when}"
+    },
+    "appeals": {
+      "title": "Appeals",
+      "subtitle": "Listers ask once to bring back a listing that was taken down. Reinstate it, or keep it down."
+    },
+    "review": {
+      "notFoundTitle": "Item not available",
+      "notFoundBody": "It may be in a market you don't moderate, or it no longer exists.",
+      "listingStatus": "Listing: {status}",
+      "due": "Due {when}",
+      "appeal": "The lister's appeal",
+      "back": "Back to the queue",
+      "flags": "Automated checks",
+      "listing": "The listing",
+      "noPhotos": "Photos and address aren't available to you for a listing that isn't public yet. Decide from the text, or ask a global moderator.",
+      "photoAlt": "Listing photo",
+      "zeroPhotos": "No photos.",
+      "price": "Price",
+      "place": "Place",
+      "description": "Description",
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "reportersHidden": "Reporters are not named.",
+      "decided": "Decided",
+      "queueEmpty": "No more open items in this queue.",
+      "nextFailed": "Couldn't open the next item",
+      "done": "Saved: {decision}",
+      "refused": {
+        "changed": "The lister changed the listing while you were reading it. The page now shows the new version; read it again before deciding.",
+        "decided": "Someone else already decided this item. The page now shows the result.",
+        "own": "You can't decide on your own listing or one from your agency.",
+        "market": "Only moderators of this listing's market can decide.",
+        "state": "This decision doesn't fit the listing's current state. The page now shows it as it is.",
+        "other": "The decision wasn't saved. Try again.",
+        "stuck": "The server refused this decision although the listing hasn't changed. This is a known server problem with some listings; please report the listing's reference number."
+      },
+      "decide": "Decision",
+      "decision": "What to do",
+      "chooseDecision": "Choose a decision.",
+      "reasonCode": "Reason",
+      "chooseReason": "Choose the reason the lister will see.",
+      "reasonPlaceholder": "Choose a reason",
+      "note": "Note to the lister (optional)",
+      "noteHelp": "Shown to the lister. {count}/{max}",
+      "confirm": "Confirm decision",
+      "next": "Next item"
+    },
+    "decision": {
+      "approve": "Approve",
+      "approveHelp": "Publish the listing.",
+      "reject": "Return to the lister",
+      "rejectHelp": "Back to draft with the reason, to correct and submit again.",
+      "suspend": "Take down",
+      "suspendHelp": "Hide the listing. The lister can appeal once.",
+      "dismiss": "No action",
+      "dismissHelp": "Close the item and leave the listing as it is.",
+      "keep": "Accept",
+      "keepHelp": "The listing stays public; its current content is accepted.",
+      "reinstate": "Reinstate",
+      "reinstateHelp": "Overturn the take-down and publish the listing again.",
+      "keepDown": "Keep it down",
+      "keepDownHelp": "Uphold the take-down. The lister is told."
+    },
+    "flag": {
+      "prohibited_content": {
+        "label": "Prohibited words",
+        "help": "Uses words this market doesn't allow in listings."
+      },
+      "external_link": {
+        "label": "Outside link or contact",
+        "help": "The text contains a link or contact details meant to take buyers off the platform."
+      },
+      "assistant_instructions": {
+        "label": "Instructions to the assistant",
+        "help": "The text looks like it tries to give orders to the AI assistant."
+      },
+      "price_outlier": {
+        "label": "Unusual price",
+        "help": "The price is far from similar listings in the area."
+      },
+      "possible_duplicate": {
+        "label": "Possible duplicate",
+        "help": "Another listing has the same place, size and price."
+      },
+      "image_reused": {
+        "label": "Photo used elsewhere",
+        "help": "A photo also appears on another lister's listing."
+      },
+      "reposted_after_takedown": {
+        "label": "Reposted after a take-down",
+        "help": "Linked to a listing that was taken down or returned to its lister."
+      }
+    },
+    "report": {
+      "fraud": "Scam or fraud",
+      "wrong": "Wrong information",
+      "unavailable": "No longer available",
+      "duplicate": "Duplicate",
+      "offensive": "Offensive or discriminatory",
+      "other": "Other"
+    },
+    "reasonCode": {
+      "incomplete": "Incomplete or unclear",
+      "misleading": "Misleading or wrong facts",
+      "price": "Unrealistic price",
+      "duplicate": "Duplicate listing",
+      "prohibited": "Prohibited content",
+      "fraud": "Suspected fraud",
+      "unavailable": "No longer available",
+      "other": "Other"
+    }
   }
 }

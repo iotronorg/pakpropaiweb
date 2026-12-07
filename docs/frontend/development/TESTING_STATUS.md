@@ -558,3 +558,17 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 ### Session 31 — CI workflow
 
 `.github/workflows/frontend-ci.yml` added (owner decision). Its steps run locally in the same order (except `npm ci`): `npx tsc --noEmit` ✔ · `npm run lint:new` ✔ (0 problems; removed the one old unused‑parameter warning in `tests/rtl-layout.spec.ts`) · `npx jest --ci` ✔ 653/653 · `npm run api:check` ✔ · `npm run build` ✔ · `E2E_SERVER=start CI=true npx playwright test` ✔ 76/76. YAML parsed with js‑yaml. **Not run on GitHub yet** (needs the owner's push); not verified there: `npm ci` with npm's install‑script approval, the Ubuntu browser install.
+
+## Session 32 — FE‑MOD‑001 (+ FE‑FOUND‑022 moderation guard)
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest --ci` | ✔ 59 suites, 674/674 (new `moderation.test.tsx` 21: rules, URL filters, login destination, guard ×5 incl. axe, queues, items, review incl. axe, reason required, body sent, Next, 409 changed, FBG‑096 case, appeal + shortcuts, outcome, not found; `proxy.test.ts` +1) |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test` | ✔ 85 passed, 1 skipped (legacy `rtl-layout` sidebar test, skips on `/login` by design — same as before). New `tests/smoke/moderation.spec.ts` 3 × 3 projects |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npm run lint:new` / `npx eslint .` | ✔ 0 / ✘ 50 old problems (KI‑FE‑001; was 51) |
+| API drift | `npm run api:check` | ✔ |
+| Production build | `npm run build` | ✔ (`/moderation`, `/moderation/items`, `/moderation/items/[id]`) |
+| Live, isolated backend `c045d69` | fecheck stack (repo read‑only, test data, removed after) | ✔ market moderator (developer account, PK): `auth/me` `moderator_markets` [PK]; queues `{review:2,…,markets:[PK]}` matches `QueueSummary`; detail keys match the generated model; UI: queue count, review page, "photos not available", reject with reason + note saved (listing back to draft), Next opened the next item. ✔ global moderator: `markets: null`, `properties/{listing}/` 200 vs market moderator 404 (FBG‑095). ✘→recorded: approving one listing returned 409 `changed` with an unchanged listing — reproduced with curl; in‑process `decide()` with the same digest succeeds; cause `PIIMaskingMiddleware` masks `seen` (FBG‑096). UI re‑checked live: shows the "known server problem" message for that listing |
+
+**Not covered:** appeals and reported items live (seeded review items only); the global moderator in the browser (checked by API calls only, sign‑in limit); photos rendering against real media (unit test only).

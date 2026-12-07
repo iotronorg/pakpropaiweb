@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { getNotifications } from "@/lib/api";
+import { moderationScope } from "@/lib/permissions/capabilities";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,8 @@ interface NavItemDef {
   icon:  LucideIcon;
   exact?: boolean;
   badge?: boolean;
+  /** Shown only to global moderators (FE-MOD-001: super, ops and compliance admins). */
+  moderators?: boolean;
 }
 
 interface NavGroupDef {
@@ -60,6 +63,7 @@ const NAV_GROUPED: Record<string, NavGroupDef[]> = {
         { key: "properties",    href: "/admin/properties",         icon: Home, exact: true },
         { key: "compare",       href: "/admin/properties/compare", icon: GitCompare },
         { key: "verification",  href: "/admin/verification",       icon: BadgeCheck },
+        { key: "moderation",    href: "/moderation",               icon: ShieldCheck, moderators: true },
       ],
     },
     {
@@ -185,7 +189,9 @@ export function Sidebar() {
   const tNav     = useTranslations("nav");
   const tRoles   = useTranslations("roles");
   const isRTL    = useIsRTL();
-  const user = useSession().data?.user;
+  const session = useSession().data;
+  const user = session?.user;
+  const isGlobalModerator = !!session && moderationScope(session) === "*";
   const queryClient = useQueryClient();
   // No menu until the session says who this is (never the admin menu by default).
   const role  = user?.accountType ?? "";
@@ -253,7 +259,7 @@ export function Sidebar() {
                   </div>
                 )}
                 <ul className="space-y-0.5">
-                  {group.items.map((item) => (
+                  {group.items.filter((item) => !item.moderators || isGlobalModerator).map((item) => (
                     <li key={item.href}>
                       <NavLink
                         item={item}

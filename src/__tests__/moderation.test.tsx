@@ -1,0 +1,296 @@
+/**
+ * FE-MOD-001 moderation workspace with its guard (FE-FOUND-022): who gets in, queue counts, item list
+ * filters in the URL, and the review page offering only the decisions the backend accepts, sending the
+ * digest back, and recovering from 409s.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { axe } from "jest-axe";
+import { ItemReviewPage, ItemsPage, ModerationShell, QueuePage } from "@/features/moderation";
+import { allowedDecisions, decisionLabel, needsReasonCode } from "@/features/moderation/rules";
+import { queueQuery, readFilters } from "@/features/moderation/ItemsPage";
+import { loginDestination } from "@/lib/session/workspaces";
+import { createTestQueryClient, renderWithProviders } from "@/test/render";
+import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
+import { makeSession } from "@/test/fixtures";
+import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
+
+setupMswServer();
+
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+let mockPath = "/moderation";
+let mockSearch = "";
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
+  usePathname: () => mockPath,
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
+beforeEach(() => {
+  mockReplace.mockReset();
+  mockPush.mockReset();
+  mockPath = "/moderation";
+  mockSearch = "";
+});
+
+const marketMod = makeSession({ markets: ["PK"] });
+const globalMod = makeSession({ account: "admin", platformRole: "ops_admin" });
+
+const ITEM = {
+  id: "item-1",
+  listing: "listing-1",
+  ref_no: "RT-1001",
+  title: "3 bed house, DHA",
+  market: "PK",
+  listing_status: "pending_review",
+  owner_type: "private",
+  reason: "review",
+  status: "open",
+  flags: ["price_outlier", "reposted_after_takedown", "mystery_check"],
+  priority: 0,
+  due_at: "2026-12-08T10:00:00Z",
+  overdue: false,
+  report_count: 0,
+  reason_code: "",
+  note: "",
+  decided_at: null,
+  created_at: "2026-12-07T10:00:00Z",
+};
+const DETAIL = { ...ITEM, description: "Corner plot.", price: 25000000, currency: "PKR", appeal_text: "", digest: "d1", reports: [] };
+
+function page(results: unknown[], count = results.length, next: string | null = null) {
+  return { count, next, previous: null, results };
+}
+
+describe("rules", () => {
+  it("offers only what the backend accepts for the listing's status", () => {
+    expect(allowedDecisions("pending_review")).toEqual(["approve", "reject", "suspend"]);
+    expect(allowedDecisions("published")).toEqual(["approve", "suspend", "dismiss"]);
+    expect(allowedDecisions("suspended")).toEqual(["approve", "dismiss"]);
+    expect(allowedDecisions("draft")).toEqual(["dismiss"]);
+    expect(needsReasonCode("reject") && needsReasonCode("suspend") && !needsReasonCode("approve")).toBe(true);
+    expect(decisionLabel("approve", "suspended")).toBe("reinstate");
+    expect(decisionLabel("dismiss", "suspended")).toBe("keepDown");
+    expect(decisionLabel("approve", "published")).toBe("keep");
+  });
+
+  it("reads filters from the URL safely", () => {
+    expect(readFilters(new URLSearchParams("status=bogus&reason=appeal&market=pk&page=-3"))).toEqual({ status: "open", reason: "appeal", market: "PK", page: 1 });
+    expect(readFilters(new URLSearchParams("market=../x&page=2"))).toEqual({ status: "open", reason: "", market: "", page: 2 });
+    expect(queueQuery({ reason: "appeal", market: "" })).toBe("?reason=appeal");
+  });
+
+  it("sends moderators who have no other workspace to /moderation after sign-in", () => {
+    expect(loginDestination(marketMod, "/legacy")).toBe("/moderation");
+    expect(loginDestination(globalMod, "/legacy")).toBe("/admin");
+  });
+});
+
+describe("guard", () => {
+  it("signed out → sign-in with next", async () => {
+    mockPath = "/moderation/items";
+    mockSearch = "reason=appeal";
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(SESSION_QUERY_KEY, null);
+    renderWithProviders(<ModerationShell>x</ModerationShell>, { queryClient });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/login?next=${encodeURIComponent("/moderation/items?reason=appeal")}`));
+  });
+
+  it("no moderation scope → access denied, not the content", () => {
+    renderWithProviders(<ModerationShell>secret</ModerationShell>, { session: makeSession({ role: "owner" }) });
+    expect(screen.queryByText("secret")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("an admin without a moderating platform role is refused", () => {
+    renderWithProviders(<ModerationShell>secret</ModerationShell>, { session: makeSession({ account: "admin", platformRole: "support_admin" }) });
+    expect(screen.queryByText("secret")).not.toBeInTheDocument();
+  });
+
+  it("market moderator: shell with scope and sections", async () => {
+    const { container } = renderWithProviders(<ModerationShell>content</ModerationShell>, { session: marketMod });
+    expect(screen.getByText("content")).toBeInTheDocument();
+    expect(screen.getByText("Markets: PK")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Queues" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Appeals" })).toHaveAttribute("href", "/moderation/items?reason=appeal");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("global moderator: all markets", () => {
+    renderWithProviders(<ModerationShell>content</ModerationShell>, { session: globalMod });
+    expect(screen.getByText("All markets")).toBeInTheDocument();
+  });
+});
+
+describe("queues", () => {
+  it("shows counts per reason, overdue, and links to the filtered list", async () => {
+    server.use(
+      http.get(apiUrl("/moderation/queues/"), () =>
+        HttpResponse.json({ review: 4, edited: 1, reported: 2, appeal: 0, overdue: 3, threads: 0, markets: ["PK"] }),
+      ),
+    );
+    renderWithProviders(<QueuePage />, { session: marketMod });
+    const review = await screen.findByRole("link", { name: /Waiting for review/ });
+    expect(review).toHaveAttribute("href", "/moderation/items?reason=review");
+    expect(await within(review).findByText("4")).toBeInTheDocument();
+    expect(screen.getByText("3 items are past their deadline")).toBeInTheDocument();
+    // Thread reports are global only.
+    expect(screen.queryByText(/thread report/)).not.toBeInTheDocument();
+  });
+
+  it("error → retry", async () => {
+    server.use(http.get(apiUrl("/moderation/queues/"), () => apiError(500, "server_error", "boom")));
+    renderWithProviders(<QueuePage />, { session: marketMod });
+    expect(await screen.findByRole("button", { name: /try again|retry/i })).toBeInTheDocument();
+  });
+});
+
+describe("items", () => {
+  it("lists the queue with signals and keeps filters in the URL and the review link", async () => {
+    mockPath = "/moderation/items";
+    mockSearch = "reason=review";
+    const seen: string[] = [];
+    server.use(
+      http.get(apiUrl("/moderation/items/"), ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json(page([{ ...ITEM, priority: 2, report_count: 1, overdue: true }]));
+      }),
+    );
+    renderWithProviders(<ItemsPage />, { session: marketMod });
+    const link = (await screen.findAllByRole("link", { name: /3 bed house/ }))[0]!;
+    expect(link).toHaveAttribute("href", "/moderation/items/item-1?reason=review");
+    expect(seen[0]).toContain("status=open");
+    expect(seen[0]).toContain("reason=review");
+    expect(screen.getAllByText("High priority").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("3 flags").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Market" }));
+    fireEvent.click(await screen.findByRole("option", { name: "PK" }));
+    expect(mockReplace).toHaveBeenCalledWith("/moderation/items?reason=review&market=PK");
+  });
+
+  it("appeals title and an empty queue", async () => {
+    mockPath = "/moderation/items";
+    mockSearch = "reason=appeal";
+    server.use(http.get(apiUrl("/moderation/items/"), () => HttpResponse.json(page([]))));
+    renderWithProviders(<ItemsPage />, { session: marketMod });
+    expect(screen.getByRole("heading", { level: 1, name: "Appeals" })).toBeInTheDocument();
+    expect((await screen.findAllByText("Nothing waiting. The queue is clear.")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("review", () => {
+  function mockItem(detail: Record<string, unknown> = DETAIL, listing: "ok" | "forbidden" = "forbidden") {
+    server.use(
+      http.get(apiUrl("/moderation/items/item-1/"), () => HttpResponse.json(detail)),
+      http.get(apiUrl("/properties/listing-1/"), () =>
+        listing === "ok"
+          ? HttpResponse.json({ id: "listing-1", city: "Lahore", location: "DHA Phase 5", images: [{ id: "p1", url: "https://media.example/p1.jpg", thumbnail_url: "https://media.example/p1t.jpg", alt_text: "", caption: "Front" }] })
+          : apiError(404, "not_found", "Not found."),
+      ),
+      http.get(apiUrl("/moderation/items/"), () => HttpResponse.json(page([ITEM, { ...ITEM, id: "item-2" }]))),
+    );
+  }
+  const shell = (ui: React.ReactNode) => <ModerationShell>{ui}</ModerationShell>;
+
+  it("pending listing: flags explained, no photos for a market moderator, only allowed decisions", async () => {
+    mockItem();
+    mockPath = "/moderation/items/item-1";
+    const { container } = renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
+    expect(await screen.findByRole("heading", { level: 1, name: "3 bed house, DHA" })).toBeInTheDocument();
+    expect(screen.getByText("Unusual price")).toBeInTheDocument();
+    expect(screen.getByText("mystery_check")).toBeInTheDocument();
+    expect(screen.getByText("Reposted after a take-down")).toBeInTheDocument();
+    expect(screen.getByText("Listing: Pending review")).toBeInTheDocument();
+    expect(await screen.findByText(/Photos and address aren't available/)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Approve/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Return to the lister/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /No action/ })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("global moderator sees photos and place", async () => {
+    mockItem(DETAIL, "ok");
+    renderWithProviders(<ItemReviewPage id="item-1" />, { session: globalMod });
+    expect(await screen.findByRole("img", { name: "Front" })).toHaveAttribute("src", "https://media.example/p1t.jpg");
+    expect(screen.getByText("DHA Phase 5, Lahore")).toBeInTheDocument();
+  });
+
+  it("reject needs a reason; sends decision, digest, reason and note, then opens the next item", async () => {
+    mockItem();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.post(apiUrl("/moderation/items/item-1/decision/"), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...DETAIL, status: "rejected", reason_code: "incomplete", decided_at: "2026-12-07T11:00:00Z" });
+      }),
+    );
+    mockSearch = "reason=review";
+    renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
+    fireEvent.click(await screen.findByRole("radio", { name: /Return to the lister/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
+    expect(await screen.findByText("Choose the reason the lister will see.")).toBeInTheDocument();
+    expect(body).toBeNull();
+
+    fireEvent.click(screen.getByRole("combobox", { name: /Reason/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "Incomplete or unclear" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Note to the lister/ }), { target: { value: " Add photos " } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
+    await waitFor(() => expect(body).toEqual({ decision: "reject", seen: "d1", reason_code: "incomplete", note: "Add photos" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/moderation/items/item-2?reason=review"));
+  });
+
+  it("409 changed → explains and reloads the item", async () => {
+    let loads = 0;
+    mockItem();
+    server.use(
+      http.get(apiUrl("/moderation/items/item-1/"), () => {
+        loads += 1;
+        return HttpResponse.json({ ...DETAIL, digest: loads > 1 ? "d2" : "d1" });
+      }),
+      http.post(apiUrl("/moderation/items/item-1/decision/"), () => apiError(409, "moderation.changed", "Listing changed.")),
+    );
+    renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
+    fireEvent.click(await screen.findByRole("radio", { name: /Approve/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
+    expect(await screen.findByText(/changed the listing while you were reading/)).toBeInTheDocument();
+    await waitFor(() => expect(loads).toBeGreaterThan(1));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("409 changed with an unchanged digest says the server refused it (FBG-096)", async () => {
+    mockItem();
+    server.use(http.post(apiUrl("/moderation/items/item-1/decision/"), () => apiError(409, "moderation.changed", "Listing changed.")));
+    renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
+    fireEvent.click(await screen.findByRole("radio", { name: /Approve/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
+    expect(await screen.findByText(/known server problem/)).toBeInTheDocument();
+  });
+
+  it("appeal: shows the lister's text and offers reinstate / keep down; shortcuts pick a decision", async () => {
+    mockItem({ ...DETAIL, reason: "appeal", listing_status: "suspended", appeal_text: "Fixed the price." });
+    renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
+    expect(await screen.findByText("Fixed the price.")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Reinstate/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Keep it down/ })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "d" });
+    expect(screen.getByRole("radio", { name: /Keep it down/ })).toBeChecked();
+    // Shortcuts for decisions not offered are ignored.
+    fireEvent.keyDown(window, { key: "r" });
+    expect(screen.getByRole("radio", { name: /Keep it down/ })).toBeChecked();
+  });
+
+  it("decided item shows the outcome instead of the panel", async () => {
+    mockItem({ ...DETAIL, status: "approved", decided_at: "2026-12-07T11:00:00Z" });
+    renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
+    expect(await screen.findByText("Decided")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm decision" })).not.toBeInTheDocument();
+  });
+
+  it("other market or missing → not available", async () => {
+    server.use(http.get(apiUrl("/moderation/items/item-1/"), () => apiError(404, "not_found", "Not found.")));
+    renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
+    expect(await screen.findByRole("heading", { name: "Item not available" })).toBeInTheDocument();
+  });
+});
