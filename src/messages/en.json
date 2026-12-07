@@ -367,6 +367,8 @@
     "loading": "Loading your workspace…",
     "noAccessTitle": "No access to this workspace",
     "noAccessBody": "This organization isn't available to your account. It may have been removed, or the link is for someone else.",
+    "linkTitle": "This link isn't available to your account",
+    "linkBody": "None of your workspaces can open it. It may have been removed, reassigned, or sent to someone else.",
     "invalidOrgTitle": "This link isn't valid",
     "invalidOrgBody": "Check the address and try again.",
     "suspendedTitle": "This organization is suspended",
@@ -3583,5 +3585,8 @@
       }
     },
     "cancel": "Cancel"
+  },
+  "links": {
+    "opening": "Opening the link…"
   }
 }

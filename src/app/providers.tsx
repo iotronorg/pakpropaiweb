@@ -31,7 +31,7 @@ export function Providers({
   }, []);
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
       {/* Radix primitives (Tabs, Select, menus, radio groups) default to LTR; follow the page (KI-FE-042). */}
       <DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}>
         <QueryClientProvider client={queryClient}>

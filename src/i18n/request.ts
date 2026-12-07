@@ -11,6 +11,9 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
+    // next-intl's own date formatting is not used (dates go through lib/format with the person's
+    // display time zone); a fixed zone only keeps server and browser identical (ENVIRONMENT_FALLBACK).
+    timeZone: 'UTC',
     messages: (await import(`../messages/${locale}.json`)).default,
   };
 });

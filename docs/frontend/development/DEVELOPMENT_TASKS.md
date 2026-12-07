@@ -6,7 +6,7 @@ Complete backlog for the RealTron web frontend. Phases, milestones and acceptanc
 **Priority:** P0 (MVP‑critical) · P1 (MVP) · P2 (post‑MVP) · P3 (later).
 **ID scheme:** `FE-<AREA>-nnn` (FOUND, AUTH, SHELL, ACC, ORG, PROP, CRM, WA, CAL, MOD, PUB, ADMIN, AI, ANL, QA). Roadmap's `F-<phase><nn>` notation is superseded by these IDs.
 
-Last updated: 2026‑12‑03 (session 29: FE‑FOUND‑013, FE‑FOUND‑016 and FE‑FOUND‑017 completed; FE‑FOUND‑012 waits for approval of the `orval` package; session 24: FE‑ORG‑005 and the legal pages completed; session 23: FE‑AUTH‑005 and FE‑CRM‑012 completed; Phase 1 summary row corrected; session 22: FE‑AUTH‑004 completed; session 21: FE‑AUTH‑006 completed; session 20: FE‑ACC‑001 completed — privacy & data; session 19: FE‑ACC‑001 part 1 — profile, password, notifications; session 18: FE‑AUTH‑003 MFA setup + recovery codes completed; session 17: FE‑AUTH‑002 two‑step sign‑in completed; session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
+Last updated: 2026‑12‑07 (session 30: FE‑FOUND‑020 and FE‑PUB‑001 completed; session 29: FE‑FOUND‑013, FE‑FOUND‑016 and FE‑FOUND‑017 completed; FE‑FOUND‑012 waits for approval of the `orval` package; session 24: FE‑ORG‑005 and the legal pages completed; session 23: FE‑AUTH‑005 and FE‑CRM‑012 completed; Phase 1 summary row corrected; session 22: FE‑AUTH‑004 completed; session 21: FE‑AUTH‑006 completed; session 20: FE‑ACC‑001 completed — privacy & data; session 19: FE‑ACC‑001 part 1 — profile, password, notifications; session 18: FE‑AUTH‑003 MFA setup + recovery codes completed; session 17: FE‑AUTH‑002 two‑step sign‑in completed; session 16: FE‑ORG‑006 setup guide + go‑live checklist completed; session 15: FE‑ACC‑002 invitations completed; session 14: FE‑ORG‑004 Team completed; FE‑ACC‑002 marked next; session 13: FE‑ORG‑002 completed — profile + agency licence, branding, features; agent BRN noted on FE‑ACC‑001; session 11: FE‑ORG‑003 split — part 1 WhatsApp settings Completed, onboarding + go‑live → new FE‑ORG‑006; summary counts corrected for Phases 3 and 8; session 10: FE‑CRM‑010 and FE‑CRM‑008 (bulk assign) completed, FE‑CRM‑011 added, FE‑CRM‑012 added Blocked; session 9: FE‑CRM‑007 completed, new FE‑CRM‑009 completed, FE‑CRM‑010 added). Backend session 46 closed FBG‑001…061 (except Future items): every task that was Blocked only on those gaps is now Pending — **verify the shipped contract in the backend code before building** (API map §15 lists differences from the proposals).
 
 ---
 
@@ -14,11 +14,11 @@ Last updated: 2026‑12‑03 (session 29: FE‑FOUND‑013, FE‑FOUND‑016 and
 
 | Milestone | Phase | Tasks | Completed | In Progress | Blocked | Pending |
 |---|---|---|---|---|---|---|
-| M‑FE‑0 Foundation | 0 | 22 | 19 | 0 | 0 | 3 |
+| M‑FE‑0 Foundation | 0 | 22 | 20 | 0 | 0 | 2 |
 | M‑FE‑1 Workspace usable | 1 | 17 | 17 | 0 | 0 | 0 |
 | M‑FE‑2 Listing v2 | 2 | 8 | 8 | 0 | 0 | 0 |
 | M‑FE‑3 Agent workspace pilot | 3 | 17 | 17 | 0 | 0 | 0 |
-| M‑FE‑4 Link pages & moderation | 4 | 6 | 0 | 0 | 0 | 6 |
+| M‑FE‑4 Link pages & moderation | 4 | 6 | 1 | 0 | 0 | 5 |
 | M‑FE‑5 Admin minimum | 7a | 7 | 0 | 0 | 0 | 7 |
 | M‑FE‑MVP | 8 | 8 | 0 | 0 | 0 | 8 |
 | Post‑MVP | 5, 6, 7b | 3 | 0 | 0 | 0 | 3 |
@@ -171,8 +171,14 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 - **Files:** `src/app/dev/ui/page.tsx`, `src/features/dev/ComponentGallery.tsx`, `src/proxy.ts`
 
 ### FE-FOUND-020 · Playwright projects (desktop, mobile 375, RTL)
-- **Status:** Pending · **Priority:** P1
-- **Notes:** Local Playwright 1.60 expects a browser build that isn't downloaded (`chromium_headless_shell-1223`); session 2 screenshots used the installed `-1254` shell via `executablePath`. Run `npx playwright install chromium` before adding projects.
+- **Status:** Completed (session 30) · **Priority:** P1
+- **Description:** Projects `desktop`, `mobile-375` (375×812, touch) and `rtl` (Arabic locale cookie) in `playwright.config.ts`; smoke specs run in all three, legacy specs on desktop only. `npm run e2e` uses `next dev`; `npm run build && E2E_SERVER=start npm run e2e` uses `next start`. The cookie banner starts answered.
+- **Mocks:** `tests/support/api.ts` answers the API in the browser (`page.route`): an owner session from a real‑shaped `auth/me/`, real shapes for the non‑page endpoints (copied from the Jest MSW fixtures), empty pages for plain lists, 404 for anything else (so a widget shows its own error instead of reading a wrong shape); the realtime socket is accepted and stays quiet. Helpers: `watchErrors` (page errors and console errors fail the test; a test lists the statuses it expects), `expectNoHorizontalScroll`, `expectDirection`, `msg()` (texts from the app's own message files in the project's language).
+- **Smoke specs:** `tests/smoke/public.spec.ts` — six public pages, sign‑in form posts `{identifier, password}` and shows the wrong‑password message, signed‑out `/w/...` goes to `/login?next=`; `tests/smoke/workspace.spec.ts` — Home, Leads, Inbox, Tasks, Calendar, Listings, Team, Settings, Account; navigation to Leads (side nav, or the phone bottom bar / More sheet); no‑access screen for a person without membership. Each checks heading, `dir`/`lang`, no sideways scroll and no errors.
+- **Acceptance:** projects exist ✔; one smoke spec per project against `next start` ✔ (67/67 incl. legacy); same on `next dev`, twice ✔. Signed‑in pages run on browser mocks, not the fecheck stack: real‑backend journeys are FE‑QA‑002.
+- **Also:** legacy specs repaired (handover spec had no session cookie, deal‑lock button is now "Pay by Card"); next‑intl `timeZone` fixed to UTC (KI‑FE‑103).
+- **Files:** `playwright.config.ts`, `package.json` (`e2e` script), `tests/support/api.ts`, `tests/smoke/{public,workspace}.spec.ts`, `tests/{agent-handover,deal-lock}.spec.ts`, `src/i18n/request.ts`, `src/app/providers.tsx`
+- **Tests:** see TESTING_STATUS session 30.
 
 ### FE-FOUND-021 · UI primitives batch 3
 - **Status:** Completed (session 5) · **Priority:** P1 · **Depends on:** FE‑FOUND‑008 · packages `cmdk@1.1`, `@tanstack/react-table@8.21` (owner‑approved)
@@ -252,10 +258,10 @@ Phase 1–8 tasks are module‑level; they are split into smaller tasks when the
 |---|---|---|---|---|
 | FE-MOD-001 | Moderation workspace: queues, review, decisions, appeals | P1 | Pending | FE‑FOUND‑014 |
 | FE-MOD-002 | Duplicates and thread reports (global moderators) | P1 | Pending | FE‑MOD‑001 |
-| FE-PUB-001 | Link resolver for backend‑emitted paths | P1 | Pending | FE‑AUTH‑001 |
+| FE-PUB-001 | Link resolver for backend‑emitted paths | P1 | **Completed** (session 30, verified live on `c045d69`) — `/leads/{id}`, `/leads/{id}/tasks`, `/appointments/{id}`, `/viewings/{id}[/feedback]`, `/threads/{id}`, `/inbox/whatsapp/{id}` (the paths emails add to `FRONTEND_URL`, which had no page). Asks the detail endpoint once per membership, primary first (≤ 10), with `X-Organization-ID`; 403/404 → next; first answer → `/w/{org}/…` (object `organization_id` when it is a membership); none → "This link isn't available to your account" (`AccessDenied` reason `link`, no details, own workspaces listed); 5xx/network → retry. Threads open only on the responder side (`side: "user"` → unavailable until FE‑PUB‑004). Signed out → `/login?next=` (proxy rule = workspaces). Path table shared with notifications (`lib/links`). `/listings/{id}` and `/saved-searches/{id}` left to FE‑PUB‑002/003. Files: `lib/links/index.ts`, `features/links/*`, `app/{leads,appointments,viewings,threads,inbox}/**`, `proxy.ts`, `features/workspace/AccessDenied.tsx`, `features/notifications/links.ts`, messages. Tests `link-resolver.test.tsx` (13), `proxy.test.ts` (+1), `tests/smoke/links.spec.ts` (3 × 3 projects) | FE‑AUTH‑001 |
 | FE-PUB-002 | Public listing page (SSR) + owner status banner | P1 | Pending | FE‑FOUND‑004 |
-| FE-PUB-003 | Viewing page (+ .ics), feedback, saved search + stop | P1 | Pending | FE‑PUB‑001 |
-| FE-PUB-004 | Consumer thread, compare page, OTP sheet, `/client` | P1 | Pending | FE‑PUB‑001 |
+| FE-PUB-003 | Viewing page (+ .ics), feedback, saved search + stop | P1 | Pending | FE‑PUB‑001 · note: `/viewings/[id]` and `/viewings/[id]/feedback` exist as resolver pages (professional side) and the proxy sends signed‑out visitors to sign‑in; the consumer page must take over for clients and the signed‑out token/OTP case |
+| FE-PUB-004 | Consumer thread, compare page, OTP sheet, `/client` | P1 | Pending | FE‑PUB‑001 · note: `/threads/[id]` is the resolver page today; render the consumer thread when `side` is `user` and let signed‑out consumers reach the OTP sheet (proxy `LINK_PREFIXES`) |
 
 ## Phase 7a — Platform admin minimum (M‑FE‑5)
 

@@ -894,3 +894,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** three tasks complete; uncommitted (owner commits).
 
 **Next session starts with:** FE‑FOUND‑020 — `npx playwright install chromium`, then projects in `playwright.config.ts`.
+
+## Session 30 — 2026‑12‑07
+
+**Objective:** the next ready tasks: FE‑FOUND‑020 (Playwright projects), then FE‑PUB‑001 (link resolver).
+
+**Starting state:** HEAD `c745861`, working tree clean. Correction: that commit (message "session 28") also holds session 29's work, so sessions 25 to 29 are committed; the status file said they were uncommitted. `orval` (FE‑FOUND‑012) still unanswered.
+
+**Tasks completed:** FE‑FOUND‑020; FE‑PUB‑001 (verified live). KI‑FE‑015 fixed; KI‑FE‑103 new and fixed. Nothing half done.
+
+**Files created:** `tests/support/api.ts`, `tests/smoke/{public,workspace,links}.spec.ts`, `src/lib/links/index.ts`, `src/features/links/{resolve.ts,LinkResolverPage.tsx,index.ts}`, `src/app/{leads/[id],leads/[id]/tasks,appointments/[id],viewings/[id],viewings/[id]/feedback,threads/[id],inbox/whatsapp/[id]}/page.tsx`, `src/__tests__/link-resolver.test.tsx`.
+
+**Files modified:** `playwright.config.ts`, `package.json` (`e2e` script only), `eslint.config.mjs` (lint scope), `tests/{agent-handover,deal-lock}.spec.ts`, `src/proxy.ts`, `src/features/workspace/AccessDenied.tsx`, `src/features/notifications/links.ts`, `src/i18n/request.ts`, `src/app/providers.tsx`, `src/messages/{en,ur,ar}.json`, `src/__tests__/proxy.test.ts`; trackers, screen inventory, architecture §4.4, documentation changelog.
+
+**Bugs fixed:** emailed notification links (`FRONTEND_URL` + path) had no page (404); legacy E2E specs couldn't run (browser missing, no session cookie, renamed button); next‑intl warned on every server render (no `timeZone`).
+
+**Tests executed:** see TESTING_STATUS session 30 (Jest 650/650, Playwright 76/76 on `next start`, tsc, lint unchanged, build, live check on an isolated backend).
+
+**Decisions:** FE‑ADR‑045 (smoke E2E on browser mocks, three projects), FE‑ADR‑046 (link resolver probes memberships, one path table).
+
+**Problems encountered:** the first generic mock (a page for every endpoint) crashed the `/w` shell (`organizations/invites/` is a plain list). Fixed by using real shapes and a 404 fallback. One cold‑server failure of the sign‑in smoke test, not reproduced in later runs; the test was made stricter. The first live seed failed twice (organization creation adds the owner membership; Lead has no name/phone). The seed was fixed and the database recreated.
+
+**Blockers:** none. FE‑FOUND‑012 waits for the `orval` answer.
+
+**Stopped at:** both tasks complete; isolated stack removed; uncommitted (owner commits).
+
+**Next session starts with:** FE‑MOD‑001 with FE‑FOUND‑022. Read SCR‑MOD‑* and the moderation API rows first, then check each endpoint in `pakpropai/apps/moderation`.

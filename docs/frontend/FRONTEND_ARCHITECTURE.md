@@ -148,6 +148,8 @@ Paths sent by the backend (`/appointments/{id}`, `/leads/{id}/tasks`, `/threads/
 2. If signed in: fetch the object **without** an org header (backend uses the primary membership) — if it fails with 404/403, retry with each other membership's org ID in turn (max N memberships; stop at first success). Then redirect to `/w/{orgId}/…`. **FBG‑041** proposes returning `organization_id` on these objects (or a `GET resolve/?path=` endpoint) to avoid probing.
 3. If no membership can see it: show "This link isn't available to your account" without details.
 
+**Status (session 30, FE‑PUB‑001, FE‑ADR‑046):** built for `/leads/{id}`, `/leads/{id}/tasks`, `/appointments/{id}`, `/viewings/{id}[/feedback]`, `/threads/{id}` (responder side) and `/inbox/whatsapp/{id}`. Every membership is asked with its own `X-Organization-ID`, primary first, at most 10; the object's `organization_id` (FBG‑041) picks the workspace. Path shapes are shared with in‑app notifications (`lib/links`). `/listings/{id}` and `/saved-searches/{id}` belong to the public pages (FE‑PUB‑002/003).
+
 ### 4.5 Migration of existing routes
 
 | Old | New | Action |

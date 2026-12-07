@@ -1,0 +1,176 @@
+/**
+ * Browser-side API mocks and page checks for Playwright specs (FE-FOUND-020).
+ *
+ * The app calls the API from the browser (`NEXT_PUBLIC_API_URL`, default
+ * http://localhost:8000/api/v1), so `page.route` can answer it. The proxy only
+ * checks that a session cookie exists for `/w` and `/account`; the session
+ * itself comes from the mocked `auth/me/`.
+ */
+import { expect, type Page, type Route, type TestInfo } from "@playwright/test";
+import en from "../../src/messages/en.json";
+import ar from "../../src/messages/ar.json";
+
+export const ORG_ID = "11111111-2222-4333-8444-555555555555";
+
+export type MockOptions = {
+  /** Organization role of the signed-in person; `null` = no membership. */
+  role?: string | null;
+  /** Extra answers by path below `/api/v1/` (e.g. `"leads/stats/"`), checked before the fallback. */
+  routes?: Record<string, unknown>;
+};
+
+const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
+const EMPTY_CURSOR = { results: [], next_cursor: null };
+const enquiries = { received: 0, answered: 0, unanswered: 0, median_first_reply_minutes: null, answered_within_1h_pct: null };
+
+/**
+ * Real response shapes (same as the Jest MSW fixtures) for endpoints that are
+ * not plain pages. Anything not listed here or in LIST_PATHS answers 404, so a
+ * widget shows its own error state instead of reading the wrong shape.
+ */
+const DEFAULTS: Record<string, unknown> = {
+  "whatsapp/config/": { phone_number_id: "", display_phone: "", is_active: false, webhook_verified_at: null, ai_enabled: true },
+  "leads/stats/": { hot_leads: 0, unassigned: 0, avg_score: null, new_today: 0 },
+  "leads/pipeline/board/": {
+    organization: ORG_ID,
+    stages: [
+      { id: "s1", key: "new", name: "New", kind: "open", position: 1, count: 0, leads: [] },
+      { id: "s2", key: "won", name: "Won", kind: "won", position: 2, count: 0, leads: [] },
+    ],
+  },
+  "reports/agent-performance/": {
+    agents: [],
+    totals: { enquiries, viewings: { scheduled: 0, completed: 0, no_show: 0, cancelled: 0 }, leads: { assigned: 0, qualified: 0, closed: 0 } },
+  },
+  "organizations/me/ai-stats/": {
+    summary: { total_leads: 0, hot_leads: 0, routing_queue: 0, agent_assigned: 0, qualified_leads: 0, new_this_week: 0, leads_with_convos: 0, chat_success_rate: 0 },
+    recent_conversations: [],
+  },
+  "ai/token-budget/": { used: 0, limit: 10000, percent: 0, state: "ok" },
+  "billing/usage/": { plan: "basic", limits: {}, usage: {} },
+  "inbox/": EMPTY_CURSOR,
+  "properties/mine/": [],
+  "auth/csrf/": {},
+  "organizations/invites/": [],
+  "organizations/me/members/": [],
+  "organizations/me/invites/": [],
+  "leads/tasks/assignees/": [],
+  "leads/pipeline/stages/": {
+    results: [
+      { id: "s1", key: "new", name: "New", kind: "open", position: 1, archived: false },
+      { id: "s2", key: "won", name: "Won", kind: "won", position: 2, archived: false },
+    ],
+  },
+};
+
+/** Plain paginated lists: an empty page. */
+const LIST_PATHS = new Set([
+  "leads/",
+  "leads/tasks/",
+  "leads/appointments/",
+  "properties/",
+  "notifications/",
+]);
+
+function meBody(role: string | null) {
+  return {
+    id: "e2e-user",
+    name: "Sara Ahmed",
+    phone: "+923001234567",
+    email: "sara@example.com",
+    role: "developer",
+    locale: null,
+    time_zone: "Asia/Karachi",
+    effective_time_zone: "Asia/Karachi",
+    mfa_enabled: false,
+    mfa_required: false,
+    features: {},
+    moderator_markets: [],
+    is_global_moderator: false,
+    active_organization_id: role ? ORG_ID : null,
+    memberships: role
+      ? [{ organization_id: ORG_ID, organization_name: "Crescent Homes", role, is_primary: true, market: "PK", features: {} }]
+      : [],
+  };
+}
+
+/** Answer every API call in the browser: the session, `routes`, then an empty page for anything else. */
+export async function mockApi(page: Page, opts: MockOptions = {}) {
+  const role = opts.role === undefined ? "owner" : opts.role;
+  const routes: Record<string, unknown> = { ...DEFAULTS, "auth/me/": meBody(role), ...opts.routes };
+
+  const unknown = new Set<string>();
+  await page.route(/\/api\/v1\//, async (route: Route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace(/^.*\/api\/v1\//, "");
+    if (path in routes) return route.fulfill({ json: routes[path] });
+    if (route.request().method() !== "GET") return route.fulfill({ status: 204, body: "" });
+    if (LIST_PATHS.has(path)) return route.fulfill({ json: EMPTY_PAGE });
+    // Includes agents/me/ (no agent profile) and markets/* (built-in market values).
+    unknown.add(path);
+    return route.fulfill({
+      status: 404,
+      json: { detail: "Not found.", error_info: { status: 404, code: "not_found", message: "Not found." }, request_id: "e2e" },
+    });
+  });
+
+  // Live updates: accept the socket and stay quiet.
+  await page.routeWebSocket(/\/ws\//, () => {});
+  /** Paths that got the 404 fallback (for writing new mocks). */
+  return { unknown };
+}
+
+/** Sign in as far as the proxy is concerned. */
+export async function signIn(page: Page, opts: MockOptions = {}) {
+  const mocks = await mockApi(page, opts);
+  await page.context().addCookies([
+    { name: "access_token", value: "e2e", domain: "localhost", path: "/" },
+    { name: "user_role", value: "developer", domain: "localhost", path: "/" },
+  ]);
+  return mocks;
+}
+
+/**
+ * Collect uncaught page errors and console errors. Call before `goto`, check
+ * with `expectClean()` at the end.
+ */
+export function watchErrors(page: Page, opts: { expectedStatuses?: number[] } = {}) {
+  const statuses = [404, ...(opts.expectedStatuses ?? [])].join("|");
+  const expected = new RegExp(`status of (${statuses})\\b`);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const text = m.text();
+    // Mocked 404s (agents/me, markets), statuses the test asked for, and dev-only noise.
+    if (expected.test(text) || /Download the React DevTools|\[HMR\]|\[Fast Refresh\]/.test(text)) return;
+    errors.push(`console: ${text}`);
+  });
+  return {
+    expectClean: () => expect(errors, errors.join("\n")).toEqual([]),
+  };
+}
+
+/** The page fits the viewport: no sideways scrolling (the 375 px rule). */
+export async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "page scrolls sideways").toBeLessThanOrEqual(1);
+}
+
+/** `dir`/`lang` on <html> match the project (Arabic for `rtl`). */
+export async function expectDirection(page: Page, info: TestInfo) {
+  const rtl = info.project.name === "rtl";
+  await expect(page.locator("html")).toHaveAttribute("dir", rtl ? "rtl" : "ltr");
+  await expect(page.locator("html")).toHaveAttribute("lang", rtl ? "ar" : "en");
+}
+
+export const isRtl = (info: TestInfo) => info.project.name === "rtl";
+export const isPhone = (info: TestInfo) => info.project.name === "mobile-375";
+
+/** A message from the app's own files in the project's language (Arabic for `rtl`), by dotted key. */
+export function msg(info: TestInfo, key: string): string {
+  const messages = isRtl(info) ? ar : en;
+  const value = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], messages);
+  if (typeof value !== "string") throw new Error(`no message ${key}`);
+  return value;
+}

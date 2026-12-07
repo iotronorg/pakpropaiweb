@@ -43,6 +43,18 @@ describe("proxy", () => {
     expect(location(proxy(request("/403", { access_token: "t" })))).toBeNull();
   });
 
+  it("backend links (FE-PUB-001): signed in → the resolver page whatever the account type; signed out → login with next", () => {
+    for (const path of ["/leads/l1", "/leads/l1/tasks", "/appointments/7", "/viewings/7", "/viewings/7/feedback", "/threads/t1", "/inbox/whatsapp/s1"]) {
+      expect(location(proxy(request(path, { access_token: "t", user_role: "agent" })))).toBeNull();
+      expect(location(proxy(request(path, { access_token: "t", user_role: "developer" })))).toBeNull();
+      expect(location(proxy(request(path, { refresh_token: "r" })))).toBeNull();
+      expect(location(proxy(request(path)))).toBe(`http://app.test/login?next=${encodeURIComponent(path)}`);
+    }
+    // Only these shapes: a lookalike top-level path keeps the legacy rule.
+    expect(isWorkspacePath("/leadsx/1")).toBe(false);
+    expect(isWorkspacePath("/inbox")).toBe(false);
+  });
+
   it("sends signed-out visitors to login with next", () => {
     const res = proxy(request("/w/me?tab=leads"));
     expect(location(res)).toBe(`http://app.test/login?next=${encodeURIComponent("/w/me?tab=leads")}`);

@@ -420,3 +420,15 @@ Meaningful implementation changes, newest last.
 - **Code:** `lib/realtime/{manager,routes,react}`; `RealtimeProvider` in `OrgWorkspaceGuard` (primary organization only, FBG‑092); `RealtimeIndicator` in the header.
 - **API:** `ws/agent/org/{org}/`, cookie on upgrade; events from API map §15.6; `{"type":"ping"}` → `pong`.
 - **Verified live:** see TESTING_STATUS session 29.
+
+### 2026‑12‑07 · FE‑FOUND‑020 · Playwright projects (session 30)
+- **Code:** `playwright.config.ts` (projects `desktop`, `mobile-375`, `rtl`; `E2E_SERVER=start` for `next start`), `tests/support/api.ts` (browser API mocks, error watcher, layout checks, `msg()`), `tests/smoke/{public,workspace}.spec.ts`, `npm run e2e`.
+- **Design:** see FE‑ADR‑045. Signed‑in pages need only a cookie for the proxy plus a mocked `auth/me/`; no backend.
+- **Fixes on the way:** legacy specs (`agent-handover` cookies, `deal-lock` button label); next‑intl `timeZone` (KI‑FE‑103).
+- **Verified:** 67/67 on `next start` and twice on `next dev` (TESTING_STATUS session 30).
+
+### 2026‑12‑07 · FE‑PUB‑001 · Link resolver (session 30)
+- **Why:** the backend adds `FRONTEND_URL` + `path` to notification emails (`notifications/delivery.py`); `/leads/…`, `/viewings/…`, `/threads/…` had no page, so every emailed link was a 404.
+- **Code:** `lib/links/index.ts` (path shapes → kind/id; `/w` screen per kind; ids checked), `features/links/{resolve.ts,LinkResolverPage.tsx}`, seven thin route pages, `proxy.ts` (`LINK_PREFIXES` follow the workspace rule), `AccessDenied` reason `link`, messages `workspace.linkTitle/linkBody`, `links.opening` (en/ur/ar). Notifications now use the same table (behaviour unchanged, its tests pass).
+- **API:** `GET leads/{id}/`, `leads/appointments/{id}/`, `threads/{id}/`, `inbox/whatsapp/{id}/` with `X-Organization-ID` per membership. Checked in the backend: no header = primary membership; another org's id = 403; object outside the org = 404 (`core/permissions.get_active_membership`, `enquiries/services.responder_q`).
+- **Verified:** Jest, Playwright smoke in three projects, live on an isolated backend (TESTING_STATUS session 30). ADR: FE‑ADR‑046.

@@ -35,8 +35,12 @@ function makeLead(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** The signed-in user, as the session bootstrap answers it. */
+/** The signed-in user, as the session bootstrap answers it; the proxy needs the session cookies for /agent. */
 async function seedAuth(page: Page) {
+  await page.context().addCookies([
+    { name: "access_token", value: "e2e", domain: "localhost", path: "/" },
+    { name: "user_role", value: "agent", domain: "localhost", path: "/" },
+  ]);
   await page.route("**/api/v1/auth/me/", (route) =>
     route.fulfill({ json: { id: AGENT_ID, phone: "+923001234567", name: "Agent Smith", role: "agent", memberships: [] } }),
   );

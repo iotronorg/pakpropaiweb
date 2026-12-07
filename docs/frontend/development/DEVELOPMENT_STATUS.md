@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑03 · end of session 29 · branch `development` @ `2a4c315` + uncommitted sessions 25 to 29. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
+Last updated: 2026‑12‑07 · end of session 30 · branch `development` @ `c745861` (sessions 25 to 29 committed by the owner) + uncommitted session 30. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
 
 ## Snapshot
 
@@ -8,14 +8,15 @@ Last updated: 2026‑12‑03 · end of session 29 · branch `development` @ `2a4
 |---|---|
 | **Project phase** | Phase 0 foundation (finishing) + Phase 1 core workspace + Phase 2/3 in parallel |
 | **Current milestone** | M‑FE‑0 Foundation ready (M‑FE‑1 in parallel) |
-| **Phase 0 progress** | 19 of 22 Completed (86 %; FE‑FOUND‑013/016/017 s29), 0 Blocked, 3 Pending (FE‑FOUND‑012 waits for approval of `orval`; ‑020, ‑022) |
+| **Phase 0 progress** | 20 of 22 Completed (91 %; FE‑FOUND‑020 s30), 0 Blocked, 2 Pending (FE‑FOUND‑012 waits for approval of `orval`; FE‑FOUND‑022 is built with its first screens) |
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | **17 of 17 Completed** (last: FE‑CRM‑011, s28) |
-| **MVP progress** | 61 of 85 tracked MVP tasks Completed (72 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑FOUND‑017 — realtime manager (session 29, verified live); also FE‑FOUND‑013 lint rules and FE‑FOUND‑016 message checks |
-| **Current task** | None open. Next: FE‑FOUND‑020, then FE‑PUB‑001 / FE‑MOD‑001 (with FE‑FOUND‑022) |
-| **Current module** | Phase 0: three tasks left |
+| **Phase 4 progress** | 1 of 6 Completed (FE‑PUB‑001, s30) |
+| **MVP progress** | 63 of 85 tracked MVP tasks Completed (74 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑PUB‑001 — link resolver (session 30, verified live); also FE‑FOUND‑020 Playwright projects |
+| **Current task** | None open. Next: FE‑MOD‑001 with FE‑FOUND‑022 (moderation guard) |
+| **Current module** | Phase 4 (link pages & moderation); Phase 0 has two tasks left |
 
 ## Completed features (verified)
 
@@ -79,6 +80,8 @@ Last updated: 2026‑12‑03 · end of session 29 · branch `development` @ `2a4
 - Design‑system lint rule (FE‑FOUND‑013, s29): palette colours, hex values and left/right utilities are errors in migrated code, plus no `fetch` or raw HTML there.
 - Message checks (FE‑FOUND‑016, s29): same keys in en/ur/ar, valid ICU, same placeholders, every key used in code exists. Design‑system primitives speak Urdu and Arabic (`ui` messages); toasts swipe the RTL way.
 - Live updates (FE‑FOUND‑017, s29, verified live): one socket per tab in the primary organization; events refresh the screens that show them, a reconnect refreshes all; header note when reconnecting or offline.
+- Playwright projects (FE‑FOUND‑020, s30): desktop, 375 px phone and Arabic RTL; smoke specs for public pages, nine workspace pages, navigation, no‑access and links, on browser API mocks (no backend); `npm run e2e`, or `E2E_SERVER=start` for the production server. Legacy specs repaired.
+- Link resolver (FE‑PUB‑001, s30, verified live): emailed and notification links (`/leads/{id}`, `/leads/{id}/tasks`, `/appointments/{id}`, `/viewings/{id}[/feedback]`, `/threads/{id}`, `/inbox/whatsapp/{id}`) open in the workspace that owns the object; otherwise "This link isn't available to your account"; signed out → sign in and back.
 
 ## In progress
 
@@ -105,20 +108,20 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Current known state
 
-- Typecheck clean; 636/636 Jest tests pass (56 suites); production build passes (session 29).
+- Typecheck clean; 650/650 Jest tests pass (57 suites); Playwright 76/76 on `next start`; production build passes (session 30).
 - Lint: 51 problems (20 errors / 31 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; solo agents and moderators still use legacy dashboards (their workspaces aren't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Sessions 25 to 29 are uncommitted (owner commits); HEAD is `2a4c315`.
+- Session 30 is uncommitted (owner commits); HEAD is `c745861`, which holds sessions 25 to 29 (its message says "session 28").
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action
 
-1. **Owner:** approve or refuse the dev dependency `orval` for FE‑FOUND‑012 (typed API client).
-2. **FE‑FOUND‑020** Playwright projects (desktop, 375 px, RTL): run `npx playwright install chromium` first (KI‑FE‑015), then add projects to `playwright.config.ts` and one smoke spec per project against `next start` (with the fecheck stack for signed‑in pages).
-3. Then FE‑PUB‑001 (link resolver) and FE‑MOD‑001 with FE‑FOUND‑022 (guards built with the first moderation screen).
+1. **Owner:** approve or refuse the dev dependency `orval` for FE‑FOUND‑012 (typed API client). Still unanswered.
+2. **FE‑MOD‑001** moderation workspace, built with **FE‑FOUND‑022** (moderation guard, `/suspended`): read SCR‑MOD‑* in the screen inventory and the moderation rows of the API map, check each endpoint in `pakpropai/apps/moderation` (queues, decisions with reason codes, appeals; market scope from `auth/me/` `moderator_markets` / `is_global_moderator`), then build `/moderation` behind the guard. Add the new paths to the lint scope and a smoke spec.
+3. Alternative if moderation is too large for one session: **FE‑PUB‑002** public listing page (`/listings/[id]`, SSR, `public/listings/{slug_or_id}/`).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097; sign‑in limit FBG‑089; plan counts FBG‑090.
 
 Local backend recipe (sessions 5–20; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).

@@ -16,6 +16,9 @@ const MIGRATED = [
   "src/app/w/**/*.{ts,tsx}",
   "src/app/account/**/*.{ts,tsx}",
   "src/app/{403,login,register,forgot-password,terms,privacy-policy}/**/*.{ts,tsx}",
+  // FE-PUB-001 link resolver pages
+  "src/app/{leads,appointments,viewings,threads,inbox}/**/*.{ts,tsx}",
+  "src/lib/links/**/*.ts",
 ];
 
 const eslintConfig = defineConfig([

@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 30: FE‑FOUND‑020, FE‑PUB‑001
+
+- Screen inventory: SCR‑PUB‑010 link resolver built (now also `/leads/[id]`, `/viewings/[id][/feedback]`, `/inbox/whatsapp/[id]`).
+- Architecture §4.4: status as built (membership probing with `X-Organization-ID`; FBG‑041 `organization_id` used to pick the workspace).
+- Decisions FE‑ADR‑045 (smoke E2E on browser mocks, three Playwright projects) and FE‑ADR‑046 (link resolver probes memberships; one path table).
+
 ## 2026-12-03 — Frontend session 29: FE‑FOUND‑013, ‑016, ‑017
 
 - Gap FBG‑092 added (live updates only in the primary organization).

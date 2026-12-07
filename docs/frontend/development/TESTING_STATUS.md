@@ -504,3 +504,37 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 **Not checked live:** message, hand‑off and notification events (need WhatsApp traffic; covered by the routing unit test); the heartbeat timeout against a real dead connection (unit test only); production (`wss://`, FBG‑028).
 
 **Note:** the `act(...)` warnings printed by 17 older suites were there before this session (checked for `app-shell` by removing the new indicator).
+
+## Session 30 — FE‑FOUND‑020
+
+| Check | Command | Result |
+|---|---|---|
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test --workers=3` | ✔ 67/67 (smoke 19 × 3 projects + 10 legacy on desktop) |
+| E2E, dev server | `npx playwright test --workers=3` (twice), then `npm run e2e` | ✔ 67/67 each time |
+| Unit/component tests | `npx jest` | ✔ 56 suites, 636/636 |
+| Type check | `npx tsc --noEmit` | ✔ (includes `tests/`) |
+| Lint, changed files | `npx eslint tests playwright.config.ts src/i18n/request.ts src/app/providers.tsx` | ✔ 0 errors; 1 old warning in `tests/rtl-layout.spec.ts` (unused `context`, not touched) |
+| Production build | `npm run build` | ✔ |
+
+**Projects:** `desktop` (Desktop Chrome), `mobile-375` (375×812, touch, scale 2), `rtl` (Desktop Chrome, `realtron_locale=ar`). Browser: `chromium_headless_shell-1223`, installed with `npx playwright install chromium`.
+
+**What the smoke run found and fixed:** the first mocks returned a page for every endpoint and the whole `/w` shell crashed (`organizations/invites/` is a plain list). The mocks now use real shapes and answer 404 for unknown paths. That was a mock problem, not an app bug. The legacy specs were broken before this session (see KI‑FE‑015). next‑intl's `ENVIRONMENT_FALLBACK` warning: 0 lines after the fix.
+
+**Flake note:** in one dev run, on a cold server, the sign‑in test failed after about 1 s. Its error details were overwritten before I read them. It passed in every run after that (4 runs, 3 projects each). The test now waits for the request itself and the exact wrong‑password message, not for any alert.
+
+**Not covered:** real‑backend journeys (FE‑QA‑002); visual comparison (no screenshot baselines); WebKit and Firefox (only Chromium is configured); the server‑side theme lookup (`ECONNREFUSED :8000` in the server log when no backend runs; it falls back).
+
+### Session 30 — FE‑PUB‑001 (link resolver)
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 57 suites, 650/650 (new `link-resolver` 13, `proxy` +1) |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test --workers=3` | ✔ 76/76 (adds `smoke/links.spec.ts`, 3 × 3 projects) |
+| E2E, dev server | `npx playwright test smoke --workers=3` | ✔ 66/66 |
+| Type check | `npx tsc --noEmit` | ✔ |
+| Lint | `npx eslint` | ✘ 51 problems (20 errors / 31 warnings), all old (KI‑FE‑001), same as session 29; new and changed files clean; the new pages are in the design‑system lint scope |
+| Production build | `npm run build` | ✔ (the seven new routes listed) |
+
+**Live check** (isolated `fecheck` stack on backend `c045d69`, repo mounted read‑only, outbound HTTP blocked, seed `seed_s30.py` in the scratchpad, test data only: Sara owns Fecheck A (primary) and is org admin in Fecheck B; one lead each in A, B and C). API first, with curl: lead A → 200 with no header or A's id, 404 with B's, 403 with C's; lead B → 200 only with B's id; lead C → 404/404/403. This matches what the resolver assumes. Browser (Playwright, dev server): signed out `/leads/{B}/tasks` → `/login?next=`; real sign‑in through the form → back to the link → `/w/{B}/leads/{B}?tab=tasks`; `/leads/{A}` → `/w/{A}/leads/{A}`; `/leads/{C}` → "This link isn't available to your account" with both workspaces listed; an unknown thread id → same. Same checks at 375 px and in Arabic (cookies reused: only one real sign‑in, FBG‑089). Screenshots looked at: unavailable state at 375 px and in Arabic (mirrored). Console: only the expected 404s (the probes and the known `agents/me/` probe, KI‑FE‑034). Stack removed afterwards; the pre‑existing containers were untouched; backend repo clean.
+
+**Not checked live:** appointment, thread (responder) and conversation redirects (unit + smoke tests only; the seed had no viewings, enquiries or WhatsApp sessions); a person with more than 10 memberships.

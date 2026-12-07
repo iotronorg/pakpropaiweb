@@ -25,7 +25,15 @@ const kindIcon: Record<Workspace["kind"], typeof Building2> = {
   client: User,
 };
 
-export type DeniedReason = "no_access" | "invalid" | "suspended";
+/** `link`: a backend link (FE-PUB-001) that none of the person's workspaces can open. */
+export type DeniedReason = "no_access" | "invalid" | "suspended" | "link";
+
+const MESSAGES = {
+  invalid: ["invalidOrgTitle", "invalidOrgBody"],
+  suspended: ["suspendedTitle", "suspendedBody"],
+  link: ["linkTitle", "linkBody"],
+  no_access: ["noAccessTitle", "noAccessBody"],
+} as const satisfies Record<DeniedReason, readonly [string, string]>;
 
 export function AccessDenied({ session, reason = "no_access" }: { session: Session | null; reason?: DeniedReason }) {
   const t = useTranslations("workspace");
@@ -34,8 +42,9 @@ export function AccessDenied({ session, reason = "no_access" }: { session: Sessi
   const [signingOut, setSigningOut] = useState(false);
   const workspaces = session ? workspacesFor(session) : [];
 
-  const title = reason === "invalid" ? t("invalidOrgTitle") : reason === "suspended" ? t("suspendedTitle") : t("noAccessTitle");
-  const body = reason === "invalid" ? t("invalidOrgBody") : reason === "suspended" ? t("suspendedBody") : t("noAccessBody");
+  const [titleKey, bodyKey] = MESSAGES[reason];
+  const title = t(titleKey);
+  const body = t(bodyKey);
 
   async function handleSignOut() {
     setSigningOut(true);

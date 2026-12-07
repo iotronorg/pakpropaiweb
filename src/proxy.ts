@@ -4,12 +4,19 @@ import { buildCsp, createNonce } from "@/lib/security/csp";
 const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock"];
 
 /**
+ * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so
+ * these follow the workspace rule. A signed-out visit keeps the link in `?next=`. When the
+ * consumer pages arrive (FE-PUB-003/004), `/viewings/` and `/threads/` must let consumers in.
+ */
+const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "/inbox/whatsapp/"];
+
+/**
  * Membership-based workspaces (FRONTEND_ARCHITECTURE §4.2). The proxy only
  * checks that a session cookie exists; the workspace layout decides access from
  * the session bootstrap, and the API enforces it. The legacy `user_role` cookie
  * (account type) must not route these paths.
  */
-const WORKSPACE_PREFIXES = ["/w/", "/account/"];
+const WORKSPACE_PREFIXES = ["/w/", "/account/", ...LINK_PREFIXES];
 // `/account` (WS-ACC, FE-ACC-002): the user's own pages, for every account type — so, like /w, only a
 // session cookie is checked; the account layout loads the session.
 const WORKSPACE_PAGES = ["/403", "/w", "/account"];
