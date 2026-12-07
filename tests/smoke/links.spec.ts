@@ -35,6 +35,7 @@ test("a link no workspace can open says so", async ({ page }, info) => {
 });
 
 test("signed out, a link goes to sign-in and keeps the address", async ({ page }) => {
-  await page.goto("/viewings/42/feedback");
-  await expect(page).toHaveURL(/\/login\?next=%2Fviewings%2F42%2Ffeedback$/);
+  // `/viewings/` and `/threads/` ask for the WhatsApp code on the page instead (FE-PUB-004, thread.spec).
+  await page.goto("/leads/42/tasks");
+  await expect(page).toHaveURL(/\/login\?next=%2Fleads%2F42%2Ftasks$/);
 });

@@ -1,0 +1,179 @@
+"use client";
+
+/**
+ * SCR-AUTH-009 `/client`: a consumer signed in on the web. RealTron is WhatsApp-first for clients, so
+ * this is not a dashboard: it points to WhatsApp, lists the person's own enquiries (the conversations
+ * with listers that happen on the web, `threads/?side=user`), and links to their account, privacy and
+ * notification settings. Anyone with a workspace is sent there instead.
+ *
+ * The WhatsApp button uses the platform number (`NEXT_PUBLIC_WA_DEMO_NUMBER`), as the public listing
+ * page does; the bootstrap names no organization number for consumers. Without it the button is hidden.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, LogOut, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Card } from "@/components/ui/Surface";
+import { formatRelative, type AppLocale } from "@/lib/format";
+import { signOut, useSession } from "@/lib/session/use-session";
+import { homePathFor, workspacesFor } from "@/lib/session/workspaces";
+import { ConsumerFrame, ConsumerLoading } from "./ConsumerFrame";
+import { useMyThreads } from "./thread-api";
+
+const WHATSAPP = (process.env.NEXT_PUBLIC_WA_DEMO_NUMBER ?? "").replace(/\D/g, "");
+
+export function ClientHome() {
+  const t = useTranslations("consumer.client");
+  const router = useRouter();
+  const qc = useQueryClient();
+  const session = useSession();
+  const s = session.data;
+  const elsewhere = s ? !workspacesFor(s).some((w) => w.kind === "client") : false;
+
+  useEffect(() => {
+    if (session.isSuccess && !s) router.replace("/login?next=/client");
+    else if (s && elsewhere) router.replace(homePathFor(s));
+  }, [session.isSuccess, s, elsewhere, router]);
+
+  if (session.isError) {
+    return (
+      <ConsumerFrame>
+        <ErrorState variant="page" error={session.error} onRetry={() => void session.refetch()} />
+      </ConsumerFrame>
+    );
+  }
+  if (!s || elsewhere) return <ConsumerLoading />;
+
+  const first = s.user.name?.trim().split(/\s+/)[0];
+  return (
+    <ConsumerFrame>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold text-default">{first ? t("hello", { name: first }) : t("helloAnon")}</h1>
+      </header>
+
+      <Card className="space-y-4 p-5">
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-brand-fg">
+            <MessageCircle className="size-5" />
+          </span>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-default">{t("whatsappTitle")}</h2>
+            <p className="text-sm text-muted">{t("whatsappBody")}</p>
+          </div>
+        </div>
+        {WHATSAPP ? (
+          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("primary", "lg", "w-full sm:w-auto")}>
+            <MessageCircle aria-hidden className="size-4" />
+            {t("openWhatsapp")}
+          </a>
+        ) : (
+          <p className="text-sm text-muted">{t("whatsappNoNumber")}</p>
+        )}
+      </Card>
+
+      <Enquiries />
+
+      <nav aria-label={t("accountNav")}>
+        <Card className="divide-y divide-default">
+          {(
+            [
+              ["/account", "profile"],
+              ["/account/notifications", "notifications"],
+              ["/account/privacy", "privacy"],
+              ["/account/security", "security"],
+            ] as const
+          ).map(([href, key]) => (
+            <Link key={href} href={href} className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus">
+              <span>
+                <span className="block font-medium">{t(`links.${key}`)}</span>
+                <span className="block text-muted">{t(`links.${key}Help`)}</span>
+              </span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:rotate-180" />
+            </Link>
+          ))}
+        </Card>
+      </nav>
+
+      <Button
+        variant="ghost"
+        icon={<LogOut aria-hidden className="size-4" />}
+        onClick={async () => {
+          await signOut(qc);
+          router.replace("/login");
+        }}
+      >
+        {t("signOut")}
+      </Button>
+    </ConsumerFrame>
+  );
+}
+
+function Enquiries() {
+  const t = useTranslations("consumer.client");
+  const tt = useTranslations("consumer.thread");
+  const locale = useLocale() as AppLocale;
+  const [page, setPage] = useState(1);
+  const list = useMyThreads(page);
+  return (
+    <section aria-labelledby="enquiries" className="space-y-3">
+      <h2 id="enquiries" className="text-lg font-semibold text-default">
+        {t("enquiries")}
+      </h2>
+      {list.isPending ? (
+        <SkeletonRows rows={3} />
+      ) : list.isError ? (
+        <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+      ) : list.data.results.length === 0 ? (
+        <EmptyState title={t("noEnquiries")} description={t("noEnquiriesBody")} />
+      ) : (
+        <>
+          <Card>
+            <ul className="divide-y divide-default">
+              {list.data.results.map((th) => (
+                <li key={th.id}>
+                  <Link
+                    href={`/threads/${encodeURIComponent(th.id)}`}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        {th.unread && (
+                          <span className="size-2 shrink-0 rounded-full bg-brand-solid">
+                            <span className="sr-only">{t("unread")}</span>
+                          </span>
+                        )}
+                        <bdi className={th.unread ? "truncate font-semibold text-default" : "truncate font-medium text-default"}>{th.subject || tt("untitled")}</bdi>
+                      </span>
+                      <span className="block truncate text-sm text-muted">
+                        <bdi>{th.counterpart.name || tt("lister")}</bdi> · {formatRelative(th.last_message_at, { locale })}
+                      </span>
+                    </span>
+                    <StatusBadge tone={th.status === "open" ? "success" : "neutral"} label={tt(`status.${th.status === "open" ? "open" : "closed"}`)} />
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:rotate-180" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {(list.data.previous || list.data.next) && (
+            <div className="flex justify-between gap-2">
+              <Button variant="secondary" size="sm" disabled={!list.data.previous || list.isFetching} onClick={() => setPage((p) => p - 1)}>
+                {t("newer")}
+              </Button>
+              <Button variant="secondary" size="sm" disabled={!list.data.next || list.isFetching} onClick={() => setPage((p) => p + 1)}>
+                {t("older")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

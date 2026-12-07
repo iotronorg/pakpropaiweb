@@ -3,14 +3,17 @@ import { buildCsp, createNonce } from "@/lib/security/csp";
 
 // `/listings/` is the public listing page (FE-PUB-002): open to everyone, signed in or not.
 // `/l/` trades a message link for a one-page session (FE-PUB-003, FBG-014): it must open signed out.
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/"];
+// `/compare` is the public comparison shared from WhatsApp (FE-PUB-004).
+// `/viewings/` and `/threads/` open signed out too (FE-PUB-004): the page asks for the WhatsApp code
+// itself (SCR-PUB-016) and keeps the visitor there; a password sign-in is one link away.
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/", "/compare", "/viewings/", "/threads/"];
 
 /**
  * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so
- * these follow the workspace rule. A signed-out visit keeps the link in `?next=`. When the
- * consumer pages arrive (FE-PUB-003/004), `/viewings/` and `/threads/` must let consumers in.
+ * these follow the workspace rule. A signed-out visit keeps the link in `?next=`. (`/viewings/` and
+ * `/threads/` are consumer pages as well and open signed out: PUBLIC_PATHS.)
  */
-const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "/inbox/whatsapp/", "/saved-searches/"];
+const LINK_PREFIXES = ["/leads/", "/appointments/", "/inbox/whatsapp/", "/saved-searches/"];
 
 /**
  * Membership-based workspaces (FRONTEND_ARCHITECTURE §4.2). The proxy only
@@ -23,7 +26,8 @@ const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "
 const WORKSPACE_PREFIXES = ["/w/", "/account/", "/moderation/", ...LINK_PREFIXES];
 // `/account` (WS-ACC, FE-ACC-002): the user's own pages, for every account type — so, like /w, only a
 // session cookie is checked; the account layout loads the session.
-const WORKSPACE_PAGES = ["/403", "/w", "/account", "/moderation"];
+// `/client` (SCR-AUTH-009, FE-PUB-004): a consumer's page on the web; the page itself checks the session.
+const WORKSPACE_PAGES = ["/403", "/w", "/account", "/moderation", "/client"];
 
 export function isWorkspacePath(pathname: string): boolean {
   return WORKSPACE_PAGES.includes(pathname) || WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p));
@@ -69,7 +73,8 @@ export function proxy(req: NextRequest) {
   // /w, which picks their organization or falls back to the legacy dashboard
   // (FE-AUTH-001 / FE-SHELL-002, owner decision session 6).
   if (pathname === "/" && token && role) {
-    const home = role === "agent" || role === "developer" ? "/w" : ROLE_PATHS[role];
+    // Clients too (FE-PUB-004): `/w` sends a consumer with no organization to `/client`.
+    const home = role === "agent" || role === "developer" || role === "client" ? "/w" : ROLE_PATHS[role];
     if (home) return NextResponse.redirect(new URL(home, req.url));
   }
 

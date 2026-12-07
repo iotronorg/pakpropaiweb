@@ -174,12 +174,13 @@
 |---|---|---|---|---|---|---|
 | Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready · **used s33** (server read, no credentials, revalidate 60 s; no contact field FBG‑098, no attribute labels FBG‑099) | — |
 | Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready · **used s33** for "similar" on SCR‑PUB‑011 (market, purpose, category, city, limit 5) | — |
-| Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` | Ready | — |
+| Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` (2–4), `display_currency`; 400 bad ids, 404 fewer than two public. Items carry no `id` (use `listing.id`; `best` values are listing ids), amenities as keys only | Ready · **used s35** (server, no credentials, FE‑ADR‑049) | FBG‑103 |
 | Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready · **used s34** (GET/PATCH frequency, is_active; criteria have no readable place, FBG‑100; matches via `POST search/`) | — |
 | Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready · **used s34** | — |
 | Favourites | — (WhatsApp) | `me/favourites/` (GET list), `…/{listing_id}/` (DELETE); saving happens through the AI tool `save_listing` | GET/DELETE | — | Ready | Not used in MVP web |
 | AI memory / preferences | SCR‑ACC‑009 | `me/preferences/`, `…/consent/`, `…/{id}/` | GET/DELETE, PUT, DELETE | `{consent, consent_text, items[]}`; PUT `{consent}`, off deletes everything. PATCH (say a preference) and `…/activity/` not used | **Integrated** (s20) | — |
-| Enquiries (consumer) | SCR‑PUB‑015 | `enquiries/` | GET/POST | Idempotency‑Key | Ready | — |
+| Enquiries (consumer) | SCR‑PUB‑015 | `enquiries/` | GET/POST | Idempotency‑Key; POST `{listing_id` or `requirement, message, contact_consent: true, preferred_channel}` | Ready (POST for FE‑PUB‑005) | — |
+| Threads (consumer side) | SCR‑PUB‑015, SCR‑AUTH‑009 | `threads/?side=user`, `threads/{id}/`, `…/messages/` (GET; POST JSON or multipart `files[]` ≤ 3), `…/read/`, `…/sharing/` `{share}`, `…/report/` `{category, text}` (202), `…/block/` (POST/DELETE → thread), `…/close/`, `…/attachments/{id}/` (image) | GET/POST/DELETE | `side` tells the caller's side; a one‑page `thread` link session covers `threads/{id}/*` | Ready · **used s35** (generated client; multipart send and DELETE block by hand, FBG‑102) | FBG‑102 |
 | AI conversations (web chat) | — | `conversations/`, `…/{id}/`, `…/{id}/messages/` (JSON or SSE), `…/{id}/state/` | GET/POST/DELETE | consumer‑owned | Ready | Not used (OD‑FE‑2) |
 | Pending AI actions | inbox, link pages | `pending-actions/`, `…/{id}/confirm/`, `…/{id}/decline/` | GET/POST | — | Ready | — |
 | Report listing | SCR‑PUB‑011 | `listing-reports/` | POST | reason | Ready | — |

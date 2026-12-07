@@ -29,7 +29,7 @@ export const PUBLIC_MAX_AGE = 60;
  * Anonymous read of a public endpoint on the server. Not the shared Axios client on purpose: no cookies,
  * no organization header, no refresh — the answer must be the same for everyone (and may be cached).
  */
-function publicGet(path: string): Promise<Response> {
+export function publicGet(path: string): Promise<Response> {
   // eslint-disable-next-line no-restricted-globals -- see above: credential-free server read
   return fetch(`${BASE}${path}`, { headers: { Accept: "application/json" }, next: { revalidate: PUBLIC_MAX_AGE } });
 }

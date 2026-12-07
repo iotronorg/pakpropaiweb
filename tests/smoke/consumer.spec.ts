@@ -104,7 +104,7 @@ test("an alert's stop link works signed out", async ({ page }, info) => {
   errors.expectClean();
 });
 
-test("signed out, a message link is traded before anything else", async ({ page }) => {
+test("signed out, a message link is traded before anything else", async ({ page }, info) => {
   await mockApi(page, {
     role: null,
     routes: { "auth/link-token/exchange/": { scope: "viewing", object_id: ID, path: `/viewings/${ID}`, access: "x", expires_in: 1800 } },
@@ -114,6 +114,8 @@ test("signed out, a message link is traded before anything else", async ({ page 
   const exchange = page.waitForRequest(/\/api\/v1\/auth\/link-token\/exchange\/$/);
   await page.goto("/l/signed.token-value");
   expect((await exchange).postDataJSON()).toEqual({ token: "signed.token-value" });
-  // The mock can't set the one-page cookie, so the proxy asks for sign-in — for the viewing, not the link.
-  await expect(page).toHaveURL(new RegExp(`/login\\?next=%2Fviewings%2F${ID}$`));
+  // The mock can't set the one-page cookie, so the viewing page asks for the WhatsApp code itself
+  // (FE-PUB-004) — for the viewing, not the link.
+  await expect(page).toHaveURL(new RegExp(`/viewings/${ID}$`));
+  await expect(page.getByRole("heading", { name: msg(info, "consumer.signInSheet.title") })).toBeVisible();
 });

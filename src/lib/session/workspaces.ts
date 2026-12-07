@@ -50,8 +50,8 @@ export function homePathFor(session: Session, next?: string | null): string {
   return workspaces[0]?.path ?? "/403";
 }
 
-/** Workspaces that have screens today. `/w/me` and `/client` don't exist yet; `/moderation` since FE-MOD-001. */
-const BUILT: ReadonlyArray<Workspace["kind"]> = ["org", "admin", "moderation"];
+/** Workspaces that have screens today. `/w/me` doesn't exist yet; `/moderation` since FE-MOD-001, `/client` since FE-PUB-004. */
+const BUILT: ReadonlyArray<Workspace["kind"]> = ["org", "admin", "moderation", "client"];
 
 /**
  * Post-login destination during the migration (FE-AUTH-001, owner decision

@@ -4,33 +4,29 @@
  * `/viewings/{id}` and `/viewings/{id}/feedback` serve two people. The visitor (the viewing is theirs:
  * `viewings/{id}/` answers) gets the consumer page (SCR-PUB-012/013); anyone else is a professional
  * following a link, handed to the link resolver (SCR-PUB-010), which opens it in their workspace.
+ * Signed out, or with a one-page session for another page: the link sign-in (SCR-PUB-016, FE-PUB-004).
  */
-import { usePathname, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { useEffect } from "react";
-import { buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Alert } from "@/components/ui/Surface";
 import { LinkResolverPage } from "@/features/links";
 import { useSession } from "@/lib/session/use-session";
 import { useOwnViewing } from "./api";
 import { ConsumerFrame, ConsumerLoading } from "./ConsumerFrame";
 import { FeedbackPage } from "./FeedbackPage";
+import { LinkSignIn } from "./LinkSignIn";
 import { ViewingPage } from "./ViewingPage";
 
 export function ViewingEntry({ id, page }: { id: string; page: "viewing" | "feedback" }) {
-  const t = useTranslations("consumer");
-  const router = useRouter();
-  const pathname = usePathname();
   const session = useSession();
   const signedOut = session.isSuccess && session.data === null;
   const own = useOwnViewing(id, !!session.data);
 
-  useEffect(() => {
-    if (signedOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [signedOut, pathname, router]);
-
+  if (signedOut) {
+    return (
+      <ConsumerFrame>
+        <LinkSignIn reason="signed_out" />
+      </ConsumerFrame>
+    );
+  }
   if (session.isError || own.isError) {
     return (
       <ConsumerFrame>
@@ -44,12 +40,7 @@ export function ViewingEntry({ id, page }: { id: string; page: "viewing" | "feed
   if (answer.kind === "link_scope") {
     return (
       <ConsumerFrame>
-        <Alert tone="info" title={t("linkScope.title")}>
-          {t("linkScope.body")}
-        </Alert>
-        <Link href={`/login?next=${encodeURIComponent(pathname)}`} className={buttonClasses("primary")}>
-          {t("signIn")}
-        </Link>
+        <LinkSignIn reason="link_scope" />
       </ConsumerFrame>
     );
   }

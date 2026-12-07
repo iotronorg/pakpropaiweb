@@ -5,8 +5,12 @@
  *   /listings/…                     public listing (the manager banner asks)
  *   /l/{token}                      message link, before the token is traded
  *   /saved-searches/{id}?stop=…     an alert's stop link
+ *   /viewings/…, /threads/…         message-link pages: signed out they ask for the WhatsApp code (FE-PUB-004)
+ *   /compare                        the public comparison
  */
+const PREFIXES = ["/listings/", "/l/", "/viewings/", "/threads/"];
+
 export function worksSignedOut(pathname: string, search: string): boolean {
-  if (pathname.startsWith("/listings/") || pathname.startsWith("/l/")) return true;
+  if (pathname === "/compare" || PREFIXES.some((p) => pathname.startsWith(p))) return true;
   return pathname.startsWith("/saved-searches/") && new URLSearchParams(search).has("stop");
 }

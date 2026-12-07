@@ -34,9 +34,9 @@ describe("login destination", () => {
     expect(loginDestination(makeSession({ account: "developer" }), "/organization")).toBe("/organization");
     // Session lookup failed.
     expect(loginDestination(null, "/agent")).toBe("/agent");
-    // Client accounts: members enter /w (FBG-001); WhatsApp-only clients get "/login" (the page shows no-access).
+    // Client accounts: members enter /w (FBG-001); WhatsApp-only clients get `/client` (FE-PUB-004).
     expect(loginDestination(makeSession({ account: "client", role: "sales_manager" }), "/login")).toBe(`/w/${TEST_ORG_ID}`);
-    expect(loginDestination(makeSession({ account: "client" }), "/login")).toBe("/login");
+    expect(loginDestination(makeSession({ account: "client" }), "/login")).toBe("/client");
   });
 
   it("honours only a safe same-origin next", () => {

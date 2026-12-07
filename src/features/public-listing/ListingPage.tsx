@@ -5,8 +5,8 @@
  * WhatsApp", similar listings. The manager of the listing also sees its status (ManageBanner).
  *
  * Not here: a map (no map library in the app; the public point is approximate anyway), market
- * attributes (no labels in the public answer), contacting the lister directly and reporting (both
- * need a consumer sign-in, FE-PUB-004).
+ * attributes (no labels in the public answer), contacting the lister directly (`POST enquiries/`,
+ * FE-PUB-005; the thread it opens is FE-PUB-004's `/threads/{id}`) and reporting the listing.
  */
 import { BadgeCheck, MapPin, MessageCircle } from "lucide-react";
 import Link from "next/link";

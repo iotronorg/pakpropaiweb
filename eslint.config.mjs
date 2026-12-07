@@ -26,6 +26,8 @@ const MIGRATED = [
   "src/app/listings/**/*.{ts,tsx}",
   // FE-MOD-001 moderation workspace
   "src/app/moderation/**/*.{ts,tsx}",
+  // FE-PUB-004 consumer page and public comparison
+  "src/app/{client,compare}/**/*.{ts,tsx}",
 ];
 
 const eslintConfig = defineConfig([

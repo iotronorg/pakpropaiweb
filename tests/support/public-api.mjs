@@ -5,6 +5,7 @@
  *
  *   GET /api/v1/public/listings/{slug|id|ref}/   one listing, else 404
  *   GET /api/v1/public/listings/search/          two similar listings (and the listing itself)
+ *   GET /api/v1/public/listings/compare/?ids=    the listing and a second one side by side (FE-PUB-004)
  */
 import { createServer } from "node:http";
 
@@ -34,6 +35,24 @@ const SEARCH = {
   total: 3, next_cursor: null, ranking_version: "e2e", sort: "relevance",
 };
 
+const money = (amount, basis = "total") => ({ amount, currency: "PKR", basis, converted: null });
+const compared = (listing, over = {}) => ({
+  listing, price_on_request: false, price: money(listing.price), price_per_m2: money(Math.round(listing.price / 252.9)), deposit: null,
+  service_charge: null, size_m2: 252.9, floor: null, year_built: 2019, parking_spaces: 2, furnishing: "semi_furnished",
+  completion: "ready", pets_allowed: null, installments: false, verification: "verified", status: "published", listed_days: 4,
+  amenities_only_here: [], match: null, running_costs: null, ...over,
+});
+const SECOND = { ...card("a0000000-0000-4000-8000-000000000002", "Family home DHA 6"), price: 21000000 };
+const COMPARE = {
+  currency: "PKR", fx: null, shared_amenities: ["gas"], unavailable: [],
+  items: [
+    compared(LISTING, { amenities_only_here: ["backup_power"], running_costs: { estimate: true, purchase_costs: money(1500000, "once"), annual_property_tax: money(50000, "year"), annual_service_charge: null, annual_total: money(50000, "year"), notes: ["Estimate for a filer."], label: "x" } }),
+    compared(SECOND, { listed_days: 1 }),
+  ],
+  best: { lowest_price: SECOND.id, lowest_price_per_m2: SECOND.id, largest: null, newest_listing: SECOND.id },
+  criteria_echo: null,
+};
+
 const send = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
@@ -43,6 +62,7 @@ createServer((req, res) => {
   const path = new URL(req.url ?? "/", "http://x").pathname;
   if (path === "/health") return send(res, 200, { ok: true });
   if (path === "/api/v1/public/listings/search/") return send(res, 200, SEARCH);
+  if (path === "/api/v1/public/listings/compare/") return send(res, 200, COMPARE);
   const m = path.match(/^\/api\/v1\/public\/listings\/([^/]+)\/$/);
   const key = m ? decodeURIComponent(m[1]) : "";
   if ([SLUG, LISTING_ID, LISTING.ref_no].includes(key)) return send(res, 200, LISTING);

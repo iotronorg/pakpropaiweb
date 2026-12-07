@@ -1,12 +1,15 @@
 import { Suspense } from "react";
-import { LinkResolverPage } from "@/features/links";
+import { ThreadEntry } from "@/features/consumer";
 
-/** SCR-PUB-010 link resolver: `/threads/{id}` (FE-PUB-001). Responder side; the consumer's thread is FE-PUB-004. */
-export default async function ThreadLink({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * `/threads/{id}`: the consumer's enquiry thread (SCR-PUB-015, FE-PUB-004); for a responder or anyone
+ * else the link resolver opens it in their workspace inbox (SCR-PUB-010, FE-PUB-001).
+ */
+export default async function ThreadRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
     <Suspense>
-      <LinkResolverPage kind="thread" id={id} />
+      <ThreadEntry id={id} />
     </Suspense>
   );
 }

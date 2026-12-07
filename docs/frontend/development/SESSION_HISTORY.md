@@ -1024,3 +1024,30 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑PUB‑003 complete; isolated stack removed; temporary live spec deleted; uncommitted.
 
 **Next session starts with:** FE‑PUB‑004 (consumer thread, compare, OTP sheet, `/client`). Read SCR‑PUB‑015/016/017 and check `pakpropai/apps/enquiries` (consumer side of threads), `auth/otp/*` and `public/listings/compare/`; serve `/threads/[id]` like `ViewingEntry`.
+
+## Session 35 — 2026‑12‑07
+
+**Objective:** continue from the trackers — next task FE‑PUB‑004 (consumer thread, compare page, OTP sheet, `/client`).
+
+**Starting state:** sessions 33 and 34 committed by the owner (`931e22d`), working tree clean. The tracker header still said "end of session 32"; the Phase 4 summary row said 1 completed (it was 5) — both corrected.
+
+**Tasks completed:** FE‑PUB‑004 (SCR‑PUB‑015, 016, 017, SCR‑AUTH‑009). Added FE‑PUB‑005 (contact the lister from the public listing page, P2) — nothing on the web starts a thread yet.
+
+**Files created:** `src/features/consumer/{thread-api.ts,ThreadEntry.tsx,ThreadPage.tsx,LinkSignIn.tsx,ClientHome.tsx}`, `src/features/compare/{data.ts,ComparePage.tsx,index.ts}`, `src/app/client/page.tsx`, `src/app/compare/page.tsx`, `src/__tests__/{consumer-thread,compare}.test.tsx`, `tests/smoke/thread.spec.ts`.
+
+**Files modified:** `src/app/threads/[id]/page.tsx`, `src/features/consumer/{ViewingEntry.tsx,index.ts}`, `src/features/public-listing/{data.ts,ListingPage.tsx}` (export `publicGet`; comment), `src/proxy.ts`, `src/lib/session/{workspaces,signed-out-pages}.ts`, `src/messages/{en,ur,ar}.json`, `eslint.config.mjs`, `package.json` (`lint:new` scope only), tests `consumer`, `proxy`, `api-core`, `migration`, `account-invites`, `tests/smoke/{consumer,links}.spec.ts`, `tests/support/public-api.mjs`; trackers, screen inventory, API map, gap analysis, documentation changelog.
+
+**Bugs fixed (in the new work, before finishing):** the comparison scrolled sideways on 375 px phones — screen‑reader text in the column headers was positioned against the page instead of the scrolling table (found by the smoke test; wrapper made `relative`); `role="log"` on the `<ol>` broke list semantics (axe); the session after a code sign‑in didn't reach the page (query removed while observed → reset in place).
+
+**Tests executed:** TESTING_STATUS session 35 (Jest 750/750, E2E 130 + 1 legacy skip, tsc, lint:new, full lint unchanged at 50, api:check, build, live 6/6 on an isolated backend).
+
+**Decisions:** FE‑ADR‑051. Report confirmation shown inline (consumer pages have no toast provider). The link sign‑in is a card on the page, not a modal.
+
+**Problems encountered:** live script mistakes only (counted both comparison tables' headers; wrong cookie‑consent value used up the one‑time link token → minted another). The seeded organization has no phone, so "both share" shows no number — backend behaviour, noted in KI‑FE‑108.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑PUB‑004 complete; isolated stack and `next start` stopped; temporary live scripts in the scratchpad only; backend repo clean; uncommitted.
+
+**Next session starts with:** FE‑ADMIN‑001 with the rest of FE‑FOUND‑022 (admin guards, `/suspended`). Read the Phase 7a rows, SCR‑ADM‑* and the admin API rows; check `pakpropai` admin views and `platform_role` permissions first.
+

@@ -184,7 +184,10 @@ describe("interceptor pipeline", () => {
     expect(worksSignedOut("/listings/corner-rt-1", "")).toBe(true);
     expect(worksSignedOut("/saved-searches/x", "?stop=tok")).toBe(true);
     expect(worksSignedOut("/saved-searches/x", "")).toBe(false);
-    expect(worksSignedOut("/viewings/x", "")).toBe(false);
+    expect(worksSignedOut("/viewings/x", "")).toBe(true);
+    expect(worksSignedOut("/threads/x", "")).toBe(true);
+    expect(worksSignedOut("/compare", "?ids=a,b")).toBe(true);
+    expect(worksSignedOut("/client", "")).toBe(false);
     expect(worksSignedOut("/w/org/leads", "")).toBe(false);
   });
 

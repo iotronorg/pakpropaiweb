@@ -4010,10 +4010,6 @@
     "loading": "Loading…",
     "signIn": "Sign in",
     "retry": "Try again",
-    "linkScope": {
-      "title": "This link opens a different page",
-      "body": "Sign in to see this one."
-    },
     "viewing": {
       "untitled": "Property viewing",
       "eyebrow": "Your viewing",
@@ -4149,6 +4145,217 @@
       "matchCount": "{count, plural, one {# listing matches} other {# listings match}}",
       "priceOnRequest": "Price on request",
       "matchCountMore": "{count, plural, other {# listings match}}; showing the first {shown}."
+    },
+    "signInSheet": {
+      "title": "Sign in to see this page",
+      "titleScope": "This link opens a different page",
+      "body": "We'll send a code to your WhatsApp. Use the number you chat with us on.",
+      "continue": "Continue",
+      "password": "Have a password? <link>Sign in with a password</link>"
+    },
+    "thread": {
+      "eyebrow": "Your enquiry",
+      "untitled": "Enquiry",
+      "lister": "The lister",
+      "with": "With",
+      "seeListing": "See the listing",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "intent": {
+        "buy": "Buy",
+        "rent": "Rent",
+        "sell": "Sell",
+        "invest": "Invest"
+      },
+      "messages": "Messages",
+      "earlier": "Show earlier messages",
+      "noMessages": "No messages yet.",
+      "you": "You",
+      "them": "Lister",
+      "careful": "Be careful with this message",
+      "warning": {
+        "external_link": "It contains a link. Open links only from people you trust.",
+        "payment_request": "It asks for money. Never pay a deposit or token before you have seen the property and the papers.",
+        "verification_code": "It mentions a code. Never share codes you receive by SMS or WhatsApp."
+      },
+      "photoFailed": "The photo couldn't be loaded.",
+      "photoAlt": "Photo in this conversation",
+      "blockedTitle": "You blocked this lister",
+      "blockedBody": "You can't send messages to each other. Unblock them from the menu to send new enquiries.",
+      "closedTitle": "This enquiry is closed",
+      "closedBody": "No more messages can be sent here. Send a new enquiry from the listing if you're still interested.",
+      "write": "Your message",
+      "placeholder": "Write a message",
+      "count": "{n} / {max}",
+      "photo": {
+        "add": "Add photos",
+        "type": "Only JPEG, PNG or WebP photos can be sent.",
+        "size": "Each photo must be 5 MB or smaller.",
+        "tooMany": "Send at most {max} photos at a time.",
+        "chosen": "Photos to send",
+        "remove": "Remove {name}",
+        "afterSharing": "Photos can be sent once you both share contact details."
+      },
+      "send": "Send",
+      "sendError": {
+        "closed": "This enquiry was closed. Your message wasn't sent.",
+        "limit": "You've reached today's limit. Try again tomorrow.",
+        "blocked": "Messages can't be sent in this conversation.",
+        "attachment": "One of the photos was refused. Try another photo or send it as JPEG.",
+        "not_shared": "Photos can be sent once you both share contact details.",
+        "other": "That didn't work. Please try again."
+      },
+      "sharing": {
+        "title": "Contact details",
+        "both": "You both share your contact details. You can call or message each other directly.",
+        "mine": "You share your details. The lister hasn't shared theirs yet.",
+        "none": "You don't share your details. The lister sees your messages only.",
+        "call": "Call",
+        "whatsapp": "WhatsApp",
+        "consent": "Your name, phone number and messages will be shared with the lister so they can answer you. You can stop sharing at any time.",
+        "start": "Share my details",
+        "stop": "Stop sharing"
+      },
+      "more": "More actions",
+      "keep": "Cancel",
+      "report": {
+        "action": "Report",
+        "title": "Report this conversation",
+        "body": "A moderator may read this conversation. The lister isn't told who reported it.",
+        "category": "What is wrong?",
+        "choose": "Choose a reason",
+        "categoryRequired": "Choose a reason.",
+        "categories": {
+          "fraud": "Scam or fraud",
+          "spam": "Spam",
+          "abuse": "Abuse or harassment",
+          "discrimination": "Discrimination",
+          "other": "Something else"
+        },
+        "details": "Anything to add? (optional)",
+        "send": "Send report",
+        "sent": "Report sent. Thank you, a moderator will look at it.",
+        "limit": "You've sent many reports today. Try again tomorrow."
+      },
+      "block": {
+        "action": "Block lister",
+        "title": "Block this lister?",
+        "body": "All your conversations with them close, you stop sharing your details with them, and they can't contact you here. You can unblock them later.",
+        "confirm": "Block",
+        "done": "Lister blocked. Your conversations with them are closed.",
+        "undo": "Unblock",
+        "undoTitle": "Unblock this lister?",
+        "undoBody": "You can send them new enquiries again. Closed conversations stay closed.",
+        "undone": "Lister unblocked."
+      },
+      "close": {
+        "action": "Close enquiry",
+        "title": "Close this enquiry?",
+        "body": "Neither of you can send more messages here.",
+        "confirm": "Close enquiry",
+        "done": "Enquiry closed."
+      }
+    },
+    "client": {
+      "hello": "Hello, {name}",
+      "helloAnon": "Hello",
+      "whatsappTitle": "Your assistant is on WhatsApp",
+      "whatsappBody": "Search for homes, book viewings and get answers in your WhatsApp chat with RealTron.",
+      "openWhatsapp": "Open WhatsApp",
+      "whatsappNoNumber": "Message the RealTron number you've been chatting with on WhatsApp.",
+      "enquiries": "Your enquiries",
+      "noEnquiries": "No enquiries yet",
+      "noEnquiriesBody": "When you contact a lister on RealTron, your conversation appears here.",
+      "unread": "New reply",
+      "newer": "Newer",
+      "older": "Older",
+      "accountNav": "Your account",
+      "links": {
+        "profile": "Profile",
+        "profileHelp": "Name, email and language",
+        "notifications": "Notifications",
+        "notificationsHelp": "What we tell you about, and where",
+        "privacy": "Privacy & data",
+        "privacyHelp": "What the assistant remembers, your data, deleting your account",
+        "security": "Security",
+        "securityHelp": "Password and two-step verification"
+      },
+      "signOut": "Sign out"
+    }
+  },
+  "compare": {
+    "metaTitle": "Compare listings",
+    "title": "Comparing {count} listings",
+    "subtitle": "The facts side by side, as each lister gave them.",
+    "tableCaption": "The listings compared",
+    "unknown": "—",
+    "yes": "Yes",
+    "no": "No",
+    "onRequest": "On request",
+    "m2": "{n} m²",
+    "daysAgo": "{n, plural, =0 {Today} one {# day ago} other {# days ago}}",
+    "perMonth": "{price} / month",
+    "perYear": "{price} / year",
+    "about": "about {price}",
+    "verified": "Verified",
+    "open": "Open listing",
+    "ask": "Ask on WhatsApp",
+    "whatsappText": "Hi, I'm interested in {ref}: {title}",
+    "row": {
+      "price": "Price",
+      "pricePerM2": "Price per m²",
+      "size": "Size",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "place": "Area",
+      "deposit": "Deposit",
+      "serviceCharge": "Service charge",
+      "floor": "Floor",
+      "yearBuilt": "Built",
+      "parking": "Parking",
+      "furnishing": "Furnishing",
+      "completion": "Building stage",
+      "pets": "Pets allowed",
+      "installments": "Instalments",
+      "verification": "Papers",
+      "listed": "Listed",
+      "onlyHere": "Only this one has"
+    },
+    "best": {
+      "price": "Lowest price",
+      "per_m2": "Lowest per m²",
+      "size": "Largest",
+      "listed": "Newest"
+    },
+    "shared": "All of them have",
+    "unavailable": "{count, plural, one {# listing in this link is no longer available.} other {# listings in this link are no longer available.}}",
+    "costs": {
+      "title": "Running costs (estimates)",
+      "estimate": "Estimated from each market's published rates. These aren't quotes: check with a conveyancer or tax adviser.",
+      "purchase": "Buying costs (once)",
+      "tax": "Property tax",
+      "serviceCharge": "Service charge",
+      "total": "Yearly total",
+      "none": "None given"
+    },
+    "fx": "Prices in other currencies are converted approximately ({source}, {date}).",
+    "disclaimer": "Details come from the listers and can change. Check them before you decide.",
+    "home": "Go to the home page",
+    "problem": {
+      "invalid": {
+        "title": "This comparison link isn't valid",
+        "body": "Ask the assistant on WhatsApp to send the comparison again."
+      },
+      "too_few": {
+        "title": "These listings can't be compared any more",
+        "body": "Fewer than two of them are still available. Ask the assistant on WhatsApp for similar homes."
+      },
+      "error": {
+        "title": "The comparison couldn't be loaded",
+        "body": "Please try again in a moment."
+      }
     }
   }
 }

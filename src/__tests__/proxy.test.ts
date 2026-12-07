@@ -61,7 +61,7 @@ describe("proxy", () => {
   });
 
   it("backend links (FE-PUB-001): signed in → the resolver page whatever the account type; signed out → login with next", () => {
-    for (const path of ["/leads/l1", "/leads/l1/tasks", "/appointments/7", "/viewings/7", "/viewings/7/feedback", "/threads/t1", "/inbox/whatsapp/s1"]) {
+    for (const path of ["/leads/l1", "/leads/l1/tasks", "/appointments/7", "/inbox/whatsapp/s1"]) {
       expect(location(proxy(request(path, { access_token: "t", user_role: "agent" })))).toBeNull();
       expect(location(proxy(request(path, { access_token: "t", user_role: "developer" })))).toBeNull();
       expect(location(proxy(request(path, { refresh_token: "r" })))).toBeNull();
@@ -70,6 +70,20 @@ describe("proxy", () => {
     // Only these shapes: a lookalike top-level path keeps the legacy rule.
     expect(isWorkspacePath("/leadsx/1")).toBe(false);
     expect(isWorkspacePath("/inbox")).toBe(false);
+  });
+
+  it("message-link pages and the comparison open signed out (FE-PUB-004): the page asks for the code itself", () => {
+    for (const path of ["/viewings/7", "/viewings/7/feedback", "/threads/t1", "/compare"]) {
+      expect(location(proxy(request(path)))).toBeNull();
+      expect(location(proxy(request(path, { access_token: "t", user_role: "agent" })))).toBeNull();
+      expect(location(proxy(request(path, { access_token: "t", user_role: "client" })))).toBeNull();
+    }
+  });
+
+  it("/client needs a session cookie, whatever the account type (FE-PUB-004)", () => {
+    expect(location(proxy(request("/client")))).toBe(`http://app.test/login?next=${encodeURIComponent("/client")}`);
+    expect(location(proxy(request("/client", { access_token: "t", user_role: "client" })))).toBeNull();
+    expect(isWorkspacePath("/clients")).toBe(false);
   });
 
   it("sends signed-out visitors to login with next", () => {

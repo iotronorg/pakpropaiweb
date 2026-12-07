@@ -175,7 +175,7 @@ describe("account shell", () => {
     expect(screen.queryByText("content")).toBeNull();
   });
 
-  it("signed in: content, back to the workspace for members, none for a client without one", () => {
+  it("signed in: content, back to the workspace for members, to /client for a consumer", () => {
     const member = makeSession({ account: "developer", role: "owner" });
     const a = renderWithProviders(<AccountShell>content</AccountShell>, { session: member });
     expect(screen.getByText("content")).toBeInTheDocument();
@@ -183,7 +183,8 @@ describe("account shell", () => {
     a.unmount();
     renderWithProviders(<AccountShell>content</AccountShell>, { session: makeSession({ account: "client" }) });
     expect(screen.getByText("content")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Back to RealTron" })).toBeNull();
+    // A consumer goes back to their `/client` page (FE-PUB-004).
+    expect(screen.getByRole("link", { name: "Back to RealTron" })).toHaveAttribute("href", "/client");
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 });

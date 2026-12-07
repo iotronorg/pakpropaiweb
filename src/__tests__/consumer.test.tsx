@@ -115,15 +115,18 @@ describe("viewing page", () => {
     expect(await screen.findByText(`resolver ${ID}`)).toBeInTheDocument();
   });
 
-  it("a one-page link for another object asks to sign in; signed out goes to sign-in", async () => {
+  it("a one-page link for another object, or signed out: the WhatsApp-code sign-in on the page (FE-PUB-004)", async () => {
     serveViewing(() => apiError(401, "link_scope", "This link only opens one page."));
     mockPath = `/viewings/${ID}`;
-    renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { session: client });
-    expect(await screen.findByText("This link opens a different page")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", `/login?next=${encodeURIComponent(`/viewings/${ID}`)}`);
+    const { unmount } = renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { session: client });
+    expect(await screen.findByRole("heading", { name: "This link opens a different page" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in with a password" })).toHaveAttribute("href", `/login?next=${encodeURIComponent(`/viewings/${ID}`)}`);
+    unmount();
 
     renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { queryClient: signedOut() });
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/login?next=${encodeURIComponent(`/viewings/${ID}`)}`));
+    expect(await screen.findByRole("heading", { name: "Sign in to see this page" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send code" })).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("cancel asks first, then says the agent was told", async () => {

@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 35: FE‑PUB‑004
+
+- Screen inventory: SCR‑PUB‑015 (consumer thread), SCR‑PUB‑016 (link sign‑in, a card on the page rather than a modal sheet), SCR‑PUB‑017 (compare) and SCR‑AUTH‑009 (`/client`, which also lists the person's enquiries) built. API map: consumer thread row added, public compare and enquiries rows detailed.
+- Gaps FBG‑102 (thread schema: DELETE block body, multipart messages) and FBG‑103 (comparison amenity labels) added.
+- Decision FE‑ADR‑051 (link pages sign people in on the page; `/client` is the consumer's workspace).
+
 ## 2026-12-07 — Frontend session 34: FE‑PUB‑003
 
 - Screen inventory: SCR‑PUB‑012/013/014 built. Spec corrected: feedback has no liked/disliked chips (backend keeps rating, interested, notes); saved‑search matches come from `POST search/`. API map rows updated.
