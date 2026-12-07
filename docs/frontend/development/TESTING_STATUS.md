@@ -597,3 +597,14 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 
 **Not covered:** photos, nearby places and licence numbers against real data (seed had none; unit and smoke tests cover them); an organization manager live (unit + smoke cover the workspace link); share sheet on a real phone.
 
+## Session 34 — FE‑PUB‑003
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest --ci` | ✔ 62 suites, 724/724 (new `consumer.test.tsx` 20: open/feedback rules, safe link paths, property calendar days, viewing page + axe, resolver hand‑over, link‑scope and signed‑out, cancel, change time incl. taken slot, link session can't list slots, calendar download, after the visit, feedback before end / required rating / body + axe, link trade once, signed‑in renewal, used link + unsafe path, stop link signed out + axe, invalid stop, signed‑in saved search incl. pause + axe, not found; `api-core.test.ts` +2: no refresh on `link_scope`, signed‑out pages; `proxy.test.ts` +1) |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test` | ✔ 115 passed, 1 legacy skip. New `tests/smoke/consumer.spec.ts` 5 × 3 projects (viewing + change time, feedback, message link, stop link really signed out, signed‑out link trade) |
+| Type check / lint | `npx tsc --noEmit`, `npm run lint:new`, `npx eslint .` | ✔ / ✔ 0 / ✘ 50 old (unchanged) |
+| API drift / build | `npm run api:check`, `npm run build` | ✔ / ✔ (`/l/[token]`, `/saved-searches/[id]`, `/viewings/[id]`, `/viewings/[id]/feedback`) |
+| Live, isolated backend `c045d69` | fecheck stack, test data (`seed_s34.py`: agency, agent with weekday hours, published listing, client with an upcoming and a past viewing, feedback link token, saved search + stop token), removed after | ✔ 3/3 (desktop; the steps change backend state): message link signed out → one‑page session → feedback sent → viewing page → same token again "already used"; signed‑in visitor: invite downloaded (`viewing-<id>.ics`), change time from real slots (own booking excluded) → "Moved", cancel → cancelled; stop link signed out → stopped → signed‑in page shows "stopped from a message", real match, resume. First run found the signed‑out redirect bug (fixed, re‑run). Screenshots reviewed |
+
+**Not covered:** an agent opening `/viewings/{id}` live (unit test covers the hand‑over; FE‑PUB‑001 covered the resolver live); Urdu/Arabic live (smoke covers RTL); a viewing with an online link live.

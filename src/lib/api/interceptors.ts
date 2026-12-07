@@ -4,7 +4,8 @@
  *   2. X-Organization-ID     when a WS-ORG route set the active org (and the call
  *                            did not set it explicitly)
  *   3. X-CSRFToken           on POST/PUT/PATCH/DELETE
- *   4. 401 → one shared token refresh for all concurrent requests, replay once.
+ *   4. 401 → one shared token refresh for all concurrent requests, replay once
+ *      (not for `link_scope`: a one-page session from a message link, FBG-014).
  *      Concurrent refreshes would race the backend's refresh-token rotation, so
  *      they must be single-flight.
  *
@@ -12,6 +13,7 @@
  * `toApiError(err)` (lib/api/errors) to read them.
  */
 import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import { worksSignedOut } from "@/lib/session/signed-out-pages";
 import axios from "axios";
 import { activeUserId, isExpired, waitForSignIn } from "@/lib/session/expiry";
 import { getActiveOrganization, newRequestId } from "./request-context";
@@ -38,6 +40,15 @@ export function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]!) : null;
 }
 
+/**
+ * A 401 that a refresh can't fix: the session works, but only for one page (FBG-014 message links:
+ * `link_scope`). Refreshing would fail and end the session; the page explains instead.
+ */
+function isLinkScoped(error: AxiosError): boolean {
+  const data = error.response?.data as { error_info?: { code?: unknown } } | undefined;
+  return data?.error_info?.code === "link_scope";
+}
+
 function isNoRefreshPath(url: string | undefined): boolean {
   if (!url) return false;
   return NO_REFRESH_PATHS.some((p) => url.includes(p));
@@ -54,6 +65,8 @@ export type InterceptorOptions = {
 function defaultSessionExpired(): void | Promise<void> {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
+  // Pages that work signed out: the request fails and the page treats the visitor as signed out.
+  if (worksSignedOut(window.location.pathname, window.location.search)) return;
   // Someone was working here: show the message and wait (FE-AUTH-004). First load: plain redirect.
   if (activeUserId()) return waitForSignIn();
   const next = window.location.pathname + window.location.search;
@@ -89,7 +102,7 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
     (res) => res,
     async (error: AxiosError) => {
       const original = error.config as RetriableConfig | undefined;
-      if (error.response?.status !== 401 || !original || original._retry || isNoRefreshPath(original.url)) {
+      if (error.response?.status !== 401 || !original || original._retry || isNoRefreshPath(original.url) || isLinkScoped(error)) {
         return Promise.reject(error);
       }
       original._retry = true;

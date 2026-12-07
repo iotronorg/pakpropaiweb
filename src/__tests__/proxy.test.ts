@@ -31,6 +31,17 @@ describe("proxy", () => {
     for (const user_role of ["agent", "client", "admin", "developer"]) expect(location(proxy(request(path, { access_token: "t", user_role })))).toBeNull();
   });
 
+  it("message links open signed out; a saved search needs sign-in unless it carries a stop token", () => {
+    expect(location(proxy(request("/l/abc.def")))).toBeNull();
+    expect(location(proxy(request("/saved-searches/7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f?stop=tok")))).toBeNull();
+    expect(location(proxy(request("/saved-searches/7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f")))).toBe(
+      "http://app.test/login?next=%2Fsaved-searches%2F7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    );
+    expect(location(proxy(request("/saved-searches/x", { access_token: "t", user_role: "client" })))).toBeNull();
+    // A one-page link session has an access cookie but no role cookie.
+    expect(location(proxy(request("/viewings/x", { access_token: "t" })))).toBeNull();
+  });
+
   it("keeps legacy role routing", () => {
     expect(location(proxy(request("/", { access_token: "t", user_role: "agent" })))).toBe("http://app.test/w");
     expect(location(proxy(request("/", { access_token: "t", user_role: "developer" })))).toBe("http://app.test/w");

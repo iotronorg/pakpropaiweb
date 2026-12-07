@@ -999,3 +999,28 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑PUB‑003 (viewing page + .ics, feedback, saved search stop). Read SCR‑PUB‑* for viewings and saved searches and check the consumer/token endpoints in `pakpropai/apps/viewings` and `apps/searches`; `/viewings/[id]` is already the professional resolver page (FE‑PUB‑001).
 
+## Session 34 — 2026‑12‑07
+
+**Objective:** owner said "continue" — next tracker task FE‑PUB‑003 (viewing page + .ics, feedback, saved search + stop).
+
+**Starting state:** session 33 uncommitted, all green.
+
+**Tasks completed:** FE‑PUB‑003 (SCR‑PUB‑012/013/014, plus the `/l/{token}` message‑link page FBG‑014 needs).
+
+**Files created:** `src/features/consumer/{api.ts,index.ts,ConsumerFrame.tsx,ViewingEntry.tsx,ViewingPage.tsx,RescheduleDialog.tsx,FeedbackPage.tsx,LinkPage.tsx,SavedSearchPage.tsx}`, `src/app/l/[token]/page.tsx`, `src/app/saved-searches/[id]/page.tsx`, `src/lib/session/signed-out-pages.ts`, `src/__tests__/consumer.test.tsx`, `tests/smoke/consumer.spec.ts`.
+
+**Files modified:** `src/app/viewings/[id]/page.tsx`, `src/app/viewings/[id]/feedback/page.tsx`, `src/lib/api/interceptors.ts`, `src/proxy.ts`, `src/messages/{en,ur,ar}.json`, `eslint.config.mjs`, `package.json`, `src/__tests__/{api-core,proxy}.test.ts`, `tests/support/api.ts`.
+
+**Bugs fixed:** signed‑out pages that ask for the session (`/l/`, the stop link; also protects `/listings/`) were sent to sign‑in by the global session‑expired redirect — found by the live check.
+
+**Tests executed:** TESTING_STATUS session 34 (Jest 724/724, E2E 115 + 1 legacy skip, tsc, lint:new, api:check, build, live 3/3).
+
+**Decisions:** FE‑ADR‑050. Spec corrections: feedback has no liked/disliked chips; saved‑search matches come from `POST search/`.
+
+**Problems encountered:** the first live run was invalid twice (my stale `next start` reused by Playwright; a seed phone clash) — both fixed and re‑run.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑PUB‑003 complete; isolated stack removed; temporary live spec deleted; uncommitted.
+
+**Next session starts with:** FE‑PUB‑004 (consumer thread, compare, OTP sheet, `/client`). Read SCR‑PUB‑015/016/017 and check `pakpropai/apps/enquiries` (consumer side of threads), `auth/otp/*` and `public/listings/compare/`; serve `/threads/[id]` like `ViewingEntry`.

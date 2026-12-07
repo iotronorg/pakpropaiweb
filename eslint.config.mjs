@@ -19,6 +19,9 @@ const MIGRATED = [
   // FE-PUB-001 link resolver pages
   "src/app/{leads,appointments,viewings,threads,inbox}/**/*.{ts,tsx}",
   "src/lib/links/**/*.ts",
+  // FE-PUB-003 consumer pages
+  "src/app/l/**/*.{ts,tsx}",
+  "src/app/saved-searches/**/*.{ts,tsx}",
   // FE-PUB-002 public listing page
   "src/app/listings/**/*.{ts,tsx}",
   // FE-MOD-001 moderation workspace

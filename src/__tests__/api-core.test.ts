@@ -4,6 +4,7 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { ApiError, applyFieldErrors, errorMessage, toApiError } from "@/lib/api/errors";
 import { adaptCursor, adaptLimitOffset, adaptPageNumber } from "@/lib/api/pagination";
+import { worksSignedOut } from "@/lib/session/signed-out-pages";
 import { installInterceptors } from "@/lib/api/interceptors";
 import { newIdempotencyKey, setActiveOrganization } from "@/lib/api/request-context";
 
@@ -168,6 +169,23 @@ describe("interceptor pipeline", () => {
     await expect(client.get("/leads/")).rejects.toBeInstanceOf(AxiosError);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it("a one-page link session (401 link_scope) is not refreshed or ended", async () => {
+    const refresh = jest.fn().mockResolvedValue({});
+    const { client, onSessionExpired } = makeClient(() => ({ status: 401, data: { error_info: { status: 401, code: "link_scope", message: "x" } } }), refresh);
+    await expect(client.get("/viewing-slots/")).rejects.toBeInstanceOf(AxiosError);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("pages that work signed out don't send a failed session to sign-in", () => {
+    expect(worksSignedOut("/l/abc", "")).toBe(true);
+    expect(worksSignedOut("/listings/corner-rt-1", "")).toBe(true);
+    expect(worksSignedOut("/saved-searches/x", "?stop=tok")).toBe(true);
+    expect(worksSignedOut("/saved-searches/x", "")).toBe(false);
+    expect(worksSignedOut("/viewings/x", "")).toBe(false);
+    expect(worksSignedOut("/w/org/leads", "")).toBe(false);
   });
 
   it("creates UUID idempotency keys", () => {

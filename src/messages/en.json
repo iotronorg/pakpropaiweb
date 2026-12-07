@@ -4005,5 +4005,150 @@
     "home": "Go to the home page",
     "failedTitle": "We couldn't load this listing",
     "failedBody": "Please try again in a moment."
+  },
+  "consumer": {
+    "loading": "Loading…",
+    "signIn": "Sign in",
+    "retry": "Try again",
+    "linkScope": {
+      "title": "This link opens a different page",
+      "body": "Sign in to see this one."
+    },
+    "viewing": {
+      "untitled": "Property viewing",
+      "eyebrow": "Your viewing",
+      "status": {
+        "scheduled": "Booked",
+        "confirmed": "Confirmed",
+        "rescheduled": "Moved",
+        "completed": "Done",
+        "cancelled": "Cancelled",
+        "no_show": "Missed"
+      },
+      "cancelledNote": "This viewing was cancelled.",
+      "when": "When",
+      "yourTime": "Your time: {time}",
+      "duration": "How long",
+      "minutes": "{n} minutes",
+      "where": "Where to meet",
+      "online": "Online",
+      "joinOnline": "Join the online viewing",
+      "agent": "Agent",
+      "withYou": "Coming with you",
+      "seeListing": "See the listing",
+      "actions": "Change this viewing",
+      "addToCalendar": "Add to calendar",
+      "reschedule": "Change time",
+      "cancel": "Cancel viewing",
+      "feedbackAsk": "How was the visit? Your answer helps us suggest better homes.",
+      "feedbackAction": "Give feedback",
+      "cancelTitle": "Cancel this viewing?",
+      "cancelBody": "{title}, {when}. The agent will be told.",
+      "cancelConfirm": "Cancel viewing",
+      "keep": "Keep it",
+      "cancelled": "Viewing cancelled. The agent has been told.",
+      "moved": "Moved to {when}. The agent has been told."
+    },
+    "move": {
+      "title": "Choose a new time",
+      "zone": "Times are local to the property ({zone}).",
+      "close": "Close",
+      "confirm": "Move viewing",
+      "earlier": "Earlier",
+      "later": "Later",
+      "taken": "Someone just took that time. Please choose another.",
+      "signInTitle": "Sign in to see free times",
+      "signInBody": "The link you opened only shows this viewing.",
+      "none": "No free times this week. Try a later week, or ask the agent in your messages."
+    },
+    "feedback": {
+      "title": "How was your visit?",
+      "thanks": "Thank you!",
+      "thanksBody": "Your feedback was sent to the agent.",
+      "back": "Back to the viewing",
+      "notPossible": "Feedback isn't possible for this viewing.",
+      "notYet": "You can give feedback after the visit.",
+      "rating": "Your rating",
+      "ratingRequired": "Choose a rating.",
+      "stars": {
+        "1": "1 · Poor",
+        "2": "2 · Fair",
+        "3": "3 · Good",
+        "4": "4 · Very good",
+        "5": "5 · Excellent"
+      },
+      "interested": "Are you still interested?",
+      "interest": {
+        "yes": "Yes",
+        "no": "No",
+        "unsure": "Not sure"
+      },
+      "notes": "Anything to add? (optional)",
+      "notesHelp": "{n} / {max}",
+      "replaces": "Sending again replaces your earlier answer.",
+      "send": "Send feedback"
+    },
+    "link": {
+      "opening": "Opening your link…",
+      "used": "This link was already used",
+      "expired": "This link has expired",
+      "invalid": "This link isn't valid",
+      "failed": "We couldn't open this link",
+      "signInHint": "Links from messages work once. Sign in to continue.",
+      "failedHint": "Check your connection and open the link again.",
+      "home": "Go to RealTron"
+    },
+    "saved": {
+      "signInToManage": "Sign in to see this search and change its alerts.",
+      "notFound": "Saved search not found",
+      "notFoundBody": "It may have been deleted, or it belongs to another account.",
+      "stopped": "Alerts stopped",
+      "stoppedBody": "You won't get more messages about this search.",
+      "stopTitle": "Stop these alerts?",
+      "stopBody": "You won't get new matches for this saved search any more. You can turn alerts back on after signing in.",
+      "stopInvalid": "This stop link isn't valid. Sign in to manage your alerts.",
+      "stopAction": "Stop alerts",
+      "purpose": {
+        "sale": "To buy",
+        "rent_long": "To rent",
+        "rent_short": "Short stay",
+        "lease_commercial": "Commercial lease"
+      },
+      "upTo": "up to {price}",
+      "from": "from {price}",
+      "beds": "{count, plural, one {# bedroom +} other {# bedrooms +}}",
+      "pausedReason": {
+        "user": "Alerts are paused.",
+        "unsubscribed": "Alerts were stopped from a message.",
+        "criteria": "Alerts paused: this search no longer works. Please change it in the app."
+      },
+      "eyebrow": "Saved search",
+      "untitled": "Saved search",
+      "paused": "Paused",
+      "active": "Alerts on",
+      "criteria": "What it looks for",
+      "alerts": "Alerts",
+      "frequency": "How often",
+      "freq": {
+        "instant": "As soon as there's a match",
+        "daily": "Daily",
+        "weekly": "Weekly"
+      },
+      "channel": "Sent by",
+      "channels": {
+        "in_app": "In the app",
+        "whatsapp": "WhatsApp",
+        "email": "Email"
+      },
+      "lastAlert": "Last alert {date}",
+      "resume": "Turn alerts back on",
+      "pause": "Pause alerts",
+      "matches": "Matching now",
+      "matchesFailed": "We couldn't load matches right now.",
+      "noMatches": "Nothing matches right now. We'll tell you when something does.",
+      "matchCount": "{count, plural, one {# listing matches} other {# listings match}}",
+      "priceOnRequest": "Price on request",
+      "matchCountMore": "{count, plural, other {# listings match}}; showing the first {shown}."
+    }
   }
 }

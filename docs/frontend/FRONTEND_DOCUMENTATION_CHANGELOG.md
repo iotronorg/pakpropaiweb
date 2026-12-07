@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-07 — Frontend session 34: FE‑PUB‑003
+
+- Screen inventory: SCR‑PUB‑012/013/014 built. Spec corrected: feedback has no liked/disliked chips (backend keeps rating, interested, notes); saved‑search matches come from `POST search/`. API map rows updated.
+- Gaps FBG‑100 (saved search has no readable summary) and FBG‑101 (feedback read‑back) added.
+- Decision FE‑ADR‑050 (one URL for visitor and professional; one‑page sessions from message links).
+
 ## 2026-12-07 — Frontend session 33: FE‑PUB‑002
 
 - Screen inventory: SCR‑PUB‑011 built (no map; compare left to FE‑PUB‑004). API map rows for public listing and search updated.

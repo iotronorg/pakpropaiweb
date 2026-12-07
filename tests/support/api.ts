@@ -21,6 +21,8 @@ export type MockOptions = {
   moderatorMarkets?: string[];
   /** Platform role of an admin account (e.g. `ops_admin` = global moderator); the account becomes `admin`. */
   platformRole?: string;
+  /** Account type (`role` in `auth/me/`), e.g. `client` for a consumer (FE-PUB-003). Default `developer`. */
+  account?: string;
 };
 
 const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
@@ -76,13 +78,13 @@ const LIST_PATHS = new Set([
   "notifications/",
 ]);
 
-function meBody(role: string | null, moderatorMarkets: string[] = [], platformRole?: string) {
+function meBody(role: string | null, moderatorMarkets: string[] = [], platformRole?: string, account?: string) {
   return {
     id: "e2e-user",
     name: "Sara Ahmed",
     phone: "+923001234567",
     email: "sara@example.com",
-    role: platformRole ? "admin" : "developer",
+    role: platformRole ? "admin" : (account ?? "developer"),
     platform_role: platformRole ?? null,
     locale: null,
     time_zone: "Asia/Karachi",
@@ -102,7 +104,7 @@ function meBody(role: string | null, moderatorMarkets: string[] = [], platformRo
 /** Answer every API call in the browser: the session, `routes`, then an empty page for anything else. */
 export async function mockApi(page: Page, opts: MockOptions = {}) {
   const role = opts.role === undefined ? "owner" : opts.role;
-  const routes: Record<string, unknown> = { ...DEFAULTS, "auth/me/": meBody(role, opts.moderatorMarkets, opts.platformRole), ...opts.routes };
+  const routes: Record<string, unknown> = { ...DEFAULTS, "auth/me/": meBody(role, opts.moderatorMarkets, opts.platformRole, opts.account), ...opts.routes };
 
   const unknown = new Set<string>();
   await page.route(/\/api\/v1\//, async (route: Route) => {

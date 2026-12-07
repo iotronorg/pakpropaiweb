@@ -1,12 +1,15 @@
 import { Suspense } from "react";
-import { LinkResolverPage } from "@/features/links";
+import { ViewingEntry } from "@/features/consumer";
 
-/** SCR-PUB-010 link resolver: `/viewings/{id}` (FE-PUB-001). Professional side; the consumer's viewing page is FE-PUB-003. */
-export default async function ViewingLink({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * `/viewings/{id}`: the visitor's viewing (SCR-PUB-012, FE-PUB-003); for anyone else the link resolver
+ * opens it in their workspace (SCR-PUB-010, FE-PUB-001).
+ */
+export default async function ViewingRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
     <Suspense>
-      <LinkResolverPage kind="appointment" id={id} />
+      <ViewingEntry id={id} page="viewing" />
     </Suspense>
   );
 }

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { LinkResolverPage } from "@/features/links";
+import { ViewingEntry } from "@/features/consumer";
 
-/** SCR-PUB-010 link resolver: `/viewings/{id}/feedback` (FE-PUB-001). Professional side; the consumer's feedback form is FE-PUB-003. */
-export default async function ViewingFeedbackLink({ params }: { params: Promise<{ id: string }> }) {
+/** `/viewings/{id}/feedback`: the visitor's feedback form (SCR-PUB-013); professionals → link resolver. */
+export default async function ViewingFeedbackRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
     <Suspense>
-      <LinkResolverPage kind="appointment" id={id} />
+      <ViewingEntry id={id} page="feedback" />
     </Suspense>
   );
 }

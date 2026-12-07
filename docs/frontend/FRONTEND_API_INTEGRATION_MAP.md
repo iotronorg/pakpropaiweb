@@ -163,10 +163,10 @@
 | My availability | SCR‑ORG‑041 | `availability/` | GET/PUT | `{rules[], exceptions[]}`; PUT replaces all; needs an `Agent` profile | Ready | — |
 | Agent availability (legacy) | — | `agents/me/availability/`, `agents/{pk}/availability/` | GET/PATCH | — | Legacy | Prefer `availability/` |
 | Slots | SCR‑ORG‑041, SCR‑PUB‑012 | `viewing-slots/` | GET | `?listing=` (required) `&from=YYYY-MM-DD` (default today) `&days=` (default 7) → slot IDs | Ready | — |
-| Consumer viewings | SCR‑PUB‑012 | `viewings/`, `viewings/{id}/` | GET/POST | consumer‑scoped (`lead__user = me`); POST `{slot_id, note, participants}` Idempotency‑Key; 409 slot taken | Ready | — |
-| ICS | SCR‑PUB‑012 | `viewings/{id}/calendar.ics` | GET | consumer‑scoped | Ready | FBG‑008 (agent ICS / feed) |
-| Cancel / reschedule | SCR‑PUB‑012 | `viewings/{id}/cancel/`, `…/reschedule/` | POST | — | Ready | — |
-| Feedback | SCR‑PUB‑013 | `viewings/{id}/feedback/` | POST | rating, notes | Ready | — |
+| Consumer viewings | SCR‑PUB‑012 | `viewings/`, `viewings/{id}/` | GET/POST | consumer‑scoped (`lead__user = me`); POST `{slot_id, note, participants}` Idempotency‑Key; 409 slot taken | Ready · **used s34** (detail; also decides consumer page vs resolver, FE‑ADR‑050) | — |
+| ICS | SCR‑PUB‑012 | `viewings/{id}/calendar.ics` | GET | consumer‑scoped | Ready · **used s34** (blob download) | FBG‑008 (agent ICS / feed) |
+| Cancel / reschedule | SCR‑PUB‑012 | `viewings/{id}/cancel/`, `…/reschedule/` | POST | — | Ready · **used s34** (slots from `viewing-slots/`, outside a link session's scope) | — |
+| Feedback | SCR‑PUB‑013 | `viewings/{id}/feedback/` | POST | rating, notes | Ready · **used s34** (`interested` too; no GET, FBG‑101) | — |
 
 ## 8. Consumer preferences, enquiries, link pages
 
@@ -175,8 +175,8 @@
 | Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready · **used s33** (server read, no credentials, revalidate 60 s; no contact field FBG‑098, no attribute labels FBG‑099) | — |
 | Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready · **used s33** for "similar" on SCR‑PUB‑011 (market, purpose, category, city, limit 5) | — |
 | Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` | Ready | — |
-| Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready | — |
-| Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready | — |
+| Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready · **used s34** (GET/PATCH frequency, is_active; criteria have no readable place, FBG‑100; matches via `POST search/`) | — |
+| Stop alerts (no login) | SCR‑PUB‑014 | `saved-search-stop/` | POST | `{token}` from `?stop=` | Ready · **used s34** | — |
 | Favourites | — (WhatsApp) | `me/favourites/` (GET list), `…/{listing_id}/` (DELETE); saving happens through the AI tool `save_listing` | GET/DELETE | — | Ready | Not used in MVP web |
 | AI memory / preferences | SCR‑ACC‑009 | `me/preferences/`, `…/consent/`, `…/{id}/` | GET/DELETE, PUT, DELETE | `{consent, consent_text, items[]}`; PUT `{consent}`, off deletes everything. PATCH (say a preference) and `…/activity/` not used | **Integrated** (s20) | — |
 | Enquiries (consumer) | SCR‑PUB‑015 | `enquiries/` | GET/POST | Idempotency‑Key | Ready | — |

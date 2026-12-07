@@ -2,14 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildCsp, createNonce } from "@/lib/security/csp";
 
 // `/listings/` is the public listing page (FE-PUB-002): open to everyone, signed in or not.
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/"];
+// `/l/` trades a message link for a one-page session (FE-PUB-003, FBG-014): it must open signed out.
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/"];
 
 /**
  * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so
  * these follow the workspace rule. A signed-out visit keeps the link in `?next=`. When the
  * consumer pages arrive (FE-PUB-003/004), `/viewings/` and `/threads/` must let consumers in.
  */
-const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "/inbox/whatsapp/"];
+const LINK_PREFIXES = ["/leads/", "/appointments/", "/viewings/", "/threads/", "/inbox/whatsapp/", "/saved-searches/"];
 
 /**
  * Membership-based workspaces (FRONTEND_ARCHITECTURE §4.2). The proxy only
@@ -83,6 +84,9 @@ export function proxy(req: NextRequest) {
   if (pathname.startsWith("/dev/") && process.env.NODE_ENV !== "production") {
     return next(req);
   }
+
+  // An alert's stop link works signed out (FE-PUB-003): `/saved-searches/{id}?stop=<token>`.
+  if (pathname.startsWith("/saved-searches/") && req.nextUrl.searchParams.has("stop")) return next(req);
 
   if (isWorkspacePath(pathname)) {
     if (token || req.cookies.get("refresh_token")?.value) return next(req);
