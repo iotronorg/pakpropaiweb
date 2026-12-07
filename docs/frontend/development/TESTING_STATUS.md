@@ -572,3 +572,15 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 | Live, isolated backend `c045d69` | fecheck stack (repo read‑only, test data, removed after) | ✔ market moderator (developer account, PK): `auth/me` `moderator_markets` [PK]; queues `{review:2,…,markets:[PK]}` matches `QueueSummary`; detail keys match the generated model; UI: queue count, review page, "photos not available", reject with reason + note saved (listing back to draft), Next opened the next item. ✔ global moderator: `markets: null`, `properties/{listing}/` 200 vs market moderator 404 (FBG‑095). ✘→recorded: approving one listing returned 409 `changed` with an unchanged listing — reproduced with curl; in‑process `decide()` with the same digest succeeds; cause `PIIMaskingMiddleware` masks `seen` (FBG‑096). UI re‑checked live: shows the "known server problem" message for that listing |
 
 **Not covered:** appeals and reported items live (seeded review items only); the global moderator in the browser (checked by API calls only, sign‑in limit); photos rendering against real media (unit test only).
+
+### Session 32 — FE‑MOD‑002
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest --ci` | ✔ 60 suites, 686/686 (new `moderation-global.test.tsx` 12: access for market vs global, Queues links, URL filters, cluster list + axe, confirm with original, split + dissolve, numbered private listers, gone cluster, thread list overdue, conversation order/warnings/photo on request/decide + axe, 409 decided, 403 own thread; `moderation.test.tsx` +1 assertion: back link name) |
+| E2E, production server | `npm run build && E2E_SERVER=start npx playwright test` | ✔ 88 passed, 1 legacy skip. New smoke: global moderator closes a reported thread (× 3 projects) |
+| Type check / lint | `npx tsc --noEmit`, `npm run lint:new`, `npx eslint .` | ✔ / ✔ 0 / ✘ 50 old (unchanged) |
+| API drift / build | `npm run api:check`, `npm run build` | ✔ / ✔ (`/moderation/duplicates[/id]`, `/moderation/threads[/id]`) |
+| Live, isolated backend `c045d69` | fecheck stack, test data, removed after | ✔ seeded with backend services (`duplicates.refresh` → cluster of 3 from 2 listers, fingerprint 2; `enquiries.create`/`post`/`safety.report`). API shapes match the hand `Cluster` type and the generated thread model. UI as ops admin: confirmed with a chosen original (API: `confirmed`, canonical = chosen), split one listing (2 left), read the thread (warning "Asks for payment" on the deposit message), closed it with a note (API: report `closed`, note saved, thread `closed`). Screenshots desktop, 375 px, RTL: no horizontal scroll; RTL order correct |
+
+**Not covered:** a thread with photos live (seed had none; unit test covers the blob path); dissolving a cluster live (unit test only).

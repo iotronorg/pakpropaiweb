@@ -953,22 +953,22 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Starting state:** sessions 30 and 31 committed by the owner (`f64a623`), all green.
 
-**Tasks completed:** FE‑MOD‑001 (SCR‑MOD‑001…004). FE‑FOUND‑022 In Progress (moderation guard done; admin guards and `/suspended` left).
+**Tasks completed:** FE‑MOD‑001 (SCR‑MOD‑001…004); after the owner said "continue", FE‑MOD‑002 (SCR‑MOD‑005/006). FE‑FOUND‑022 In Progress (moderation guard done; admin guards and `/suspended` left).
 
-**Files created:** `src/features/moderation/{api.ts,rules.ts,index.ts,ModerationShell.tsx,QueuePage.tsx,ItemsPage.tsx,ItemReviewPage.tsx}`, `src/app/moderation/{layout.tsx,page.tsx,items/page.tsx,items/[id]/page.tsx}`, `src/__tests__/moderation.test.tsx`, `tests/smoke/moderation.spec.ts`.
+**Files created:** `src/features/moderation/{api.ts,rules.ts,index.ts,ModerationShell.tsx,QueuePage.tsx,ItemsPage.tsx,ItemReviewPage.tsx}`, `src/app/moderation/{layout.tsx,page.tsx,items/page.tsx,items/[id]/page.tsx}`, `src/__tests__/moderation.test.tsx`, `tests/smoke/moderation.spec.ts`; FE‑MOD‑002: `features/moderation/{api-global.ts,GlobalOnly,Pager,DuplicatesPage,DuplicateDetailPage,ThreadsPage,ThreadReviewPage}.tsx`, `app/moderation/{duplicates,threads}/**`, `src/__tests__/moderation-global.test.tsx`.
 
 **Files modified:** `src/proxy.ts`, `src/lib/session/workspaces.ts`, `src/components/layout/Sidebar.tsx`, `src/messages/{en,ur,ar}.json`, `eslint.config.mjs`, `package.json` (`lint:new` scope), `src/__tests__/proxy.test.ts`, `tests/support/api.ts`.
 
-**Bugs fixed:** shortcut handler crashed on key events whose target isn't an element (found by tests).
+**Bugs fixed:** shortcut handler crashed on key events whose target isn't an element (found by tests); phone‑only back link without an accessible name; active section tab off‑screen on phones.
 
-**Tests executed:** TESTING_STATUS session 32 (Jest 674/674, E2E 85 + 1 legacy skip, tsc, lint:new, api:check, build, live check).
+**Tests executed:** TESTING_STATUS session 32 (final: Jest 686/686, E2E 88 + 1 legacy skip, tsc, lint:new, api:check, build, two live checks).
 
 **Decisions:** FE‑ADR‑048. Spec corrected: appeals are items with `reason=appeal` (`moderation/appeals/` is the lister's POST).
 
-**Problems encountered:** the live check found FBG‑096 (backend masks digit runs in the decision digest → some listings can't be decided); recorded, UI explains it (KI‑FE‑105). FBG‑095 confirmed (no photos for market moderators). Two undocumented flag codes added.
+**Problems encountered:** the live check found FBG‑096 (backend masks digit runs in the decision digest → some listings can't be decided); recorded, UI explains it (KI‑FE‑105). FBG‑095 confirmed (no photos for market moderators). Two undocumented flag codes added. FBG‑097 (cluster endpoints untyped in the schema).
 
 **Blockers:** none for the frontend. FBG‑096 (P1) needs a backend fix.
 
-**Stopped at:** FE‑MOD‑001 complete; isolated stack removed; uncommitted.
+**Stopped at:** FE‑MOD‑001 and FE‑MOD‑002 complete; isolated stack removed; uncommitted.
 
-**Next session starts with:** FE‑MOD‑002 (duplicate clusters, thread reports; global moderators). Check `moderation/duplicates/*` and `moderation/threads/*` in `pakpropai/apps/moderation` first.
+**Next session starts with:** FE‑PUB‑002 (public listing page, SSR, owner status banner). Read SCR‑PUB‑* and check the public listing endpoints (`properties/{id}/` for anonymous visitors, `visible_to(None)`) in `pakpropai/apps/properties` first.

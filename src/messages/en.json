@@ -3603,14 +3603,16 @@
       "label": "Moderation sections",
       "overview": "Queues",
       "items": "Items",
-      "appeals": "Appeals"
+      "appeals": "Appeals",
+      "duplicates": "Duplicates",
+      "threads": "Thread reports"
     },
     "queues": {
       "title": "Queues",
       "subtitle": "Open listing reviews in your markets, highest priority first.",
       "overdue": "{count, plural, one {# item is past its deadline} other {# items are past their deadline}}",
       "open": "Open queue",
-      "threads": "{count, plural, =0 {No open thread reports.} one {# open thread report (its screen comes later).} other {# open thread reports (their screen comes later).}}"
+      "duplicatesHelp": "Listings that look like the same property."
     },
     "reason": {
       "review": "Waiting for review",
@@ -3771,6 +3773,144 @@
       "fraud": "Suspected fraud",
       "unavailable": "No longer available",
       "other": "Other"
+    },
+    "global": {
+      "title": "For global moderators",
+      "body": "Duplicates and thread reports are handled by global moderators. Your markets' listings are under Items."
+    },
+    "dup": {
+      "title": "Duplicates",
+      "subtitle": "Listings that look like the same property, largest groups first.",
+      "col": {
+        "listings": "Listing",
+        "count": "Listings",
+        "evidence": "Evidence",
+        "listers": "Listers",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "filter": {
+        "status": "Status",
+        "allStatuses": "All",
+        "evidence": "Evidence",
+        "anyEvidence": "Any evidence"
+      },
+      "status": {
+        "auto": "Found automatically",
+        "confirmed": "Confirmed"
+      },
+      "evidence": {
+        "image": "Same photo",
+        "fingerprint": "Same details"
+      },
+      "evidenceCount": {
+        "image": "{count, plural, one {# shared photo} other {# shared photos}}",
+        "fingerprint": "{count, plural, one {# detail match} other {# detail matches}}"
+      },
+      "caption": "Duplicate groups",
+      "empty": "No duplicate groups match these filters.",
+      "listingCount": "{count, plural, one {# listing} other {# listings}}",
+      "listers": "{count, plural, one {# lister} other {# different listers}}",
+      "sameLister": "Same lister",
+      "back": "Back to duplicates",
+      "goneTitle": "Group no longer exists",
+      "goneBody": "Its listings were split or changed, so it dissolved.",
+      "confirmed": "Duplicates confirmed",
+      "detailTitle": "{count, plural, one {# listings that look alike} other {# listings that look alike}}",
+      "original": "Original",
+      "size": "Size",
+      "sqm": "{value} m²",
+      "lister": "Lister",
+      "listerKind": {
+        "user": "Private lister",
+        "org": "Agency",
+        "platform": "Platform"
+      },
+      "listingStatus": "Status",
+      "created": "Listed",
+      "split": "Not a duplicate",
+      "confirmTitle": "Confirm as duplicates",
+      "confirmHelp": "Choose the listing to keep as the original. The others are marked as its duplicates.",
+      "saveOriginal": "Save original",
+      "confirm": "Confirm duplicates",
+      "splitTitle": "Not a duplicate?",
+      "splitBody": "“{title}” leaves this group and won't be grouped automatically again.",
+      "splitDone": "Removed from the group",
+      "dissolved": "Only one listing was left, so the group was removed.",
+      "privateLister": "Private lister {n}"
+    },
+    "threads": {
+      "title": "Thread reports",
+      "subtitle": "Enquiry conversations reported by a buyer or a lister.",
+      "col": {
+        "subject": "Conversation",
+        "category": "Reported for",
+        "side": "Reported by",
+        "due": "Deadline"
+      },
+      "status": {
+        "open": "Open",
+        "closed": "Thread closed",
+        "dismissed": "No action"
+      },
+      "caption": "Thread reports",
+      "emptyOpen": "No open reports.",
+      "category": {
+        "fraud": "Scam or fraud",
+        "spam": "Spam",
+        "abuse": "Abuse or harassment",
+        "discrimination": "Discrimination",
+        "other": "Other"
+      },
+      "side": {
+        "user": "Buyer or renter",
+        "responder": "Lister"
+      },
+      "noSubject": "No subject",
+      "kind": {
+        "organization": "With an agency",
+        "agent": "With a freelance agent",
+        "owner": "With a private owner",
+        "platform": "With the platform team",
+        "other": "Conversation"
+      },
+      "back": "Back to thread reports",
+      "ownTitle": "You're part of this conversation",
+      "ownBody": "Someone who isn't part of the conversation has to review this report.",
+      "goneTitle": "Report not found",
+      "goneBody": "It may have been removed.",
+      "reportedBy": {
+        "user": "Reported by the buyer or renter",
+        "responder": "Reported by the lister"
+      },
+      "reportText": "What they said",
+      "closedNoMessages": "The conversation isn't shown once the report is decided.",
+      "conversation": "{count, plural, one {Conversation · # message} other {Conversation · # messages}}",
+      "logged": "Your reading of this conversation is recorded.",
+      "noMessages": "No messages.",
+      "warning": {
+        "external_link": "Outside link",
+        "payment_request": "Asks for payment",
+        "verification_code": "Mentions a verification code"
+      },
+      "photoAlt": "Photo sent in the conversation",
+      "showPhoto": "Show photo (recorded)",
+      "photoFailed": "Couldn't load the photo.",
+      "refused": {
+        "decided": "Someone else already decided this report."
+      },
+      "done": {
+        "dismiss": "Closed with no action",
+        "close": "Conversation closed"
+      },
+      "decision": {
+        "dismiss": "No action",
+        "dismissHelp": "The conversation continues.",
+        "close": "Close the conversation",
+        "closeHelp": "Nobody can send more messages in it."
+      },
+      "note": "Internal note (optional)",
+      "noteHelp": "Only moderators see it. The reporter is told the report was reviewed. {count}/{max}"
     }
   }
 }

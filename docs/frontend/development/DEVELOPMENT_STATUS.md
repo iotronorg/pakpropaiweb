@@ -12,11 +12,11 @@ Last updated: 2026‑12‑07 · end of session 32 · branch `development` @ `f64
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | **17 of 17 Completed** (last: FE‑CRM‑011, s28) |
-| **Phase 4 progress** | 2 of 6 Completed (FE‑PUB‑001 s30, FE‑MOD‑001 s32) |
-| **MVP progress** | 65 of 85 tracked MVP tasks Completed (76 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑MOD‑001 — moderation workspace with its guard (session 32) |
-| **Current task** | None open. Next: FE‑MOD‑002 (duplicates and thread reports, global moderators) |
-| **Current module** | Phase 4 (moderation & link pages); FE‑FOUND‑022 finishes with FE‑ADMIN‑001 |
+| **Phase 4 progress** | 3 of 6 Completed (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32) |
+| **MVP progress** | 66 of 85 tracked MVP tasks Completed (78 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑MOD‑002 — duplicates and thread reports (session 32) |
+| **Current task** | None open. Next: FE‑PUB‑002 (public listing page, SSR) |
+| **Current module** | Phase 4 (moderation done; public/consumer link pages left); FE‑FOUND‑022 finishes with FE‑ADMIN‑001 |
 
 ## Completed features (verified)
 
@@ -109,7 +109,7 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Current known state
 
-- Typecheck clean; 674/674 Jest tests pass (59 suites); Playwright 85 passed + 1 legacy skip on `next start`; `api:check` green; production build passes (session 32). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
+- Typecheck clean; 686/686 Jest tests pass (60 suites); Playwright 88 passed + 1 legacy skip on `next start`; `api:check` green; production build passes (session 32). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
 - Lint: 50 problems (20 errors / 30 warnings), all pre‑existing (KI‑FE‑001); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients see "Use WhatsApp to continue"; admins go to `/admin`; moderators without another workspace go to `/moderation` (s32); solo agents still use the legacy dashboard (`/w/me` isn't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).

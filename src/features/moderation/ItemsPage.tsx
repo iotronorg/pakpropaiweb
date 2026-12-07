@@ -10,17 +10,18 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatNumber, formatRelative, type AppLocale } from "@/lib/format";
+import { formatRelative, type AppLocale } from "@/lib/format";
 import { FALLBACK_MARKETS } from "@/lib/market/fallback";
 import { moderationScope } from "@/lib/permissions/capabilities";
 import { useSession } from "@/lib/session/use-session";
-import { MODERATION_PAGE_SIZE, REASONS, STATUSES, useModerationItems, type ItemFilters, type ModerationItem } from "./api";
+import { REASONS, STATUSES, useModerationItems, type ItemFilters, type ModerationItem } from "./api";
+
+import { Pager, readPage } from "./Pager";
 
 const ALL = "all";
 
@@ -28,7 +29,7 @@ export function readFilters(search: URLSearchParams): ItemFilters {
   const status = search.get("status") ?? "open";
   const reason = search.get("reason") ?? "";
   const market = (search.get("market") ?? "").toUpperCase().slice(0, 2);
-  const page = Math.max(1, Number.parseInt(search.get("page") ?? "1", 10) || 1);
+  const page = readPage(search);
   return {
     status: (STATUSES as readonly string[]).includes(status) ? status : "open",
     reason: (REASONS as readonly string[]).includes(reason) ? reason : "",
@@ -109,7 +110,6 @@ export function ItemsPage() {
 
   const page = items.data;
   const total = page?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / MODERATION_PAGE_SIZE));
   const appeals = filters.reason === "appeal";
 
   return (
@@ -169,21 +169,7 @@ export function ItemsPage() {
         )}
       />
 
-      {page && (total > MODERATION_PAGE_SIZE || filters.page > 1) && (
-        <nav aria-label={t("items.pager.label")} className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            {t("items.pager.summary", { page: formatNumber(filters.page, { locale }), pages: formatNumber(pages, { locale }) })}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" disabled={filters.page <= 1} onClick={() => update({ page: filters.page - 1 })}>
-              {t("items.pager.previous")}
-            </Button>
-            <Button variant="secondary" size="sm" disabled={!page.hasMore} onClick={() => update({ page: filters.page + 1 })}>
-              {t("items.pager.next")}
-            </Button>
-          </div>
-        </nav>
-      )}
+      {page && <Pager page={filters.page} total={total} hasMore={page.hasMore} onPage={(p) => update({ page: p })} />}
     </div>
   );
 }

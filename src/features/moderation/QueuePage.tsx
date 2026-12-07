@@ -60,7 +60,36 @@ export function QueuePage() {
             ))}
           </ul>
           {summary.data && summary.data.markets === null && (
-            <p className="text-sm text-muted">{t("queues.threads", { count: summary.data.threads })}</p>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              <li>
+                <Card>
+                  <Link
+                    href="/moderation/threads"
+                    className="flex items-center justify-between gap-3 p-4 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span>
+                      <span className="block text-sm font-medium text-muted">{t("nav.threads")}</span>
+                      <span className="text-3xl font-semibold tabular-nums text-default">{n(summary.data.threads)}</span>
+                    </span>
+                    <ArrowRight aria-hidden className="size-4 text-brand-fg rtl:rotate-180" />
+                  </Link>
+                </Card>
+              </li>
+              <li>
+                <Card>
+                  <Link
+                    href="/moderation/duplicates"
+                    className="flex items-center justify-between gap-3 p-4 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span>
+                      <span className="block text-sm font-medium text-muted">{t("nav.duplicates")}</span>
+                      <span className="block text-sm text-muted">{t("queues.duplicatesHelp")}</span>
+                    </span>
+                    <ArrowRight aria-hidden className="size-4 text-brand-fg rtl:rotate-180" />
+                  </Link>
+                </Card>
+              </li>
+            </ul>
           )}
         </>
       )}

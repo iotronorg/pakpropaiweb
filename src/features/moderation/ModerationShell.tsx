@@ -10,7 +10,7 @@ import { ArrowLeft, LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -30,7 +30,13 @@ export function ModerationShell({ children }: { children: ReactNode }) {
   const search = useSearchParams();
   const queryClient = useQueryClient();
   const { data: session, isPending, isError, error, refetch } = useSession();
+  const activeTab = useRef<HTMLAnchorElement>(null);
   const signedOut = !isPending && !isError && session === null;
+
+  // Phones scroll the section tabs sideways: keep the current one in view.
+  useEffect(() => {
+    activeTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [pathname, search, session]);
 
   useEffect(() => {
     if (!signedOut) return;
@@ -64,6 +70,13 @@ export function ModerationShell({ children }: { children: ReactNode }) {
     { href: "/moderation", key: "overview", active: pathname === "/moderation" },
     { href: "/moderation/items", key: "items", active: pathname.startsWith("/moderation/items") && !appeals },
     { href: "/moderation/items?reason=appeal", key: "appeals", active: appeals },
+    // FE-MOD-002: global moderators only (backend `IsGlobalModerator`).
+    ...(scope === "*"
+      ? [
+          { href: "/moderation/duplicates", key: "duplicates", active: pathname.startsWith("/moderation/duplicates") },
+          { href: "/moderation/threads", key: "threads", active: pathname.startsWith("/moderation/threads") },
+        ]
+      : []),
   ];
 
   return (
@@ -86,7 +99,8 @@ export function ModerationShell({ children }: { children: ReactNode }) {
                   className="inline-flex items-center gap-1 rounded-control px-2 py-1 text-sm text-muted hover:bg-subtle hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-                  <span className="hidden sm:inline">{t("back")}</span>
+                  {/* Visible from sm; on phones the icon stays and the name is for screen readers. */}
+                  <span className="sr-only sm:not-sr-only">{t("back")}</span>
                 </Link>
               )}
               <Button
@@ -108,6 +122,7 @@ export function ModerationShell({ children }: { children: ReactNode }) {
                   <li key={s.key}>
                     <Link
                       href={s.href}
+                      ref={s.active ? activeTab : undefined}
                       aria-current={s.active ? "page" : undefined}
                       className={cn(
                         "-mb-px inline-flex h-10 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus",

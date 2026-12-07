@@ -21,7 +21,7 @@ export type Page<T> = {
   hasMore: boolean;
 };
 
-type PageNumberBody<T> = { count?: number; next?: string | null; previous?: string | null; results?: T[] };
+export type PageNumberBody<T> = { count?: number; next?: string | null; previous?: string | null; results?: T[] };
 type LimitOffsetBody<T> = { count?: number; total?: number; results?: T[] };
 type CursorBody<T> = { results?: T[]; total?: number; next_cursor?: string | null };
 

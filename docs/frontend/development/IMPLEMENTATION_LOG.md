@@ -444,3 +444,9 @@ Meaningful implementation changes, newest last.
 - **API:** generated `moderationQueuesRetrieve`, `moderationItemsList`, `moderationItemsRetrieve`, `moderationItemsDecisionCreate`, `propertiesRetrieve`. Checked in the backend: scope (`scope_items`), decision rules (`decide`), flag codes (`checks.py`, `duplicates.py`), reason codes, report categories.
 - **Found while checking live:** FBG‑096 (PII masking corrupts `seen` → 409 changed forever for some listings) — the UI now tells this from a real edit; two flag codes missing from the spec (`image_reused`, `reposted_after_takedown`) added; FBG‑095 (no photos for market moderators) confirmed.
 - **Verified:** TESTING_STATUS session 32. ADR: FE‑ADR‑048.
+
+### 2026‑12‑07 · FE‑MOD‑002 · Duplicates and thread reports (session 32)
+- **Code:** `features/moderation/{api-global.ts,GlobalOnly,Pager,DuplicatesPage,DuplicateDetailPage,ThreadsPage,ThreadReviewPage}.tsx`, `app/moderation/{duplicates,threads}/{page,[id]/page}.tsx`; shell nav and Queues page links (global only); messages `moderation.{dup,threads,global}`; `tests/support/api.ts` `platformRole`.
+- **API:** generated `moderationDuplicates*` (cast to the hand type, FBG‑097), `moderationThreads*`. Checked in the backend: `IsGlobalModerator`, `cluster_dict`, `confirm`/`split`/`_leave` (dissolve), `safety.decide` (`enquiry.decided`/`own_thread`), read logging (`_log_read`), message warnings.
+- **Found in review:** the phone‑only back link had no accessible name (FE‑MOD‑001 code) — fixed; active tab hidden off‑screen on phones — scrolled into view; "Private lister" on every card hid that listers differ — numbered.
+- **Verified:** TESTING_STATUS session 32 (FE‑MOD‑002).

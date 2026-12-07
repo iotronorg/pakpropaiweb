@@ -230,8 +230,8 @@
 | Queue summary | SCR‑MOD‑001 | `moderation/queues/` | GET | Ready · **used s32** (untyped object in the schema → hand type `QueueSummary`) |
 | Items | SCR‑MOD‑002/003 | `moderation/items/`, `…/{id}/`, `…/{id}/decision/` | GET/POST | Ready · **used s32** (generated client). Decision refused for some listings: FBG‑096. Photos: `properties/{listing}/`, staff only while not public (FBG‑095) |
 | Appeals | SCR‑MOD‑004 | `moderation/items/?reason=appeal` (moderators) · `moderation/appeals/` is POST for listers only (corrected s32) | GET · POST | Ready · **used s32** |
-| Duplicate clusters | SCR‑MOD‑005 | `moderation/duplicates/`, `…/{id}/`, `…/{id}/action/` | GET/POST | Ready (global only) |
-| Thread reports | SCR‑MOD‑006 | `moderation/threads/`, `…/{id}/`, `…/{id}/decision/`, `…/{id}/attachments/{attachment_id}/` | GET/POST | Ready (global only) |
+| Duplicate clusters | SCR‑MOD‑005 | `moderation/duplicates/`, `…/{id}/`, `…/{id}/action/` | GET/POST | Ready (global only) · **used s32**; no response schema and no `page` parameter in the schema (FBG‑097) → hand type `Cluster` (shape of `cluster_dict`); action answers `null` when the group dissolves |
+| Thread reports | SCR‑MOD‑006 | `moderation/threads/`, `…/{id}/`, `…/{id}/decision/`, `…/{id}/attachments/{attachment_id}/` | GET/POST | Ready (global only) · **used s32** (generated client; errors `enquiry.decided` 409, `enquiry.own_thread` 403) |
 
 ## 13. Platform administration
 

@@ -65,6 +65,46 @@ test("a market moderator reviews the queue and approves an item", async ({ page 
   errors.expectClean();
 });
 
+test("a global moderator reads a reported thread and closes it", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const report = {
+    id: "r-1", thread_kind: "agent", subject: "3 bed house", thread_status: "open", side: "user", category: "fraud",
+    text: "Asked for a deposit before any viewing.", status: "open", priority: 1, due_at: "2030-01-01T10:00:00Z",
+    note: "", decided_at: null, created_at: "2026-12-06T09:00:00Z",
+  };
+  await signIn(page, {
+    role: null,
+    platformRole: "ops_admin",
+    routes: {
+      "moderation/queues/": { review: 0, edited: 0, reported: 0, appeal: 0, overdue: 0, threads: 1, markets: null },
+      "moderation/threads/": { count: 1, next: null, previous: null, results: [report] },
+      "moderation/threads/r-1/": {
+        ...report,
+        messages: [{ side: "responder", body: "Pay the deposit to this account first", warnings: ["payment_request"], attachments: [], created_at: "2026-12-06T08:05:00Z" }],
+      },
+    },
+  });
+  let decision: unknown = null;
+  await page.route(/\/api\/v1\/moderation\/threads\/r-1\/decision\/$/, async (route) => {
+    decision = route.request().postDataJSON();
+    return route.fulfill({ json: { ...report, status: "closed", decided_at: "2026-12-07T10:00:00Z" } });
+  });
+
+  await page.goto("/moderation");
+  await page.getByRole("link", { name: new RegExp(msg(info, "moderation.nav.threads")) }).first().click();
+  await expect(page).toHaveURL(/\/moderation\/threads$/);
+  await page.getByRole("link", { name: /3 bed house/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "3 bed house" })).toBeVisible();
+  await expect(page.getByText(msg(info, "moderation.threads.warning.payment_request"))).toBeVisible();
+  await expectDirection(page, info);
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("radio", { name: new RegExp(msg(info, "moderation.threads.decision.close")) }).check();
+  await page.getByRole("button", { name: msg(info, "moderation.review.confirm") }).click();
+  await expect(page.getByText(msg(info, "moderation.review.decided"), { exact: true })).toBeVisible();
+  expect(decision).toEqual({ decision: "close" });
+  errors.expectClean();
+});
+
 test("someone who moderates nothing is refused", async ({ page }, info) => {
   const errors = watchErrors(page);
   await signIn(page);

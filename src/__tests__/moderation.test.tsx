@@ -118,8 +118,10 @@ describe("guard", () => {
   });
 
   it("global moderator: all markets", () => {
-    renderWithProviders(<ModerationShell>content</ModerationShell>, { session: globalMod });
+    renderWithProviders(<ModerationShell>content</ModerationShell>, { session: makeSession({ account: "admin", platformRole: "ops_admin", role: "owner" }) });
     expect(screen.getByText("All markets")).toBeInTheDocument();
+    // The way back has a name even when only its icon shows (phones).
+    expect(screen.getByRole("link", { name: "Back to my workspace" })).toBeInTheDocument();
   });
 });
 
