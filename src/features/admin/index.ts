@@ -1,3 +1,10 @@
 export { AdminShell } from "./AdminShell";
 export { OverviewPage } from "./OverviewPage";
 export { requiredCapability, ROUTES, ADMIN_NAV, visibleAdminNav } from "./sections";
+export { UsersPage } from "./UsersPage";
+export { UserDetailPage } from "./UserDetailPage";
+export { AdminsPage } from "./AdminsPage";
+export { OrganizationsPage } from "./OrganizationsPage";
+export { OrganizationDetailPage } from "./OrganizationDetailPage";
+export { AgentsPage } from "./AgentsPage";
+export { AgentDetailPage } from "./AgentDetailPage";

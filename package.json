@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "lint:new": "eslint --max-warnings=0 src/features src/components/layout/workspace src/app/w src/app/account src/app/403 src/app/login src/app/register src/app/forgot-password src/app/terms src/app/privacy-policy src/app/leads src/app/appointments src/app/viewings src/app/threads src/app/inbox src/app/moderation src/app/listings src/app/l src/app/saved-searches src/app/client src/app/compare src/app/admin/layout.tsx src/app/admin/page.tsx src/app/suspended src/lib scripts tests",
+    "lint:new": "eslint --max-warnings=0 src/features src/components/layout/workspace src/app/w src/app/account src/app/403 src/app/login src/app/register src/app/forgot-password src/app/terms src/app/privacy-policy src/app/leads src/app/appointments src/app/viewings src/app/threads src/app/inbox src/app/moderation src/app/listings src/app/l src/app/saved-searches src/app/client src/app/compare src/app/admin/layout.tsx src/app/admin/page.tsx src/app/admin/users src/app/admin/admins src/app/admin/platform-roles src/app/admin/organizations src/app/admin/agents src/app/suspended src/lib scripts tests",
     "test": "jest",
     "e2e": "playwright test",
     "api:generate": "orval --config orval.config.ts",

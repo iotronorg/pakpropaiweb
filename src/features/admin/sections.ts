@@ -22,7 +22,6 @@ import {
   FileText,
   Gauge,
   Home,
-  KeyRound,
   LayoutDashboard,
   Scale,
   ShieldAlert,
@@ -45,7 +44,7 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/organizations", "admin.orgs.read"],
   ["/admin/leads", "admin.orgs.read"], // SCR-ADM-018 support lookups (P3, not in the nav)
   ["/admin/admins", "admin.platform_roles"],
-  ["/admin/platform-roles", "admin.platform_roles"],
+  ["/admin/platform-roles", "admin.platform_roles"], // redirects to /admin/admins (FE-ADMIN-002)
   ["/admin/properties", "admin.listings.lifecycle"],
   ["/admin/verification", "admin.verification"],
   ["/admin/fraud", "admin.fraud"],
@@ -105,7 +104,6 @@ export type AdminNavKey =
   | "benchmarks"
   | "propertyAudits"
   | "adminAccounts"
-  | "platformRoles"
   | "notifications";
 
 export type AdminNavGroup =
@@ -193,7 +191,6 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
     group: "platformAdmins",
     items: [
       { key: "adminAccounts", href: "/admin/admins", icon: UserCog, need: "admin.platform_roles" },
-      { key: "platformRoles", href: "/admin/platform-roles", icon: KeyRound, need: "admin.platform_roles" },
     ],
   },
 ];

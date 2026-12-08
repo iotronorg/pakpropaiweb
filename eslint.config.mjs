@@ -31,6 +31,10 @@ const MIGRATED = [
   // FE-ADMIN-001 console shell and overview (the legacy section pages migrate with FE-ADMIN-002…007),
   // FE-FOUND-022 `/suspended`
   "src/app/admin/{layout,page}.tsx",
+  // FE-ADMIN-002 users and platform admins
+  "src/app/admin/{users,admins,platform-roles}/**/*.{ts,tsx}",
+  // FE-ADMIN-003 organizations and agents
+  "src/app/admin/{organizations,agents}/**/*.{ts,tsx}",
   "src/app/suspended/**/*.{ts,tsx}",
 ];
 

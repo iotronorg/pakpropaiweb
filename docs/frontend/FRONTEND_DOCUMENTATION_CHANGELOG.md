@@ -9,6 +9,18 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-08 — Frontend session 38: FE‑ADMIN‑003
+
+- Screen inventory: SCR‑ADM‑006…009 built (organizations, organization with feature switches, agent approval, agent). API map: admin organization and agent rows.
+- Gap FBG‑108 (P1: organization and agent writes open to every admin account; suspend/verify/approve/reject unaudited; no admin members list; Companies House check scoped to the caller) added.
+- Decision FE‑ADR‑054 (writes per the matrix; one feature switch list for owner and console).
+
+## 2026-12-07 — Frontend session 37: FE‑ADMIN‑002
+
+- Screen inventory: SCR‑ADM‑002…005 built (users, account, create, platform admins; platform roles merged into platform admins). API map: users row.
+- Gaps FBG‑106 (unpaged user list with national ID fields) and FBG‑107 (P1: user writes open to read‑only admin roles; reactivation unaudited) added.
+- Decision FE‑ADR‑053 (audited actions only; UI stricter than the API).
+
 ## 2026-12-07 — Frontend session 36: FE‑ADMIN‑001, FE‑FOUND‑022
 
 - Screen inventory: SCR‑ADM‑001 (overview, rebuilt) and SCR‑AUTH‑010 (`/suspended`, deactivated while signed in) built. API map: overview figures row.

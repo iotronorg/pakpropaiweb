@@ -71,12 +71,12 @@
 | Org invites | SCR‑ORG‑090 | `organizations/me/invites/`, `…/{invite_id}/` | GET/DELETE | pending invites; revoke | **Integrated (s14)**: owner/org admin only (403 otherwise); revoke 204, 409 when no longer open | — |
 | My invites | SCR‑ACC‑008 | `organizations/invites/`, `…/{id}/accept/`, `…/{id}/decline/` | GET/POST | accept → `{invite, membership}` (membership has no org id — use `invite.organization_id`); 409 `{detail, invite}` when voided (inviter lost the right) or closed | **Integrated (s15)**: page + shell banner; session refetched before entering the new workspace; login sends invited accounts without a workspace here | — |
 | Ownership transfer | SCR‑ORG‑094, SCR‑ADM‑007 | `organizations/me/ownership/transfer/`, `organizations/{id}/ownership/transfer/` | POST | `{membership_id: <int>}` → `{organization_id, owner}`; target must be an active org admin on a developer account (400 otherwise); previous owner stays org admin | **Integrated (s14)** for `me/` (admin path not used) | — |
-| Admin: org detail/suspend/activate/config | SCR‑ADM‑006/007 | `organizations/{id}/`, `…/suspend/`, `…/activate/`, `…/config/`, `…/config/{key}/` | GET/PATCH/POST | — | Ready | — |
+| Admin: org detail/suspend/activate/config | SCR‑ADM‑006/007 | `organizations/{id}/`, `…/suspend/`, `…/activate/`, `…/config/`, `…/config/{key}/` + `organizations/?search&is_active&page` | GET/PATCH/POST/DELETE (config key) | — | **Used s38** — PATCH multipart for profile fields and `is_verified` only; never DELETE or plan | FBG‑108 |
 | Agents (team) | SCR‑ORG‑090/085 | `agents/team/`, `agents/team/{agent_id}/` | GET/POST/DELETE | org agents | Ready | — |
 | Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/freelance-profile/` | GET/PATCH/POST | profile, photo (sanitised); no `license_number` (BRN) — FBG‑078; `organization`, `is_featured`, `is_active` writable by the agent — FBG‑079 | Ready | FBG‑078, FBG‑079 |
 | Available agents | SCR‑ORG‑013 | `agents/available/` | GET | agents with load | Ready | — |
 | Agent stats / leaderboard | SCR‑ORG‑085/080 | `agents/{id}/stats/`, `agents/leaderboard/` | GET | — | Ready | — |
-| Admin: agents | SCR‑ADM‑008/009 | `agents/`, `agents/{id}/`, `…/approve/`, `…/reject/`, `agents/verify-companies-house/` | GET/PATCH/DELETE/POST | — | Ready | — |
+| Admin: agents | SCR‑ADM‑008/009 | `agents/`, `agents/{id}/`, `…/approve/`, `…/reject/`, `agents/verify-companies-house/` + `agents/{id}/stats/` | GET/POST | `status` as request param (FBG‑105) | **Used s38** — list, detail, stats, approve, reject; not PATCH/DELETE or Companies House | FBG‑108 |
 
 ## 4. Leads, pipeline, tasks, offers, contacts, assignment
 
@@ -239,7 +239,7 @@
 | Feature | Screen | Endpoint | Method | Status | Backend work |
 |---|---|---|---|---|---|
 | Overview figures | SCR‑ADM‑001 | `organizations/?is_active=true`, `agents/?status=pending` (param not in the schema), `verification/queue/?status=pending` (unpaged, `count`), `verification/fraud/stats/`, `moderation/queues/` (global moderators), `sla/status/`, `ai/kill-switches/?active=true` (`IsAIAdmin \| IsOpsAdmin`: exact roles), `ai/costs/?start=`, `security/events/` | GET | **Used s36** (one request per figure, by capability; 403 hides the figure) | FBG‑105 |
-| Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` | GET/POST/PATCH/DELETE | **Backend ready (s46)**: FE to adopt | FBG‑021 (platform role write verify), FBG‑039 (memberships, MFA reset via API) |
+| Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` + `deactivate/`, `mfa-reset/`, `platform-role/` | GET/POST/PATCH (DELETE never used) | **Used s37** — list `?search&role` (unpaged), create, PATCH name/email and `is_active: true` only, audited actions with reasons | FBG‑106 (paging, CNIC in list), FBG‑107 (writes open to read‑only roles, PATCH unaudited) |
 | Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
 | Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready | — |
 | Fraud | SCR‑ADM‑015…017 | `verification/fraud/stats/`, `alerts/`, `blacklist/`, `blacklist/{id}/`, `users/` | GET/POST/DELETE | Ready | — |

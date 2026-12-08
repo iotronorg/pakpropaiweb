@@ -1077,3 +1077,54 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑ADMIN‑002 (users and platform admins). Read `pakpropai/apps/users/admin_views.py` first.
 
+## Session 37 — 2026‑12‑07
+
+**Objective:** continue after session 36 — FE‑ADMIN‑002 (users and platform admins).
+
+**Starting state:** session 36 committed by the owner (`006a4d2`), working tree clean; trackers matched the code.
+
+**Tasks completed:** FE‑ADMIN‑002 (SCR‑ADM‑002 users, SCR‑ADM‑003 account, SCR‑ADM‑004 create, SCR‑ADM‑005 platform admins).
+
+**Files created:** `src/features/admin/{users-api.ts,UsersPage.tsx,UserDetailPage.tsx,UserDialogs.tsx,AdminsPage.tsx}`, `src/app/admin/users/[id]/page.tsx`, `src/__tests__/admin-users.test.tsx`, `tests/smoke/admin-users.spec.ts`.
+
+**Files modified:** `src/app/admin/{users,admins,platform-roles}/page.tsx` (legacy pages replaced; platform roles redirects), `src/features/admin/{index.ts,sections.ts}`, messages en/ur/ar, `eslint.config.mjs`, `package.json` (lint scope); trackers, screen inventory, API map, gap analysis, documentation changelog.
+
+**Bugs fixed:** (in the new work) admin rows on the Platform admins page squeezed name and phone at 375 px — found live, the person now takes the full row on phones; a dialog referenced its submit state before declaring it (lint). No existing bugs fixed.
+
+**Tests executed:** TESTING_STATUS session 37 (Jest 777/777, E2E 145 + 1 legacy skip, tsc, lint:new, api:check, build, live 3/3 + API probes on an isolated backend).
+
+**Decisions:** FE‑ADR‑053. UI writes stricter than the API (super/ops only, never delete); reactivation via PATCH (no audited endpoint); `/admin/platform-roles` merged into `/admin/admins`.
+
+**Problems encountered:** the live seed's agent had no user name (factory sets the agent profile's name) — fixed in the data; the intermittent "suite failed to run" from s36 happened once more on a run that overlapped the build.
+
+**Blockers:** none. Backend gap FBG‑107 (P1) needs the backend team.
+
+**Stopped at:** FE‑ADMIN‑002 complete; isolated stack and `next start` stopped; live scripts in the scratchpad only; backend repo clean; uncommitted.
+
+**Next session starts with:** FE‑ADMIN‑003 (organizations, agent approval). Read the organization admin views and `apps/agents/views.py` approval first. *(Done in session 38.)*
+
+## Session 38 — 2026‑12‑08
+
+**Objective:** continue after session 37 — FE‑ADMIN‑003 (organizations, agent approval).
+
+**Starting state:** session 37 not yet committed (HEAD `006a4d2`); work continued on top of it without committing. Files flagged as changed on resume were checked: they held session 37's own last edits.
+
+**Tasks completed:** FE‑ADMIN‑003 (SCR‑ADM‑006 organizations, SCR‑ADM‑007 organization, SCR‑ADM‑008 agents, SCR‑ADM‑009 agent).
+
+**Files created:** `src/features/admin/{orgs-api.ts,OrganizationsPage.tsx,OrganizationDetailPage.tsx,AgentsPage.tsx,AgentDetailPage.tsx,Pager.tsx}`, `src/app/admin/agents/[id]/page.tsx`, `src/__tests__/admin-orgs.test.tsx`, `tests/smoke/admin-orgs.spec.ts`.
+
+**Files modified:** `src/app/admin/organizations/{page,[id]/page}.tsx`, `src/app/admin/agents/page.tsx` (legacy pages replaced), `src/features/admin/{index.ts,UsersPage.tsx,UserDialogs.tsx}`, `src/features/settings/{FeaturesPage.tsx,org-api.ts}` (shared switch list), messages en/ur/ar, `eslint.config.mjs`, `package.json`; trackers, screen inventory, API map, gap analysis, documentation changelog.
+
+**Bugs fixed:** none found in existing code; in the new work the console switch list spoke to the owner ("Your setting") — given console wording before shipping.
+
+**Tests executed:** TESTING_STATUS session 38 (Jest 787/787, E2E 151 + 1 legacy skip, tsc, lint:new, api:check, build, live 3/3 + API probes on an isolated backend).
+
+**Decisions:** FE‑ADR‑054. Writes per the matrix (super/ops), not per the API; no delete, plan, ownership transfer or creation in the console (KI‑FE‑112, owner to confirm).
+
+**Problems encountered:** none beyond a test using the wrong accessible name for the reset button.
+
+**Blockers:** none. Backend gap FBG‑108 (P1) needs the backend team.
+
+**Stopped at:** FE‑ADMIN‑003 complete; isolated stack and `next start` stopped; live scripts in the scratchpad only; backend repo clean; sessions 37 and 38 uncommitted.
+
+**Next session starts with:** FE‑ADMIN‑004 (listings lifecycle, verification, fraud). Read the property lifecycle/admin views and `apps/verification/views.py` first.

@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑07 · end of session 36 · branch `development` @ `34740d7` (session 35 committed by the owner) + uncommitted session 36. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
+Last updated: 2026‑12‑08 · end of session 38 · branch `development` @ `006a4d2` (session 36 committed by the owner) + uncommitted sessions 37 and 38. **Claude never commits** (owner instruction). Backend `pakpropai` @ `c045d69`.
 
 ## Snapshot
 
@@ -12,12 +12,12 @@ Last updated: 2026‑12‑07 · end of session 36 · branch `development` @ `347
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | **17 of 17 Completed** (last: FE‑CRM‑011, s28) |
-| **Phase 7a progress** | 1 of 7 Completed (FE‑ADMIN‑001 s36) |
+| **Phase 7a progress** | 3 of 7 Completed (FE‑ADMIN‑001 s36, FE‑ADMIN‑002 s37, FE‑ADMIN‑003 s38) |
 | **Phase 4 progress** | 6 of 7 Completed (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35). Pending: FE‑PUB‑005 (P2, added s35) |
-| **MVP progress** | 71 of 86 tracked MVP tasks Completed (83 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑ADMIN‑001 + FE‑FOUND‑022 — platform console shell, section guards, overview, `/suspended` (session 36) |
-| **Current task** | None open. Next: FE‑ADMIN‑002 (users and platform admins) |
-| **Current module** | Phase 7a (admin minimum): 1 of 7; Phase 0 complete; Phase 4 has only FE‑PUB‑005 (P2) left |
+| **MVP progress** | 73 of 86 tracked MVP tasks Completed (85 %) — counted from the task rows (Phases 0–4, 7a, 8). Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑ADMIN‑003 — organizations, organization page, agent approval queue, agent page (session 38) |
+| **Current task** | None open. Next: FE‑ADMIN‑004 (listings lifecycle, verification, fraud) |
+| **Current module** | Phase 7a (admin minimum): 3 of 7; Phase 0 complete; Phase 4 has only FE‑PUB‑005 (P2) left |
 
 ## Completed features (verified)
 
@@ -120,19 +120,21 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
 - AI assistant texts from the backend are English only (KI‑FE‑041).
-- Session 36 is uncommitted (owner commits); HEAD `34740d7` holds session 35.
+- Sessions 37 and 38 are uncommitted (owner commits); HEAD `006a4d2` holds session 36.
 - Consumer pages (s34): a one‑page session from a message link can't list free times (`viewing-slots/` is outside its scope), so changing the time asks to sign in; saved‑search criteria show no place name (FBG‑100); earlier feedback can't be shown (FBG‑101). Thread links from messages open the consumer thread since s35.
 - Consumer thread (s35): no socket for consumers, replies appear within 30 s; the lister's number shows only when both share and the backend has one (an organization with no phone and no assigned agent has none); the WhatsApp buttons on `/client` and `/compare` need `NEXT_PUBLIC_WA_DEMO_NUMBER`; running‑cost notes are English (backend text). Starting an enquiry from the public listing page is FE‑PUB‑005.
-- Admin console (s36): the section pages behind the new navigation are still the legacy screens (old styles, English only) until FE‑ADMIN‑002…007; admin accounts without a platform role work as full admins with a warning (KI‑FE‑109, owner to assign roles); retired pages `/admin/{clients,appointments,developers}` are kept for super admins, unlisted.
+- Admin organizations and agents (s38): the backend lets any admin account open, edit and delete organizations and approve, reject, edit and delete agents whatever its platform role (FBG‑108, P1, confirmed live: a support admin approved an agent, a billing admin edited an organization) — the console offers these to super/ops admins only; suspend, verify, approve and reject leave no audit entry and suspend takes no reason (FBG‑108); there is no admin list of an organization's members, so ownership transfer isn't offered; the Companies House check works only for the caller's own organization. Legacy create‑organization and create/edit/delete‑agent forms are gone (not in the screen specs; KI‑FE‑112).
+- Admin users (s37): the backend lets support and compliance admins create, edit, reactivate and hard‑delete accounts through the API (FBG‑107, P1, confirmed live) — the console offers writes to super/ops admins only and never offers delete; reactivation is not in the audit log (FBG‑107); the user list is unpaged (FBG‑106), paged in the browser. A no‑role admin sees the write buttons but the backend refuses deactivate/MFA reset (KI‑FE‑109).
+- Admin console (s36): the section pages behind the new navigation are still the legacy screens (old styles, English only) until FE‑ADMIN‑004…007 (users and platform admins migrated s37; organizations and agents s38); admin accounts without a platform role work as full admins with a warning (KI‑FE‑109, owner to assign roles); retired pages `/admin/{clients,appointments,developers}` are kept for super admins, unlisted.
 - Public listing page (s33): "Ask on WhatsApp" uses the platform number (no lister contact in the public API, FBG‑098) and is hidden when `NEXT_PUBLIC_WA_DEMO_NUMBER` is unset; market attributes aren't shown (no labels, FBG‑099). Deployments where the server reaches the API by another address set `API_INTERNAL_URL` (FE‑ADR‑049).
 - Moderation (s32): market moderators decide from the text only — no photos or address (FBG‑095). Some listings can't be decided at all because the backend's PII masking corrupts the digest (FBG‑096, P1); the UI says so.
 - Messages in the log show no delivered/read ticks: `leads/{id}/messages/` carries no `delivery_status` (FBG‑063, KI‑FE‑070). A link to a WhatsApp conversation that isn't on the loaded inbox page shows "Conversation not found" (no single‑conversation endpoint — FBG‑064, KI‑FE‑071).
 
 ## Exact next action
 
-1. **Owner:** review and commit session 36. Decide on KI‑FE‑109: assign platform roles to admin accounts that have none (then the fallback can go in the backend and here).
-2. **FE‑ADMIN‑002** (users and platform admins: SCR‑ADM‑002…005): replace the legacy `/admin/users`, `/admin/admins`, `/admin/platform-roles` with migrated screens in the console. Check `pakpropai/apps/users/admin_views.py` (list filters, create, deactivate with reason, platform role PATCH and who may do it, FBG‑021/039) first. Then FE‑ADMIN‑003…007 in order.
+1. **Owner:** review and commit sessions 37 and 38. Backend: FBG‑107 and FBG‑108 (both P1 — admin writes open to read‑only platform roles, several unaudited). Still open: KI‑FE‑109 (assign platform roles to admin accounts that have none). Decide whether admins should create organizations or agents in the console (KI‑FE‑112; dropped with the legacy pages).
+2. **FE‑ADMIN‑004** (listings lifecycle, verification, fraud: SCR‑ADM‑010…014): replace the legacy `/admin/properties`, `/admin/verification`, `/admin/fraud` in the console. Read `pakpropai/apps/properties` admin/lifecycle views and `apps/verification/views.py` (queue, decisions, fraud stats) and their permission classes first. Then FE‑ADMIN‑005…007.
 3. Later in Phase 4: FE‑PUB‑005 (contact the lister from the public listing page, P2).
-4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097; sign‑in limit FBG‑089; plan counts FBG‑090; backend fixes FBG‑096 (P1), FBG‑095, FBG‑097, FBG‑098, FBG‑100, FBG‑102…105.
+4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097; sign‑in limit FBG‑089; plan counts FBG‑090; backend fixes FBG‑096, FBG‑107, FBG‑108 (P1), FBG‑095, FBG‑097, FBG‑098, FBG‑100, FBG‑102…106.
 
 Local backend recipe (sessions 5–20; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).

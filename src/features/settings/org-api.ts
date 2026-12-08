@@ -20,7 +20,7 @@
  *                                            updated_at}; owner/org admin of the active org (membership).
  *                                            GET answers the platform defaults (no updated_at) until saved.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { orgKey } from "@/lib/api/query-keys";
@@ -233,6 +233,12 @@ export const FEATURE_ORDER = [
   "feature_auto_assign",
 ] as const;
 
+/** A config answer with defaults filled; older answers carried "true"/"false" strings — read both. */
+export function normaliseFeatures(data: Omit<Partial<OrgFeatures>, "features"> & { features?: Record<string, unknown> }): OrgFeatures {
+  const features = Object.fromEntries(Object.entries(data.features ?? {}).map(([k, v]) => [k, v === true || v === "true"]));
+  return { features, overrides: data.overrides ?? [], allowed_keys: data.allowed_keys ?? [], platform_only_keys: data.platform_only_keys ?? [] };
+}
+
 export function orderedFeatureKeys(c: OrgFeatures): string[] {
   const keys = c.allowed_keys?.length ? c.allowed_keys : Object.keys(c.features);
   const rank = (k: string) => {
@@ -247,10 +253,7 @@ export function useOrgFeatures(orgId: WorkspaceOrgId) {
     queryKey: orgSettingsKeys.features(orgId),
     queryFn: async ({ signal }) => {
       try {
-        const data = (await api.get<OrgFeatures>("/organizations/me/config/", { signal })).data;
-        // Older answers carried "true"/"false" strings; read both.
-        const features = Object.fromEntries(Object.entries(data.features ?? {}).map(([k, v]) => [k, v === true || v === ("true" as unknown)]));
-        return { config: { ...data, features, overrides: data.overrides ?? [], platform_only_keys: data.platform_only_keys ?? [] } };
+        return { config: normaliseFeatures((await api.get<OrgFeatures>("/organizations/me/config/", { signal })).data) };
       } catch (e) {
         if (toApiError(e).status === 403) return { blocked: "account" };
         throw e;
@@ -259,10 +262,14 @@ export function useOrgFeatures(orgId: WorkspaceOrgId) {
   });
 }
 
+export type FeatureChangeInput = { key: string; value: boolean } | { key: string; reset: true };
+/** What `FeatureList` needs from a feature mutation (organization's own or the platform console's). */
+export type FeatureChange = Pick<UseMutationResult<unknown, unknown, FeatureChangeInput>, "mutate" | "isPending">;
+
 export function useFeatureChange(orgId: WorkspaceOrgId) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (change: { key: string; value: boolean } | { key: string; reset: true }) => {
+    mutationFn: async (change: FeatureChangeInput) => {
       if ("reset" in change) await api.delete(`/organizations/me/config/${encodeURIComponent(change.key)}/`);
       else await api.patch("/organizations/me/config/", { [change.key]: change.value });
     },

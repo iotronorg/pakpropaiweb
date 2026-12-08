@@ -22,7 +22,7 @@ import { Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage } from "@/lib/api/errors";
 import { useCapabilities } from "@/lib/permissions/react";
-import { orderedFeatureKeys, useFeatureChange, useOrgFeatures, type OrgFeatures } from "./org-api";
+import { orderedFeatureKeys, useFeatureChange, useOrgFeatures, type FeatureChange, type OrgFeatures } from "./org-api";
 import { SettingsHeader, SettingsLayout } from "./parts";
 
 export function FeaturesPage({ orgId }: { orgId: string }) {
@@ -43,10 +43,11 @@ export function FeaturesPage({ orgId }: { orgId: string }) {
 function FeaturesScreen({ orgId }: { orgId: string }) {
   const t = useTranslations("orgFeatures");
   const q = useOrgFeatures(orgId);
+  const change = useFeatureChange(orgId);
   if (q.isPending) return <SkeletonRows rows={10} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
   if ("blocked" in q.data) return <EmptyState icon={<Lock />} title={t("blocked.title")} description={t("blocked.body")} />;
-  return <FeatureList orgId={orgId} config={q.data.config} />;
+  return <FeatureList config={q.data.config} change={change} />;
 }
 
 /** "feature_voice_messages" → "Voice messages" for keys this version doesn't know yet. */
@@ -55,10 +56,22 @@ const humanize = (key: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-function FeatureList({ orgId, config }: { orgId: string; config: OrgFeatures }) {
+/**
+ * The switch list, also used by the platform console for any organization (FE-ADMIN-003): the caller
+ * passes the mutation for its endpoint (same payloads, same platform-only rule).
+ */
+export function FeatureList({
+  config,
+  change,
+  labels,
+}: {
+  config: OrgFeatures;
+  change: FeatureChange;
+  /** Wording for someone who isn't the organization (the platform console). */
+  labels?: { title: string; body: string; overridden: string };
+}) {
   const t = useTranslations("orgFeatures");
   const toast = useToast();
-  const change = useFeatureChange(orgId);
   const [busy, setBusy] = useState<string | null>(null);
   const keys = orderedFeatureKeys(config);
 
@@ -73,7 +86,7 @@ function FeatureList({ orgId, config }: { orgId: string; config: OrgFeatures }) 
 
   return (
     <Card>
-      <CardHeader level={2} title={t("list.title")} description={t("list.body")} />
+      <CardHeader level={2} title={labels?.title ?? t("list.title")} description={labels?.body ?? t("list.body")} />
       <ul className="divide-y divide-[var(--ds-border-default)]">
         {keys.map((key) => {
           const on = config.features[key] === true;
@@ -91,7 +104,7 @@ function FeatureList({ orgId, config }: { orgId: string; config: OrgFeatures }) 
                       {platformOnly ? (
                         <StatusBadge tone="neutral" label={t("platformOnly")} />
                       ) : overridden ? (
-                        <StatusBadge tone="brand" label={t("yourSetting")} />
+                        <StatusBadge tone="brand" label={labels?.overridden ?? t("yourSetting")} />
                       ) : (
                         <StatusBadge tone="neutral" label={t("default")} />
                       )}

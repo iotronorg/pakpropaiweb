@@ -1,5 +1,6 @@
-import { UserManagementPage } from "@/components/admin/UserManagementPage";
+import { AdminsPage } from "@/features/admin";
 
-export default function AdminsPage() {
-  return <UserManagementPage role="admin" roleLabel="Admin" roleColor="blue" />;
+/** SCR-ADM-005 Platform admins (FE-ADMIN-002). */
+export default function AdminAccounts() {
+  return <AdminsPage />;
 }
