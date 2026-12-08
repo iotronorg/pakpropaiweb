@@ -6,10 +6,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { getLeads, updateLead } from "@/lib/api";
 import { ConversationPanel } from "@/components/leads/ConversationPanel";
-import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import type { Lead, ConversationMessage } from "@/types";
+import type { Lead } from "@/types";
 
 function IntentBar({ score }: { score: number }) {
   const pct = score;

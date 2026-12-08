@@ -11,7 +11,7 @@ import {
   triggerSync,
   deleteConnection,
 } from '@/lib/api';
-import type { ExternalPlatformConnection, InventoryPlatform } from '@/types';
+import type { InventoryPlatform } from '@/types';
 import Link from 'next/link';
 
 const PLATFORM_LABELS: Record<InventoryPlatform, string> = {

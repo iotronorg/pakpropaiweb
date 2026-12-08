@@ -17,18 +17,21 @@ function CountUp({ target, duration = 1800 }: { target: number; duration?: numbe
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
-    if (prefersReduced) { setCount(target); return; }
+    if (prefersReduced) return; // shown at the target straight away (below)
     const start = performance.now();
+    let frame = 0;
     const step = (now: number) => {
       const progress = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       setCount(Math.floor(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
+      if (progress < 1) frame = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [target, duration, prefersReduced]);
+  const shown = prefersReduced ? target : count;
 
-  return <>{count.toLocaleString()}</>;
+  return <>{shown.toLocaleString()}</>;
 }
 
 export default function TrustBar() {

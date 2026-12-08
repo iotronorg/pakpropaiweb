@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { getOrgConfig, updateOrgConfig, resetOrgConfigKey, getBillingUsage, getOrgPaymentSettings, updateOrgPaymentSettings, getBillingPortal, getMyOrganization, updateMyOrganization, getOrgMembers, inviteOrgMember, removeOrgMember } from "@/lib/api";
@@ -194,9 +194,11 @@ export default function OrgSettingsPage() {
   const [psVals, setPsVals] = useState<Record<string, string>>({});
   const [psSaved, setPsSaved] = useState(false);
 
-  // Sync payment settings from server
-  useEffect(() => {
-    if (!paymentSettings) return;
+  // Sync payment settings from the server whenever a new answer arrives (adjusting state during render,
+  // not in an effect — https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [psFrom, setPsFrom] = useState<OrgPaymentSettings | undefined>(undefined);
+  if (paymentSettings && paymentSettings !== psFrom) {
+    setPsFrom(paymentSettings);
     setPsGateway(paymentSettings.gateway ?? "manual");
     setPsVals({
       safepay_merchant_key:  paymentSettings.safepay_merchant_key === SENTINEL ? "" : (paymentSettings.safepay_merchant_key ?? ""),
@@ -210,7 +212,7 @@ export default function OrgSettingsPage() {
       bank_account_number:   paymentSettings.bank_account_number ?? "",
       bank_account_name:     paymentSettings.bank_account_name ?? "",
     });
-  }, [paymentSettings]);
+  }
 
   const paymentSettingsMutation = useMutation({
     mutationFn: (data: Record<string, string>) => updateOrgPaymentSettings(data),
@@ -242,7 +244,11 @@ export default function OrgSettingsPage() {
   });
   const [orgLang, setOrgLang] = useState<string>("en");
   const [langSaved, setLangSaved] = useState(false);
-  useEffect(() => { if (orgProfile?.language) setOrgLang(orgProfile.language); }, [orgProfile]);
+  const [langFrom, setLangFrom] = useState<typeof orgProfile>(undefined);
+  if (orgProfile !== langFrom) {
+    setLangFrom(orgProfile);
+    if (orgProfile?.language) setOrgLang(orgProfile.language);
+  }
 
   const orgLangMutation = useMutation({
     mutationFn: (lang: string) => updateMyOrganization({ language: lang }),
@@ -258,7 +264,11 @@ export default function OrgSettingsPage() {
 
   const [measurementSystem, setMeasurementSystem] = useState<string>("metric");
   const [msSaved, setMsSaved] = useState(false);
-  useEffect(() => { if (orgProfile?.measurement_system) setMeasurementSystem(orgProfile.measurement_system); }, [orgProfile]);
+  const [msFrom, setMsFrom] = useState<typeof orgProfile>(undefined);
+  if (orgProfile !== msFrom) {
+    setMsFrom(orgProfile);
+    if (orgProfile?.measurement_system) setMeasurementSystem(orgProfile.measurement_system);
+  }
 
   const msMutation = useMutation({
     mutationFn: (ms: string) => updateMyOrganization({ measurement_system: ms }),

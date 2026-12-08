@@ -58,6 +58,8 @@ export function useVoiceRoom(orgId: string | null): UseVoiceRoomReturn {
     }
   }, [])
 
+  // Reconnects go through a ref: `connect` can't name itself before it is declared.
+  const connectRef = useRef<() => void>(() => {})
   const connect = useCallback(() => {
     if (!orgId) return
 
@@ -84,12 +86,15 @@ export function useVoiceRoom(orgId: string | null): UseVoiceRoomReturn {
       setIsConnected(false)
       retryTimer.current = setTimeout(() => {
         retryDelay.current = Math.min(retryDelay.current * 2, RECONNECT_MAX_MS)
-        connect()
+        connectRef.current()
       }, retryDelay.current)
     }
 
     ws.onerror = () => ws.close()
   }, [orgId, handleEvent])
+  useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
 
   useEffect(() => {
     if (!orgId) return
@@ -101,7 +106,12 @@ export function useVoiceRoom(orgId: string | null): UseVoiceRoomReturn {
     connect()
     return () => {
       if (retryTimer.current) clearTimeout(retryTimer.current)
-      wsRef.current?.close()
+      // Detach first, so closing on unmount doesn't schedule a reconnect.
+      const open = wsRef.current
+      if (open) {
+        open.onclose = null
+        open.close()
+      }
     }
   }, [orgId, connect])
 

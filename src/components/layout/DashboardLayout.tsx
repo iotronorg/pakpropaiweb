@@ -36,10 +36,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Close mobile nav on route change
-  useEffect(() => {
+  // Close mobile nav on route change (adjusted during render, not in an effect).
+  const [navPath, setNavPath] = useState(pathname);
+  if (pathname !== navPath) {
+    setNavPath(pathname);
     setMobileNavOpen(false);
-  }, [pathname]);
+  }
 
   // Prevent body scroll when mobile nav is open
   useEffect(() => {

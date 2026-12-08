@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { getDealLock, createCheckout, initiateSepaPayment } from "@/lib/api";
@@ -34,8 +34,7 @@ export function DealLockCard({ dealId }: DealLockCardProps) {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [payError, setPayError]   = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState<string | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   // SEPA form state
   const [showSepa, setShowSepa]         = useState(false);
@@ -65,23 +64,14 @@ export function DealLockCard({ dealId }: DealLockCardProps) {
     refetchInterval: 30_000,
   });
 
+  // The countdown ticks a clock; the seconds left are worked out from it on each render.
+  const expiresAt = deal?.status === "locked" ? deal.lock_expires_at : null;
   useEffect(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (!deal || deal.status !== "locked" || !deal.lock_expires_at) {
-      setSecondsLeft(null);
-      return;
-    }
-    const calc = () =>
-      Math.max(
-        0,
-        Math.floor((new Date(deal.lock_expires_at!).getTime() - Date.now()) / 1000)
-      );
-    setSecondsLeft(calc());
-    timerRef.current = setInterval(() => setSecondsLeft(calc()), 1000);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [deal?.lock_expires_at, deal?.status]);
+    if (!expiresAt) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [expiresAt]);
+  const secondsLeft = expiresAt ? Math.max(0, Math.floor((new Date(expiresAt).getTime() - now) / 1000)) : null;
 
   const handlePay = async () => {
     if (!deal) return;

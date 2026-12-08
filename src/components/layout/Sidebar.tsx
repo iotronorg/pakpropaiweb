@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getNotifications } from "@/lib/api";
 import { moderationScope } from "@/lib/permissions/capabilities";
 import { signOut, useSession } from "@/lib/session/use-session";
@@ -175,12 +175,11 @@ function NavLink({ item, label, active, unreadCount = 0 }: { item: NavItemDef; l
   );
 }
 
+const noSubscribe = () => () => {};
+
+/** The page direction, read after hydration (the server renders left‑to‑right). */
 function useIsRTL() {
-  const [rtl, setRtl] = useState(false);
-  useEffect(() => {
-    setRtl(document.documentElement.dir === 'rtl');
-  }, []);
-  return rtl;
+  return useSyncExternalStore(noSubscribe, () => document.documentElement.dir === 'rtl', () => false);
 }
 
 export function Sidebar() {

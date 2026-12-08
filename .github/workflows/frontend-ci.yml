@@ -28,8 +28,8 @@ jobs:
       - run: npm ci
       - name: Type check
         run: npx tsc --noEmit
-      - name: Lint (migrated code; legacy files are KI-FE-001)
-        run: npm run lint:new
+      - name: Lint (whole repository, no warnings allowed; KI-FE-001 closed s42)
+        run: npm run lint
       - name: Unit and component tests
         run: npx jest --ci
       - name: API client matches the schema snapshot

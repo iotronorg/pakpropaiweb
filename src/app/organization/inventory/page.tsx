@@ -8,7 +8,7 @@ import { categoryLabel, listingSize } from "@/lib/listings";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
 import { StatCard, BreakdownBar, ChartCard, BarChart, type Period, type TrendPoint } from "@/components/ui/Charts";
-import { Home, CheckCircle2, Calendar, Bot, X, Trash2 } from "lucide-react";
+import { Home, CheckCircle2, Calendar, Bot, X } from "lucide-react";
 import type { Property, PropertyImage, PropertyReportData } from "@/types";
 
 // ── Trust Certificate Cell ────────────────────────────────────────────────────
@@ -124,6 +124,7 @@ function ImageManageModal({
             <div className="grid grid-cols-3 gap-3">
               {images.map((img) => (
                 <div key={img.id} className="group relative rounded-xl overflow-hidden border border-[var(--border)] aspect-video bg-[var(--bg-muted)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- backend media host varies per deployment */}
                   <img src={img.url} alt={img.caption || "property"} className="w-full h-full object-cover" />
                   <button
                     type="button"
@@ -239,7 +240,7 @@ export default function OrgInventoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">Inventory</h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Your organization's property portfolio</p>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">Your organization&apos;s property portfolio</p>
         </div>
         <a
           href="/organization/inventory/analytics"

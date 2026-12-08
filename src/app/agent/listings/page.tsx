@@ -105,6 +105,7 @@ function PropertyImagesSection({
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {images.map((img) => (
             <div key={img.id} className="relative group rounded-md overflow-hidden bg-[var(--bg-subtle)] h-20">
+              {/* eslint-disable-next-line @next/next/no-img-element -- backend media host varies per deployment */}
               <img src={img.url} alt={img.caption || ""} className="w-full h-full object-cover" />
               <button
                 type="button"
@@ -500,6 +501,7 @@ export default function AgentListingsPage() {
               {/* Primary image */}
               {p.primary_image && (
                 <div className="rounded-lg overflow-hidden bg-[var(--bg-subtle)] h-32">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- backend media host varies per deployment */}
                   <img src={p.primary_image} alt={p.title} className="w-full h-full object-cover" />
                 </div>
               )}

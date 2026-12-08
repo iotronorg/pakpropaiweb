@@ -15,7 +15,7 @@ function SubmitLeadModal({ listing, onClose }: { listing: SyndicationListing; on
   const submit = useMutation({
     mutationFn: () => createSubmission({ listing: listing.id, lead: leadId, notes }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['agent-submissions'] }); onClose() },
-    onError: (e: any) => setError(e?.response?.data?.detail ?? 'Submission failed.'),
+    onError: (e: { response?: { data?: { detail?: string } } }) => setError(e?.response?.data?.detail ?? 'Submission failed.'),
   })
 
   return (

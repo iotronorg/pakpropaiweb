@@ -21,7 +21,7 @@ Last updated: 2026‑12‑08 (session 42: FE‑AUTH‑008, FE‑PUB‑006, FE‑
 | M‑FE‑4 Link pages & moderation | 4 | 7 | 6 | 0 | 0 | 1 |
 | M‑FE‑5 Admin minimum | 7a | 8 | 8 | 0 | 0 | 0 |
 | Backend s48 adoption | — | 5 | 4 | 0 | 0 | 1 |
-| M‑FE‑MVP | 8 | 8 | 0 | 0 | 0 | 8 |
+| M‑FE‑MVP | 8 | 8 | 1 | 0 | 0 | 7 |
 | Post‑MVP | 5, 6, 7b | 4 | 0 | 0 | 0 | 4 |
 
 Phase 1–8 tasks are module‑level; they are split into smaller tasks when their phase starts.
@@ -301,7 +301,7 @@ Backend session 48 (2026‑12‑08, backend working tree at the time of s40) clo
 
 | ID | Task | Pri | Status | Depends on |
 |---|---|---|---|---|
-| FE-QA-001 | Fix pre‑existing lint errors (KI‑FE‑001) | P1 | Pending | — |
+| FE-QA-001 | Fix pre‑existing lint errors (KI‑FE‑001) | P1 | **Completed** (session 42) — 38 problems → 0 in legacy pages, components and hooks; `npm run lint` fails on any warning over the whole repository and CI runs it (`lint:new` kept as an alias). Found and fixed on the way: `useAgentRoom` reconnected after unmount (new `socket-hooks.test.tsx` fails on the old code). Checked live on the legacy pages touched (cookie banner, count‑up, organization settings prefill, mobile menu) | — |
 | FE-QA-002 | Role E2E suites (18 roles) | P0 | Pending | FE‑FOUND‑020 |
 | FE-QA-003 | Accessibility audit (axe + screen reader) | P0 | Pending | FE‑FOUND‑010 |
 | FE-QA-004 | Security review (CSP, cookies, tenant header, XSS) | P0 | Pending | FE‑FOUND‑018 |

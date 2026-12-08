@@ -7,14 +7,10 @@ import { useSession } from '@/lib/session/use-session'
 import { getMyOrganization } from '@/lib/api'
 import {
   getSyndicationListings, syndicateListing, withdrawListing,
-  getPartnerships, invitePartner, revokePartnership, acceptPartnership,
+  getPartnerships, invitePartner, revokePartnership,
   getSubmissions, acceptSubmission, rejectSubmission,
   getLedger, verifyLedgerChain,
 } from '@/lib/api'
-import type {
-  SyndicationListing, BrokerNetworkPartnership,
-  SyndicationLeadSubmission, CommissionLedgerEntry,
-} from '@/types'
 
 const TABS = ['Syndicate Inventory', 'Partner Network', 'Inbound Submissions', 'Commission Ledger'] as const
 type Tab = typeof TABS[number]
@@ -297,7 +293,7 @@ function CommissionLedgerTab() {
   const { data: org } = useQuery({ queryKey: ['my-org'], queryFn: () => getMyOrganization() })
 
   const handleVerify = async () => {
-    const orgId = (org as any)?.id
+    const orgId = (org as { id?: string } | undefined)?.id
     if (!orgId) return
     const result = await verifyLedgerChain(orgId)
     setVerifyResult(result)

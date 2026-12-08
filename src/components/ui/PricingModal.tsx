@@ -83,7 +83,7 @@ export function PricingModal({ currentPlan, onClose }: Props) {
     try {
       const res = await createBillingCheckout(plan.slug);
       const url = res.data?.checkout_url;
-      if (url) window.location.href = url;
+      if (url) window.location.assign(url);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       setError(msg ?? "Something went wrong. Please try again.");

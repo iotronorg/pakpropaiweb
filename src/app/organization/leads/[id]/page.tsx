@@ -9,7 +9,6 @@ import {
   assignAgentToLead, summarizeLead, sendLeadMessage,
   getRecommendedProperties,
 } from "@/lib/api";
-import { formatDate as fmtDateUtil } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/utils";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";

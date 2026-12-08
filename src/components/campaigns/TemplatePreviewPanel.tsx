@@ -15,7 +15,7 @@ function extractVariables(text: string): string[] {
 
 export default function TemplatePreviewPanel({ template, onComponentsChange }: Props) {
   const bodyComponent = template.components.find(
-    (c: any) => c.type === "BODY"
+    (c) => (c as { type?: string }).type === "BODY"
   ) as { type: string; text: string } | undefined;
 
   const bodyText  = bodyComponent?.text ?? template.body_preview;

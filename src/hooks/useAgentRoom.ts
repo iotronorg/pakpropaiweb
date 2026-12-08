@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import type { AgentRoomEvent, ConversationMode, TakeControlResponse } from '@/types'
+import type { AgentRoomEvent, ConversationMode } from '@/types'
 import { takeControl, releaseControl } from '@/lib/api'
 
 interface UseAgentRoomOptions {
@@ -39,6 +39,8 @@ export function useAgentRoom({
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const delayRef = useRef(1000)
 
+  // Reconnects go through a ref: `connect` can't name itself before it is declared.
+  const connectRef = useRef<() => void>(() => {})
   const connect = useCallback(() => {
     if (!enabled || !orgId || !sessionId) return
 
@@ -50,7 +52,6 @@ export function useAgentRoom({
       : `${base}/ws/agent/org/${orgId}/`
     const ws = new WebSocket(url)
     wsRef.current = ws
-    setConnectionState('connecting')
 
     ws.onopen = () => {
       setConnectionState('connected')
@@ -90,14 +91,25 @@ export function useAgentRoom({
       if (heartbeatRef.current) clearInterval(heartbeatRef.current)
       const delay = Math.min(delayRef.current, 30_000)
       delayRef.current = delay * 2
-      reconnectRef.current = setTimeout(connect, delay)
+      reconnectRef.current = setTimeout(() => {
+        setConnectionState('connecting') // starts as 'connecting'; set again only for a reconnect
+        connectRef.current()
+      }, delay)
     }
   }, [enabled, orgId, sessionId, token])
+  useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
 
   useEffect(() => {
     connect()
     return () => {
-      wsRef.current?.close()
+      // Detach first, so closing on unmount doesn't schedule a reconnect.
+      const open = wsRef.current
+      if (open) {
+        open.onclose = null
+        open.close()
+      }
       if (heartbeatRef.current) clearInterval(heartbeatRef.current)
       if (reconnectRef.current) clearTimeout(reconnectRef.current)
     }

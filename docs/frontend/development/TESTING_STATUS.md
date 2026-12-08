@@ -762,3 +762,13 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 
 **Not covered live:** a broken chain (unit‑level; the seeded chains were intact); more than one page of events (unit‑level); an unknown config key (unit‑level).
 
+## Session 42 (continued) — FE‑QA‑001 (lint clean)
+
+| Check | Command | Result |
+|---|---|---|
+| Lint | `npm run lint` (now `eslint --max-warnings=0`, whole repo) | ✔ 0 problems (38 before) |
+| Unit/component tests | `npx jest` | ✔ 73 suites, 848/848. New `socket-hooks.test.tsx` (2): `useAgentRoom` and `useCopilotStream` reconnect after a server close and never after unmount. Run against the committed hooks: `useAgentRoom` failed (3 sockets — reconnect after unmount), `useCopilotStream` passed; restored copies verified byte‑identical, then 2/2 |
+| Type check / drift / build | `npx tsc --noEmit -p .`, `npm run api:check`, `npm run build` | ✔ / ✔ / ✔ (the first tsc run caught a test typing error, fixed) |
+| E2E, production server | `E2E_SERVER=start npx playwright test` | ✔ 181 passed, 1 legacy skip |
+| Live, isolated backend `14b6d73` | seed `seed_s42j.py` (organization owner with language ur and imperial units; an agent with an assigned lead); `next start`; Chrome via `live_s42j.mjs` | 11/13, then the banner rechecked ✔: cookie banner shown, choice stored, kept after reload and seen in a second tab; landing count‑up reaches 38,000; legacy organization settings prefill language (ur) and units (imperial) from the server and stay editable; legacy mobile menu closes after navigating and releases the body scroll. The first "banner gone" check ran during its exit animation (gone 816 ms after the click on recheck). The live‑chat socket check was inconclusive: the page opens a socket only for a lead with a conversation session, which the seed didn't create — covered by the unit test instead. Console: four 404s on the legacy organization pages (KI‑FE‑034 kind, unchanged) |
+

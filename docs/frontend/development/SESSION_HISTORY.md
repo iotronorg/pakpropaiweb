@@ -1209,7 +1209,7 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 ## Session 42 — 2026‑12‑08
 
-**Objective:** continue after session 41 — FE‑AUTH‑008 (sign‑in pages on the backend s48 contracts), then the next ready tasks, FE‑PUB‑006 and (after the owner said "continue", twice) FE‑CRM‑014 and FE‑ADMIN‑005, then (a third "continue") FE‑ADMIN‑006 and (a fourth) FE‑ADMIN‑007.
+**Objective:** continue after session 41 — FE‑AUTH‑008 (sign‑in pages on the backend s48 contracts), then the next ready tasks, FE‑PUB‑006 and (after the owner said "continue", twice) FE‑CRM‑014 and FE‑ADMIN‑005, then (a third "continue") FE‑ADMIN‑006 and (a fourth) FE‑ADMIN‑007, then (a fifth) FE‑QA‑001.
 
 **Starting state:** HEAD `79c8723` (sessions 40 and 41 committed by the owner as "session 39 completed"); tree clean. Backend `pakpropai` now at `14b6d73` (session 48 committed). Checked: the schema exported from `14b6d73` is byte‑identical to `openapi/openapi.yaml`; session 41's moderation work present and its tests pass.
 
@@ -1233,4 +1233,6 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Continued — FE‑ADMIN‑007:** configuration and flags, circuits, security events and audit trail built; legacy `/admin/setup` and `/admin/sla` replaced by redirects (the legacy SLA page's invented uptime dropped). FE‑ADR‑059; gaps FBG‑119 (P1: every platform admin can change platform configuration, including frozen modules and secrets) … 124. Bug found live and fixed: the outage time is Unix seconds (FBG‑122), shown as "—", and a 0 % error rate was shown. Checks: Jest 846/846, E2E 181 + 1 skip, tsc, lint:new, full lint 38 old, api:check, build; live 34/34 + recheck 2/2. M‑FE‑5 complete. Stack torn down; backend repo clean.
 
-**Next session starts with:** FE‑QA‑001 (see DEVELOPMENT_STATUS "Exact next action").
+**Continued — FE‑QA‑001:** lint 38 → 0 across legacy pages, components and hooks; `npm run lint` fails on any warning over the whole repository and CI runs it. Found and fixed `useAgentRoom` reconnecting after unmount (test proves it on the old code). KI‑FE‑001 fixed. Checks: lint 0, tsc, Jest 848/848, E2E 181 + 1 skip, build, api:check; live 12/13 + recheck (one check inconclusive, covered by a unit test). Stack torn down; backend repo clean.
+
+**Next session starts with:** FE‑QA‑003 (see DEVELOPMENT_STATUS "Exact next action").

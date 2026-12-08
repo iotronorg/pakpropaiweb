@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { useQuery } from "@tanstack/react-query"
 import { useVoiceRoom } from "@/hooks/useVoiceRoom"
 import { executeBargeIn, getMe } from "@/lib/api"
-import type { VoiceCallSession, VoiceCallStatus } from "@/types"
+import type { VoiceCallStatus } from "@/types"
 
 function CallDurationTimer({ startedAt }: { startedAt: string | null }) {
   const [secs, setSecs] = useState(0)

@@ -10,20 +10,21 @@
  */
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import type { LucideIcon } from 'lucide-react';
 
 // ── Mock framer-motion — replace motion.div with a plain div ─────────────────
 jest.mock('framer-motion', () => ({
   motion: {
-    div: React.forwardRef(
-      (
-        { children, className, style }: React.HTMLAttributes<HTMLDivElement>,
-        ref: React.Ref<HTMLDivElement>
-      ) => (
+    div: React.forwardRef(function MotionDiv(
+      { children, className, style }: React.HTMLAttributes<HTMLDivElement>,
+      ref: React.Ref<HTMLDivElement>
+    ) {
+      return (
         <div ref={ref} className={className} style={style}>
           {children}
         </div>
-      )
-    ),
+      );
+    }),
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -133,7 +134,7 @@ describe('StatsCard', () => {
 
   it('renders icon when provided', () => {
     const MockIcon = () => <svg data-testid="mock-icon" />;
-    render(<StatsCard label="L" value="V" icon={MockIcon as any} />);
+    render(<StatsCard label="L" value="V" icon={MockIcon as unknown as LucideIcon} />);
     expect(screen.getByTestId('mock-icon')).toBeInTheDocument();
   });
 });

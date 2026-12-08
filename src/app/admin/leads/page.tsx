@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import type { Lead, ConversationMessage } from "@/types";
+import type { Lead } from "@/types";
 
 const PAGE_SIZE = 20;
 
@@ -90,7 +90,8 @@ export default function AdminLeadsPage() {
   function handleToggleSelect(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }

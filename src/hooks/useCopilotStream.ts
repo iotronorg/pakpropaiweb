@@ -29,6 +29,8 @@ export function useCopilotStream({
   const delayRef      = useRef(1000)
   const seenIds       = useRef<Set<string>>(new Set())
 
+  // Reconnects go through a ref: `connect` can't name itself before it is declared.
+  const connectRef = useRef<() => void>(() => {})
   const connect = useCallback(() => {
     if (!enabled || !sessionId) return
 
@@ -77,7 +79,7 @@ export function useCopilotStream({
       setIsConnected(false)
       wsRef.current = null
       if (enabled) {
-        reconnectRef.current = setTimeout(connect, delayRef.current)
+        reconnectRef.current = setTimeout(() => connectRef.current(), delayRef.current)
         delayRef.current = Math.min(delayRef.current * 2, 30_000)
       }
     }
@@ -86,12 +88,20 @@ export function useCopilotStream({
       ws.close()
     }
   }, [sessionId, token, enabled])
+  useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
 
   useEffect(() => {
     connect()
     return () => {
       if (reconnectRef.current) clearTimeout(reconnectRef.current)
-      wsRef.current?.close()
+      // Detach first, so closing on unmount doesn't schedule a reconnect.
+      const open = wsRef.current
+      if (open) {
+        open.onclose = null
+        open.close()
+      }
     }
   }, [connect])
 
