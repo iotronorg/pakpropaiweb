@@ -148,7 +148,7 @@ export default function AdminDealsPage() {
     try {
       const res = await createCheckout(dealId, "safepay");
       const url = res.data?.checkout_url;
-      if (url) window.open(url, "_blank");
+      if (url) window.open(url, "_blank", "noopener,noreferrer"); // KI-FE-131: the checkout page gets no handle on the console
     } catch {
       alert("Could not create checkout. Check Safepay credentials in settings.");
     } finally {

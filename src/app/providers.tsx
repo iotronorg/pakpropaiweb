@@ -7,6 +7,11 @@ import { useEffect, useState } from "react";
 import { isRTL } from "@/i18n/config";
 import { SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
+import { config as zodConfig } from "zod/v4/core";
+
+// KI-FE-133: Zod's one-time `new Function` probe is refused by the script policy (no 'unsafe-eval') and the
+// browser reports a CSP violation for it although Zod catches it. Without eval Zod already runs jitless.
+zodConfig({ jitless: true });
 
 export function Providers({
   children,

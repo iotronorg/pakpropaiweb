@@ -82,15 +82,24 @@ export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
       next: { revalidate: 300 },
     })
     if (!res.ok) return PLATFORM_DEFAULTS
-    const data = await res.json() as Partial<TenantTheme> & { updated_at?: string | null }
-    return {
-      custom:          !!data.updated_at,
-      primary_color:   data.primary_color   ?? PLATFORM_DEFAULTS.primary_color,
-      secondary_color: data.secondary_color ?? PLATFORM_DEFAULTS.secondary_color,
-      accent_color:    data.accent_color    ?? PLATFORM_DEFAULTS.accent_color,
-      logo_url:        data.logo_url        ?? '',
-    }
+    return themeFromApi(await res.json())
   } catch {
     return PLATFORM_DEFAULTS
+  }
+}
+
+/**
+ * The colours are written into a raw <style> element on every page, so only `#RRGGBB` values pass
+ * (KI-FE-129). The backend validates the same pattern; this keeps a bad row or a wrong API answer from
+ * becoming markup.
+ */
+export function themeFromApi(data: Partial<Record<keyof TenantTheme, unknown>> & { updated_at?: unknown }): TenantTheme {
+  const color = (v: unknown, fallback: string) => (typeof v === 'string' && isHexColor(v) ? v : fallback)
+  return {
+    custom:          !!data.updated_at,
+    primary_color:   color(data.primary_color, PLATFORM_DEFAULTS.primary_color),
+    secondary_color: color(data.secondary_color, PLATFORM_DEFAULTS.secondary_color),
+    accent_color:    color(data.accent_color, PLATFORM_DEFAULTS.accent_color),
+    logo_url:        typeof data.logo_url === 'string' ? data.logo_url : '',
   }
 }

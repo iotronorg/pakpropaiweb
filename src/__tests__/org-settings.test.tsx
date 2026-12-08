@@ -37,7 +37,7 @@ function SessionObserver() {
 
 jest.mock("server-only", () => ({}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- after the server-only mock
-const { workspaceBrandCss, workspaceBrandVars } = require("@/lib/theme") as typeof import("@/lib/theme");
+const { buildCssVars, themeFromApi, workspaceBrandCss, workspaceBrandVars } = require("@/lib/theme") as typeof import("@/lib/theme");
 
 setupMswServer();
 
@@ -90,6 +90,14 @@ describe("colour helpers", () => {
     const css = workspaceBrandCss({ ...base, custom: true });
     expect(css.startsWith(":root:root{--ds-brand-solid:#0F766E;")).toBe(true);
     expect(css).toContain("--ds-brand-fg:");
+  });
+
+  it("only #RRGGBB colours from the theme API reach the page's <style> (KI-FE-129)", () => {
+    const evil = "#000}</style><script>alert(1)</script>";
+    const theme = themeFromApi({ primary_color: evil, secondary_color: "red;x:y", accent_color: 7, logo_url: null, updated_at: "2026-12-01" });
+    expect(theme).toEqual({ custom: true, primary_color: "#2563EB", secondary_color: "#4F46E5", accent_color: "#0891B2", logo_url: "" });
+    expect(buildCssVars(theme)).not.toMatch(/[<>{}]/);
+    expect(themeFromApi({ primary_color: "#0f766e" }).primary_color).toBe("#0f766e");
   });
 });
 

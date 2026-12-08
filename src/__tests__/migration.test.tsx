@@ -42,7 +42,11 @@ describe("login destination", () => {
   it("honours only a safe same-origin next", () => {
     const s = makeSession({ account: "developer", role: "owner" });
     expect(loginDestination(s, "/organization", "/w/x/tasks")).toBe("/w/x/tasks");
-    for (const bad of ["//evil.example", "/\\evil.example", "https://evil.example", "/login?next=/x"]) {
+    expect(safeNext("/w/x/leads?view=mine&q=a%2Fb#top")).toBe("/w/x/leads?view=mine&q=a%2Fb#top");
+    expect(safeNext("/listings/flat-in-dha%2F2")).toBe("/listings/flat-in-dha%2F2");
+    // KI-FE-128: tabs, newlines and carriage returns are dropped by the URL parser → `//evil.example`.
+    const tricks = ["/\t/evil.example", "/\n/evil.example", "/\r\\evil.example", "/\\\tevil.example", "/./login", "javascript:alert(1)", " //evil.example"];
+    for (const bad of ["//evil.example", "/\\evil.example", "https://evil.example", "/login?next=/x", ...tricks]) {
       expect(safeNext(bad)).toBeNull();
       expect(loginDestination(s, "/organization", bad)).toBe(`/w/${TEST_ORG_ID}`);
     }

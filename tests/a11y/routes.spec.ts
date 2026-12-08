@@ -4,49 +4,14 @@
  * as the role that uses it and checked with axe (WCAG 2.2 A/AA) on desktop, 375 px and Arabic RTL.
  * Data-rich states (dialogs, filled tables, review forms) are checked inside the smoke specs.
  */
-import { expect, test, type Page } from "@playwright/test";
-import { ORG_ID, mockApi, msg, signIn } from "../support/api";
+import { expect, test } from "@playwright/test";
+import { ORG_ID, msg, signIn } from "../support/api";
+import { MODERATOR, OWNER, ROUTES, SUPER, W, openRoute, type Who } from "../support/routes";
 import { expectAccessible } from "../support/a11y";
-
-type Who = { kind: "public" } | { kind: "signed"; opts: Parameters<typeof signIn>[1] };
-const PUBLIC: Who = { kind: "public" };
-const OWNER: Who = { kind: "signed", opts: {} };
-const CONSUMER: Who = { kind: "signed", opts: { role: null, account: "client" } };
-const MODERATOR: Who = { kind: "signed", opts: { role: null, moderatorMarkets: ["PK"] } };
-const SUPER: Who = { kind: "signed", opts: { role: null, platformRole: "super_admin" } };
-
-const W = `/w/${ORG_ID}`;
-const ROUTES: Array<[string, Who]> = [
-  ...["/login", "/forgot-password", "/register", "/register/organization", "/terms", "/privacy-policy", "/login/account-deleted", "/403"].map((p): [string, Who] => [p, PUBLIC]),
-  ...[
-    W, `${W}/leads`, `${W}/pipeline`, `${W}/inbox`, `${W}/tasks`, `${W}/calendar`, `${W}/availability`, `${W}/listings`, `${W}/listings/new`,
-    `${W}/team`, `${W}/routing`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
-    `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/whatsapp`,
-    "/account", "/account/security", "/account/notifications", "/account/privacy", "/account/invites",
-  ].map((p): [string, Who] => [p, OWNER]),
-  ["/client", CONSUMER],
-  ...["/moderation", "/moderation/items", "/moderation/duplicates", "/moderation/threads"].map((p): [string, Who] => [p, MODERATOR]),
-  ...[
-    "/admin", "/admin/users", "/admin/admins", "/admin/organizations", "/admin/agents", "/admin/properties", "/admin/verification",
-    "/admin/fraud", "/admin/fraud/blacklist", "/admin/fraud/users", "/admin/ai", "/admin/ai/traces", "/admin/ai/costs", "/admin/ai/kill-switches",
-    "/admin/compliance", "/admin/compliance/sanctions", "/admin/compliance/privacy", "/admin/system/config", "/admin/system/sla",
-    "/admin/system/security", "/admin/audit-events",
-  ].map((p): [string, Who] => [p, SUPER]),
-];
-
-async function open(page: Page, path: string, who: Who) {
-  if (who.kind === "public") await mockApi(page, { role: null });
-  else await signIn(page, who.opts);
-  await page.goto(path);
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  // Let queries settle (skeletons → content or empty/error states) before checking.
-  await page.waitForLoadState("networkidle");
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 }); // same allowance as the failing-data sweep
-}
 
 for (const [path, who] of ROUTES) {
   test(`a11y ${path.replace(ORG_ID, ":org")}`, async ({ page }) => {
-    await open(page, path, who);
+    await openRoute(page, path, who);
     await expectAccessible(page, path);
   });
 }
@@ -94,7 +59,7 @@ for (const [path, who] of DETAIL) {
 /* ── Keyboard: the skip link is the first stop and lands on the page's main region ── */
 for (const [path, who] of ROUTES) {
   test(`skip link ${path.replace(ORG_ID, ":org")}`, async ({ page }, info) => {
-    await open(page, path, who);
+    await openRoute(page, path, who);
     await page.locator("body").focus();
     await page.keyboard.press("Tab");
     const skip = page.locator(":focus");

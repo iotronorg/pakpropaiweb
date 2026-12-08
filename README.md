@@ -1,461 +1,309 @@
-# PakProp AI — Web Dashboard
+# RealTron — Web App (`pakpropaiweb`)
 
-Next.js web dashboard for PakProp AI — the trust infrastructure layer for Pakistani real estate.
+Next.js web app for RealTron (PakProp AI): the organization workspace (`/w/<org>` — leads, inbox,
+pipeline, listings, calendar, team, settings), the platform console (`/admin`), moderation
+(`/moderation`), consumer pages (`/client`, public listings, viewing and comparison links) and account
+pages. WhatsApp is the main channel for clients; this app is for the people who work the leads and run
+the platform.
 
-Role-based dashboards for Admins, Agents, and Developer organizations.
+It talks to the Django backend (`pakpropai`) over its REST API (`/api/v1/`) and WebSockets (`/ws/`).
 
-> This is the **secondary interface**. The primary user experience is WhatsApp-based.
-> This dashboard is for internal operators: admins, agents, and developer organizations.
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Data | TanStack Query; API client generated from the backend's OpenAPI schema (orval) |
+| UI | Tailwind CSS 4, Radix primitives, `src/components/ui` design system |
+| Languages | English, Urdu, Arabic (right‑to‑left) — `src/messages/{en,ur,ar}.json` |
+| Tests | Jest + Testing Library + MSW (unit/component), Playwright (smoke + accessibility, mocked API) |
+
+Project documentation lives in `docs/frontend/` (specification, architecture, design system, role
+matrix) and the working trackers in `docs/frontend/development/`.
 
 ---
 
-## Table of Contents
+## Contents
 
-- [Prerequisites](#prerequisites)
-- [Running Locally with Docker](#running-locally-with-docker)
-- [Running Locally without Docker (npm)](#running-locally-without-docker-npm)
-- [Environment Variables Reference](#environment-variables-reference)
-- [Deploying to Production](#deploying-to-production)
-  - [Option A — Vercel (recommended, zero-config)](#option-a--vercel-recommended)
-  - [Option B — Docker on Render / Railway / VPS](#option-b--docker-on-render--railway--vps)
-- [Post-Deployment Checklist](#post-deployment-checklist)
+- [Requirements](#requirements)
+- [Environment variables](#environment-variables)
+- [Local development](#local-development)
+- [Checks and tests](#checks-and-tests)
+- [Updating the API client](#updating-the-api-client)
+- [Production deployment](#production-deployment)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## Prerequisites
+## Requirements
 
-### For running with Docker
-
-| Tool | Version | Install |
+| Tool | Version | Notes |
 |---|---|---|
-| Docker Desktop | 24+ | https://docs.docker.com/get-docker/ |
-
-### For running without Docker (npm)
-
-| Tool | Version | Install |
-|---|---|---|
-| Node.js | 20+ | https://nodejs.org |
-| npm | 10+ | included with Node.js |
-
-> The backend (`pakpropai`) must be running before using this dashboard.
-> See `pakpropai/README.md` to start the backend.
+| Node.js | **20.9 or newer** (Next.js 16 minimum) | CI uses Node 24; the Docker images use Node 20 |
+| npm | 10+ | comes with Node |
+| Docker | 24+ | only for the Docker routes and for running the backend |
+| Backend `pakpropai` | the version this app's schema came from | see [Backend version](#backend-version) |
 
 ---
 
-## Running Locally with Docker
+## Environment variables
 
-This is the recommended approach — no Node.js installation required.
+All variables are listed, with comments, in **[`.env.example`](.env.example)**. Copy it to
+`.env.local` for local work (`.env*` files are git‑ignored; only `.env.example` is committed).
 
-### 1. Clone and enter the directory
+> **Build time vs run time.** Every `NEXT_PUBLIC_*` value is compiled into the JavaScript at
+> `npm run build` / `docker build`. Changing one means **rebuilding**, not restarting. They end up in the
+> browser, so never put a secret in one. The API address is also written into the page's
+> Content‑Security‑Policy: if it is wrong, the browser blocks every API call.
+
+| Variable | When | Required | Default | Purpose |
+|---|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | build | **yes** | `http://localhost:8000/api/v1` | Backend API base URL (with `/api/v1`) |
+| `API_INTERNAL_URL` | run | no | `NEXT_PUBLIC_API_URL` | How the Next server reaches the API for server‑rendered public listing pages (e.g. an internal Docker address) |
+| `NEXT_PUBLIC_WS_URL` | build | no | API origin with `ws://`/`wss://` | WebSocket base, only if `/ws/` isn't on the API host |
+| `NEXT_PUBLIC_REALTIME` | build | no | on | `off` disables live updates (screens fall back to polling) |
+| `NEXT_PUBLIC_APP_URL` | build | recommended | `https://realtron.ai` | Public URL of this app (absolute links in page metadata) |
+| `NEXT_PUBLIC_WA_DEMO_NUMBER` | build | no | empty | Platform WhatsApp number on consumer pages (digits with country code); empty hides the button |
+| `NEXT_PUBLIC_DEFAULT_MARKET` | build | no | `PK` | Market used if the markets API can't be read |
+| `NEXT_PUBLIC_SENTRY_DSN` | build | no | off | Sentry error reporting (no DSN = off) |
+| `NEXT_PUBLIC_APP_VERSION` | build | no | — | Release name sent to Sentry |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | build | no | — | Upload source maps to Sentry during the build (CI secret, not for the browser) |
+| `CSP_REPORT_ONLY` | run | no | enforced | `1` = send the CSP as report‑only while rolling out to a new environment |
+| `NEXT_PUBLIC_WS_HOST` | build | no | page host | Legacy voice page only |
+
+`PORT` and `HOSTNAME` set where the production server listens (the Docker images use `3000` and
+`0.0.0.0`).
+
+---
+
+## Local development
+
+### 1. Start the backend
+
+The app needs the backend API on `http://localhost:8000`. In the backend repository (`pakpropai`):
 
 ```bash
-git clone <your-repo-url>
-cd pakpropaiweb
+cp .env.example .env          # first time; see the backend README for the values
+docker compose up             # API (and /ws/) on http://localhost:8000
 ```
 
-### 2. Create your `.env.local` file
-
-```bash
-cp .env.example .env.local
-```
-
-Open `.env.local` and set:
+Backend settings that matter for this app (in the backend's `.env`):
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+FRONTEND_URL=http://localhost:3000     # allows this app's origin (CORS, CSRF)
+AUTH_COOKIE_DOMAIN=                    # empty locally (host-only cookies)
 ```
 
-This points the dashboard to the backend running locally via Docker.
-
-### 3. Create a `Dockerfile` for the frontend
-
-The frontend does not include a Dockerfile yet. Create one in the `pakpropaiweb/` directory:
-
-```dockerfile
-# Dockerfile
-FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-RUN npm run build
-
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-EXPOSE 3000
-CMD ["node", "server.js"]
-```
-
-Also add this to `next.config.ts` to enable standalone output (required for the Docker runner stage):
-
-```typescript
-const nextConfig: NextConfig = {
-  output: 'standalone',  // add this line
-  images: { ... },       // keep existing config
-};
-```
-
-### 4. Create a `docker-compose.yml` for the frontend
-
-Create `docker-compose.yml` in the `pakpropaiweb/` directory:
-
-```yaml
-services:
-  web:
-    build:
-      context: .
-      args:
-        NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
-    ports:
-      - "3000:3000"
-    environment:
-      NODE_ENV: production
-```
-
-### 5. Build and start
+Create users to sign in with (backend README, "seed" section):
 
 ```bash
-docker build \
-  --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 \
-  -t pakpropaiweb .
-
-docker run -p 3000:3000 pakpropaiweb
+docker compose exec web python manage.py seed_data         # demo admin, agent, developer, clients, listings, leads
+docker compose exec web python manage.py createsuperuser   # your own admin account
 ```
 
-Or with Docker Compose:
-
-```bash
-docker compose up --build
-```
-
-### 6. Open the dashboard
-
-http://localhost:3000
-
-You will be redirected to `/login`. Enter your phone number to receive an OTP via WhatsApp (requires backend to be running with WhatsApp configured).
-
----
-
-## Running Locally without Docker (npm)
-
-This is faster for active frontend development with hot reload.
-
-### 1. Install dependencies
+### 2. Install and configure the app
 
 ```bash
 cd pakpropaiweb
-npm install
+npm ci
+cp .env.example .env.local    # the defaults point at http://localhost:8000
 ```
 
-### 2. Create your `.env.local` file
-
-```bash
-cp .env.example .env.local
-```
-
-Set:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-```
-
-### 3. Start the development server
+### 3. Run with hot reload
 
 ```bash
 npm run dev
 ```
 
-The dashboard is available at http://localhost:3000
+Open http://localhost:3000. You are sent to `/login`. Sign in with a phone number or email and password.
+After sign‑in you land in the admin console (platform staff), your organization's workspace `/w/<org>`
+(organization members), `/moderation` (moderators) or `/client` (consumers).
 
-The backend must be running on port 8000. See `pakpropai/README.md` — start the backend with `docker compose up` first.
+Use `localhost` (not `127.0.0.1`) in the browser, so that the auth cookies set by the API on
+`localhost:8000` are sent back.
 
-### 4. Build for production (optional, local test)
+### Run a production build locally
 
 ```bash
 npm run build
-npm start
+npm start                     # http://localhost:3000
 ```
 
----
-
-## Environment Variables Reference
-
-```env
-# Required — points to the Django backend API
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-```
-
-That is the only environment variable. The prefix `NEXT_PUBLIC_` makes it available in the browser bundle.
-
-| Environment | Value |
-|---|---|
-| Local (backend via Docker) | `http://localhost:8000/api/v1` |
-| Local (backend via npm) | `http://localhost:8000/api/v1` |
-| Production (Render backend) | `https://pakpropai-api.onrender.com/api/v1` |
-| Production (your domain) | `https://api.yourdomain.com/api/v1` |
-
-> `NEXT_PUBLIC_API_URL` is embedded at **build time**, not runtime. You must rebuild the app after changing it.
-
----
-
-## Deploying to Production
-
----
-
-### Option A — Vercel (recommended)
-
-Vercel is the zero-configuration deployment platform built for Next.js. The repo includes `vercel.json` with security headers already configured.
-
-#### Steps
-
-**1. Push your code to GitHub.**
-
-**2. Go to [vercel.com](https://vercel.com) → New Project → Import your repository.**
-
-Vercel auto-detects Next.js and configures the build command (`npm run build`) and output directory (`.next`).
-
-**3. Set the environment variable.**
-
-In the Vercel project settings → Environment Variables → Add:
-
-| Name | Value | Environments |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `https://api.yourdomain.com/api/v1` | Production |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Development, Preview |
-
-> Use your actual backend domain. If using Render for the backend, this is `https://pakpropai-api.onrender.com/api/v1`.
-
-**4. Click Deploy.**
-
-Vercel builds and deploys automatically. Every push to your main branch triggers a new deployment.
-
-**5. Configure your custom domain (optional).**
-
-Vercel dashboard → Your project → Settings → Domains → Add domain.
-
-**6. Update backend CORS settings.**
-
-In your backend environment variables, set:
-
-```env
-FRONTEND_URL=https://your-vercel-app.vercel.app
-# or your custom domain:
-FRONTEND_URL=https://app.yourdomain.com
-```
-
-This tells Django to allow requests from your deployed frontend.
-
-#### Cost on Vercel
-
-Free tier: unlimited deployments, 100GB bandwidth/month — sufficient for MVP.
-
-#### What `vercel.json` does
-
-The included `vercel.json` sets production security headers on all responses:
-
-```
-X-Content-Type-Options: nosniff
-X-Frame-Options: DENY
-Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=()
-```
-
----
-
-### Option B — Docker on Render / Railway / VPS
-
-Use this if you want to keep the frontend and backend on the same platform, or if you prefer self-hosting.
-
-#### Create the Dockerfile (if not done yet)
-
-Add this `Dockerfile` to the `pakpropaiweb/` directory:
-
-```dockerfile
-FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-RUN npm run build
-
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-EXPOSE 3000
-CMD ["node", "server.js"]
-```
-
-Enable standalone output in `next.config.ts`:
-
-```typescript
-const nextConfig: NextConfig = {
-  output: 'standalone',
-  images: {
-    remotePatterns: [ ... ],  // keep existing
-  },
-};
-```
-
-#### Deploy on Render
-
-**1. Go to Render → New → Web Service → Connect repository.**
-
-**2. Configure:**
-
-| Setting | Value |
-|---|---|
-| Runtime | Docker |
-| Dockerfile Path | `./Dockerfile` |
-| Docker Context | `.` |
-
-**3. Set environment variable:**
-
-```
-NEXT_PUBLIC_API_URL = https://pakpropai-api.onrender.com/api/v1
-```
-
-Pass it as a Docker build argument in Render settings → Docker build args:
-
-```
-NEXT_PUBLIC_API_URL=https://pakpropai-api.onrender.com/api/v1
-```
-
-**4. Deploy.**
-
-#### Deploy on Railway
-
-**1. New Project → Deploy from GitHub → Select pakpropaiweb.**
-
-**2. Railway auto-detects the Dockerfile.**
-
-**3. Set the build argument:**
-
-Variables tab → add:
-
-```
-NEXT_PUBLIC_API_URL=https://<your-backend>.up.railway.app/api/v1
-```
-
-**4. Click Deploy.**
-
-#### Deploy on a VPS
+Or the same thing in Docker (no local Node needed; the backend still runs separately):
 
 ```bash
-# On your server:
-cd /opt/pakpropaiweb
-
-docker build \
-  --build-arg NEXT_PUBLIC_API_URL=https://api.yourdomain.com/api/v1 \
-  -t pakpropaiweb .
-
-docker run -d \
-  --name pakpropaiweb \
-  --restart always \
-  -p 127.0.0.1:3000:3000 \
-  pakpropaiweb
+docker compose up --build     # uses Dockerfile.dev, http://localhost:3000
+# another API:  NEXT_PUBLIC_API_URL=http://host.example:8000/api/v1 docker compose up --build
 ```
 
-Set up Nginx to proxy port 3000:
+---
+
+## Checks and tests
+
+These are what CI runs (`.github/workflows/frontend-ci.yml`) on pushes and pull requests to
+`development` and `main`. CI only checks; it doesn't deploy.
+
+```bash
+npx tsc --noEmit              # type check
+npm run lint                  # ESLint, whole repository, fails on any warning
+npx jest                      # unit and component tests
+npm run api:check             # generated API client matches openapi/openapi.yaml
+npm run build                 # production build
+
+# Browser tests: smoke + accessibility (axe), desktop / 375 px phone / Arabic RTL.
+# The API is mocked in the browser, so no backend is needed.
+npx playwright install chromium              # first time
+npm run build && E2E_SERVER=start npx playwright test
+npx playwright test tests/a11y               # accessibility only
+```
+
+Without `E2E_SERVER=start`, Playwright uses (or reuses) `npm run dev`.
+
+---
+
+## Updating the API client
+
+`src/lib/api/generated/` is generated from `openapi/openapi.yaml`, the backend schema snapshot. Never
+edit the generated files by hand.
+
+```bash
+# 1. Export the schema from the backend (in the backend repo):
+python manage.py spectacular --validate --file /path/to/openapi.yaml
+# 2. In this repo:
+npm run api:schema -- /path/to/openapi.yaml   # copy it to openapi/openapi.yaml
+npm run api:generate                          # regenerate the client
+npx tsc --noEmit                              # fix anything the schema change broke
+npm run api:check
+```
+
+### Backend version
+
+This app must be deployed with the backend version its `openapi/openapi.yaml` came from. Deploy the
+backend first when both change. The current snapshot is from backend session 49
+(`docs/frontend/development/DEVELOPMENT_STATUS.md` names the exact state).
+
+---
+
+## Production deployment
+
+### What the setup must look like
+
+```
+https://app.your-domain.com   → this app (Node server, port 3000)
+https://api.your-domain.com   → backend: /api/v1/ (HTTP) and /ws/ (WebSockets, daphne)
+```
+
+- **One registrable domain, HTTPS on both hosts.** Sign‑in uses httpOnly cookies set by the API with
+  `SameSite=Lax`. The app and the API must be sub‑domains of the same domain (`app.` + `api.`), or the
+  browser won't send the cookies. Two unrelated domains (for example `*.vercel.app` + `*.onrender.com`)
+  will **not** keep you signed in.
+- **Backend `.env`:**
+
+  ```env
+  FRONTEND_URL=https://app.your-domain.com          # exact origin, no trailing slash
+  AUTH_COOKIE_DOMAIN=.your-domain.com               # share the auth cookies between app. and api.
+  ALLOWED_FRONTEND_ORIGINS=                         # extra app origins (e.g. a preview host), comma-separated
+  WHATSAPP_PUBLIC_NUMBER=+92...                     # platform number on public listings
+  CONFIG_UNFROZEN_FLAGS=                            # keep empty unless a frozen module is signed off
+  ```
+
+- **`/ws/` routed to the backend's ASGI server** on the API host. Live updates connect to
+  `wss://api.your-domain.com/ws/...`. If `/ws/` isn't routed yet, build with `NEXT_PUBLIC_REALTIME=off`.
+- **Images:** listing photos load through `next/image`. Only the hosts in `next.config.ts` →
+  `images.remotePatterns` are allowed (local media, `*.r2.dev`, `pakpropai-api.onrender.com`). Add your
+  media host there if photos come from somewhere else.
+- **Build values for this app:** at least `NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1` and
+  `NEXT_PUBLIC_APP_URL=https://app.your-domain.com`.
+
+Security headers are set by the app itself on every response: a per‑request nonce
+Content‑Security‑Policy (`src/proxy.ts`, `src/lib/security/csp.ts`), plus `X-Frame-Options`,
+`X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (`next.config.ts`).
+
+### Option A — Docker (VPS, Render, Railway, any container host)
+
+`Dockerfile` builds a small standalone image: non‑root user, health check, port 3000.
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1 \
+  -t realtron-frontend:$(git rev-parse --short HEAD) .
+
+docker run -d --name realtron-frontend --restart unless-stopped \
+  -p 127.0.0.1:3000:3000 realtron-frontend:<tag>
+```
+
+Or with `docker-compose.prod.yml` (it refuses to build without `NEXT_PUBLIC_API_URL`):
+
+```bash
+# .env next to the compose file (not committed):
+#   NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1
+#   IMAGE_TAG=2026-12-08
+#   FRONTEND_PORT=3000
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+> The `Dockerfile` passes only `NEXT_PUBLIC_API_URL` into the build. To set other `NEXT_PUBLIC_*` values
+> (`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_WA_DEMO_NUMBER`, …), add matching
+> `ARG`/`ENV` lines in the builder stage. Without them the defaults in the table above apply.
+> Run‑time values (`API_INTERNAL_URL`, `CSP_REPORT_ONLY`) go to `docker run -e …`.
+
+On Render or Railway, choose the Docker runtime with `./Dockerfile` and set `NEXT_PUBLIC_API_URL` as a
+**build** argument/variable.
+
+On a VPS, put a TLS reverse proxy in front of the container (the WebSockets go to the API host, so
+this one needs nothing special):
 
 ```nginx
 server {
-    listen 80;
-    server_name app.yourdomain.com;
-    return 301 https://$host$request_uri;
-}
-
-server {
     listen 443 ssl;
-    server_name app.yourdomain.com;
-
-    ssl_certificate     /etc/letsencrypt/live/app.yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/app.yourdomain.com/privkey.pem;
+    server_name app.your-domain.com;
+    ssl_certificate     /etc/letsencrypt/live/app.your-domain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.your-domain.com/privkey.pem;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
+server { listen 80; server_name app.your-domain.com; return 301 https://$host$request_uri; }
 ```
 
-Get SSL: `sudo certbot --nginx -d app.yourdomain.com`
+Certificate: `sudo certbot --nginx -d app.your-domain.com`.
+
+### Option B — Vercel
+
+1. Import the repository in Vercel (framework: Next.js, build `npm run build`).
+2. Project → Settings → Environment Variables: set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL` and any
+   others from the table above, for Production (and Preview if used).
+3. Add the custom domain `app.your-domain.com`. The `*.vercel.app` address can't share cookies with your
+   API (see above).
+
+> **`vercel.json` sets `NEXT_PUBLIC_API_URL` to `https://pakpropai-api.onrender.com/api/v1`.** Change or
+> remove that `env` entry before deploying against another backend, then check in the deployed page's
+> response headers (`Content-Security-Policy` → `connect-src`) that the right API host is in it.
+
+### After every deployment
+
+1. Open `https://app.your-domain.com/login`. The page loads with styles, and the response has a
+   `Content-Security-Policy` header whose `connect-src` names your API and `wss://` host.
+2. Sign in. You land in the right place for the account (console, workspace, moderation or client), and
+   a page reload keeps you signed in (cookies shared correctly).
+3. Open the workspace inbox or leads. No CORS or CSP errors in the browser console, and live updates
+   connect (Network → WS → `/ws/agent/org/<id>/` status 101).
+4. Open a public listing link (server‑rendered: it checks `API_INTERNAL_URL`/`NEXT_PUBLIC_API_URL` from
+   the server side). Photos load.
+5. Arabic: switch the language. The page turns right‑to‑left.
 
 ---
 
-## Post-Deployment Checklist
+## Troubleshooting
 
-After deploying to production, verify these before sharing the URL:
-
-**1. Confirm backend CORS is updated**
-
-The backend's `FRONTEND_URL` environment variable must match your deployed frontend URL exactly (including `https://` and no trailing slash):
-
-```env
-FRONTEND_URL=https://app.yourdomain.com
-```
-
-Without this, login will fail with CORS errors in the browser console.
-
-**2. Test the login flow**
-
-1. Open your deployed URL
-2. You should be redirected to `/login`
-3. Enter a phone number → receive OTP via WhatsApp → enter code
-4. You should be redirected to `/admin`, `/agent`, or `/developer` based on your role
-
-**3. Verify role-based routing**
-
-| Role | Redirects to |
+| Symptom | Cause / fix |
 |---|---|
-| admin | `/admin` |
-| agent | `/agent` |
-| developer | `/developer` |
-| client | `/login` (clients do not have dashboard access) |
-
-**4. Confirm image loading works**
-
-If using Cloudflare R2 for media, property images should load from your R2 public URL. The `next.config.ts` includes `*.r2.dev` in the allowed remote image patterns.
-
-**5. Test a full dashboard action**
-
-- Log in as admin
-- Navigate to **Settings** — verify system config loads
-- Navigate to **Leads** — verify the leads list loads
-- Navigate to **Agents** — verify agent list loads
-
-**6. Cross-origin cookie check (production only)**
-
-If the frontend and backend are on different domains (e.g., `app.pakpropai.com` and `api.pakpropai.com`), cookies must use `SameSite=None; Secure`. Ensure the backend's production settings include:
-
-```python
-SESSION_COOKIE_SAMESITE = 'None'
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SAMESITE = 'None'
-CSRF_COOKIE_SECURE = True
-```
-
-This requires HTTPS on both domains.
-
-> Alternatively, host both on the same domain using a path proxy (e.g., `yourdomain.com/api` → backend, `yourdomain.com` → frontend) to avoid cross-origin cookie issues entirely.
+| Signed in, then immediately signed out (or every call answers 401) | App and API not on the same registrable domain, `AUTH_COOKIE_DOMAIN` not set, or not HTTPS. Locally: browsing `127.0.0.1` instead of `localhost` |
+| Browser console: "Refused to connect … Content Security Policy" | The bundle was built with another `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL`. Rebuild with the right values |
+| CORS error on every API call | Backend `FRONTEND_URL` / `ALLOWED_FRONTEND_ORIGINS` doesn't match the app's exact origin |
+| Changed an env value, nothing changed | `NEXT_PUBLIC_*` values are build time: rebuild the app/image |
+| Pages without styles or scripts (404 on `/_next/static/…`) when running `server.js` yourself | Copy `public` and `.next/static` next to the standalone server (the Dockerfiles do this) |
+| Live updates never arrive | `/ws/` not routed to the backend's ASGI server, or the WS origin check rejects the app origin (`ALLOWED_FRONTEND_ORIGINS`). `NEXT_PUBLIC_REALTIME=off` falls back to polling |
+| Listing photos broken | Media host missing from `images.remotePatterns` in `next.config.ts` |

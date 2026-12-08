@@ -14,6 +14,10 @@ const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // KI-FE-132: Docker/standalone deployments had no HSTS (Vercel adds its own). Browsers ignore it over
+  // plain http, so local `next start` is unaffected. This host only: no includeSubDomains/preload
+  // (those are a domain-wide decision for the owner).
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
 ];
 
 const nextConfig: NextConfig = {

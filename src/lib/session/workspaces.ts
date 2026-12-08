@@ -33,15 +33,30 @@ export function workspacesFor(session: Session): Workspace[] {
   return out;
 }
 
+const NEXT_BASE = "https://next.invalid";
+// Tabs and newlines are dropped by the URL parser, so `/\t/evil.example` becomes `//evil.example` (KI-FE-128).
+const CONTROL_CHAR = /[\u0000-\u001F\u007F]/;
+
+/**
+ * Same-origin path only, decided the way the browser will read it (WHATWG URL parsing): `//host`, `/\host`
+ * and control-character tricks resolve to another site and are refused; so is the login page.
+ */
+export function safeNext(next?: string | null): string | null {
+  if (!next || !next.startsWith("/") || CONTROL_CHAR.test(next)) return null;
+  let url: URL;
+  try {
+    url = new URL(next, NEXT_BASE);
+  } catch {
+    return null;
+  }
+  if (url.origin !== NEXT_BASE || next.startsWith("//") || next.startsWith("/\\") || url.pathname.startsWith("/login")) return null;
+  return next;
+}
+
 /**
  * Where to go after sign-in. A safe same-origin `next` wins when given;
  * platform staff land in the console; members in their primary org.
  */
-/** Same-origin path only: not `//host`, not `/\\host` (browsers read both as another site), not the login page. */
-export function safeNext(next?: string | null): string | null {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !next.startsWith("/login") ? next : null;
-}
-
 export function homePathFor(session: Session, next?: string | null): string {
   const safe = safeNext(next);
   if (safe) return safe;

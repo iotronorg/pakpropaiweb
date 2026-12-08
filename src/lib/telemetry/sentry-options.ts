@@ -4,7 +4,7 @@
  * scrubbed (see ./scrub).
  */
 import type { Breadcrumb, ErrorEvent, EventHint } from "@sentry/nextjs";
-import { scrubBreadcrumb, scrubEvent } from "./scrub";
+import { scrubBreadcrumb, scrubEvent, scrubTransaction, type TransactionEvent } from "./scrub";
 
 export const sharedSentryOptions = {
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -15,4 +15,5 @@ export const sharedSentryOptions = {
   debug: false,
   beforeBreadcrumb: (crumb: Breadcrumb) => scrubBreadcrumb(crumb),
   beforeSend: (event: ErrorEvent, hint: EventHint) => scrubEvent(event, hint),
+  beforeSendTransaction: (event: TransactionEvent) => scrubTransaction(event),
 };

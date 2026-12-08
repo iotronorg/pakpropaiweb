@@ -1,16 +1,27 @@
+# Local "production-like" image for docker compose (docker-compose.yml): builds the app and runs the
+# standalone server. For day-to-day development with hot reload use `npm run dev` instead (README).
 FROM node:20-alpine
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
 
+# NEXT_PUBLIC_* values are compiled into the bundle, so they must be present at build time.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+# The standalone server doesn't serve `public` or `.next/static` unless they sit beside it
+# (node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md).
+RUN npm run build \
+ && cp -r public .next/standalone/ \
+ && cp -r .next/static .next/standalone/.next/
 
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 EXPOSE 3000
 
 CMD ["node", ".next/standalone/server.js"]

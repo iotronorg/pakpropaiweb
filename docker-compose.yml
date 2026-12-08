@@ -1,10 +1,14 @@
+# Local, production-like run of the web app (see README "Run with Docker"). The backend must be
+# running separately (its own docker compose) on http://localhost:8000.
 services:
   frontend:
     build:
       context: .
       dockerfile: Dockerfile.dev
+      args:
+        # Compiled into the browser bundle at build time: change it → `docker compose up --build`.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
       NEXT_TELEMETRY_DISABLED: "1"

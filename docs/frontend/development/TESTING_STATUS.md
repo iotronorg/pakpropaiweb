@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑08 (session 43; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑08 (session 44; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -800,3 +800,16 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 
 **Flakiness note:** under 4 workers the full suite (≈ 790 tests, axe in each smoke test) twice had timing failures that passed alone; if it recurs in CI, lower workers or raise the production `expect` timeout in `playwright.config.ts`.
 
+
+### Session 44 — FE‑QA‑004 security review
+
+| Check | Command | Result |
+|---|---|---|
+| Bypass reproduced | `node -e 'new URL("/\t/evil.example", base)'` (WHATWG parser, as browsers) | `/\t/…`, `/\n/…`, `/\r\…` → `https://evil.example/` — the old `safeNext` accepted them (KI‑FE‑128) |
+| Security sweep (new) | `E2E_SERVER=start npx playwright test tests/security --project=desktop` | ✔ 61/61 (final, after the last change): 58 rebuilt routes answer with the nonce policy (`'strict-dynamic'`, no `'unsafe-inline'` for scripts, `object-src`/`base-uri`/`frame-ancestors`/`form-action`), every executable server `<script>` carries the response's nonce, no CSP violation while loading; fresh nonce per response; injected inline handler and `javascript:` link refused; sign‑in with `next=/<TAB>/evil.example` lands in `/w/:org`. First run: `/w/:org/listings/new` raised an `eval` violation (KI‑FE‑133, fixed); a `<script>` created by page script ran — `'strict-dynamic'` by design, test narrowed to what HTML injection produces |
+| Headers | `next start -p 3011`, `curl -sI` `/login` and `/favicon.ico` | ✔ page: nonce CSP, `X-Frame-Options: DENY`, Permissions‑Policy, `Strict-Transport-Security: max-age=31536000`; static file: `frame-ancestors 'none'` CSP, DENY, HSTS |
+| Unit/component tests | `npx jest` | ✔ 73 suites, 857/857 (855 before: `telemetry` scrubTransaction; assertions added to `migration` safeNext (7 tricks + 2 kept paths), `org-settings` themeFromApi, `telemetry` link/stop tokens) |
+| Type check / lint / drift | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 916 files |
+| Build | `npm run build` | ✔ (after the last change) |
+| E2E full, production server | `E2E_SERVER=start npx playwright test` | ✔ 854 passed, 1 legacy skip (4.8 min; run before the last change, which touched Sentry options only — Sentry is off without a DSN; security sweep rerun after it, 61/61) |
+| Not covered | — | Cookies were reviewed in the backend code (`apps/users/views.py`: HttpOnly, Secure when not DEBUG, SameSite=Lax), not observed on a deployed https host (FE‑QA‑005). CSP violation reporting endpoint (none configured). Session Replay URL scrubbing (KI‑FE‑130, open). Legacy pages other than the deals checkout were grepped for sinks only |

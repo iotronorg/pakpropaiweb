@@ -1266,3 +1266,31 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Continued — FE‑QA‑003** (owner: "continue"): accessibility audit. `axe-core` (already installed) runs in the browser (`tests/support/a11y.ts`); `tests/a11y` sweeps 58 rebuilt routes (empty, failing, not found), the skip link and focus indicators; every smoke test ends with an axe check. Fixed KI‑FE‑118…125: pages without an `<h1>` on error/404 (`headingLevel` on `ErrorState`/`EmptyState`), English‑only skip link, moderation Tab order (`scrollIntoView` on load), hidden tab‑panel focus (10 panels), focus lost after conditionally rendered dialogs (`ReturnFocus` in `Dialog`/`Sheet`), focused tabs off screen on phones (`keepFocusInStrip`), compare table not keyboard‑scrollable, one contrast miss. FE‑ADR‑061. The screen‑reader pass can't be run here → new FE‑QA‑006 (manual). Problems: axe first measured dialogs mid fade‑in (helper now waits for animations) and once ran before Next rewrote the title after a client navigation (helper waits for a title); one full run had four failures that passed alone and in the next runs (errors not captured — see TESTING_STATUS). Checks: TESTING_STATUS session 43 (FE‑QA‑003).
 
 **Next session starts with:** FE‑QA‑004 (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 44 — 2026‑12‑08
+
+**Objective:** resume after session 43; next P0 task FE‑QA‑004 (security review: CSP, cookies, tenant header, XSS).
+
+**Starting state:** HEAD `3a2f749` ("session 43 completed" — all of session 43 committed). Uncommitted, kept untouched: README rewrite, `.env.example`, `.gitignore`, `Dockerfile.dev`, `docker-compose.yml` and their IMPLEMENTATION_LOG/KNOWN_ISSUES entries (KI‑FE‑126/127) from the post‑s43 docs task. DEVELOPMENT_STATUS still said session 43 was uncommitted (corrected).
+
+**Tasks worked on / completed:** FE‑QA‑004 — completed.
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `tests/security/csp.spec.ts`, `tests/support/routes.ts`.
+
+**Files modified:** `src/lib/session/workspaces.ts`, `src/lib/theme.ts`, `src/lib/telemetry/{scrub,sentry-options}.ts`, `src/app/providers.tsx`, `src/app/admin/deals/page.tsx`, `next.config.ts`, `tests/a11y/routes.spec.ts`, `src/__tests__/{migration.test.tsx,org-settings.test.tsx,telemetry.test.ts}`; docs: DEVELOPMENT_STATUS, DEVELOPMENT_ROADMAP (Phase 8 status corrected to in progress), DEVELOPMENT_TASKS, IMPLEMENTATION_LOG, TESTING_STATUS, KNOWN_ISSUES, SESSION_HISTORY.
+
+**Bugs fixed:** KI‑FE‑128 open redirect after sign‑in (High); KI‑FE‑129 theme colours unchecked into raw `<style>`; KI‑FE‑130 one‑time tokens and performance events reached Sentry unscrubbed; KI‑FE‑131 `window.open` without `noopener`; KI‑FE‑132 no HSTS outside Vercel; KI‑FE‑133 Zod's eval probe raised a CSP violation.
+
+**Tests executed:** TESTING_STATUS session 44 — Jest 857/857, tsc, lint 0, api:check, build, security sweep 61/61, full E2E 854 + 1 legacy skip on `next start`.
+
+**Decisions:** none new. Accepted as designed: `'strict-dynamic'` trusts scripts created by page script; `style-src 'unsafe-inline'` (FE‑FOUND‑018). HSTS without `includeSubDomains`/`preload` (owner's domain decision).
+
+**Problems encountered:** the first CSP sweep run expected page‑created `<script>` elements to be blocked (wrong expectation under `'strict-dynamic'`); the sign‑in E2E needed the login mock to set the session cookies so the proxy lets `/w` open.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑QA‑004 complete and verified; no servers left running; session 44 uncommitted (owner commits).
+
+**Next session starts with:** FE‑QA‑002 (see DEVELOPMENT_STATUS "Exact next action").
