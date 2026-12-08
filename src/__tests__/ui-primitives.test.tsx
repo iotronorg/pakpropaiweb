@@ -95,6 +95,22 @@ describe("ErrorState", () => {
   });
 });
 
+describe("headingLevel (FE-QA-003)", () => {
+  it("titles are plain text by default and a heading of the given level when the state is the page", () => {
+    const { unmount } = render(<ErrorState error={httpError(500, {})} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    unmount();
+    render(
+      <>
+        <ErrorState headingLevel={1} error={httpError(500, {})} />
+        <EmptyState headingLevel={2} title="Listing not found" />
+      </>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Listing not found" })).toBeInTheDocument();
+  });
+});
+
 describe("accessibility (axe)", () => {
   it("batch 1 primitives have no axe violations", async () => {
     const { container } = render(

@@ -4,6 +4,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { expectDirection, expectNoHorizontalScroll, mockApi, msg, watchErrors } from "../support/api";
+import { expectAccessible } from "../support/a11y";
+
+// FE-QA-003: every smoke test ends with an axe check of the state it reached (data, dialogs, forms).
+test.afterEach(async ({ page }) => expectAccessible(page));
 
 const PAGES = ["/login", "/forgot-password", "/register", "/register/organization", "/terms", "/privacy-policy"];
 

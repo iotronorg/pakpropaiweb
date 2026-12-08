@@ -69,7 +69,7 @@ export function AgentDetailPage({ id }: { id: number }) {
             <p className="mt-1 text-sm text-muted">{t("missingBody")}</p>
           </div>
         ) : (
-          <ErrorState error={agent.error} onRetry={() => void agent.refetch()} />
+          <ErrorState headingLevel={1} error={agent.error} onRetry={() => void agent.refetch()} />
         )}
       </div>
     );

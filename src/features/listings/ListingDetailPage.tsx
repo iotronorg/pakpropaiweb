@@ -74,9 +74,9 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
       <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
         {back}
         {e.kind === "not_found" ? (
-          <EmptyState title={t("detail.notFoundTitle")} description={t("detail.notFoundBody")} />
+          <EmptyState headingLevel={1} title={t("detail.notFoundTitle")} description={t("detail.notFoundBody")} />
         ) : (
-          <ErrorState error={listing.error} onRetry={() => listing.refetch()} variant="page" />
+          <ErrorState headingLevel={1} error={listing.error} onRetry={() => listing.refetch()} variant="page" />
         )}
       </div>
     );
@@ -238,7 +238,7 @@ function Gallery({ p, t }: { p: ListingDetail; t: T }) {
   const images = [...(p.images ?? [])].filter((i) => i.url).sort((a, b) => a.order - b.order);
   if (images.length === 0) {
     return (
-      <div className="flex aspect-[16/7] flex-col items-center justify-center gap-2 rounded-card border border-default bg-muted text-subtle">
+      <div className="flex aspect-[16/7] flex-col items-center justify-center gap-2 rounded-card border border-default bg-muted text-muted">
         <ImageOff aria-hidden className="size-6" />
         <span className="text-sm">{t("detail.noPhotos")}</span>
       </div>

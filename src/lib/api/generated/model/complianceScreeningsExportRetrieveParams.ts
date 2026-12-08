@@ -3,6 +3,8 @@
  */
 
 export type ComplianceScreeningsExportRetrieveParams = {
+  date_from?: string;
   /** Platform admins only: one organization */
   org?: string;
+  status?: string;
 };

@@ -31,6 +31,41 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+describe("Dialog focus return (FE-QA-003)", () => {
+  function Conditional() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Add lead</Button>
+        {open && (
+          <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+            <DialogContent title="New lead">body</DialogContent>
+          </Dialog>
+        )}
+      </>
+    );
+  }
+
+  it("returns focus to the opener when the screen removes the whole dialog on close", async () => {
+    jest.useFakeTimers();
+    try {
+      render(<Conditional />);
+      const opener = screen.getByRole("button", { name: "Add lead" });
+      opener.focus();
+      fireEvent.click(opener);
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await act(async () => {
+        jest.runAllTimers();
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(opener).toHaveFocus();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("Dialog", () => {
   it("opens with an accessible name, closes on Escape and returns focus", async () => {
     render(

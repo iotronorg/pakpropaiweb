@@ -8,6 +8,7 @@ import * as RT from "@radix-ui/react-tabs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { keepFocusInStrip } from "@/lib/scroll";
 
 export const Tabs = RT.Root;
 export const TabsContent = (props: ComponentPropsWithoutRef<typeof RT.Content>) => (
@@ -23,6 +24,7 @@ export function TabsList({
   return (
     <RT.List
       data-variant={variant}
+      onFocus={keepFocusInStrip}
       className={cn(
         "group flex",
         variant === "line"

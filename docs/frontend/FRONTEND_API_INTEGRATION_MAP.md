@@ -447,6 +447,29 @@ These override older notes above that mention the same gap.
 | FBG‑108 | `organizations/`, `organizations/{id}/` GET: super/ops/compliance/billing/support (others 403); PATCH, DELETE, POST create: super/ops, audited. `organizations/{id}/suspend/` and `activate/` need `{reason}` (400 without), audited. New `GET organizations/{id}/members/` (paged; `user_phone` only for super/ops) for the ownership‑transfer picker. `agents/`, `agents/{id}/` GET: super/ops/compliance/support; approve, reject, PATCH, DELETE: super/ops, audited. `agents/verify-companies-house/ {companies_house_number, agent_id?}` checks the given agent (platform super/ops: any; an organization: its own) |
 | FBG‑109 | Listing lifecycle (`transitions/`, `bulk_transition/` incl. suspend/reinstate), `rescore/`, `rescore-all/`: super/ops admins (`rescore/` → `{queued, property_id}`). Verification and fraud endpoints (`verification/queue/{id}/` PATCH, `bulk-reject/`, documents review, fraud): super/ops/compliance; decisions and bulk rejects are audited. `verification/queue/` paged `{count, next, previous, results}` with `page`, `page_size`; new `GET verification/queue/{id}/` (same scope as the queue). Admins with no platform role still pass everywhere (KI‑144) |
 
+## Contracts shipped in backend session 49 (2026‑12‑08)
+
+**Frontend:** adopted in session 43 (FE‑ADMIN‑011, FE‑ADMIN‑012, FE‑FOUND‑024; client regenerated from the session‑49 schema). The schema still lacks the AI overview's four breakdowns (FBG‑125). These override older notes on the same gaps, for example "unaudited (FBG‑110)" in the fraud desk table below. Owner decisions 2026‑12‑08: FBG‑110 phrases match; FBG‑113 super/compliance admins review; FBG‑119 frozen modules only through `CONFIG_UNFROZEN_FLAGS`.
+
+| Gap | Contract |
+|---|---|
+| FBG‑110 | `POST verification/fraud/blacklist/ {token, reason, ttl_days?}`: `reason` required (400 `blacklist.reason_required`); token of 1–6 words, whitespace collapsed (400 `blacklist.too_many_words`); a multi‑word entry matches the same words in `fraud-check/` text. Add/update/remove audited; `added_by` stays the first lister. The form's "no spaces" rule can go |
+| FBG‑111 | `InboxRow.assigned_agent.id` is an integer in the schema (the fixture cast can go) |
+| FBG‑112 | Typed answers for every `ai/ops/*` read and `markets/`, `markets/{code}/` (hand‑written types in `ai-api.ts` can go). Money and prices are JSON numbers |
+| FBG‑113 | `POST compliance/screenings/{id}/review/ {outcome: "clear"\|"blocked", note}` → the updated row; super and compliance admins; 409 `screening.not_flagged`. List and detail rows (not the CSV) add `reviewed_by_id`, `reviewed_at`, `review_note` |
+| FBG‑114 | `screenings/export/` takes `status`, `date_from`, `org`; `privacy-audit/export/` takes `action`, `jurisdiction`, `org` (the "CSV has every row" note can go) |
+| FBG‑115 | `rtbf/initiate/` 400 `{detail, code, error_info}`; codes `rtbf.invalid_phone`, `rtbf.no_organization`, `rtbf.unknown_customer`, `account.staff`, `account.owns_organization`, `account.reservation_open` (replace `erasureRefusal` sentence matching) |
+| FBG‑116 | `GET compliance/rtbf/?status&org&limit&offset` → `{count, limit, offset, results: RtbfRow[]}`; platform admins all, organization owners their organization's |
+| FBG‑117 | Sanctions create/update/deactivate audited (the "not logged yet" note can go) |
+| FBG‑118 | `compliance/screenings/{id}/` → `ScreeningResultDetail` (the cast can go) |
+| FBG‑119 | `config/` GET/PATCH: super and ops admins (others 403). Turning a frozen module on → 400 `error_info.code: "config.frozen_flag"` unless allowed by the deploy; nothing saved |
+| FBG‑120 | Config changes (`config.updated`, key names only) and circuit resets (`circuit.reset`) are in `audit-events/` (the "not recorded yet" notes can go) |
+| FBG‑121 | `audit-events/` → `AuditEventPage`; `audit-events/verify/` → `AuditChainVerdict`; `security/events/` declares `event_type`, `ip`, `org_id` |
+| FBG‑122 | `sla/status/` `outages.*.updated_at` is ISO 8601 (or empty); `outageTime` can drop the Unix form |
+| FBG‑123 | `security/chain-verify/` checks the newest `limit`; `records_checked` is the real count |
+| FBG‑124 | `config/` GET values are what the platform uses; adds `sources: {key: "db"\|"env"\|"default"}` and `read_only: string[]` (show those keys read only); `openai_api_key` is a masked secret |
+| FBG‑125 | `AIOpsOverview` has all five breakdowns (`by_route`, `by_model`, `by_prompt`, `grounding`, `errors`: value → turns); `readOverview` can use the generated type |
+
 ## Fraud desk (frontend session 40, FE‑ADMIN‑004)
 
 `admin.fraud` (super, ops, compliance; billing and support get 403 since backend s48). Generated client; no organization header.

@@ -84,9 +84,9 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
       <div className="mx-auto max-w-5xl p-4 md:p-6">
         {toApiError(query.error).kind === "not_found" ? (
           // 404 = missing or not visible; never say which.
-          <EmptyState icon={<Lock />} title={t("notFound.title")} description={t("notFound.body")} />
+          <EmptyState headingLevel={1} icon={<Lock />} title={t("notFound.title")} description={t("notFound.body")} />
         ) : (
-          <ErrorState error={query.error} onRetry={() => query.refetch()} variant="page" />
+          <ErrorState headingLevel={1} error={query.error} onRetry={() => query.refetch()} variant="page" />
         )}
       </div>
     );
@@ -105,22 +105,22 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
             ))}
           </TabsList>
         </div>
-        <TabsContent value="overview" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="overview" className="mt-4">
           <Overview orgId={orgId} lead={lead} />
         </TabsContent>
-        <TabsContent value="conversation" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="conversation" className="mt-4">
           <ConversationTab orgId={orgId} lead={lead} active={tab === "conversation"} />
         </TabsContent>
-        <TabsContent value="tasks" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="tasks" className="mt-4">
           <TasksTab orgId={orgId} leadId={lead.id} active={tab === "tasks"} />
         </TabsContent>
-        <TabsContent value="viewings" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="viewings" className="mt-4">
           <ViewingsTab orgId={orgId} leadId={lead.id} active={tab === "viewings"} />
         </TabsContent>
-        <TabsContent value="activity" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="activity" className="mt-4">
           <ActivityTab orgId={orgId} leadId={lead.id} active={tab === "activity"} />
         </TabsContent>
-        <TabsContent value="score" className="mt-4 focus-visible:outline-none">
+        <TabsContent value="score" className="mt-4">
           <ScoreTab orgId={orgId} leadId={lead.id} active={tab === "score"} />
         </TabsContent>
       </Tabs>

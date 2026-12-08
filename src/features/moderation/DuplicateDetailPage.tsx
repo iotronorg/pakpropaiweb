@@ -67,7 +67,7 @@ function Detail({ id }: { id: string }) {
         </div>
       );
     }
-    return <ErrorState variant="page" error={cluster.error} onRetry={() => void cluster.refetch()} />;
+    return <ErrorState headingLevel={1} variant="page" error={cluster.error} onRetry={() => void cluster.refetch()} />;
   }
   return <ClusterView cluster={cluster.data} />;
 }

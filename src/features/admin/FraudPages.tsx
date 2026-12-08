@@ -7,7 +7,8 @@
  * Signals: seven platform counts, the newest 100 alerts (scanned documents, verification requests with
  * fraud flags, high-risk listings) each opening its request or listing when there is a console page for
  * it and the role may open it, and the fraud check (blacklist first, then the AI). Blacklist: words,
- * phone or ID numbers that make a fraud check answer "high risk"; add with a reason and an expiry,
+ * phrases (up to six words), phone or ID numbers that make a fraud check answer "high risk"; add with a
+ * reason and an expiry (audited, FBG-110),
  * remove after confirming. Flagged accounts: phones behind suspicious documents or heavy WhatsApp use.
  * Alert details are the backend's English text (like KI-FE-041).
  */
@@ -37,7 +38,9 @@ import { cn } from "@/lib/utils";
 import {
   MAX_QUERY,
   MAX_TOKEN,
+  MAX_WORDS,
   TTL_CHOICES,
+  blacklistRefusalField,
   normaliseToken,
   useAddToBlacklist,
   useBlacklist,
@@ -52,6 +55,7 @@ import {
   type FraudCheckResult,
 } from "./fraud-api";
 import { MAX_REASON } from "./users-api";
+import { keepFocusInStrip } from "@/lib/scroll";
 
 const RISK_TONE: Record<string, Tone> = { high: "danger", medium: "warning", low: "neutral" };
 
@@ -87,7 +91,7 @@ function FraudNav() {
     { href: "/admin/fraud/users", key: "users", active: pathname.startsWith("/admin/fraud/users") },
   ] as const;
   return (
-    <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto border-b border-default">
+    <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto border-b border-default" onFocus={keepFocusInStrip}>
       {items.map((i) => (
         <Link
           key={i.key}
@@ -339,7 +343,7 @@ export function BlacklistPage() {
         header: t("col.token"),
         enableSorting: false,
         cell: ({ row }) => (
-          <span dir="ltr" className="break-all font-mono text-sm text-default">
+          <span dir="auto" className="break-all font-mono text-sm text-default">
             {row.original.token}
           </span>
         ),
@@ -410,7 +414,7 @@ export function BlacklistPage() {
           renderCard={(e) => (
             <div className="space-y-1">
               <div className="flex items-start justify-between gap-2">
-                <span dir="ltr" className="break-all font-mono text-sm font-medium text-default">
+                <span dir="auto" className="break-all font-mono text-sm font-medium text-default">
                   {e.token}
                 </span>
                 <Button size="sm" variant="secondary" onClick={() => setRemoving(e)} aria-label={t("removeNamed", { token: e.token })}>
@@ -466,7 +470,7 @@ function AddEntry({ onDone }: { onDone: (message: string) => void }) {
     e.preventDefault();
     const value = normaliseToken(token);
     const next = {
-      token: !token.trim() ? t("tokenRequired") : value === null ? t("tokenOneWord") : undefined,
+      token: !token.trim() ? t("tokenRequired") : value === null ? t("tokenTooManyWords", { max: MAX_WORDS }) : undefined,
       reason: !reason.trim() ? t("reasonRequired") : undefined,
     };
     setErrors(next);
@@ -481,7 +485,13 @@ function AddEntry({ onDone }: { onDone: (message: string) => void }) {
           setTtl("0");
           onDone(r.created ? t("added", { token: r.token }) : t("updated", { token: r.token }));
         },
-        onError: (err) => setFailure(ownMessage(err) ?? tu(`error.message.${toApiError(err).kind}`)),
+        onError: (err) => {
+          // The backend's own checks (FBG-110) go under their field, in the page language.
+          const field = blacklistRefusalField(toApiError(err).code);
+          if (field === "token") return setErrors({ token: t("tokenTooManyWords", { max: MAX_WORDS }) });
+          if (field === "reason") return setErrors({ reason: t("reasonRequired") });
+          setFailure(ownMessage(err) ?? tu(`error.message.${toApiError(err).kind}`));
+        },
       },
     );
   }
@@ -493,7 +503,7 @@ function AddEntry({ onDone }: { onDone: (message: string) => void }) {
         <p className="text-sm text-muted">{t("help")}</p>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label={t("token")} required helper={t("tokenHelp")} error={errors.token}>
-            <Input dir="ltr" autoComplete="off" maxLength={MAX_TOKEN} value={token} onChange={(e) => setToken(e.target.value)} />
+            <Input dir="auto" autoComplete="off" maxLength={MAX_TOKEN} value={token} onChange={(e) => setToken(e.target.value)} />
           </Field>
           <Field label={t("expires")}>
             <Select

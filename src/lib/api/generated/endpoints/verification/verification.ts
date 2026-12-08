@@ -139,7 +139,7 @@ export const verificationFraudBlacklistRetrieve = (
       options);
     }
   /**
- * 200 instead of 201 when the token was already listed (updated).
+ * 200 instead of 201 when the token was already listed (reason and expiry replaced). Every add, update and removal is audited (FBG-110).
  */
 export const verificationFraudBlacklistCreate = (
     fraudBlacklistAddRequestRequest: BodyType<FraudBlacklistAddRequestRequest>,

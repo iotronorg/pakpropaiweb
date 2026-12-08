@@ -127,7 +127,7 @@ function TasksScreen({ orgId }: { orgId: string }) {
           </div>
         </div>
 
-        <TabsContent value={tab} className="mt-4 focus-visible:outline-none">
+        <TabsContent value={tab} className="mt-4">
           {list.isPending ? (
             <Card className="p-4">
               <SkeletonRows rows={5} />

@@ -225,7 +225,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
         {/* The tab panel holds the results, so each tab's aria-controls points at a real region. */}
         <TabsContent
           value={query.tab}
-          className="mt-4 space-y-4 focus-visible:outline-none"
+          className="mt-4 space-y-4"
         >
           {priceError ? (
             <ErrorState

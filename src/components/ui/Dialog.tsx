@@ -11,7 +11,7 @@
  */
 import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ownMessage, toApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,25 @@ import { Button } from "./Button";
 export const Dialog = RD.Root;
 export const DialogTrigger = RD.Trigger;
 export const DialogClose = RD.Close;
+
+/**
+ * Rendered inside `RD.Content` (mounted only while open), so it sees what had focus before the dialog
+ * took it. Radix returns focus to that element when a dialog closes; when the screen instead removes the
+ * whole dialog (`{open && <XDialog/>}`), focus fell to <body> — this puts it back (FE-QA-003, WCAG 2.4.3).
+ */
+export function ReturnFocus() {
+  const [opener] = useState(() => (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  useEffect(
+    () => () => {
+      setTimeout(() => {
+        const now = document.activeElement;
+        if (opener?.isConnected && (!now || now === document.body)) opener.focus();
+      }, 0);
+    },
+    [opener],
+  );
+  return null;
+}
 
 const widths = { sm: "md:max-w-[400px]", md: "md:max-w-[560px]", lg: "md:max-w-[720px]" } as const;
 
@@ -55,6 +74,7 @@ export function DialogContent({
           className,
         )}
       >
+        <ReturnFocus />
         <div className="flex items-start gap-4 px-6 pt-5 pb-3">
           <div className="min-w-0 flex-1">
             <RD.Title className="text-base font-semibold leading-6">{title}</RD.Title>

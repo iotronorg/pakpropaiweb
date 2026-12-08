@@ -22,6 +22,7 @@ import { CapabilityProvider } from "@/lib/permissions/react";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { workspacesFor } from "@/lib/session/workspaces";
 import { cn } from "@/lib/utils";
+import { keepFocusInStrip, revealInStrip } from "@/lib/scroll";
 
 export function ModerationShell({ children }: { children: ReactNode }) {
   const t = useTranslations("moderation");
@@ -33,9 +34,10 @@ export function ModerationShell({ children }: { children: ReactNode }) {
   const activeTab = useRef<HTMLAnchorElement>(null);
   const signedOut = !isPending && !isError && session === null;
 
-  // Phones scroll the section tabs sideways: keep the current one in view.
+  // Phones scroll the section tabs sideways: keep the current one in view. Only the tab strip scrolls —
+  // `scrollIntoView` would also move Chrome's Tab starting point past the skip link and header (FE-QA-003).
   useEffect(() => {
-    activeTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (activeTab.current) revealInStrip(activeTab.current);
   }, [pathname, search, session]);
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export function ModerationShell({ children }: { children: ReactNode }) {
               </Button>
             </header>
             <nav aria-label={t("nav.label")} className="border-b border-default bg-surface px-3 md:px-4">
-              <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto">
+              <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto" onFocus={keepFocusInStrip}>
                 {sections.map((s) => (
                   <li key={s.key}>
                     <Link

@@ -3586,7 +3586,8 @@
         "unknown": "Something went wrong. Try again."
       }
     },
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "skipToContent": "Skip to main content"
   },
   "links": {
     "opening": "Opening the link…"
@@ -5053,11 +5054,10 @@
         },
         "add": {
           "title": "Add to the blacklist",
-          "help": "Fraud checks flag any text that contains this entry as a whole word, and report jobs flag listings whose owner has this phone number.",
+          "help": "Fraud checks flag any text that contains this entry — a word, or the same words in a row — and report jobs flag listings whose owner has this phone number. Every change is recorded in the audit trail.",
           "token": "Word, phone or ID number",
-          "tokenHelp": "One word with no spaces, e.g. ⁦+923001234567⁩. Upper and lower case match alike.",
+          "tokenHelp": "A word or a phrase of up to six words, e.g. ⁦+923001234567⁩ or a society's name. Upper and lower case match alike; extra spaces are ignored.",
           "tokenRequired": "Enter what to blacklist.",
-          "tokenOneWord": "Use a single word with no spaces: checks look at one word at a time.",
           "expires": "Remove automatically",
           "never": "Never",
           "days": "{count, plural, =1 {After 1 day} other {After # days}}",
@@ -5066,7 +5066,8 @@
           "reasonRequired": "Give a reason.",
           "submit": "Add to blacklist",
           "added": "{token} is on the blacklist.",
-          "updated": "{token} was already on the blacklist; its reason and expiry were updated."
+          "updated": "{token} was already on the blacklist; its reason and expiry were updated.",
+          "tokenTooManyWords": "Use at most {max} words: checks look for runs of up to {max} words."
         }
       },
       "users": {
@@ -5332,7 +5333,8 @@
       "status": {
         "clear": "Clear",
         "flagged": "Flagged",
-        "blocked": "Blocked"
+        "blocked": "Blocked",
+        "reviewed": "Reviewed"
       },
       "match": {
         "exact": "Exact name match",
@@ -5360,7 +5362,7 @@
         "title": "AML screenings",
         "subtitle": "Sanction checks run on buyers and sellers, newest first.",
         "download": "Download CSV",
-        "downloadNote": "The CSV has every screening of the organization chosen (or all), whatever the status and date filters.",
+        "downloadNote": "The CSV has the rows these filters show.",
         "status": "Status",
         "all": "All",
         "from": "Screened from",
@@ -5390,7 +5392,36 @@
         "noOrganization": "None",
         "reservation": "Reservation",
         "noReservation": "None",
-        "readOnly": "Screenings are a record of the check. They can't be changed or reviewed here; the backend has no review step yet."
+        "reviewedAt": "Reviewed",
+        "reviewedBy": "By account",
+        "reviewNote": "Review note",
+        "clearNotReviewed": "This result is clear. Only flagged or blocked results are reviewed.",
+        "review": {
+          "title": "Review this result",
+          "titleAgain": "Change the review",
+          "help": "Your decision becomes the result's status and is recorded in the audit trail with your note. Nothing else changes.",
+          "outcome": "Decision",
+          "outcomeRequired": "Choose a decision.",
+          "outcomes": {
+            "clear": {
+              "label": "Clear — not the listed person",
+              "help": "A false match. The result is marked clear."
+            },
+            "blocked": {
+              "label": "Blocked — confirmed match",
+              "help": "The person is on the list. The result is marked blocked."
+            }
+          },
+          "note": "Note",
+          "noteHelp": "Why you decided this, e.g. what you checked. Up to 2,000 characters.",
+          "noteRequired": "Write a note.",
+          "submit": "Save review",
+          "done": {
+            "clear": "Review saved: the result is clear.",
+            "blocked": "Review saved: the result is blocked."
+          },
+          "notFlagged": "This result is clear, so there is nothing to review. It may have changed since you opened it."
+        }
       },
       "sanctions": {
         "title": "Sanctions list",
@@ -5404,7 +5435,6 @@
         "removeTitle": "Remove {name} from the sanctions list?",
         "removeBody": "Screenings stop matching this name from now on. Earlier screenings stay as they are.",
         "removed": "{name} was removed from the list.",
-        "notAudited": "Changes to this list aren't recorded in the system log yet.",
         "col": {
           "name": "Name",
           "id": "ID number",
@@ -5425,7 +5455,8 @@
           "risk": "Risk",
           "submit": "Add to the list",
           "added": "{name} was added to the list."
-        }
+        },
+        "audited": "Every addition, change and removal is recorded in the audit trail."
       },
       "privacy": {
         "title": "Privacy operations",
@@ -5464,7 +5495,9 @@
             "unknown": "No customer has this number.",
             "staff": "This is a staff account; an administrator removes it instead.",
             "owner": "This person owns an organization. Ownership has to be transferred first.",
-            "reservation": "This person has a reservation in progress. Erase after it ends."
+            "reservation": "This person has a reservation in progress. Erase after it ends.",
+            "phone": "Enter the number in international format, e.g. +923001234567.",
+            "noOrganization": "Your account isn't linked to an organization, so it can't start an erasure."
           },
           "statusTitle": "Erasure request",
           "close": "Close",
@@ -5492,7 +5525,7 @@
           "title": "Privacy audit log",
           "help": "Newest first. People are shown as a fingerprint, never by name or number.",
           "download": "Download CSV",
-          "downloadNote": "The CSV has every row of the organization chosen (or all), whatever the other filters.",
+          "downloadNote": "The CSV has the rows these filters show.",
           "action": "Action",
           "all": "All",
           "jurisdiction": "Jurisdiction",
@@ -5509,6 +5542,25 @@
             "request": "Request",
             "when": "When"
           }
+        },
+        "requests": {
+          "title": "Erasure requests",
+          "help": "Newest first. Who a request was about is never shown.",
+          "status": "Status",
+          "all": "All",
+          "count": "{count, plural, =0 {No requests} =1 {1 request} other {{shown} requests}}",
+          "empty": "No erasure has been requested yet",
+          "emptyFiltered": "No requests with this status",
+          "open": "Show status",
+          "openNamed": "Show status of request {id}",
+          "col": {
+            "status": "Status",
+            "requested": "Requested",
+            "finished": "Finished",
+            "regulation": "Regulation",
+            "id": "Request",
+            "open": "Open"
+          }
         }
       }
     },
@@ -5519,13 +5571,12 @@
         "missingTitle": "Setup isn't complete",
         "missing": "Still needed: {keys}.",
         "sections": "Sections",
-        "notAudited": "Changes here aren't recorded in the audit trail yet.",
         "saved": "{count, plural, =1 {1 change saved.} other {# changes saved.}}",
         "save": "{count, plural, =1 {Save 1 change} other {Save # changes}}",
         "noChanges": "No changes",
         "discard": "Discard changes",
         "unfreezeTitle": "{count, plural, =1 {Turn on a frozen module?} other {Turn on # frozen modules?}}",
-        "unfreezeBody": "{names} is frozen for launch (regulatory, licensing or cost risk). Turn it on only with the sign‑off it needs. It takes effect for every organization.",
+        "unfreezeBody": "{names} is frozen for launch (regulatory, licensing or cost risk). Turn it on only with the sign‑off it needs. The deployment must also allow it, or nothing is saved. It takes effect for every organization.",
         "unfreeze": "Turn on anyway",
         "frozen": "Frozen for launch",
         "review": "Needs a decision",
@@ -5626,7 +5677,8 @@
           "bsecure_client_secret": "bSecure client secret",
           "bsecure_environment": "bSecure mode",
           "deal_lock_min_amount": "Smallest token amount",
-          "deal_lock_max_amount": "Largest token amount"
+          "deal_lock_max_amount": "Largest token amount",
+          "openai_api_key": "OpenAI API key"
         },
         "help": {
           "feature_property_search": "Buyers search listings by area, price and type.",
@@ -5654,7 +5706,12 @@
           "ai_backend": "Local is for testing only.",
           "deal_lock_min_amount": "In the organization's currency; 0 means no lower limit.",
           "deal_lock_max_amount": "0 means no upper limit."
-        }
+        },
+        "audited": "Every change is recorded in the audit trail by setting name; the values themselves never are.",
+        "frozenRefused": "This deployment doesn't allow turning frozen modules on. Nothing was saved. Ask whoever runs the servers to allow the module first.",
+        "readOnly": "Server setting",
+        "readOnlyHelp": "Read from the server's environment when the platform starts. Change it in the deployment settings.",
+        "fromEnv": "From the server's environment. Saving a value here replaces it."
       },
       "sla": {
         "title": "Circuits",
@@ -5685,7 +5742,7 @@
         "isolationHelp": "Organizations sending too much background work are moved to a separate queue so others aren't slowed.",
         "noneIsolated": "No organization is isolated.",
         "resetTitle": "Reset the {name} circuit?",
-        "resetBody": "Requests go straight to the service again. If it's still failing, the circuit opens again. Resets aren't recorded in the audit trail yet.",
+        "resetBody": "Requests go straight to the service again. If it's still failing, the circuit opens again. The reset is recorded in the audit trail.",
         "resetDone": "{name}: {state}."
       },
       "security": {
@@ -5724,11 +5781,12 @@
         "empty": "No security events match",
         "chain": {
           "title": "Check the event chain",
-          "help": "Recomputes each event's fingerprint from the oldest one onward, to show whether any event was changed or removed.",
+          "help": "Recomputes the fingerprints of the newest events, to show whether any of them was changed or removed.",
           "limit": "Events to check",
           "run": "Check chain",
           "valid": "The chain is intact",
-          "broken": "The chain is broken"
+          "broken": "The chain is broken",
+          "checked": "{count, plural, =0 {No events checked.} =1 {1 event checked.} other {{shown} events checked.}}"
         }
       },
       "audit": {

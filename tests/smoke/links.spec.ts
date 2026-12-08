@@ -3,6 +3,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { ORG_ID, expectDirection, expectNoHorizontalScroll, msg, signIn, watchErrors } from "../support/api";
+import { expectAccessible } from "../support/a11y";
+
+// FE-QA-003: every smoke test ends with an axe check of the state it reached (data, dialogs, forms).
+test.afterEach(async ({ page }) => expectAccessible(page));
 
 test("an emailed conversation link opens the Inbox in the right workspace", async ({ page }) => {
   const errors = watchErrors(page);

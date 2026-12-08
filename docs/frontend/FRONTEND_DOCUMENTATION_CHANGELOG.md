@@ -9,6 +9,21 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-08 — Frontend session 43: backend session 49 adopted
+
+- Gap analysis v1.14: FBG‑110…124 adopted in the frontend (FE‑ADMIN‑011, FE‑ADMIN‑012, FE‑FOUND‑024; client regenerated from the session‑49 schema). New **FBG‑125** (P3, schema only): the AI overview's four breakdowns are missing from the exported schema because one field instance is shared by five keys.
+
+## 2026-12-08 — Backend session 49 (follow-up): FBG‑125 closed
+
+- Gap analysis v1.15: FBG‑125 closed (overview breakdowns in the schema). API map s49 section has the row. Only the Future items (003, 019, 029, 031–033) are left.
+
+## 2026-12-08 — Backend session 49: FBG‑110…124 closed
+
+- Gap analysis v1.13: FBG‑110…124 closed in the backend (Class column says what changed and what the frontend can remove). Only the Future items (003, 019, 029, 031–033) are left.
+- Owner decisions (2026‑12‑08): FBG‑110 blacklist entries may be phrases and match as phrases; FBG‑113 only super and compliance admins review screenings, the outcome becomes the status and nothing else changes; FBG‑119 frozen modules are switched on through the API only when the deploy lists them in `CONFIG_UNFROZEN_FLAGS`.
+- API map: new section "Contracts shipped in backend session 49".
+- Changed answers to watch when adopting: blacklist POST needs `reason`; `config/` refuses billing/support/AI/compliance admins and adds `sources`, `read_only`; `outages.*.updated_at` is ISO; `security/chain-verify/` `records_checked` is the real count.
+
 ## 2026-12-08 — Frontend session 41: FE‑MOD‑003
 
 - API map s48 section: FBG‑095, 096, 097 adopted. Known issues: KI‑FE‑105 fixed. Trackers updated.

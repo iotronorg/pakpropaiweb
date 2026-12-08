@@ -711,7 +711,7 @@ export function AiTraceDetailPage({ id }: { id: string }) {
     return (
       <div className="mx-auto max-w-4xl space-y-4">
         {back}
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState headingLevel={1} error={q.error} onRetry={() => void q.refetch()} />
       </div>
     );
   const tr = q.data;

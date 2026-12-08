@@ -83,7 +83,7 @@ export function OrganizationDetailPage({ id }: { id: string }) {
             <p className="mt-1 text-sm text-muted">{t("missingBody")}</p>
           </div>
         ) : (
-          <ErrorState error={org.error} onRetry={() => void org.refetch()} />
+          <ErrorState headingLevel={1} error={org.error} onRetry={() => void org.refetch()} />
         )}
       </div>
     );

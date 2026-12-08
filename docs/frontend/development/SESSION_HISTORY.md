@@ -1236,3 +1236,33 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Continued — FE‑QA‑001:** lint 38 → 0 across legacy pages, components and hooks; `npm run lint` fails on any warning over the whole repository and CI runs it. Found and fixed `useAgentRoom` reconnecting after unmount (test proves it on the old code). KI‑FE‑001 fixed. Checks: lint 0, tsc, Jest 848/848, E2E 181 + 1 skip, build, api:check; live 12/13 + recheck (one check inconclusive, covered by a unit test). Stack torn down; backend repo clean.
 
 **Next session starts with:** FE‑QA‑003 (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 43 — 2026‑12‑08
+
+**Objective:** resume after session 42; the owner's uncommitted docs (API map, gap analysis v1.13, changelog) said backend session 49 closed FBG‑110…124 with "Frontend: to adopt (regenerate the client first)" — adopt them (incl. the P1 FBG‑119 config permission), then continue with FE‑QA‑003 if capacity allows.
+
+**Starting state:** HEAD `646559b` ("session 42 completed" — all of session 42 is committed); tree had only the owner's three doc edits (kept). Backend `pakpropai` at `14b6d73` + session 49 uncommitted (its status says "Frontend: adopt the new contracts"). Another backend session was running pytest in its own `pakpropai-test-*` containers — not touched. Trackers verified against the code: FE‑ADMIN‑007 and FE‑QA‑001 present as described.
+
+**Tasks worked on / completed:** FE‑ADMIN‑011 (system and fraud pages on s49), FE‑ADMIN‑012 (compliance desk on s49), FE‑FOUND‑024 (typed AI ops answers, inbox agent id) — all added and completed this session.
+
+**Tasks left incomplete:** none started. FE‑QA‑003 not started (kept whole for the next session).
+
+**Files created:** none in `src` (new components live in existing files). Scratchpad only: `seed_s43.py`, `live_s43*.mjs`, `msg.py`, `m011*.json`, `m012.json`, the exported schema.
+
+**Files modified:** `openapi/openapi.yaml`, `src/lib/api/generated/**` (regenerated), `src/lib/api/errors.ts`, `src/features/admin/{system-api.ts,SystemPages.tsx,fraud-api.ts,FraudPages.tsx,compliance-api.ts,CompliancePages.tsx,ai-api.ts}`, `src/messages/{en,ur,ar}.json`, `src/__tests__/{api-core,admin-system,admin-fraud,admin-compliance,admin-ai,inbox}.test.ts(x)`, `tests/smoke/admin-compliance.spec.ts`; docs: the eight trackers, `FRONTEND_BACKEND_GAP_ANALYSIS.md` (v1.14, FBG‑125), `FRONTEND_API_INTEGRATION_MAP.md` (s49 section marked adopted), `FRONTEND_DOCUMENTATION_CHANGELOG.md`.
+
+**Bugs fixed:** on s49 the s42 config page would have shown `sources` and `read_only` as "Other settings" (`[object Object]`) — `readConfig` now reads them as metadata. The new screening review form lost its confirmation after saving (keyed remount) — caught by its test, fixed. Arabic/Urdu blacklist phrases were forced left‑to‑right.
+
+**Tests executed:** TESTING_STATUS session 43 — Jest 853/853 (73 suites), tsc, lint 0, api:check, build, E2E 181 + 1 legacy skip (final runs after the last change); live on an isolated s49 backend: 33 checks pass (4 first‑run misses and the Arabic stop were script mistakes, rechecked).
+
+**Decisions:** FE‑ADR‑060 (readers instead of casts for loose schema parts; metadata never becomes a setting; envelope‑less `code` read). Owner decisions of 2026‑12‑08 applied: FBG‑110 phrases match as phrases; FBG‑113 super and compliance admins review; FBG‑119 frozen modules only through `CONFIG_UNFROZEN_FLAGS` (the console still confirms first, then shows the refusal).
+
+**Problems encountered:** the exported `AIOpsOverview` lacks `by_route`, `by_model`, `by_prompt`, `grounding` (one shared `DictField` instance in `ops_schema.py`) — recorded as **FBG‑125** (P3) / KI‑FE‑117, read locally meanwhile. `keepPreviousData` lost its type inference with `.then(…)` query functions — return types annotated. Live script issues (cookie banner in Arabic, missing CSRF header on a script POST, a word match in help text).
+
+**Blockers:** none.
+
+**Stopped at:** the three s49 adoption tasks complete and verified; isolated `fecheck` stack and `next start` removed/stopped; scratchpad symlink removed; backend repo untouched; session 43 uncommitted (owner commits).
+
+**Continued — FE‑QA‑003** (owner: "continue"): accessibility audit. `axe-core` (already installed) runs in the browser (`tests/support/a11y.ts`); `tests/a11y` sweeps 58 rebuilt routes (empty, failing, not found), the skip link and focus indicators; every smoke test ends with an axe check. Fixed KI‑FE‑118…125: pages without an `<h1>` on error/404 (`headingLevel` on `ErrorState`/`EmptyState`), English‑only skip link, moderation Tab order (`scrollIntoView` on load), hidden tab‑panel focus (10 panels), focus lost after conditionally rendered dialogs (`ReturnFocus` in `Dialog`/`Sheet`), focused tabs off screen on phones (`keepFocusInStrip`), compare table not keyboard‑scrollable, one contrast miss. FE‑ADR‑061. The screen‑reader pass can't be run here → new FE‑QA‑006 (manual). Problems: axe first measured dialogs mid fade‑in (helper now waits for animations) and once ran before Next rewrote the title after a client navigation (helper waits for a title); one full run had four failures that passed alone and in the next runs (errors not captured — see TESTING_STATUS). Checks: TESTING_STATUS session 43 (FE‑QA‑003).
+
+**Next session starts with:** FE‑QA‑004 (see DEVELOPMENT_STATUS "Exact next action").

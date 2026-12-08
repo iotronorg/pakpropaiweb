@@ -10,6 +10,7 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ReturnFocus } from "./Dialog";
 
 export const Sheet = RD.Root;
 export const SheetTrigger = RD.Trigger;
@@ -43,6 +44,7 @@ export function SheetContent({
           className,
         )}
       >
+        <ReturnFocus />
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-default px-5">
           <RD.Title className="min-w-0 flex-1 truncate text-base font-semibold">{title}</RD.Title>
           <RD.Close

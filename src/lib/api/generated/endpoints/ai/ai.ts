@@ -3,6 +3,17 @@
  */
 import type {
   AICostReport,
+  AIOpsEvalRunDetail,
+  AIOpsEvalRunList,
+  AIOpsModelList,
+  AIOpsOverview,
+  AIOpsPriceAdded,
+  AIOpsPriceList,
+  AIOpsPromptDetail,
+  AIOpsPromptList,
+  AIOpsToolList,
+  AIOpsTrace,
+  AIOpsTraceList,
   AiCostsRetrieveParams,
   AiKillSwitchesListParams,
   AiOpsEvalsCreateBodyOne,
@@ -81,18 +92,21 @@ export const aiKillSwitchesReleaseCreate = (
     },
       options);
     }
-  export const aiOpsEvalsList = (
+  /**
+ * Eval runs, newest first
+ */
+export const aiOpsEvalsList = (
 
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsEvalRunList>>,) => {
+      return apiRequest<AIOpsEvalRunList>(
       {url: `/api/v1/ai/ops/evals/`, method: 'GET'
     },
       options);
     }
   export const aiOpsEvalsCreate = (
     aiOpsEvalsCreateBody?: BodyType<AiOpsEvalsCreateBodyOne | AiOpsEvalsCreateBodyTwo | AiOpsEvalsCreateBodyThree>,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsEvalRunDetail>>,) => {
+      return apiRequest<AIOpsEvalRunDetail>(
       {url: `/api/v1/ai/ops/evals/`, method: 'POST',
       data: aiOpsEvalsCreateBody
     },
@@ -100,19 +114,19 @@ export const aiKillSwitchesReleaseCreate = (
     }
   export const aiOpsEvalsRetrieve = (
     id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsEvalRunDetail>>,) => {
+      return apiRequest<AIOpsEvalRunDetail>(
       {url: `/api/v1/ai/ops/evals/${id}/`, method: 'GET'
     },
       options);
     }
   /**
- * Prices are history: a change is a new row from its effective day; rows are never edited.
+ * Price rows, newest first per model
  */
 export const aiOpsModelPricesRetrieve = (
     params?: AiOpsModelPricesRetrieveParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsPriceList>>,) => {
+      return apiRequest<AIOpsPriceList>(
       {url: `/api/v1/ai/ops/model-prices/`, method: 'GET',
         params
     },
@@ -123,26 +137,32 @@ export const aiOpsModelPricesRetrieve = (
  */
 export const aiOpsModelPricesCreate = (
     aiOpsModelPricesCreateBody?: BodyType<AiOpsModelPricesCreateBodyOne | AiOpsModelPricesCreateBodyTwo | AiOpsModelPricesCreateBodyThree>,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsPriceAdded>>,) => {
+      return apiRequest<AIOpsPriceAdded>(
       {url: `/api/v1/ai/ops/model-prices/`, method: 'POST',
       data: aiOpsModelPricesCreateBody
     },
       options);
     }
-  export const aiOpsModelsRetrieve = (
+  /**
+ * Providers in failover order
+ */
+export const aiOpsModelsRetrieve = (
     params?: AiOpsModelsRetrieveParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsModelList>>,) => {
+      return apiRequest<AIOpsModelList>(
       {url: `/api/v1/ai/ops/models/`, method: 'GET',
         params
     },
       options);
     }
-  export const aiOpsOverviewRetrieve = (
+  /**
+ * Turns by route, model, prompt; grounding, errors, latency, cost
+ */
+export const aiOpsOverviewRetrieve = (
     params?: AiOpsOverviewRetrieveParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsOverview>>,) => {
+      return apiRequest<AIOpsOverview>(
       {url: `/api/v1/ai/ops/overview/`, method: 'GET',
         params
     },
@@ -150,8 +170,8 @@ export const aiOpsModelPricesCreate = (
     }
   export const aiOpsPromptsList = (
     params?: AiOpsPromptsListParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsPromptList>>,) => {
+      return apiRequest<AIOpsPromptList>(
       {url: `/api/v1/ai/ops/prompts/`, method: 'GET',
         params
     },
@@ -159,25 +179,28 @@ export const aiOpsModelPricesCreate = (
     }
   export const aiOpsPromptsRetrieve = (
     name: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsPromptDetail>>,) => {
+      return apiRequest<AIOpsPromptDetail>(
       {url: `/api/v1/ai/ops/prompts/${name}/`, method: 'GET'
     },
       options);
     }
   export const aiOpsToolsRetrieve = (
     params?: AiOpsToolsRetrieveParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsToolList>>,) => {
+      return apiRequest<AIOpsToolList>(
       {url: `/api/v1/ai/ops/tools/`, method: 'GET',
         params
     },
       options);
     }
-  export const aiOpsTracesList = (
+  /**
+ * Turns, newest first; no message text, no person
+ */
+export const aiOpsTracesList = (
     params?: AiOpsTracesListParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsTraceList>>,) => {
+      return apiRequest<AIOpsTraceList>(
       {url: `/api/v1/ai/ops/traces/`, method: 'GET',
         params
     },
@@ -185,8 +208,8 @@ export const aiOpsModelPricesCreate = (
     }
   export const aiOpsTracesRetrieve = (
     id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<AIOpsTrace>>,) => {
+      return apiRequest<AIOpsTrace>(
       {url: `/api/v1/ai/ops/traces/${id}/`, method: 'GET'
     },
       options);

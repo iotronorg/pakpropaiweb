@@ -137,7 +137,7 @@ function CalendarScreen({ orgId }: { orgId: string }) {
           )}
         </div>
 
-        <TabsContent value={view} className="mt-4 focus-visible:outline-none">
+        <TabsContent value={view} className="mt-4">
           {agenda.isPending ? (
             <Card className="p-4">
               <SkeletonRows rows={5} />

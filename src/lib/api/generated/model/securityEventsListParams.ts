@@ -3,6 +3,12 @@
  */
 
 export type SecurityEventsListParams = {
+  /** One event type */
+  event_type?: string;
+  /** One IP address */
+  ip?: string;
+  /** One organization id */
+  org_id?: string;
   /** A page number within the paginated result set. */
   page?: number;
 };

@@ -15,4 +15,10 @@ export interface ScreeningResult {
   org_id: string | null;
   status: string;
   screened_at: string;
+  /** @nullable */
+  reviewed_by_id: string | null;
+  /** @nullable */
+  reviewed_at: string | null;
+  /** Empty until reviewed (FBG-113) */
+  review_note: string;
 }

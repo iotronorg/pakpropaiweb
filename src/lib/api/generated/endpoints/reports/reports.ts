@@ -11,6 +11,7 @@ import type {
   MonthlyReportItem,
   PropertyReport,
   ReportGenerateRequestRequest,
+  ReportHistoryItem,
   ReportQueued,
   ReportState,
   ReportsAgentPerformanceRetrieveParams,
@@ -180,8 +181,8 @@ export const reportsListingPerformanceRetrieve = (
  */
 export const reportsMineList = (
 
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ReportHistoryItem[]>>,) => {
+      return apiRequest<ReportHistoryItem[]>(
       {url: `/api/v1/reports/mine/`, method: 'GET'
     },
       options);

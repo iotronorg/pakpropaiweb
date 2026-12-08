@@ -66,7 +66,7 @@ function EditListing({ orgId, listingId }: { orgId: string; listingId: string })
     return (
       <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
         {back}
-        <ErrorState error={listing.error} onRetry={() => listing.refetch()} variant="page" />
+        <ErrorState headingLevel={1} error={listing.error} onRetry={() => listing.refetch()} variant="page" />
       </div>
     );
   }

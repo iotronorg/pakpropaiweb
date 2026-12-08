@@ -13,7 +13,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Forces a circuit back to CLOSED.
+ * Forces a circuit back to CLOSED. Audited as `circuit.reset` (FBG-120).
  */
 export const slaCircuitsResetCreate = (
     service: string,

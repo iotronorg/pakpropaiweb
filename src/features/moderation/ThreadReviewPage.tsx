@@ -79,7 +79,7 @@ function Review({ id }: { id: string }) {
         </div>
       );
     }
-    return <ErrorState variant="page" error={report.error} onRetry={() => void report.refetch()} />;
+    return <ErrorState headingLevel={1} variant="page" error={report.error} onRetry={() => void report.refetch()} />;
   }
 
   const r = report.data;

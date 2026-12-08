@@ -56,8 +56,10 @@ export function AvailabilityPage({ orgId }: { orgId: string }) {
   const query = useAvailability(allowed);
 
   if (!allowed) {
+    // The page keeps its heading so the no-access state is announced as part of this page (FE-QA-003).
     return (
-      <div className="mx-auto max-w-5xl p-4 md:p-6">
+      <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
+        <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
         <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
       </div>
     );

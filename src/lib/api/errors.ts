@@ -95,6 +95,8 @@ type Envelope = {
   request_id?: string;
   detail?: unknown;
   error?: unknown;
+  /** Some views answer `{detail, code}` without the envelope (e.g. the fraud blacklist, FBG-110). */
+  code?: unknown;
   /** Seconds to wait, on every 429 from a rate limit (FBG-088). */
   retry_after?: unknown;
 };
@@ -156,7 +158,8 @@ export function toApiError(error: unknown): ApiError {
     const status = response.status;
     const data = (response.data && typeof response.data === "object" ? response.data : {}) as Envelope;
     const info = data.error_info ?? {};
-    const code = typeof info.code === "string" && info.code ? info.code : `http_${status}`;
+    const code =
+      (typeof info.code === "string" && info.code) || (typeof data.code === "string" && data.code) || `http_${status}`;
     const fields = normaliseFields(info.fields);
     const kind = classify(status, code, fields);
     const serverMessage =

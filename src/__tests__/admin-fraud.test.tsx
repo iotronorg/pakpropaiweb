@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { BlacklistPage, FlaggedUsersPage, FraudPage } from "@/features/admin";
-import { normaliseToken, readCheck } from "@/features/admin/fraud-api";
+import { blacklistRefusalField, normaliseToken, readCheck } from "@/features/admin/fraud-api";
 import type { PlatformRole } from "@/lib/session/types";
 import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
@@ -52,11 +52,16 @@ function signals() {
 }
 
 describe("helpers", () => {
-  it("blacklist entries are one lower-case word; the check answer is read as text", () => {
+  it("blacklist entries are one to six lower-case words, spaces collapsed; the check answer is read as text", () => {
     expect(normaliseToken("  +923001234567 ")).toBe("+923001234567");
     expect(normaliseToken("FakeSociety")).toBe("fakesociety");
-    expect(normaliseToken("fake society")).toBeNull();
+    expect(normaliseToken("  Fake \t  Society  ")).toBe("fake society");
+    expect(normaliseToken("one two three four five six")).toBe("one two three four five six");
+    expect(normaliseToken("one two three four five six seven")).toBeNull();
     expect(normaliseToken("   ")).toBeNull();
+    expect(blacklistRefusalField("blacklist.too_many_words")).toBe("token");
+    expect(blacklistRefusalField("blacklist.reason_required")).toBe("reason");
+    expect(blacklistRefusalField("http_400")).toBeNull();
     expect(readCheck({ risk: "HIGH", flags: ["a", null, 3], verify_steps: "no", source: "ai" })).toEqual({
       risk: "high", flags: ["a", "3"], recommendation: "", verifySteps: [], source: "ai",
     });
@@ -132,7 +137,7 @@ describe("blacklist", () => {
     id: 1, token: "+923001112222", reason: "Sold the same plot twice", added_by: "+923009999999", expires_at: null, created_at: "2026-12-01T10:00:00Z", ...over,
   });
 
-  it("adds one word with a reason and expiry, updates an existing one, and removes after confirming", async () => {
+  it("adds a phrase with a reason and expiry, updates an existing one, and removes after confirming", async () => {
     let entries = [entry(), entry({ id: 2, token: "fakesociety", reason: "", added_by: "system", expires_at: "2027-01-01T00:00:00Z" })];
     const posted: unknown[] = [];
     let removed: string | null = null;
@@ -142,6 +147,7 @@ describe("blacklist", () => {
       http.post(apiUrl("/verification/fraud/blacklist/"), async ({ request }) => {
         const b = (await request.json()) as { token: string; reason: string };
         posted.push(b);
+        if (b.token === "refused") return HttpResponse.json({ detail: "reason is required.", code: "blacklist.reason_required" }, { status: 400 });
         const existing = entries.find((e) => e.token === b.token);
         if (existing) return HttpResponse.json({ ...existing, reason: b.reason, created: false });
         entries = [entry({ id: 3, token: b.token, reason: b.reason }), ...entries];
@@ -161,20 +167,28 @@ describe("blacklist", () => {
     expect(await axe(container)).toHaveNoViolations();
 
     const token = screen.getByLabelText(/Word, phone or ID number/);
-    fireEvent.change(token, { target: { value: "fake society" } });
+    fireEvent.change(token, { target: { value: "one two three four five six seven" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to blacklist" }));
-    expect(await screen.findByText(/Use a single word with no spaces/)).toBeInTheDocument();
+    expect(await screen.findByText("Use at most 6 words: checks look for runs of up to 6 words.")).toBeInTheDocument();
     expect(screen.getByText("Give a reason.")).toBeInTheDocument();
     expect(posted).toHaveLength(0);
 
-    fireEvent.change(token, { target: { value: "ScamCo" } });
+    // The backend's own refusal lands under its field, in words.
+    fireEvent.change(token, { target: { value: "refused" } });
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to blacklist" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(await screen.findByText("Give a reason.")).toBeInTheDocument();
+    posted.length = 0;
+
+    fireEvent.change(token, { target: { value: "  Scam   Co  Estates " } });
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "Reported by three buyers" } });
     fireEvent.click(screen.getByRole("combobox", { name: "Remove automatically" }));
     fireEvent.click(await screen.findByRole("option", { name: "After 30 days" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to blacklist" }));
-    expect(await screen.findByText("scamco is on the blacklist.")).toBeInTheDocument();
-    expect(posted[0]).toEqual({ token: "scamco", reason: "Reported by three buyers", ttl_days: 30 });
-    expect((await screen.findAllByText("scamco")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("scam co estates is on the blacklist.")).toBeInTheDocument();
+    expect(posted[0]).toEqual({ token: "scam co estates", reason: "Reported by three buyers", ttl_days: 30 });
+    expect((await screen.findAllByText("scam co estates")).length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText(/Word, phone or ID number/), { target: { value: "fakesociety" } });
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "Not registered" } });

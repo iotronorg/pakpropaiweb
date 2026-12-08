@@ -171,7 +171,7 @@ function LeadsScreen({ orgId }: { orgId: string }) {
           agentFilterOff={view === "unassigned"}
         />
 
-        <TabsContent value={view} className="mt-4 space-y-4 focus-visible:outline-none">
+        <TabsContent value={view} className="mt-4 space-y-4">
           {dateError ? (
             <ErrorState error={new Error(t("filters.dateRangeError"))} title={t("filters.dateRangeError")} />
           ) : (

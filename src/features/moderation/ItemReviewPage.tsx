@@ -68,7 +68,7 @@ export function ItemReviewPage({ id }: { id: string }) {
         </div>
       );
     }
-    return <ErrorState variant="page" error={item.error} onRetry={() => void item.refetch()} />;
+    return <ErrorState headingLevel={1} variant="page" error={item.error} onRetry={() => void item.refetch()} />;
   }
 
   const d = item.data;

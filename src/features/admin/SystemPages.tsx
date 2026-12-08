@@ -7,8 +7,10 @@
  * `/admin/setup` and `/admin/sla` pages (now redirects).
  *
  * Secrets never come back from the backend (only "set" / "not set"); typing one replaces it, leaving it empty
- * keeps it. Frozen modules (MVP_SCOPE §4.2) are turned on only after confirming — the backend doesn't refuse.
- * Personal details on audit events open on request, one event at a time.
+ * keeps it. Values are what the platform uses; keys the server's environment sets read only, and a value
+ * that comes from the environment says so (FBG-124). Frozen modules (MVP_SCOPE §4.2) are turned on only after
+ * confirming, and the backend refuses unless the deploy allows them (FBG-119). Config changes and circuit
+ * resets are audited (FBG-120). Personal details on audit events open on request, one event at a time.
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
@@ -37,6 +39,7 @@ import {
   AUDIT_CATEGORIES,
   AUDIT_PAGE,
   EVENT_TYPES,
+  FROZEN_REFUSED,
   SECRET_SET,
   SECURITY_PAGE,
   circuitRows,
@@ -60,6 +63,7 @@ import {
   type Circuit,
   type ConfigField,
   type ConfigGroup,
+  type PlatformConfig,
 } from "./system-api";
 
 /* ── Shared ───────────────────────────────────────────────────────────────── */
@@ -162,7 +166,8 @@ export function ConfigPage() {
   if (config.isPending) return <Skeleton className="mx-auto h-96 max-w-4xl" />;
   if (config.isError)
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <Header title={t("title")} subtitle={t("subtitle")} />
         <ErrorState error={config.error} onRetry={() => void config.refetch()} />
       </div>
     );
@@ -181,14 +186,15 @@ export function ConfigPage() {
         ))}
       </nav>
       {c.groups.map((g) => (
-        <ConfigSection key={g.id} group={g} values={c.values} />
+        <ConfigSection key={g.id} group={g} config={c} />
       ))}
-      <p className="text-xs text-subtle">{t("notAudited")}</p>
+      <p className="text-xs text-subtle">{t("audited")}</p>
     </div>
   );
 }
 
-function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<string, string> }) {
+function ConfigSection({ group, config }: { group: ConfigGroup; config: PlatformConfig }) {
+  const { values, readOnly, sources } = config;
   const t = useTranslations("admin.system.config");
   const label = useFieldLabel();
   const errorText = useErrorText();
@@ -198,7 +204,7 @@ function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<s
   const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [unfreezing, setUnfreezing] = useState<string[] | null>(null);
-  const changes = configChanges(group.fields, values, draft);
+  const changes = configChanges(group.fields, values, draft, readOnly);
   const changed = Object.keys(changes).length;
   const value = (k: string) => draft[k] ?? values[k] ?? "";
   const set = (k: string, v: string) => {
@@ -214,7 +220,7 @@ function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<s
       setDraft({});
       setNotice(t("saved", { count: changed }));
     } catch (e) {
-      setFailure(errorText(e));
+      setFailure(toApiError(e).code === FROZEN_REFUSED ? t("frozenRefused") : errorText(e));
       throw e;
     }
   }
@@ -238,7 +244,17 @@ function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<s
         </div>
         <div className={group.id === "flags" ? "divide-y divide-default" : "grid gap-3 md:grid-cols-2"}>
           {group.fields.map((f) => (
-            <ConfigInput key={f.key} field={f} label={label(f.key)} value={value(f.key)} stored={values[f.key] ?? ""} invalid={invalid.includes(f.key)} onChange={(v) => set(f.key, v)} />
+            <ConfigInput
+              key={f.key}
+              field={f}
+              label={label(f.key)}
+              value={value(f.key)}
+              stored={values[f.key] ?? ""}
+              readOnly={readOnly.includes(f.key)}
+              fromEnv={sources[f.key] === "env"}
+              invalid={invalid.includes(f.key)}
+              onChange={(v) => set(f.key, v)}
+            />
           ))}
         </div>
         {failure && <Alert tone="danger" title={failure} />}
@@ -266,7 +282,8 @@ function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<s
         confirmLabel={t("unfreeze")}
         destructive
         onConfirm={async () => {
-          await send();
+          // A refusal is shown under the section (frozen modules need the deploy's permission, FBG-119).
+          await send().catch(() => {});
           setUnfreezing(null);
         }}
       />
@@ -274,9 +291,23 @@ function ConfigSection({ group, values }: { group: ConfigGroup; values: Record<s
   );
 }
 
-function ConfigInput({ field, label, value, stored, invalid, onChange }: { field: ConfigField; label: string; value: string; stored: string; invalid: boolean; onChange: (v: string) => void }) {
+type ConfigInputProps = { field: ConfigField; label: string; value: string; stored: string; readOnly: boolean; fromEnv: boolean; invalid: boolean; onChange: (v: string) => void };
+
+function ConfigInput({ field, label, value, stored, readOnly, fromEnv, invalid, onChange }: ConfigInputProps) {
   const t = useTranslations("admin.system.config");
-  const help = t.has(`help.${field.key}`) ? t(`help.${field.key}` as "help.base_url") : undefined;
+  const own = t.has(`help.${field.key}`) ? t(`help.${field.key}` as "help.base_url") : undefined;
+  const help = fromEnv && !readOnly ? [own, t("fromEnv")].filter(Boolean).join(" ") : own;
+  if (readOnly) {
+    const shown = field.kind === "choice" && t.has(`choice.${stored}`) ? t(`choice.${stored}` as "choice.manual") : stored;
+    return (
+      <Field label={label} helper={[own, t("readOnlyHelp")].filter(Boolean).join(" ")}>
+        <div className="space-y-1.5">
+          <StatusBadge tone="neutral" label={t("readOnly")} />
+          <Input dir={field.kind === "choice" ? "auto" : "ltr"} readOnly value={shown} />
+        </div>
+      </Field>
+    );
+  }
   if (field.kind === "flag")
     return (
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -538,16 +569,14 @@ function SecurityChainCheck() {
       </div>
       <div aria-live="polite">
         {check.isError && <Alert tone="danger" title={errorText(check.error)} />}
-        {check.data &&
-          (check.data.valid ? (
-            <Alert tone="success" title={t("valid")}>
-              <span dir="ltr">{check.data.message}</span>
-            </Alert>
-          ) : (
-            <Alert tone="danger" title={t("broken")}>
-              <span dir="ltr">{check.data.message}</span>
-            </Alert>
-          ))}
+        {check.data && (
+          <Alert tone={check.data.valid ? "success" : "danger"} title={check.data.valid ? t("valid") : t("broken")}>
+            <span className="block">{t("checked", { count: check.data.records_checked, shown: formatNumber(check.data.records_checked, { locale }) })}</span>
+            <span dir="ltr" className="block">
+              {check.data.message}
+            </span>
+          </Alert>
+        )}
       </div>
     </Card>
   );

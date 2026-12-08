@@ -1,34 +1,37 @@
 /**
  * FE-ADMIN-006 compliance desk (SCR-ADM-030 screenings, 031 sanctions, 032 privacy operations). Generated
- * client; no organization header. Checked in the backend s48 tree (`apps/compliance/views.py`, `models.py`,
- * `erasure.py`):
+ * client; no organization header. Backend session 49 (`apps/compliance/views.py`, `erasure.py`; FBG-113…118):
  *
  *   GET  compliance/screenings/?status&date_from&org   newest first, at most 200, unpaged. Platform admins see
  *        every organization (`org` narrows; a bad id → 400). status clear|flagged|blocked; match_type
- *        exact|fuzzy|id_match; list_source free text (OFAC, UN, EU, FBR_CBR, LOCAL …).
- *   GET  compliance/screenings/{id}/                   the same fields (no response schema); 404 unknown.
- *   GET  compliance/screenings/export/?org             CSV of every screening (status/date filters ignored).
+ *        exact|fuzzy|id_match; list_source free text (OFAC, UN, EU, FBR_CBR, LOCAL …). Rows carry
+ *        `reviewed_by_id`, `reviewed_at`, `review_note` (empty until reviewed).
+ *   GET  compliance/screenings/{id}/                   ScreeningResultDetail; 404 unknown.
+ *   POST compliance/screenings/{id}/review/ {outcome: clear|blocked, note}   super and compliance admins; the
+ *        outcome becomes the status; audited; a clear result never reviewed → 409 `screening.not_flagged`. A
+ *        reviewed result may be reviewed again (a mistake is corrected the same way).
+ *   GET  compliance/screenings/export/?status&date_from&org   CSV of the rows the list would show.
  *   GET  compliance/sanctions/                         active records, newest first, ≤ 500 (compliance/super).
  *   POST compliance/sanctions/ {name, id_number?, id_type?, list_source?, risk_level?}   201 {id}; the number
- *        is stored as its first 4 characters and a hash. DELETE …/{id}/ deactivates (204). Not audited.
+ *        is stored as its first 4 characters and a hash. DELETE …/{id}/ deactivates (204). Audited (FBG-117).
  *   GET  compliance/privacy-audit/?action&jurisdiction&org   newest first, ≤ 200. `subject_identifier` is a
  *        hash, `details` is personal data in the audit trail — only `details.request_id` is shown here.
- *   GET  compliance/privacy-audit/export/?org          CSV of every row (no filters).
+ *   GET  compliance/privacy-audit/export/?action&jurisdiction&org   CSV of the rows the list would show.
  *   GET  compliance/pii-detections/summary/            {pattern: count} for the last 24 hours.
  *   POST compliance/rtbf/initiate/ {phone_e164}         202 {request_id}; runs at once in the background and
- *        cannot be undone. 400 {detail} with one of four English sentences (no code). Any admin account may
- *        call it; the console offers it to `admin.compliance` only.
+ *        cannot be undone. 400 {detail, code, error_info} (FBG-115). The console offers it to `admin.compliance`.
+ *   GET  compliance/rtbf/?status&org&limit&offset      {count, limit, offset, results: RtbfRow[]} newest first,
+ *        nothing about the person (FBG-116).
  *   GET  compliance/rtbf/{id}/                         {status pending|processing|completed|failed, regulation,
- *        request_source, requested_at, completed_at, erasure_scope}. There is no list of requests.
- *
- * Screenings can't be reviewed or changed: there is no write for them in the backend.
+ *        request_source, requested_at, completed_at, erasure_scope}.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   compliancePiiDetectionsSummaryRetrieve,
   compliancePrivacyAuditExportRetrieve,
   compliancePrivacyAuditList,
   complianceRtbfInitiateCreate,
+  complianceRtbfList,
   complianceRtbfRetrieve,
   complianceSanctionsCreate,
   complianceSanctionsDestroy,
@@ -36,13 +39,17 @@ import {
   complianceScreeningsExportRetrieve,
   complianceScreeningsList,
   complianceScreeningsRetrieve,
+  complianceScreeningsReviewCreate,
 } from "@/lib/api/generated/endpoints/compliance/compliance";
+import type { ComplianceRtbfListParams } from "@/lib/api/generated/model/complianceRtbfListParams";
+import type { RtbfRow } from "@/lib/api/generated/model/rtbfRow";
+import type { ScreeningResultDetail } from "@/lib/api/generated/model/screeningResultDetail";
 import type { PrivacyAuditEntry } from "@/lib/api/generated/model/privacyAuditEntry";
 import type { RtbfStatus } from "@/lib/api/generated/model/rtbfStatus";
 import type { SanctionRecord } from "@/lib/api/generated/model/sanctionRecord";
 import type { ScreeningResult } from "@/lib/api/generated/model/screeningResult";
 
-export type { PrivacyAuditEntry, RtbfStatus, SanctionRecord, ScreeningResult };
+export type { PrivacyAuditEntry, RtbfRow, RtbfStatus, SanctionRecord, ScreeningResult, ScreeningResultDetail };
 
 export const LIST_LIMIT = 200;
 export const SCREENING_STATUSES = ["clear", "flagged", "blocked"] as const;
@@ -62,6 +69,7 @@ export const complianceKeys = {
   audit: (f: AuditFilters) => [...complianceKeys.all, "audit", f] as const,
   pii: () => [...complianceKeys.all, "pii"] as const,
   erasure: (id: string) => [...complianceKeys.all, "erasure", id] as const,
+  erasures: (f: ErasureFilters) => [...complianceKeys.all, "erasures", f] as const,
 };
 
 /* ── Screenings ─────────────────────────────────────────────────────────────────────── */
@@ -81,19 +89,38 @@ export function readScreeningFilters(p: URLSearchParams): ScreeningFilters {
   };
 }
 
+/** The list's filters as the backend takes them; the CSV takes the same (FBG-114). */
+export const screeningQuery = (f: ScreeningFilters) => ({ ...(f.status ? { status: f.status } : {}), ...(f.from ? { date_from: f.from } : {}), ...(f.org ? { org: f.org } : {}) });
+
 export function useScreenings(f: ScreeningFilters) {
   return useQuery({
     queryKey: complianceKeys.screenings(f),
-    queryFn: ({ signal }) =>
-      complianceScreeningsList({ ...(f.status ? { status: f.status } : {}), ...(f.from ? { date_from: f.from } : {}), ...(f.org ? { org: f.org } : {}) }, { signal }),
+    queryFn: ({ signal }) => complianceScreeningsList(screeningQuery(f), { signal }),
   });
 }
 
 export function useScreening(id: string) {
   return useQuery({
     queryKey: complianceKeys.screening(id),
-    // No response schema for the detail; the backend sends the list row's fields.
-    queryFn: ({ signal }) => complianceScreeningsRetrieve(id, { signal }) as unknown as Promise<ScreeningResult>,
+    queryFn: ({ signal }) => complianceScreeningsRetrieve(id, { signal }),
+  });
+}
+
+export const REVIEW_OUTCOMES = ["clear", "blocked"] as const;
+export type ReviewOutcome = (typeof REVIEW_OUTCOMES)[number];
+export const MAX_NOTE = 2000;
+/** The 409 for a clear result that was never reviewed (FBG-113). */
+export const NOT_FLAGGED = "screening.not_flagged";
+
+/** A result is reviewed when it was flagged or blocked, or has been reviewed before (to correct it). */
+export const canReview = (r: Pick<ScreeningResultDetail, "status" | "reviewed_at">) => r.status !== "clear" || !!r.reviewed_at;
+
+export function useReviewScreening(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { outcome: ReviewOutcome; note: string }) => complianceScreeningsReviewCreate(id, v),
+    onSuccess: (row) => qc.setQueryData(complianceKeys.screening(id), row),
+    onSettled: () => qc.invalidateQueries({ queryKey: [...complianceKeys.all, "screenings"] }),
   });
 }
 
@@ -142,14 +169,13 @@ export function readAuditFilters(p: URLSearchParams): AuditFilters {
   };
 }
 
+/** The audit filters as the backend takes them; the CSV takes the same (FBG-114). */
+export const auditQuery = (f: AuditFilters) => ({ ...(f.action ? { action: f.action } : {}), ...(f.jurisdiction ? { jurisdiction: f.jurisdiction } : {}), ...(f.org ? { org: f.org } : {}) });
+
 export function usePrivacyAudit(f: AuditFilters) {
   return useQuery({
     queryKey: complianceKeys.audit(f),
-    queryFn: ({ signal }) =>
-      compliancePrivacyAuditList(
-        { ...(f.action ? { action: f.action } : {}), ...(f.jurisdiction ? { jurisdiction: f.jurisdiction } : {}), ...(f.org ? { org: f.org } : {}) },
-        { signal },
-      ),
+    queryFn: ({ signal }) => compliancePrivacyAuditList(auditQuery(f), { signal }),
   });
 }
 
@@ -198,21 +224,54 @@ export function toE164(raw: string): string {
   return (t.startsWith("+") ? "+" : "") + t.replace(/\D/g, "");
 }
 
-/** The backend's four erasure refusals (400 `detail`, no code) as keys for translated text. */
-export function erasureRefusal(detail: string | undefined): "unknown" | "staff" | "owner" | "reservation" | null {
-  if (!detail) return null;
-  if (detail.startsWith("No such customer")) return "unknown";
-  if (detail.startsWith("Staff accounts")) return "staff";
-  if (detail.startsWith("Transfer the ownership")) return "owner";
-  if (detail.startsWith("A reservation")) return "reservation";
-  return null;
+const REFUSALS = {
+  "rtbf.invalid_phone": "phone",
+  "rtbf.no_organization": "noOrganization",
+  "rtbf.unknown_customer": "unknown",
+  "account.staff": "staff",
+  "account.owns_organization": "owner",
+  "account.reservation_open": "reservation",
+} as const;
+export type ErasureRefusal = (typeof REFUSALS)[keyof typeof REFUSALS];
+
+/** An erasure refusal's code (400, FBG-115) as the key of its translated text; null for any other code. */
+export function erasureRefusal(code: string | undefined): ErasureRefusal | null {
+  return code && code in REFUSALS ? REFUSALS[code as keyof typeof REFUSALS] : null;
 }
 
 export function useStartErasure() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (phone: string) => complianceRtbfInitiateCreate({ phone_e164: phone }),
-    onSettled: () => qc.invalidateQueries({ queryKey: [...complianceKeys.all, "audit"] }),
+    onSettled: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: [...complianceKeys.all, "audit"] }), qc.invalidateQueries({ queryKey: [...complianceKeys.all, "erasures"] })]),
+  });
+}
+
+/* ── Erasure requests (FBG-116) ─────────────────────────────────────────────────────── */
+
+export const ERASURE_STATES = ["pending", "processing", "completed", "failed"] as const;
+export const ERASURE_PAGE = 20;
+export type ErasureFilters = { status: string; page: number };
+
+/** `estatus` and `epage` in the address, so they don't clash with the audit log's filters on the same page. */
+export function readErasureFilters(p: URLSearchParams): ErasureFilters {
+  const status = p.get("estatus") ?? "";
+  const n = Number(p.get("epage"));
+  return { status: (ERASURE_STATES as readonly string[]).includes(status) ? status : "", page: Number.isInteger(n) && n > 1 && n < 100_000 ? n : 1 };
+}
+
+export function useErasureRequests(f: ErasureFilters) {
+  return useQuery({
+    queryKey: complianceKeys.erasures(f),
+    queryFn: ({ signal }) => {
+      const params: ComplianceRtbfListParams = { limit: ERASURE_PAGE, offset: (f.page - 1) * ERASURE_PAGE };
+      if (f.status) params.status = f.status as ComplianceRtbfListParams["status"];
+      return complianceRtbfList(params, { signal });
+    },
+    placeholderData: keepPreviousData,
+    // Requests in progress finish in the background: read again while any is unfinished.
+    refetchInterval: (q) => (q.state.data?.results.some((r) => r.status === "pending" || r.status === "processing") ? 10_000 : false),
   });
 }
 
@@ -227,10 +286,10 @@ function save(blob: Blob, name: string) {
   URL.revokeObjectURL(url);
 }
 
-export async function downloadScreenings(org: string) {
-  save(await complianceScreeningsExportRetrieve(org ? { org } : undefined), "compliance-screenings.csv");
+export async function downloadScreenings(f: ScreeningFilters) {
+  save(await complianceScreeningsExportRetrieve(screeningQuery(f)), "compliance-screenings.csv");
 }
 
-export async function downloadPrivacyAudit(org: string) {
-  save(await compliancePrivacyAuditExportRetrieve(org ? { org } : undefined), "privacy-audit.csv");
+export async function downloadPrivacyAudit(f: AuditFilters) {
+  save(await compliancePrivacyAuditExportRetrieve(auditQuery(f)), "privacy-audit.csv");
 }

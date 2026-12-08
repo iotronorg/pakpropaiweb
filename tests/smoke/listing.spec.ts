@@ -5,6 +5,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { expectDirection, expectNoHorizontalScroll, mockApi, msg, signIn, watchErrors } from "../support/api";
+import { expectAccessible } from "../support/a11y";
+
+// FE-QA-003: every smoke test ends with an axe check of the state it reached (data, dialogs, forms).
+test.afterEach(async ({ page }) => expectAccessible(page));
 
 const SLUG = "corner-house-dha-5-rt-lhr-2026-000000001";
 const ID = "0f0e0d0c-0b0a-4908-8706-050403020100";

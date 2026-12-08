@@ -20,6 +20,7 @@ import { TooltipProvider } from "@/components/ui/Tooltip";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { loginDestination } from "@/lib/session/workspaces";
 import { cn, roleHomePath } from "@/lib/utils";
+import { keepFocusInStrip } from "@/lib/scroll";
 
 const SECTIONS = [
   { href: "/account", key: "profile", exact: true },
@@ -86,7 +87,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             </Button>
           </header>
           <nav aria-label={t("nav.label")} className="border-b border-default bg-surface px-3 md:px-4">
-            <ul className="mx-auto flex max-w-3xl gap-1 overflow-x-auto">
+            <ul className="mx-auto flex max-w-3xl gap-1 overflow-x-auto" onFocus={keepFocusInStrip}>
               {SECTIONS.map((s) => {
                 const active = pathname === s.href || (!s.exact && pathname.startsWith(`${s.href}/`));
                 return (

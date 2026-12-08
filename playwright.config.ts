@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Playwright projects (FE-FOUND-020): every smoke spec runs on desktop, on a
  * 375 px phone and in Arabic (RTL). Legacy specs under `tests/*.spec.ts` run on
- * desktop only.
+ * desktop only. `tests/a11y` (FE-QA-003) runs axe in all three projects.
  *
  *   npx playwright test                      → `next dev` (reused if already running)
  *   npm run build && E2E_SERVER=start npx playwright test   → production server
@@ -27,7 +27,8 @@ function startState(locale?: string) {
   };
 }
 
-const SMOKE = "**/smoke/**/*.spec.ts";
+/** Smoke and accessibility specs run in every project; legacy specs on desktop only. */
+const SMOKE = ["**/smoke/**/*.spec.ts", "**/a11y/**/*.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests",

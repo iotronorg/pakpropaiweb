@@ -141,7 +141,13 @@ export async function ComparePage({ comparison: c, amenityLabels }: { comparison
 
 function Table({ items, rows, t, caption, head = false }: { items: ComparedListing[]; rows: Row[]; t: T; caption: string; head?: boolean }) {
   return (
-    <div className="relative overflow-x-auto rounded-card border border-default bg-surface">
+    // Scrolls sideways on phones: focusable and named so a keyboard can scroll it (FE-QA-003, WCAG 2.1.1).
+    <div
+      role="group" // not a landmark: the surrounding section is already the named region
+      aria-label={caption}
+      tabIndex={0}
+      className="relative overflow-x-auto rounded-card border border-default bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
       <table className="w-full min-w-[560px] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>

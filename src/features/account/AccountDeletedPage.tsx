@@ -18,7 +18,7 @@ export function AccountDeletedPage() {
   useEffect(() => clearLocalSession(queryClient), [queryClient]);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
+    <main id="main-content" className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <Card className="w-full max-w-lg">
         <div className="space-y-4 p-5">
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>

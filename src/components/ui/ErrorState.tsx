@@ -4,6 +4,7 @@
  * ErrorState — plain message, retry, request reference. FRONTEND_DESIGN_SYSTEM §6,
  * FRONTEND_ARCHITECTURE §5.3. Accepts any thrown value and normalises it.
  */
+import { createElement } from "react";
 import { AlertCircle, Lock, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ownMessage, toApiError } from "@/lib/api/errors";
@@ -15,6 +16,7 @@ export function ErrorState({
   title,
   onRetry,
   variant = "inline",
+  headingLevel,
   className,
 }: {
   error: unknown;
@@ -22,6 +24,8 @@ export function ErrorState({
   onRetry?: () => void;
   /** "inline" inside a card/widget; "page" for a whole route. */
   variant?: "inline" | "page";
+  /** Render the title as a heading: 1 when the error replaces a whole page's content, so the page keeps an h1 (FE-QA-003). */
+  headingLevel?: 1 | 2 | 3;
   className?: string;
 }) {
   const t = useTranslations("ui.error");
@@ -42,7 +46,11 @@ export function ErrorState({
       )}
     >
       <Icon aria-hidden className="mb-3 size-6 text-danger-fg" />
-      <p className="text-base font-semibold text-default">{heading}</p>
+      {headingLevel ? (
+        createElement(`h${headingLevel}`, { className: "text-base font-semibold text-default" }, heading)
+      ) : (
+        <p className="text-base font-semibold text-default">{heading}</p>
+      )}
       <p className="mt-1 max-w-[52ch] text-sm text-muted">{ownMessage(e) ?? t(`message.${e.kind}`)}</p>
       {e.requestId && (
         <p className="mt-2 text-xs text-subtle">

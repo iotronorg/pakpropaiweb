@@ -47,8 +47,13 @@ const CONFIG = {
   deal_lock_min_amount: "0",
   deal_lock_max_amount: "0",
   brand_new_key: "x",
+  ai_backend: "local",
+  gemini_model: "gemini-2.5-flash-lite",
+  base_url: "https://api.example.test",
   setup_complete: false,
   missing_required: ["gemini_api_key"],
+  sources: { feature_property_search: "db", wa_phone_number_id: "env", ai_backend: "env", gemini_model: "default", base_url: "env", odd: "elsewhere" },
+  read_only: ["ai_backend", "gemini_model"],
 };
 
 describe("helpers", () => {
@@ -56,14 +61,20 @@ describe("helpers", () => {
     const c = readConfig(CONFIG);
     expect(c.setupComplete).toBe(false);
     expect(c.missingRequired).toEqual(["gemini_api_key"]);
-    expect(c.groups.map((g) => g.id)).toEqual(["flags", "whatsapp", "payments", "other"]);
+    expect(c.groups.map((g) => g.id)).toEqual(["flags", "whatsapp", "ai", "payments", "other"]);
+    // sources and read_only are read, not shown as settings (FBG-124).
+    expect(c.groups.find((g) => g.id === "other")!.fields.map((f) => f.key)).toEqual(["brand_new_key"]);
+    expect(c.sources).toEqual({ feature_property_search: "db", wa_phone_number_id: "env", ai_backend: "env", gemini_model: "default", base_url: "env" });
+    expect(c.readOnly).toEqual(["ai_backend", "gemini_model"]);
+    const ai = c.groups.find((g) => g.id === "ai")!.fields;
+    expect(configChanges(ai, c.values, { ai_backend: "gemini", base_url: "https://x.test" }, c.readOnly)).toEqual({ base_url: "https://x.test" });
     const wa = c.groups.find((g) => g.id === "whatsapp")!.fields;
     expect(configChanges(wa, c.values, { wa_access_token: "", wa_phone_number_id: "123" })).toEqual({});
     expect(configChanges(wa, c.values, { wa_access_token: " new ", wa_phone_number_id: " 456 " })).toEqual({ wa_access_token: "new", wa_phone_number_id: "456" });
   });
 
   it("circuits open first; filters are checked; audit paging by offset", () => {
-    const s = { circuits: { b: "CLOSED", a: "HALF_OPEN", c: "OPEN" }, outages: { c: { is_open: true, error_rate: 0.6, updated_at: "1796634000.25" }, a: { is_open: false, error_rate: 0, updated_at: "" } }, queue_isolation: { isolated_orgs: [], total_monitored: 3 }, as_of: "" } as unknown as SlaStatus;
+    const s = { circuits: { b: "CLOSED", a: "HALF_OPEN", c: "OPEN" }, outages: { c: { is_open: true, error_rate: 0.6, updated_at: "2026-12-07T09:00:00.250000+00:00" }, a: { is_open: false, error_rate: 0, updated_at: "" } }, queue_isolation: { isolated_orgs: [], total_monitored: 3 }, as_of: "" } as unknown as SlaStatus;
     expect(circuitRows(s).map((r) => [r.service, r.errorRate, r.since])).toEqual([["c", 0.6, "2026-12-07T09:00:00.250Z"], ["a", null, null], ["b", null, null]]);
     expect(readSecurityFilters(new URLSearchParams("type=auth_failure&ip=10.0.0.1&org=nope&page=3"))).toEqual({ type: "auth_failure", ip: "10.0.0.1", org: "", page: 3 });
     expect(readSecurityFilters(new URLSearchParams("type=odd&ip=<script>"))).toEqual({ type: "", ip: "", org: "", page: 1 });
@@ -111,6 +122,15 @@ describe("configuration", () => {
     fireEvent.click(within(wa).getByRole("button", { name: "Save 1 change" }));
     await waitFor(() => expect(patches[1]).toEqual({ wa_app_secret: "s3cret" }));
     expect(await within(wa).findAllByText("Set")).toHaveLength(2);
+
+    // Environment-only keys are shown read only and never sent; an environment value says so (FBG-124).
+    const ai = screen.getByRole("heading", { name: "AI and address" }).closest("form")!;
+    expect(within(ai).getAllByText("Server setting")).toHaveLength(2);
+    expect(within(ai).getByDisplayValue("Local (Ollama)")).toHaveAttribute("readonly");
+    expect(within(ai).getByDisplayValue("gemini-2.5-flash-lite")).toHaveAttribute("readonly");
+    expect(within(ai).getByText(/From the server's environment\. Saving a value here replaces it\./)).toBeInTheDocument();
+    expect(within(wa).getByText(/From the server's environment/)).toBeInTheDocument();
+    expect(screen.getByText(/recorded in the audit trail by setting name/)).toBeInTheDocument();
   });
 
   it("a frozen module is turned on only after confirming; amounts are whole numbers", async () => {
@@ -130,6 +150,23 @@ describe("configuration", () => {
     fireEvent.click(within(pay).getByRole("button", { name: "Save 1 change" }));
     expect(await within(pay).findByText("Enter a whole number (0 or more).")).toBeInTheDocument();
     expect(patches).toHaveLength(1);
+  });
+
+  it("a frozen module the deployment doesn't allow is refused in words and nothing changes (FBG-119)", async () => {
+    server.use(
+      http.get(apiUrl("/config/"), () => HttpResponse.json(CONFIG)),
+      http.patch(apiUrl("/config/"), () =>
+        HttpResponse.json({ detail: "Frozen for the MVP", error_info: { status: 400, code: "config.frozen_flag", message: "Frozen for the MVP (MVP_SCOPE §4.2): feature_deal_lock." } }, { status: 400 }),
+      ),
+    );
+    renderWithProviders(<ConfigPage />, { session: staff("ops_admin") });
+    const flags = (await screen.findByRole("heading", { name: "Feature flags" })).closest("form")!;
+    fireEvent.click(within(flags).getByRole("switch", { name: "Reservations with token payment" }));
+    fireEvent.click(within(flags).getByRole("button", { name: "Save 1 change" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Turn on anyway" }));
+    expect(await within(flags).findByText(/This deployment doesn't allow turning frozen modules on\. Nothing was saved\./)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(within(flags).getByRole("button", { name: "Save 1 change" })).toBeEnabled();
   });
 });
 
@@ -201,6 +238,7 @@ describe("security events", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Check chain" }));
     expect(await screen.findByText("The chain is intact")).toBeInTheDocument();
+    expect(screen.getByText("1,000 events checked.")).toBeInTheDocument(); // records_checked, the real count (FBG-123)
     valid = false;
     fireEvent.click(screen.getByRole("button", { name: "Check chain" }));
     expect(await screen.findByText("The chain is broken")).toBeInTheDocument();

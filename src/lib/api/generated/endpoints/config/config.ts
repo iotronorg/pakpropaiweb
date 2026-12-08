@@ -17,8 +17,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * GET  /api/v1/config/  — returns full config; sensitive keys masked if set
- * PATCH /api/v1/config/ — bulk update; sentinel values are skipped
+ * Super and ops admins (FBG-119).
  */
 export const configRetrieve = (
 
@@ -29,7 +28,7 @@ export const configRetrieve = (
       options);
     }
   /**
- * Body: `{key: value}`. Unknown keys and the masked value are skipped.
+ * Body: `{key: value}`. Unknown keys, read-only keys and the masked value are skipped. Switching a frozen module on (`feature_deal_lock`, `feature_voice_calls`, `feature_syndication`, `scraper_search_enabled`) is refused with `config.frozen_flag` unless the deploy lists it in `CONFIG_UNFROZEN_FLAGS` (FBG-119). Changes are audited by key (FBG-120).
  */
 export const configPartialUpdate = (
     configPartialUpdateBody?: BodyType<ConfigPartialUpdateBodyOne | ConfigPartialUpdateBodyTwo | ConfigPartialUpdateBodyThree>,

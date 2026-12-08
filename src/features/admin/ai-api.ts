@@ -17,7 +17,8 @@
  *        organization only for scope organization (400 otherwise); 409 when that target is already stopped.
  *   POST ai/kill-switches/{id}/release/    409 when already released. Both audited (AuditLog CONFIG).
  *
- * The ops reads have no response schema (FBG-112), so their answers are typed here from `ops.py`.
+ * The ops reads are typed in the schema since backend session 49 (FBG-112); money is a JSON number. The
+ * overview's breakdowns are still missing from it (FBG-125) and the trace's free-form lists are read field by field.
  * The frontend matrix is stricter than the backend: ops admins don't get `admin.ai.ops` (§5.2), and
  * only SA/OPS/AIA/BIL get `admin.ai.costs` although any platform admin may read the report.
  */
@@ -33,6 +34,10 @@ import {
 } from "@/lib/api/generated/endpoints/ai/ai";
 import { marketsList } from "@/lib/api/generated/endpoints/markets/markets";
 import type { AICostReport } from "@/lib/api/generated/model/aICostReport";
+import type { AIOpsKillSwitch } from "@/lib/api/generated/model/aIOpsKillSwitch";
+import type { AIOpsOverview } from "@/lib/api/generated/model/aIOpsOverview";
+import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
+import type { AIOpsTraceList } from "@/lib/api/generated/model/aIOpsTraceList";
 import type { KillSwitch } from "@/lib/api/generated/model/killSwitch";
 import type { ScopeEnum } from "@/lib/api/generated/model/scopeEnum";
 
@@ -42,73 +47,53 @@ export const TRACE_PAGE = 50;
 export const KILL_PAGE = 20;
 export const MAX_KILL_REASON = 300;
 
-/* ── Types the schema leaves out (FBG-112), from apps/ai/ops.py ─────────────────────── */
+/* ── Answers (FBG-112: typed in the schema since backend session 49) ─────────────────── */
 
 export type Breakdown = Record<string, number>;
+export type ActiveStop = AIOpsKillSwitch;
 
-export type ActiveStop = {
-  id: string;
-  scope: ScopeEnum | string;
-  market_id: string | null;
-  organization_id: string | null;
-  reason: string;
-  created_at: string;
-};
+/**
+ * The overview's four breakdowns are sent (apps/ai/ops.py) but missing from the schema: `ops_schema.py`
+ * shares one field instance across five keys, so only `errors` is exported (FBG-125). Read them here.
+ */
+export const BREAKDOWNS = ["by_route", "by_model", "by_prompt", "grounding"] as const;
+export type OpsOverview = AIOpsOverview & Record<(typeof BREAKDOWNS)[number], Breakdown>;
 
-export type OpsOverview = {
-  from: string;
-  to: string;
-  turns: number;
-  model_turns: number;
-  tokens_in: number;
-  tokens_out: number;
-  fallback_turns: number;
-  failed_turns: number;
-  unpriced_turns: number;
-  by_route: Breakdown;
-  by_model: Breakdown;
-  by_prompt: Breakdown;
-  grounding: Breakdown;
-  errors: Breakdown;
-  latency_ms: { p50: number | null; p95: number | null; max: number | null };
-  cost: Array<{ currency: string; total: string | number }>;
-  active_kill_switches: ActiveStop[];
-};
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const record = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {});
+const counts = (v: unknown): Breakdown => Object.fromEntries(Object.entries(record(v)).filter((e): e is [string, number] => typeof e[1] === "number"));
+const text = (v: unknown) => (typeof v === "string" ? v : undefined);
+const whole = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
+export function readOverview(raw: AIOpsOverview): OpsOverview {
+  const sent = raw as AIOpsOverview & Partial<Record<(typeof BREAKDOWNS)[number], unknown>>;
+  return { ...raw, errors: counts(raw.errors), by_route: counts(sent.by_route), by_model: counts(sent.by_model), by_prompt: counts(sent.by_prompt), grounding: counts(sent.grounding) };
+}
+
+/** A tool call or guard hit as `ops.py` writes it; the schema declares the items as free objects. */
 export type ToolCall = { name?: string; step?: number; status?: string; reason?: string; side_effect?: string; ms?: number; pending_action?: unknown };
 export type GuardResult = { stage?: string; reason?: string };
+export type AiTrace = Omit<AIOpsTrace, "tool_calls" | "guard_results" | "citations"> & { tool_calls: ToolCall[]; guard_results: GuardResult[]; citations: Array<string | number> };
 
-export type AiTrace = {
-  id: string;
-  created_at: string;
-  organization_id: string | null;
-  conversation_ref: string;
-  interactive: boolean;
-  route: string;
-  intent: string;
-  prompt_name: string;
-  prompt_version: number | null;
-  prompt_digest: string;
-  provider: string;
-  model: string;
-  llm_calls: number;
-  tokens_in: number;
-  tokens_out: number;
-  cached_tokens: number;
-  pricing: "no_calls" | "priced" | "unpriced" | string;
-  cost: string | number | null;
-  currency: string;
-  latency_ms: number;
-  tool_calls: ToolCall[];
-  guard_results: GuardResult[];
-  grounding_result: string;
-  grounding_codes: string[];
-  citations: Array<string | number>;
-  fallback_used: boolean;
-  error: string;
-};
+/** The trace with its free-form lists read field by field (anything unexpected is left out). */
+export function readTrace(raw: AIOpsTrace): AiTrace {
+  return {
+    ...raw,
+    tool_calls: (raw.tool_calls ?? []).filter(isRecord).map((c) => ({
+      name: text(c.name),
+      step: whole(c.step),
+      status: text(c.status),
+      reason: text(c.reason),
+      side_effect: text(c.side_effect),
+      ms: whole(c.ms),
+      pending_action: c.pending_action,
+    })),
+    guard_results: (raw.guard_results ?? []).filter(isRecord).map((g) => ({ stage: text(g.stage), reason: text(g.reason) })),
+    citations: (raw.citations ?? []).filter((c): c is string | number => typeof c === "string" || typeof c === "number"),
+  };
+}
 
-export type TracePage = { from: string; to: string; count: number; results: AiTrace[] };
+export type TracePage = Omit<AIOpsTraceList, "results"> & { results: AiTrace[] };
 
 /** `AITrace.Route` values (apps/ai/models.py), in the order the overview lists them. */
 export const ROUTES = ["llm", "direct", "confirmation", "cache", "guard_blocked", "throttled", "stopped"] as const;
@@ -152,7 +137,7 @@ export const aiKeys = {
 export function useOpsOverview(days: number) {
   return useQuery({
     queryKey: aiKeys.overview(days),
-    queryFn: ({ signal }) => aiOpsOverviewRetrieve(periodOf(days), { signal }) as unknown as Promise<OpsOverview>,
+    queryFn: async ({ signal }): Promise<OpsOverview> => readOverview(await aiOpsOverviewRetrieve(periodOf(days), { signal })),
     placeholderData: keepPreviousData,
   });
 }
@@ -203,7 +188,7 @@ export function traceFilterQuery(f: Partial<TraceFilters>): string {
 export function useTraces(f: TraceFilters) {
   return useQuery({
     queryKey: aiKeys.traces(f),
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }): Promise<TracePage> =>
       aiOpsTracesList(
         {
           ...periodOf(f.days),
@@ -219,7 +204,7 @@ export function useTraces(f: TraceFilters) {
           ...(f.fallback ? { fallback: true } : {}),
         },
         { signal },
-      ) as unknown as Promise<TracePage>,
+      ).then((r) => ({ ...r, results: r.results.map(readTrace) })),
     placeholderData: keepPreviousData,
   });
 }
@@ -227,7 +212,7 @@ export function useTraces(f: TraceFilters) {
 export function useTrace(id: string) {
   return useQuery({
     queryKey: aiKeys.trace(id),
-    queryFn: ({ signal }) => aiOpsTracesRetrieve(id, { signal }) as unknown as Promise<AiTrace>,
+    queryFn: async ({ signal }): Promise<AiTrace> => readTrace(await aiOpsTracesRetrieve(id, { signal })),
   });
 }
 
@@ -252,14 +237,11 @@ export function useKillSwitches(active: boolean, page: number) {
 
 export type MarketOption = { code: string; name: string };
 
-/** Public market list (`markets/`, no response schema): code and name only. */
+/** Public market list (`markets/`, typed since FBG-112): code and name only. */
 export function useMarketOptions() {
   return useQuery({
     queryKey: aiKeys.markets(),
-    queryFn: async ({ signal }) => {
-      const r = (await marketsList({ signal })) as unknown as { results?: Array<{ code?: unknown; name?: unknown }> };
-      return (r.results ?? []).filter((m) => typeof m.code === "string").map((m): MarketOption => ({ code: String(m.code), name: String(m.name ?? m.code) }));
-    },
+    queryFn: async ({ signal }) => (await marketsList({ signal })).results.map((m): MarketOption => ({ code: m.code, name: m.name || m.code })),
     staleTime: 60 * 60_000,
   });
 }

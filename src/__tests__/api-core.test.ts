@@ -43,6 +43,15 @@ describe("toApiError", () => {
     expect(toApiError(axiosError(403, { error_info: { code: "permission_denied", message: "No" } })).kind).toBe("forbidden");
   });
 
+  it("reads a bare {detail, code} answer's code, the envelope's code first (FBG-110)", () => {
+    const bare = toApiError(axiosError(400, { detail: "At most 6 words.", code: "blacklist.too_many_words" }));
+    expect(bare.code).toBe("blacklist.too_many_words");
+    expect(bare.message).toBe("At most 6 words.");
+    expect(toApiError(axiosError(400, { code: "outer", error_info: { code: "inner" } })).code).toBe("inner");
+    // A field called "code" with field errors is not a code.
+    expect(toApiError(axiosError(400, { code: ["Invalid."] })).code).toBe("http_400");
+  });
+
   it("falls back to legacy detail/error keys and the X-Request-ID header", () => {
     const e = toApiError(axiosError(409, { error: "Slot taken" }, { "x-request-id": "hdr12345" }));
     expect(e.kind).toBe("conflict");

@@ -6,6 +6,7 @@ import type {
   CompliancePiiDetectionsSummaryRetrieve200,
   CompliancePrivacyAuditExportRetrieveParams,
   CompliancePrivacyAuditListParams,
+  ComplianceRtbfListParams,
   ComplianceScreeningsExportRetrieveParams,
   ComplianceScreeningsListParams,
   ConsentRequestRequest,
@@ -16,6 +17,7 @@ import type {
   DataExportStatus,
   PatchedSanctionRecordUpdateRequest,
   PrivacyAuditEntry,
+  RtbfPage,
   RtbfQueued,
   RtbfRequestRequest,
   RtbfStatus,
@@ -23,7 +25,10 @@ import type {
   SanctionRecordCreateRequest,
   SanctionRecordCreated,
   SanctionRecordState,
-  ScreeningResult
+  ScreeningResult,
+  ScreeningResultDetail,
+  ScreeningReviewRequestRequest,
+  ScreeningReviewed
 } from '../../model';
 
 import { apiRequest } from '../../../generated-client';
@@ -137,13 +142,28 @@ export const compliancePrivacyAuditList = (
     },
       options);
     }
-  export const compliancePrivacyAuditExportRetrieve = (
+  /**
+ * Every row the list would show with the same filters (FBG-114).
+ */
+export const compliancePrivacyAuditExportRetrieve = (
     params?: CompliancePrivacyAuditExportRetrieveParams,
  options?: SecondParameter<typeof apiRequest<Blob>>,) => {
       return apiRequest<Blob>(
       {url: `/api/v1/compliance/privacy-audit/export/`, method: 'GET',
         params,
         responseType: 'blob'
+    },
+      options);
+    }
+  /**
+ * Erasure requests, newest first; nothing about the person (FBG-116). Organization owners see the requests their organization started.
+ */
+export const complianceRtbfList = (
+    params?: ComplianceRtbfListParams,
+ options?: SecondParameter<typeof apiRequest<RtbfPage>>,) => {
+      return apiRequest<RtbfPage>(
+      {url: `/api/v1/compliance/rtbf/`, method: 'GET',
+        params
     },
       options);
     }
@@ -231,14 +251,28 @@ export const complianceScreeningsList = (
  */
 export const complianceScreeningsRetrieve = (
     screeningId: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ScreeningResultDetail>>,) => {
+      return apiRequest<ScreeningResultDetail>(
       {url: `/api/v1/compliance/screenings/${screeningId}/`, method: 'GET'
     },
       options);
     }
   /**
- * GET /compliance/export/ — org-scoped CSV of screening results.
+ * Super and compliance admins. The outcome becomes the status; audited (FBG-113).
+ */
+export const complianceScreeningsReviewCreate = (
+    screeningId: string,
+    screeningReviewRequestRequest: BodyType<ScreeningReviewRequestRequest>,
+ options?: SecondParameter<typeof apiRequest<ScreeningReviewed>>,) => {
+      return apiRequest<ScreeningReviewed>(
+      {url: `/api/v1/compliance/screenings/${screeningId}/review/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: screeningReviewRequestRequest
+    },
+      options);
+    }
+  /**
+ * Every row the list would show with the same filters (FBG-114).
  */
 export const complianceScreeningsExportRetrieve = (
     params?: ComplianceScreeningsExportRetrieveParams,
@@ -260,6 +294,7 @@ export type ComplianceMyDataDestroyResult = NonNullable<Awaited<ReturnType<typeo
 export type CompliancePiiDetectionsSummaryRetrieveResult = NonNullable<Awaited<ReturnType<typeof compliancePiiDetectionsSummaryRetrieve>>>
 export type CompliancePrivacyAuditListResult = NonNullable<Awaited<ReturnType<typeof compliancePrivacyAuditList>>>
 export type CompliancePrivacyAuditExportRetrieveResult = NonNullable<Awaited<ReturnType<typeof compliancePrivacyAuditExportRetrieve>>>
+export type ComplianceRtbfListResult = NonNullable<Awaited<ReturnType<typeof complianceRtbfList>>>
 export type ComplianceRtbfRetrieveResult = NonNullable<Awaited<ReturnType<typeof complianceRtbfRetrieve>>>
 export type ComplianceRtbfInitiateCreateResult = NonNullable<Awaited<ReturnType<typeof complianceRtbfInitiateCreate>>>
 export type ComplianceSanctionsListResult = NonNullable<Awaited<ReturnType<typeof complianceSanctionsList>>>
@@ -268,4 +303,5 @@ export type ComplianceSanctionsPartialUpdateResult = NonNullable<Awaited<ReturnT
 export type ComplianceSanctionsDestroyResult = NonNullable<Awaited<ReturnType<typeof complianceSanctionsDestroy>>>
 export type ComplianceScreeningsListResult = NonNullable<Awaited<ReturnType<typeof complianceScreeningsList>>>
 export type ComplianceScreeningsRetrieveResult = NonNullable<Awaited<ReturnType<typeof complianceScreeningsRetrieve>>>
+export type ComplianceScreeningsReviewCreateResult = NonNullable<Awaited<ReturnType<typeof complianceScreeningsReviewCreate>>>
 export type ComplianceScreeningsExportRetrieveResult = NonNullable<Awaited<ReturnType<typeof complianceScreeningsExportRetrieve>>>

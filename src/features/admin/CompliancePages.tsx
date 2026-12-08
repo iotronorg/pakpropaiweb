@@ -7,8 +7,10 @@
  * after typing the phone number again, and follow its status). Replaces the legacy compliance pages.
  *
  * Personal data stays out: the audit's subject is a hash and only the request id is read from `details`;
- * screened names and the first 4 characters of ID numbers are what the backend lists. Screenings can't be
- * reviewed (no write exists in the backend).
+ * screened names and the first 4 characters of ID numbers are what the backend lists. Backend session 49:
+ * flagged and blocked screenings are reviewed (clear or blocked, with a note; FBG-113), both CSVs follow the
+ * filters (FBG-114), erasure refusals come by code (FBG-115), erasure requests are listed (FBG-116), sanction
+ * changes are audited (FBG-117).
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download } from "lucide-react";
@@ -17,12 +19,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { RadioGroup } from "@/components/ui/Choice";
 import { DataTable } from "@/components/ui/DataTable";
 import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
-import { Input } from "@/components/ui/Input";
+import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatTile } from "@/components/ui/StatTile";
@@ -35,6 +38,12 @@ import { useSession } from "@/lib/session/use-session";
 import {
   AUDIT_ACTIONS,
   E164,
+  ERASURE_PAGE,
+  ERASURE_STATES,
+  MAX_NOTE,
+  NOT_FLAGGED,
+  REVIEW_OUTCOMES,
+  canReview,
   ID_TYPES,
   LIST_LIMIT,
   LIST_SOURCES,
@@ -47,23 +56,30 @@ import {
   erasureSteps,
   isUuid,
   readAuditFilters,
+  readErasureFilters,
   readScreeningFilters,
   requestIdOf,
   toE164,
   useAddSanction,
   useErasure,
+  useErasureRequests,
   usePiiSummary,
   usePrivacyAudit,
   useRemoveSanction,
+  useReviewScreening,
   useSanctions,
   useScreening,
   useScreenings,
   useStartErasure,
   type PrivacyAuditEntry,
+  type ReviewOutcome,
+  type RtbfRow,
   type SanctionRecord,
   type ScreeningResult,
+  type ScreeningResultDetail,
 } from "./compliance-api";
 import { OrgPicker } from "./OrgPicker";
+import { Pager } from "./Pager";
 
 /* ── Shared ───────────────────────────────────────────────────────────────── */
 
@@ -148,9 +164,16 @@ function DownloadButton({ label, run }: { label: string; run: () => Promise<void
 const STATUS_TONE: Record<string, Tone> = { clear: "success", flagged: "warning", blocked: "danger" };
 const RISK_TONE: Record<string, Tone> = { high: "danger", medium: "warning", low: "neutral" };
 
-function ScreeningStatus({ status }: { status: string }) {
+function ScreeningStatus({ status, reviewed = false }: { status: string; reviewed?: boolean }) {
   const t = useTranslations("admin.compliance.status");
-  return <StatusBadge tone={STATUS_TONE[status] ?? "neutral"} label={t.has(status) ? t(status as "clear") : status} />;
+  const badge = <StatusBadge tone={STATUS_TONE[status] ?? "neutral"} label={t.has(status) ? t(status as "clear") : status} />;
+  if (!reviewed) return badge;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {badge}
+      <StatusBadge tone="info" label={t("reviewed")} />
+    </span>
+  );
 }
 
 function Score({ value }: { value: number }) {
@@ -218,7 +241,7 @@ export function ScreeningsPage() {
         ),
       },
       { id: "score", header: t("col.score"), enableSorting: false, meta: { align: "end" }, cell: ({ row }) => <Score value={row.original.risk_score} /> },
-      { id: "status", header: t("col.status"), enableSorting: false, cell: ({ row }) => <ScreeningStatus status={row.original.status} /> },
+      { id: "status", header: t("col.status"), enableSorting: false, cell: ({ row }) => <ScreeningStatus status={row.original.status} reviewed={!!row.original.reviewed_at} /> },
       {
         id: "when",
         header: t("col.when"),
@@ -238,7 +261,7 @@ export function ScreeningsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Header title={t("title")} subtitle={t("subtitle")}>
-        <DownloadButton label={t("download")} run={() => downloadScreenings(filters.org)} />
+        <DownloadButton label={t("download")} run={() => downloadScreenings(filters)} />
       </Header>
 
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -281,7 +304,7 @@ export function ScreeningsPage() {
               <Link href={href(r)} className="font-medium text-default hover:underline">
                 <bdi>{r.screened_name}</bdi>
               </Link>
-              <ScreeningStatus status={r.status} />
+              <ScreeningStatus status={r.status} reviewed={!!r.reviewed_at} />
             </div>
             <p className="text-sm text-muted">
               {match(r.match_type)} · {source(r.list_source)}
@@ -325,7 +348,7 @@ export function ScreeningDetailPage({ id }: { id: string }) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
         {back}
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState headingLevel={1} error={q.error} onRetry={() => void q.refetch()} />
       </div>
     );
   const r = q.data;
@@ -336,7 +359,7 @@ export function ScreeningDetailPage({ id }: { id: string }) {
         <h1 className="text-2xl font-semibold text-default">
           <bdi>{r.screened_name}</bdi>
         </h1>
-        <ScreeningStatus status={r.status} />
+        <ScreeningStatus status={r.status} reviewed={!!r.reviewed_at} />
       </div>
       <Card className="p-4">
         <dl className="divide-y divide-default">
@@ -363,10 +386,90 @@ export function ScreeningDetailPage({ id }: { id: string }) {
             )}
           </Row>
           <Row label={t("reservation")}>{r.deal_lock_id ? <Code>{r.deal_lock_id}</Code> : t("noReservation")}</Row>
+          {r.reviewed_at && (
+            <>
+              <Row label={t("reviewedAt")}>
+                {formatDateTime(r.reviewed_at, { locale, timeZone })}
+                {r.reviewed_by_id && (
+                  <span className="block text-xs text-muted">
+                    {t("reviewedBy")} <Code>{r.reviewed_by_id}</Code>
+                  </span>
+                )}
+              </Row>
+              <Row label={t("reviewNote")}>
+                <span dir="auto" className="whitespace-pre-wrap">
+                  {r.review_note || "—"}
+                </span>
+              </Row>
+            </>
+          )}
         </dl>
       </Card>
-      <p className="text-sm text-muted">{t("readOnly")}</p>
+      {canReview(r) ? <ReviewScreening row={r} /> : <p className="text-sm text-muted">{t("clearNotReviewed")}</p>}
     </div>
+  );
+}
+
+/** Clear (not a match) or blocked (confirmed match), with a note; the outcome becomes the status (FBG-113). */
+function ReviewScreening({ row }: { row: ScreeningResultDetail }) {
+  const t = useTranslations("admin.compliance.screening.review");
+  const tu = useTranslations("ui");
+  const review = useReviewScreening(row.screening_id);
+  const [outcome, setOutcome] = useState<ReviewOutcome | "">("");
+  const [note, setNote] = useState("");
+  const [errors, setErrors] = useState<{ outcome?: string; note?: string }>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const next = { outcome: outcome ? undefined : t("outcomeRequired"), note: note.trim() ? undefined : t("noteRequired") };
+    setErrors(next);
+    if (next.outcome || next.note || !outcome) return;
+    setFailure(null);
+    setDone(null);
+    review.mutate(
+      { outcome, note: note.trim() },
+      {
+        onSuccess: (r) => {
+          setOutcome("");
+          setNote("");
+          setDone(t(`done.${r.status === "blocked" ? "blocked" : "clear"}`));
+        },
+        onError: (err) => setFailure(toApiError(err).code === NOT_FLAGGED ? t("notFlagged") : (ownMessage(err) ?? tu(`error.message.${toApiError(err).kind}`))),
+      },
+    );
+  }
+
+  return (
+    <Card className="p-4">
+      <form onSubmit={submit} noValidate className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-default">{row.reviewed_at ? t("titleAgain") : t("title")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("help")}</p>
+        </div>
+        {done && (
+          <p role="status" className="text-sm text-success-fg">
+            {done}
+          </p>
+        )}
+        <Field group label={t("outcome")} required error={errors.outcome}>
+          <RadioGroup
+            name="screening-outcome"
+            value={outcome}
+            onValueChange={(v) => (setOutcome(v as ReviewOutcome), setErrors((x) => ({ ...x, outcome: undefined })))}
+            options={REVIEW_OUTCOMES.map((o) => ({ value: o, label: t(`outcomes.${o}.label`), description: t(`outcomes.${o}.help`) }))}
+          />
+        </Field>
+        <Field label={t("note")} required helper={t("noteHelp")} error={errors.note}>
+          <Textarea dir="auto" rows={3} maxLength={MAX_NOTE} value={note} onChange={(e) => (setNote(e.target.value), setErrors((x) => ({ ...x, note: undefined })))} />
+        </Field>
+        {failure && <Alert tone="danger" title={failure} />}
+        <Button type="submit" loading={review.isPending}>
+          {t("submit")}
+        </Button>
+      </form>
+    </Card>
   );
 }
 
@@ -449,7 +552,7 @@ export function SanctionsPage() {
             </div>
           )}
         />
-        <p className="text-xs text-subtle">{t("notAudited")}</p>
+        <p className="text-xs text-subtle">{t("audited")}</p>
       </section>
 
       <ConfirmDialog
@@ -547,6 +650,7 @@ export function PrivacyPage() {
         <PiiSummary />
         <Erasure request={request} onRequest={(id) => setParams({ request: id })} />
       </div>
+      <ErasureRequests onRequest={(id) => setParams({ request: id })} />
       <AuditLog onRequest={(id) => setParams({ request: id })} />
     </div>
   );
@@ -659,7 +763,7 @@ function ConfirmErasure({ phone, onClose, onStarted }: { phone: string; onClose:
     try {
       onStarted((await startErasure.mutateAsync(phone)).request_id);
     } catch (e) {
-      const why = erasureRefusal(toApiError(e).message);
+      const why = erasureRefusal(toApiError(e).code);
       setError(why ? t(`refused.${why}`) : (ownMessage(e) ?? tu(`error.message.${toApiError(e).kind}`)));
     }
   }
@@ -736,6 +840,97 @@ function ErasureStatus({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/** Erasure requests, newest first, with nothing about the person (FBG-116); opening one shows its status above. */
+function ErasureRequests({ onRequest }: { onRequest: (id: string) => void }) {
+  const t = useTranslations("admin.compliance.privacy.requests");
+  const te = useTranslations("admin.compliance.privacy.erasure");
+  const locale = useLocale() as AppLocale;
+  const { data: session } = useSession();
+  const timeZone = session?.timeZone ?? undefined;
+  const search = useSearchParams();
+  const setParams = useSetParams();
+  const filters = readErasureFilters(search);
+  const list = useErasureRequests(filters);
+  const state = (s: string) => (te.has(`state.${s}`) ? te(`state.${s}` as "state.pending") : s);
+  const when = (iso: string | null) =>
+    iso ? (
+      <time className="text-sm text-muted" dateTime={iso} title={formatDateTime(iso, { locale, timeZone })}>
+        {formatRelative(iso, { locale, timeZone })}
+      </time>
+    ) : (
+      <span className="text-sm text-subtle">—</span>
+    );
+  const open = (r: RtbfRow) => (
+    <button type="button" onClick={() => onRequest(r.id)} className="text-sm text-default underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label={t("openNamed", { id: r.id.slice(0, 8) })}>
+      {t("open")}
+    </button>
+  );
+  const pages = list.data ? Math.max(1, Math.ceil(list.data.count / ERASURE_PAGE)) : 1;
+
+  const columns = useMemo<ColumnDef<RtbfRow>[]>(
+    () => [
+      { id: "status", header: t("col.status"), enableSorting: false, cell: ({ row }) => <StatusBadge tone={ERASURE_TONE[row.original.status] ?? "neutral"} label={state(row.original.status)} /> },
+      { id: "requested", header: t("col.requested"), enableSorting: false, cell: ({ row }) => when(row.original.requested_at) },
+      { id: "finished", header: t("col.finished"), enableSorting: false, cell: ({ row }) => when(row.original.completed_at) },
+      { id: "regulation", header: t("col.regulation"), enableSorting: false, cell: ({ row }) => (row.original.regulation ? <Code>{row.original.regulation}</Code> : <span className="text-subtle">—</span>) },
+      { id: "id", header: t("col.id"), enableSorting: false, cell: ({ row }) => <Code>{row.original.id.slice(0, 8)}…</Code> },
+      { id: "open", header: () => <span className="sr-only">{t("col.open")}</span>, enableSorting: false, cell: ({ row }) => open(row.original) },
+    ],
+    // state, when and open only read the values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, te, locale, timeZone],
+  );
+
+  return (
+    <section aria-labelledby="erasure-requests" className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="erasure-requests" className="text-lg font-semibold text-default">
+            {t("title")}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{t("help")}</p>
+        </div>
+        <Field label={t("status")} className="w-56">
+          <Select
+            value={filters.status || "all"}
+            onValueChange={(v) => setParams({ estatus: v === "all" ? null : v, epage: null })}
+            options={[{ value: "all", label: t("all") }, ...ERASURE_STATES.map((s) => ({ value: s, label: state(s) }))]}
+          />
+        </Field>
+      </div>
+      {list.data && <p className="text-sm text-muted">{t("count", { count: list.data.count, shown: formatNumber(list.data.count, { locale }) })}</p>}
+      <DataTable
+        caption={t("title")}
+        data={list.data?.results ?? []}
+        columns={columns}
+        getRowId={(r) => r.id}
+        loading={list.isPending}
+        error={list.error}
+        onRetry={() => void list.refetch()}
+        empty={<EmptyState title={filters.status ? t("emptyFiltered") : t("empty")} />}
+        renderCard={(r) => (
+          <div className="space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <StatusBadge tone={ERASURE_TONE[r.status] ?? "neutral"} label={state(r.status)} />
+              {open(r)}
+            </div>
+            <p className="text-xs text-muted">
+              {t("col.requested")}: {formatRelative(r.requested_at, { locale, timeZone })}
+              {r.regulation && (
+                <>
+                  {" "}
+                  · <Code>{r.regulation}</Code>
+                </>
+              )}
+            </p>
+          </div>
+        )}
+      />
+      <Pager page={filters.page} pages={pages} onPage={(p) => setParams({ epage: p > 1 ? String(p) : null })} />
+    </section>
+  );
+}
+
 function AuditLog({ onRequest }: { onRequest: (id: string) => void }) {
   const t = useTranslations("admin.compliance.privacy.audit");
   const ta = useTranslations("admin.compliance.privacy.action");
@@ -808,7 +1003,7 @@ function AuditLog({ onRequest }: { onRequest: (id: string) => void }) {
           </h2>
           <p className="mt-1 text-sm text-muted">{t("help")}</p>
         </div>
-        <DownloadButton label={t("download")} run={() => downloadPrivacyAudit(filters.org)} />
+        <DownloadButton label={t("download")} run={() => downloadPrivacyAudit(filters)} />
       </div>
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={t("action")}>

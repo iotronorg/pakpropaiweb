@@ -7,16 +7,19 @@
  *   GET    verification/fraud/alerts/?limit          newest first, ≤ limit (1–200, default 50); no paging
  *          {id, type: document_scan|verification|property, severity, phone, detail (English), owner, created_at}
  *   GET    verification/fraud/blacklist/             entries in force (expired ones left out), newest first
- *   POST   verification/fraud/blacklist/ {token, reason?, ttl_days?}   token stored lower-case; the same
- *          token again updates the entry (200, created: false) — 201 when new; ttl_days ≤ 3650, 0 = never
+ *   POST   verification/fraud/blacklist/ {token, reason, ttl_days?}   token stored lower-case, whitespace
+ *          collapsed, 1–6 words (400 `blacklist.too_many_words`); reason required (400
+ *          `blacklist.reason_required`); the same token again updates the entry (200, created: false; the
+ *          first lister stays `added_by`) — 201 when new; ttl_days ≤ 3650, 0 = never
  *   DELETE verification/fraud/blacklist/{id}/        204; 404 when gone
  *   GET    verification/fraud/users/                 ≤ 100 phones: suspicious scans, heavy WhatsApp use
  *   POST   verification/fraud-check/ {query ≤ 500}   {risk, flags, recommendation, verify_steps, source}:
  *          blacklist words first (no AI cost), else the AI (rate-limited, may cost money)
  *
- * The fraud views are super/ops/compliance since session 48 (`admin.fraud`). Blacklist changes are not
- * audited in the backend (FBG-110). How the blacklist is used: fraud checks split the text into words
- * and look each one up; report jobs look up the owner's phone. A token with a space never matches.
+ * The fraud views are super/ops/compliance since session 48 (`admin.fraud`). Blacklist adds, updates and
+ * removals are audited (backend session 49, FBG-110). How the blacklist is used: fraud checks look up every
+ * run of one to six words in the text, so a phrase entry (a society name) matches the same words; report
+ * jobs look up the owner's phone.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -38,6 +41,8 @@ export type { FlaggedUser, FraudAlert, FraudBlacklistEntry, FraudStats };
 export const ALERT_LIMIT = 100;
 export const MAX_TOKEN = 200;
 export const MAX_QUERY = 500;
+/** A blacklist entry is one to six words (apps/verification/services.py MAX_PHRASE_WORDS). */
+export const MAX_WORDS = 6;
 /** Offered expiry choices in days; 0 = until removed. */
 export const TTL_CHOICES = [0, 7, 30, 90, 365] as const;
 
@@ -68,10 +73,18 @@ export function useFlaggedUsers() {
   return useQuery({ queryKey: fraudKeys.users(), queryFn: async ({ signal }) => (await verificationFraudUsersRetrieve({ signal })).results });
 }
 
-/** What the person typed, as the backend will store and match it; null when it can never match. */
+/** What the person typed, as the backend will store and match it (lower case, single spaces); null when empty, too long or over six words. */
 export function normaliseToken(raw: string): string | null {
-  const v = raw.trim().toLowerCase();
-  return v && !/\s/.test(v) && v.length <= MAX_TOKEN ? v : null;
+  const words = raw.toLowerCase().split(/\s+/).filter(Boolean);
+  const v = words.join(" ");
+  return v && words.length <= MAX_WORDS && v.length <= MAX_TOKEN ? v : null;
+}
+
+/** The blacklist form field a backend refusal belongs to (FBG-110), or null. */
+export function blacklistRefusalField(code: string): "token" | "reason" | null {
+  if (code === "blacklist.too_many_words") return "token";
+  if (code === "blacklist.reason_required") return "reason";
+  return null;
 }
 
 export function useAddToBlacklist() {

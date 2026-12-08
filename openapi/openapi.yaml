@@ -903,6 +903,7 @@ paths:
   /api/v1/ai/ops/evals/:
     get:
       operationId: ai_ops_evals_list
+      description: Eval runs, newest first
       tags:
       - ai
       security:
@@ -910,7 +911,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Eval runs, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsEvalRunList'
+          description: ''
     post:
       operationId: ai_ops_evals_create
       tags:
@@ -934,7 +939,11 @@ paths:
         jwtCookie: []
       responses:
         '201':
-          description: The run, with failures per suite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsEvalRunDetail'
+          description: ''
         '400':
           description: Unknown suite or a live run asked for
   /api/v1/ai/ops/evals/{id}/:
@@ -954,12 +963,15 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: One run with failures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsEvalRunDetail'
+          description: ''
   /api/v1/ai/ops/model-prices/:
     get:
       operationId: ai_ops_model_prices_retrieve
-      description: 'Prices are history: a change is a new row from its effective day;
-        rows are never edited.'
+      description: Price rows, newest first per model
       parameters:
       - in: query
         name: model
@@ -972,7 +984,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Price rows, newest first per model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsPriceList'
+          description: ''
     post:
       operationId: ai_ops_model_prices_create
       description: 'Prices are history: a change is a new row from its effective day;
@@ -998,7 +1014,11 @@ paths:
         jwtCookie: []
       responses:
         '201':
-          description: Price added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsPriceAdded'
+          description: ''
         '400':
           description: Field errors
         '409':
@@ -1006,6 +1026,7 @@ paths:
   /api/v1/ai/ops/models/:
     get:
       operationId: ai_ops_models_retrieve
+      description: Providers in failover order
       parameters:
       - in: query
         name: from
@@ -1024,10 +1045,15 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Providers in failover order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsModelList'
+          description: ''
   /api/v1/ai/ops/overview/:
     get:
       operationId: ai_ops_overview_retrieve
+      description: Turns by route, model, prompt; grounding, errors, latency, cost
       parameters:
       - in: query
         name: from
@@ -1046,8 +1072,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Turns by route, model, prompt; grounding, errors, latency,
-            cost
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsOverview'
+          description: ''
   /api/v1/ai/ops/prompts/:
     get:
       operationId: ai_ops_prompts_list
@@ -1069,7 +1098,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Registered prompts with use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsPromptList'
+          description: ''
   /api/v1/ai/ops/prompts/{name}/:
     get:
       operationId: ai_ops_prompts_retrieve
@@ -1086,7 +1119,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Template and versions seen in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsPromptDetail'
+          description: ''
         '404':
           description: Unknown prompt
   /api/v1/ai/ops/tools/:
@@ -1110,10 +1147,15 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Tools, flags and calls
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsToolList'
+          description: ''
   /api/v1/ai/ops/traces/:
     get:
       operationId: ai_ops_traces_list
+      description: Turns, newest first; no message text, no person
       parameters:
       - in: query
         name: conversation
@@ -1176,7 +1218,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Turns, newest first; no message text, no person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsTraceList'
+          description: ''
   /api/v1/ai/ops/traces/{id}/:
     get:
       operationId: ai_ops_traces_retrieve
@@ -1194,7 +1240,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: One turn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOpsTrace'
+          description: ''
   /api/v1/ai/token-budget/:
     get:
       operationId: ai_token_budget_retrieve
@@ -1285,6 +1335,7 @@ paths:
   /api/v1/audit-events/:
     get:
       operationId: audit_events_retrieve
+      description: Events, newest first
       parameters:
       - in: query
         name: action
@@ -1343,12 +1394,17 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Events, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+          description: ''
         '403':
           description: Not an admin of the platform or the organization
   /api/v1/audit-events/verify/:
     get:
       operationId: audit_events_verify_retrieve
+      description: Walks the whole chain; stops at the first broken row.
       tags:
       - audit-events
       security:
@@ -1356,7 +1412,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: ok, rows checked, head, first broken row
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditChainVerdict'
+          description: ''
   /api/v1/audit-log/:
     get:
       operationId: audit_log_list
@@ -3434,7 +3494,16 @@ paths:
   /api/v1/compliance/privacy-audit/export/:
     get:
       operationId: compliance_privacy_audit_export_retrieve
+      description: Every row the list would show with the same filters (FBG-114).
       parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: jurisdiction
+        schema:
+          type: string
       - in: query
         name: org
         schema:
@@ -3453,6 +3522,48 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/compliance/rtbf/:
+    get:
+      operationId: compliance_rtbf_list
+      description: Erasure requests, newest first; nothing about the person (FBG-116).
+        Organization owners see the requests their organization started.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: org
+        schema:
+          type: string
+        description: 'Platform admins only: requests this organization started'
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - failed
+          - pending
+          - processing
+      tags:
+      - compliance
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RtbfPage'
+          description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/compliance/rtbf/{request_id}/:
     get:
       operationId: compliance_rtbf_retrieve
@@ -3507,7 +3618,12 @@ paths:
                 $ref: '#/components/schemas/RtbfQueued'
           description: ''
         '400':
-          description: Refused; `detail` and `error_info` (ADR-017)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RtbfRefused'
+          description: '`code`: rtbf.invalid_phone, rtbf.no_organization, rtbf.unknown_customer,
+            account.staff, account.owns_organization, account.reservation_open (FBG-115)'
   /api/v1/compliance/sanctions/:
     get:
       operationId: compliance_sanctions_list
@@ -3665,21 +3781,78 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningResultDetail'
+          description: ''
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/compliance/screenings/{screening_id}/review/:
+    post:
+      operationId: compliance_screenings_review_create
+      description: Super and compliance admins. The outcome becomes the status; audited
+        (FBG-113).
+      parameters:
+      - in: path
+        name: screening_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - compliance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreeningReviewRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScreeningReviewRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScreeningReviewRequestRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningReviewed'
+          description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: '`screening.not_flagged`: the result was clear from the start'
   /api/v1/compliance/screenings/export/:
     get:
       operationId: compliance_screenings_export_retrieve
-      description: GET /compliance/export/ — org-scoped CSV of screening results.
+      description: Every row the list would show with the same filters (FBG-114).
       parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
       - in: query
         name: org
         schema:
           type: string
         description: 'Platform admins only: one organization'
+      - in: query
+        name: status
+        schema:
+          type: string
       tags:
       - compliance
       security:
@@ -3696,9 +3869,7 @@ paths:
   /api/v1/config/:
     get:
       operationId: config_retrieve
-      description: |-
-        GET  /api/v1/config/  — returns full config; sensitive keys masked if set
-        PATCH /api/v1/config/ — bulk update; sentinel values are skipped
+      description: Super and ops admins (FBG-119).
       tags:
       - config
       security:
@@ -3711,14 +3882,20 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
-          description: Every configuration key with its value (secrets read `••••••••`
-            when set, else empty), plus `setup_complete` (boolean) and `missing_required`
-            (list of keys).
+          description: Every configuration key with the value the platform uses (secrets
+            read `__configured__` when set, else empty), plus `setup_complete` (boolean),
+            `missing_required` (list of keys), `sources` (key → `db`, `env` or `default`,
+            FBG-124) and `read_only` (keys set by the environment only; PATCH skips
+            them).
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
     patch:
       operationId: config_partial_update
-      description: 'Body: `{key: value}`. Unknown keys and the masked value are skipped.'
+      description: 'Body: `{key: value}`. Unknown keys, read-only keys and the masked
+        value are skipped. Switching a frozen module on (`feature_deal_lock`, `feature_voice_calls`,
+        `feature_syndication`, `scraper_search_enabled`) is refused with `config.frozen_flag`
+        unless the deploy lists it in `CONFIG_UNFROZEN_FLAGS` (FBG-119). Changes are
+        audited by key (FBG-120).'
       tags:
       - config
       requestBody:
@@ -3745,9 +3922,13 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
-          description: Every configuration key with its value (secrets read `••••••••`
-            when set, else empty), plus `setup_complete` (boolean) and `missing_required`
-            (list of keys).
+          description: Every configuration key with the value the platform uses (secrets
+            read `__configured__` when set, else empty), plus `setup_complete` (boolean),
+            `missing_required` (list of keys), `sources` (key → `db`, `env` or `default`,
+            FBG-124) and `read_only` (keys set by the environment only; PATCH skips
+            them).
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/conversations/:
@@ -7897,14 +8078,20 @@ paths:
   /api/v1/markets/:
     get:
       operationId: markets_list
+      description: Every market that is not inactive (FBG-004)
       tags:
       - markets
       responses:
         '200':
-          description: Every market that is not inactive (FBG-004)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketList'
+          description: ''
   /api/v1/markets/{code}/:
     get:
       operationId: markets_retrieve
+      description: One market (FBG-004)
       parameters:
       - in: path
         name: code
@@ -7915,7 +8102,11 @@ paths:
       - markets
       responses:
         '200':
-          description: One market (FBG-004)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Market'
+          description: ''
         '404':
           description: Unknown market
   /api/v1/me/favourites/:
@@ -11667,7 +11858,13 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportHistoryItem'
+          description: ''
   /api/v1/reports/monthly/:
     get:
       operationId: reports_monthly_list
@@ -11896,7 +12093,8 @@ paths:
   /api/v1/security/chain-verify/:
     get:
       operationId: security_chain_verify_retrieve
-      description: Checks the hash chain of the newest security events.
+      description: Checks the hash chain of the newest `limit` security events; `records_checked`
+        is the number actually read (FBG-123).
       parameters:
       - in: query
         name: limit
@@ -11920,7 +12118,23 @@ paths:
   /api/v1/security/events/:
     get:
       operationId: security_events_list
+      description: Security events, newest first (FBG-121).
       parameters:
+      - in: query
+        name: event_type
+        schema:
+          type: string
+        description: One event type
+      - in: query
+        name: ip
+        schema:
+          type: string
+        description: One IP address
+      - in: query
+        name: org_id
+        schema:
+          type: string
+        description: One organization id
       - name: page
         required: false
         in: query
@@ -11942,7 +12156,7 @@ paths:
   /api/v1/sla/circuits/{service}/reset/:
     post:
       operationId: sla_circuits_reset_create
-      description: Forces a circuit back to CLOSED.
+      description: Forces a circuit back to CLOSED. Audited as `circuit.reset` (FBG-120).
       parameters:
       - in: path
         name: service
@@ -12572,7 +12786,8 @@ paths:
           description: ''
     post:
       operationId: verification_fraud_blacklist_create
-      description: 200 instead of 201 when the token was already listed (updated).
+      description: 200 instead of 201 when the token was already listed (reason and
+        expiry replaced). Every add, update and removal is audited (FBG-110).
       tags:
       - verification
       requestBody:
@@ -13643,6 +13858,664 @@ components:
       - tokens_out
       - turns
       - unpriced_turns
+    AIOpsCost:
+      type: object
+      properties:
+        currency:
+          type: string
+        total:
+          type: number
+          format: double
+      required:
+      - currency
+      - total
+    AIOpsEvalRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        passed:
+          type: boolean
+        total:
+          type: integer
+        failed:
+          type: integer
+        app_version:
+          type: string
+        duration_ms:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        started_by:
+          type:
+          - string
+          - 'null'
+        suites:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsEvalSuite'
+      required:
+      - app_version
+      - created_at
+      - duration_ms
+      - failed
+      - id
+      - kind
+      - passed
+      - started_by
+      - suites
+      - total
+    AIOpsEvalRunDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        passed:
+          type: boolean
+        total:
+          type: integer
+        failed:
+          type: integer
+        app_version:
+          type: string
+        duration_ms:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        started_by:
+          type:
+          - string
+          - 'null'
+        suites:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: 'Per suite: suite, total, passed, by_language, failures (at
+            most 20)'
+      required:
+      - app_version
+      - created_at
+      - duration_ms
+      - failed
+      - id
+      - kind
+      - passed
+      - started_by
+      - suites
+      - total
+    AIOpsEvalRunList:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsEvalRun'
+      required:
+      - count
+      - results
+    AIOpsEvalSuite:
+      type: object
+      properties:
+        suite:
+          type: string
+        total:
+          type: integer
+        passed:
+          type: integer
+      required:
+      - passed
+      - suite
+      - total
+    AIOpsKillSwitch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+        market_id:
+          type:
+          - string
+          - 'null'
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - market_id
+      - organization_id
+      - reason
+      - scope
+    AIOpsLatency:
+      type: object
+      properties:
+        p50:
+          type:
+          - integer
+          - 'null'
+        p95:
+          type:
+          - integer
+          - 'null'
+        max:
+          type:
+          - integer
+          - 'null'
+      required:
+      - max
+      - p50
+      - p95
+    AIOpsModel:
+      type: object
+      properties:
+        provider:
+          type: string
+        order:
+          type: integer
+        configured:
+          type: boolean
+        breaker_open:
+          type: boolean
+        model:
+          type: string
+        price:
+          oneOf:
+          - $ref: '#/components/schemas/AIOpsModelPrice'
+          - type: 'null'
+        usage:
+          $ref: '#/components/schemas/AIOpsModelUsage'
+      required:
+      - breaker_open
+      - configured
+      - model
+      - order
+      - price
+      - provider
+      - usage
+    AIOpsModelList:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsModel'
+      required:
+      - from
+      - results
+      - to
+    AIOpsModelPrice:
+      type: object
+      properties:
+        currency:
+          type: string
+        effective_from:
+          type: string
+          format: date
+        input_per_mtok:
+          type: number
+          format: double
+        cached_per_mtok:
+          type:
+          - number
+          - 'null'
+          format: double
+        output_per_mtok:
+          type: number
+          format: double
+      required:
+      - cached_per_mtok
+      - currency
+      - effective_from
+      - input_per_mtok
+      - output_per_mtok
+    AIOpsModelUsage:
+      type: object
+      properties:
+        turns:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        errors:
+          type: integer
+      required:
+      - errors
+      - tokens_in
+      - tokens_out
+      - turns
+    AIOpsOverview:
+      type: object
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: integer
+          title: By route
+          description: Value → number of turns (top 20)
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        turns:
+          type: integer
+        model_turns:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        fallback_turns:
+          type: integer
+        failed_turns:
+          type: integer
+        unpriced_turns:
+          type: integer
+        latency_ms:
+          $ref: '#/components/schemas/AIOpsLatency'
+        cost:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsCost'
+        active_kill_switches:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsKillSwitch'
+      required:
+      - active_kill_switches
+      - cost
+      - errors
+      - failed_turns
+      - fallback_turns
+      - from
+      - latency_ms
+      - model_turns
+      - to
+      - tokens_in
+      - tokens_out
+      - turns
+      - unpriced_turns
+    AIOpsPrice:
+      type: object
+      properties:
+        currency:
+          type: string
+        effective_from:
+          type: string
+          format: date
+        input_per_mtok:
+          type: number
+          format: double
+        cached_per_mtok:
+          type:
+          - number
+          - 'null'
+          format: double
+        output_per_mtok:
+          type: number
+          format: double
+        id:
+          type: integer
+        model:
+          type: string
+      required:
+      - cached_per_mtok
+      - currency
+      - effective_from
+      - id
+      - input_per_mtok
+      - model
+      - output_per_mtok
+    AIOpsPriceAdded:
+      type: object
+      properties:
+        currency:
+          type: string
+        effective_from:
+          type: string
+          format: date
+        input_per_mtok:
+          type: number
+          format: double
+        cached_per_mtok:
+          type:
+          - number
+          - 'null'
+          format: double
+        output_per_mtok:
+          type: number
+          format: double
+        id:
+          type: integer
+        model:
+          type: string
+      required:
+      - cached_per_mtok
+      - currency
+      - effective_from
+      - id
+      - input_per_mtok
+      - model
+      - output_per_mtok
+    AIOpsPriceList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsPrice'
+      required:
+      - results
+    AIOpsPrompt:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: integer
+        digest:
+          type: string
+        description:
+          type: string
+        variables:
+          type: array
+          items:
+            type: string
+        calls:
+          type: integer
+        last_used:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - calls
+      - description
+      - digest
+      - last_used
+      - name
+      - variables
+      - version
+    AIOpsPromptDetail:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: integer
+        digest:
+          type: string
+        description:
+          type: string
+        variables:
+          type: array
+          items:
+            type: string
+        template:
+          type: string
+        versions_in_use:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsPromptVersion'
+      required:
+      - description
+      - digest
+      - name
+      - template
+      - variables
+      - version
+      - versions_in_use
+    AIOpsPromptList:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsPrompt'
+      required:
+      - from
+      - results
+      - to
+    AIOpsPromptVersion:
+      type: object
+      properties:
+        version:
+          type:
+          - integer
+          - 'null'
+        digest:
+          type: string
+        current:
+          type: boolean
+        calls:
+          type: integer
+        first_used:
+          type: string
+          format: date-time
+        last_used:
+          type: string
+          format: date-time
+      required:
+      - calls
+      - current
+      - digest
+      - first_used
+      - last_used
+      - version
+    AIOpsTool:
+      type: object
+      properties:
+        name:
+          type: string
+        side_effect:
+          type: string
+        requires_confirmation:
+          type: boolean
+        flag:
+          type:
+          - string
+          - 'null'
+        enabled:
+          type: boolean
+        markets:
+          type: array
+          items:
+            type: string
+        timeout_ms:
+          type: integer
+        parameters:
+          type: array
+          items:
+            type: string
+        calls:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Outcome → calls in the period
+      required:
+      - calls
+      - enabled
+      - flag
+      - markets
+      - name
+      - parameters
+      - requires_confirmation
+      - side_effect
+      - timeout_ms
+    AIOpsToolList:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsTool'
+      required:
+      - from
+      - results
+      - to
+    AIOpsTrace:
+      type: object
+      description: 'One turn (``ops.trace``): no person, no message text.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        conversation_ref:
+          type: string
+        interactive:
+          type: boolean
+        route:
+          type: string
+        intent:
+          type: string
+        prompt_name:
+          type: string
+        prompt_version:
+          type:
+          - integer
+          - 'null'
+        prompt_digest:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+        llm_calls:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        cached_tokens:
+          type: integer
+        pricing:
+          type: string
+        cost:
+          type:
+          - number
+          - 'null'
+          format: double
+        currency:
+          type: string
+        latency_ms:
+          type: integer
+        tool_calls:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        guard_results:
+          type: array
+          items: {}
+        grounding_result:
+          type: string
+        grounding_codes:
+          type: array
+          items:
+            type: string
+        citations:
+          type: array
+          items: {}
+        fallback_used:
+          type: boolean
+        error:
+          type: string
+      required:
+      - cached_tokens
+      - citations
+      - conversation_ref
+      - cost
+      - created_at
+      - currency
+      - error
+      - fallback_used
+      - grounding_codes
+      - grounding_result
+      - guard_results
+      - id
+      - intent
+      - interactive
+      - latency_ms
+      - llm_calls
+      - model
+      - organization_id
+      - pricing
+      - prompt_digest
+      - prompt_name
+      - prompt_version
+      - provider
+      - route
+      - tokens_in
+      - tokens_out
+      - tool_calls
+    AIOpsTraceList:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsTrace'
+      required:
+      - count
+      - from
+      - results
+      - to
     ActivityRequest:
       type: object
       properties:
@@ -15376,6 +16249,116 @@ components:
       - price_per_unit_max
       - price_per_unit_min
       - yield_pct
+    AuditChainVerdict:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        checked:
+          type: integer
+        head_seq:
+          type:
+          - integer
+          - 'null'
+        head_hash:
+          type: string
+        broken_at:
+          type:
+          - integer
+          - 'null'
+        reason:
+          type: string
+      required:
+      - broken_at
+      - checked
+      - head_hash
+      - head_seq
+      - ok
+      - reason
+    AuditEvent:
+      type: object
+      properties:
+        seq:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        category:
+          $ref: '#/components/schemas/AuditEventCategoryEnum'
+        action:
+          type: string
+        actor_id:
+          type:
+          - string
+          - 'null'
+        organization_id:
+          type:
+          - string
+          - 'null'
+        target_type:
+          type: string
+        target_id:
+          type: string
+        meta:
+          type: object
+          additionalProperties: {}
+          description: No personal data
+        details:
+          type: object
+          additionalProperties: {}
+          description: Personal part (detail, before, after; ip and user_agent for
+            platform admins only); empty once redacted
+        redacted:
+          type: boolean
+        hash:
+          type: string
+      required:
+      - action
+      - actor_id
+      - at
+      - category
+      - details
+      - hash
+      - meta
+      - organization_id
+      - redacted
+      - seq
+      - target_id
+      - target_type
+    AuditEventCategoryEnum:
+      enum:
+      - admin
+      - organization
+      - privacy
+      - security
+      - ai
+      - listing
+      type: string
+      description: |-
+        * `admin` - admin
+        * `organization` - organization
+        * `privacy` - privacy
+        * `security` - security
+        * `ai` - ai
+        * `listing` - listing
+    AuditEventPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+      required:
+      - count
+      - limit
+      - offset
+      - results
     AuditLogEntry:
       type: object
       properties:
@@ -17737,6 +18720,7 @@ components:
         token:
           type: string
           minLength: 1
+          description: One to six words; matches the same words in a checked text
         reason:
           type: string
           minLength: 1
@@ -17745,6 +18729,7 @@ components:
           maximum: 3650
           description: '0 or absent: never expires'
       required:
+      - reason
       - token
     FraudBlacklistAdded:
       type: object
@@ -17910,6 +18895,14 @@ components:
         * `utilities` - Utilities
         * `community` - Community
         * `accessibility` - Accessibility
+    GroupingEnum:
+      enum:
+      - lakh_crore
+      - standard
+      type: string
+      description: |-
+        * `lakh_crore` - lakh_crore
+        * `standard` - standard
     HealthCheck:
       type: object
       properties:
@@ -18015,7 +19008,7 @@ components:
           $ref: '#/components/schemas/_Person'
         assigned_agent:
           oneOf:
-          - $ref: '#/components/schemas/_Ref'
+          - $ref: '#/components/schemas/_AgentRef'
           - type: 'null'
         controller:
           type: string
@@ -19420,6 +20413,157 @@ components:
           type: integer
       required:
       - marked_read
+    Market:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        default_currency:
+          type: string
+        currencies:
+          type: array
+          items:
+            type: string
+        currency_symbol:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string
+        default_language:
+          type: string
+        area_units:
+          type: array
+          items:
+            type: string
+        default_area_unit:
+          type: string
+        time_zones:
+          type: array
+          items:
+            type: string
+        number_format:
+          $ref: '#/components/schemas/MarketNumberFormat'
+        rent_period:
+          type: string
+        rent_cheques:
+          type: boolean
+        listing_schema:
+          description: Listing attribute schema (T-1070e)
+        licence:
+          $ref: '#/components/schemas/MarketLicence'
+        disclaimers:
+          $ref: '#/components/schemas/MarketDisclaimers'
+        phone:
+          $ref: '#/components/schemas/MarketPhone'
+      required:
+      - area_units
+      - code
+      - currencies
+      - currency_symbol
+      - default_area_unit
+      - default_currency
+      - default_language
+      - disclaimers
+      - languages
+      - licence
+      - listing_schema
+      - name
+      - number_format
+      - phone
+      - rent_cheques
+      - rent_period
+      - status
+      - time_zones
+    MarketDisclaimers:
+      type: object
+      properties:
+        price_context:
+          type: string
+        investment:
+          type: string
+        ai:
+          type: string
+      required:
+      - ai
+      - investment
+      - price_context
+    MarketLicence:
+      type: object
+      properties:
+        required_for_publish:
+          type: boolean
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketLicenceField'
+      required:
+      - fields
+      - required_for_publish
+    MarketLicenceField:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/MarketLicenceFieldKindEnum'
+        field:
+          type: string
+        label:
+          type: string
+        pattern:
+          type: string
+        example:
+          type: string
+      required:
+      - example
+      - field
+      - kind
+      - label
+      - pattern
+    MarketLicenceFieldKindEnum:
+      enum:
+      - permit
+      - agent
+      - org
+      type: string
+      description: |-
+        * `permit` - permit
+        * `agent` - agent
+        * `org` - org
+    MarketList:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Market'
+      required:
+      - count
+      - results
+    MarketNumberFormat:
+      type: object
+      properties:
+        grouping:
+          $ref: '#/components/schemas/GroupingEnum'
+        price_words:
+          type: string
+      required:
+      - grouping
+      - price_words
+    MarketPhone:
+      type: object
+      properties:
+        country_code:
+          type:
+          - string
+          - 'null'
+      required:
+      - country_code
     MarketTrendRow:
       type: object
       properties:
@@ -21385,6 +22529,14 @@ components:
       required:
       - message
       - phone
+    OutcomeEnum:
+      enum:
+      - clear
+      - blocked
+      type: string
+      description: |-
+        * `clear` - clear
+        * `blocked` - blocked
     OwnershipTransferRequestRequest:
       type: object
       properties:
@@ -25719,6 +26871,36 @@ components:
           description: Required for property_analysis
       required:
       - report_type
+    ReportHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        report_type:
+          type: string
+        status:
+          type: string
+        file_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+        created_at:
+          type: string
+          format: date-time
+        ready_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - created_at
+      - file_url
+      - id
+      - ready_at
+      - report_type
+      - status
     ReportQueued:
       type: object
       properties:
@@ -26041,6 +27223,24 @@ components:
         * `org_queue` - Organization Queue (org-scoped, unassigned)
         * `agent_assigned` - Agent Assigned
         * `closed` - Closed / Converted
+    RtbfPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RtbfRow'
+      required:
+      - count
+      - limit
+      - offset
+      - results
     RtbfQueued:
       type: object
       properties:
@@ -26049,6 +27249,18 @@ components:
           format: uuid
       required:
       - request_id
+    RtbfRefused:
+      type: object
+      properties:
+        detail:
+          type: string
+        code:
+          type: string
+        error_info: {}
+      required:
+      - code
+      - detail
+      - error_info
     RtbfRequestRequest:
       type: object
       properties:
@@ -26060,7 +27272,7 @@ components:
           minLength: 1
       required:
       - phone_e164
-    RtbfStatus:
+    RtbfRow:
       type: object
       properties:
         id:
@@ -26069,7 +27281,9 @@ components:
         status:
           type: string
         regulation:
-          type: string
+          type:
+          - string
+          - 'null'
         request_source:
           type: string
         requested_at:
@@ -26080,7 +27294,44 @@ components:
           - string
           - 'null'
           format: date-time
-        erasure_scope: {}
+        erasure_scope:
+          oneOf:
+          - {}
+          - type: 'null'
+      required:
+      - completed_at
+      - erasure_scope
+      - id
+      - regulation
+      - request_source
+      - requested_at
+      - status
+    RtbfStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        regulation:
+          type:
+          - string
+          - 'null'
+        request_source:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        erasure_scope:
+          oneOf:
+          - {}
+          - type: 'null'
       required:
       - completed_at
       - erasure_scope
@@ -26384,12 +27635,156 @@ components:
         screened_at:
           type: string
           format: date-time
+        reviewed_by_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        review_note:
+          type: string
+          description: Empty until reviewed (FBG-113)
       required:
       - deal_lock_id
       - id_number_prefix
       - list_source
       - match_type
       - org_id
+      - review_note
+      - reviewed_at
+      - reviewed_by_id
+      - risk_score
+      - screened_at
+      - screened_name
+      - screening_id
+      - status
+    ScreeningResultDetail:
+      type: object
+      properties:
+        screening_id:
+          type: string
+          format: uuid
+        screened_name:
+          type: string
+        id_number_prefix:
+          type: string
+        list_source:
+          type: string
+        match_type:
+          type: string
+        risk_score:
+          type: integer
+        deal_lock_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        org_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        status:
+          type: string
+        screened_at:
+          type: string
+          format: date-time
+        reviewed_by_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        review_note:
+          type: string
+          description: Empty until reviewed (FBG-113)
+      required:
+      - deal_lock_id
+      - id_number_prefix
+      - list_source
+      - match_type
+      - org_id
+      - review_note
+      - reviewed_at
+      - reviewed_by_id
+      - risk_score
+      - screened_at
+      - screened_name
+      - screening_id
+      - status
+    ScreeningReviewRequestRequest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        note:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - note
+      - outcome
+    ScreeningReviewed:
+      type: object
+      properties:
+        screening_id:
+          type: string
+          format: uuid
+        screened_name:
+          type: string
+        id_number_prefix:
+          type: string
+        list_source:
+          type: string
+        match_type:
+          type: string
+        risk_score:
+          type: integer
+        deal_lock_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        org_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        status:
+          type: string
+        screened_at:
+          type: string
+          format: date-time
+        reviewed_by_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        review_note:
+          type: string
+          description: Empty until reviewed (FBG-113)
+      required:
+      - deal_lock_id
+      - id_number_prefix
+      - list_source
+      - match_type
+      - org_id
+      - review_note
+      - reviewed_at
+      - reviewed_by_id
       - risk_score
       - screened_at
       - screened_name
@@ -28553,6 +29948,40 @@ components:
           type: string
       required:
       - conversation_mode
+    WhatsAppSessionHeader:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type:
+          - string
+          - 'null'
+          description: Null when the person withheld it (KI-074)
+        user_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        state:
+          type: string
+        message_count:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        last_message_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - last_message_at
+      - message_count
+      - phone
+      - started_at
+      - state
+      - user_id
     WhatsAppSessionHeld:
       type: object
       properties:
@@ -28618,10 +30047,13 @@ components:
     WhatsAppSessionThread:
       type: object
       properties:
+        session:
+          $ref: '#/components/schemas/WhatsAppSessionHeader'
         messages:
           $ref: '#/components/schemas/WhatsAppMessagePage'
       required:
       - messages
+      - session
     WhatsAppTakeControl:
       type: object
       properties:
@@ -28663,6 +30095,20 @@ components:
       - media_url
       - msg_type
       - wa_message_id
+    _AgentRef:
+      type: object
+      description: 'An agent profile: ``id`` is the agent''s numeric id, as ``agent=``
+        filters take it (FBG-111).'
+      properties:
+        id:
+          type: integer
+        name:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - name
     _ChallengeCodeRequest:
       type: object
       properties:
@@ -28797,6 +30243,7 @@ components:
       - phone
     _Ref:
       type: object
+      description: 'A user: ``id`` is the user''s UUID.'
       properties:
         id:
           type: string

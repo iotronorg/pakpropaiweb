@@ -1,16 +1,21 @@
 /**
  * FE-ADMIN-007 data layer: platform configuration and flags (SCR-ADM-035), circuits (SCR-ADM-036), API security
- * events (SCR-ADM-038) and the unified audit trail (SCR-ADM-039). Backend `14b6d73`:
+ * events (SCR-ADM-038) and the unified audit trail (SCR-ADM-039). Backend session 49 (FBG-119…124):
  *
- *   config/                        GET, PATCH   any platform admin (`IsAdmin`) — the console asks `admin.system`
- *                                               values are text; secrets come back as `__configured__` or ""
- *   sla/status/                    GET          PlatformSystem (super, ops)
- *   sla/circuits/{service}/reset/  POST         PlatformSystem — not audited
+ *   config/                        GET, PATCH   PlatformSystem (super, ops; others 403) = `admin.system`.
+ *                                               Values are what the platform uses, as text; secrets come back
+ *                                               as `__configured__` or ""; plus `sources` {key: db|env|default}
+ *                                               and `read_only` (environment-only keys PATCH skips). Turning a
+ *                                               frozen module on → 400 `config.frozen_flag` unless the deploy
+ *                                               allows it; nothing saved. Changes audited as `config.updated`
+ *   sla/status/                    GET          PlatformSystem; `outages.*.updated_at` ISO 8601 or ""
+ *   sla/circuits/{service}/reset/  POST         PlatformSystem; audited as `circuit.reset`
  *   security/events/               GET          PlatformAudit (super, ops, compliance); 20 a page;
- *                                               `event_type`, `ip`, `org_id` work but aren't in the schema
- *   security/chain-verify/         GET          PlatformAudit; checks the OLDEST `limit` rows (default 1000)
- *   audit-events/                  GET          platform admins see all; {count, limit, offset, results} (no schema)
- *   audit-events/verify/           GET          PlatformAudit; {ok, checked, head_seq, head_hash, broken_at, reason}
+ *                                               `event_type`, `ip`, `org_id`
+ *   security/chain-verify/         GET          PlatformAudit; checks the NEWEST `limit` rows (default 1000);
+ *                                               `records_checked` is the number actually read
+ *   audit-events/                  GET          AuditEventPage
+ *   audit-events/verify/           GET          AuditChainVerdict
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditEventsRetrieve, auditEventsVerifyRetrieve } from "@/lib/api/generated/endpoints/audit-events/audit-events";
@@ -18,10 +23,15 @@ import { configPartialUpdate, configRetrieve } from "@/lib/api/generated/endpoin
 import { securityChainVerifyRetrieve, securityEventsList } from "@/lib/api/generated/endpoints/security/security";
 import { slaCircuitsResetCreate, slaStatusRetrieve } from "@/lib/api/generated/endpoints/sla/sla";
 import type { ApiSecurityEvent } from "@/lib/api/generated/model/apiSecurityEvent";
+import type { AuditChainVerdict } from "@/lib/api/generated/model/auditChainVerdict";
+import type { AuditEvent } from "@/lib/api/generated/model/auditEvent";
+import type { AuditEventPage } from "@/lib/api/generated/model/auditEventPage";
+import type { AuditEventsRetrieveParams } from "@/lib/api/generated/model/auditEventsRetrieveParams";
+import type { SecurityEventsListParams } from "@/lib/api/generated/model/securityEventsListParams";
 import type { SecurityChainVerify } from "@/lib/api/generated/model/securityChainVerify";
 import type { SlaStatus } from "@/lib/api/generated/model/slaStatus";
 
-export type { ApiSecurityEvent, SecurityChainVerify, SlaStatus };
+export type { ApiSecurityEvent, AuditChainVerdict, AuditEvent, AuditEventPage, SecurityChainVerify, SlaStatus };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,7 +103,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
     id: "whatsapp",
     fields: [secret("wa_access_token"), text("wa_phone_number_id"), text("wa_waba_id"), text("wa_verify_token"), secret("wa_app_secret"), text("wa_otp_template_name")],
   },
-  { id: "ai", fields: [{ key: "ai_backend", kind: "choice", choices: ["gemini", "local"] }, secret("gemini_api_key"), text("gemini_model"), text("base_url")] },
+  { id: "ai", fields: [{ key: "ai_backend", kind: "choice", choices: ["gemini", "local"] }, secret("gemini_api_key"), text("gemini_model"), secret("openai_api_key"), text("base_url")] },
   {
     id: "billing",
     fields: [
@@ -127,15 +137,32 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
 
 const KNOWN = new Set(CONFIG_GROUPS.flatMap((g) => g.fields.map((f) => f.key)));
 
-export type PlatformConfig = { values: Record<string, string>; setupComplete: boolean; missingRequired: string[]; groups: ConfigGroup[] };
+/** Where a value comes from (FBG-124): saved here, the server's environment, or the built-in default. */
+export type ConfigSource = "db" | "env" | "default";
+export type PlatformConfig = {
+  values: Record<string, string>;
+  setupComplete: boolean;
+  missingRequired: string[];
+  groups: ConfigGroup[];
+  sources: Record<string, ConfigSource>;
+  /** Keys set only by the server's environment: shown, never sent (the backend skips them). */
+  readOnly: string[];
+};
+
+const META_KEYS = new Set(["setup_complete", "missing_required", "sources", "read_only"]);
+const SOURCES = new Set<string>(["db", "env", "default"]);
 
 /** The config answer as text values, with any key the catalogue doesn't know in an "other" group. */
 export function readConfig(raw: Record<string, unknown>): PlatformConfig {
   const values: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (k === "setup_complete" || k === "missing_required") continue;
+    if (META_KEYS.has(k) || (v !== null && typeof v === "object")) continue;
     values[k] = v == null ? "" : String(v);
   }
+  const sources: Record<string, ConfigSource> = {};
+  if (raw.sources && typeof raw.sources === "object")
+    for (const [k, v] of Object.entries(raw.sources as Record<string, unknown>)) if (SOURCES.has(String(v))) sources[k] = v as ConfigSource;
+  const readOnly = Array.isArray(raw.read_only) ? (raw.read_only as unknown[]).map(String) : [];
   const other = Object.keys(values)
     .filter((k) => !KNOWN.has(k))
     .sort()
@@ -143,15 +170,19 @@ export function readConfig(raw: Record<string, unknown>): PlatformConfig {
   const groups = CONFIG_GROUPS.map((g) => ({ ...g, fields: g.fields.filter((f) => f.key in values) })).filter((g) => g.fields.length > 0);
   if (other.length) groups.push({ id: "other", fields: other });
   const missing = Array.isArray(raw.missing_required) ? (raw.missing_required as unknown[]).map(String).sort() : [];
-  return { values, setupComplete: raw.setup_complete === true, missingRequired: missing, groups };
+  return { values, setupComplete: raw.setup_complete === true, missingRequired: missing, groups, sources, readOnly };
 }
+
+/** The `config.frozen_flag` refusal (FBG-119): the deploy doesn't allow a frozen module on; nothing was saved. */
+export const FROZEN_REFUSED = "config.frozen_flag";
 
 export const isOn = (v: string | undefined) => v === "true";
 
-/** Changed keys only; a secret left empty keeps its value. */
-export function configChanges(fields: ConfigField[], before: Record<string, string>, draft: Record<string, string>): Record<string, string> {
+/** Changed keys only; a secret left empty keeps its value; read-only keys are never sent. */
+export function configChanges(fields: ConfigField[], before: Record<string, string>, draft: Record<string, string>, readOnly: readonly string[] = []): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of fields) {
+    if (readOnly.includes(f.key)) continue;
     const next = draft[f.key];
     if (next === undefined) continue;
     if (f.kind === "secret") {
@@ -187,11 +218,10 @@ export function useSaveConfig() {
 
 export type Circuit = { service: string; state: string; errorRate: number | null; since: string | null };
 
-/** `updated_at` is Unix seconds as text (`str(time.time())`, apps/resilience — FBG‑122), not ISO; accept both. */
+/** `updated_at` is ISO 8601 or empty (FBG‑122). */
 export function outageTime(v: string | undefined): string | null {
   if (!v) return null;
-  const secs = Number(v);
-  const d = Number.isFinite(secs) ? new Date(secs * 1000) : new Date(v);
+  const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
@@ -250,12 +280,11 @@ export function useSecurityEvents(f: SecurityFilters) {
   return useQuery({
     queryKey: systemKeys.security(f),
     queryFn: ({ signal }) => {
-      // The filters work (apps/security/views.py) but the schema lists only `page`.
-      const params: Record<string, string | number> = { page: f.page };
+      const params: SecurityEventsListParams = { page: f.page };
       if (f.type) params.event_type = f.type;
       if (f.ip) params.ip = f.ip;
       if (f.org) params.org_id = f.org;
-      return securityEventsList(undefined, { params, signal });
+      return securityEventsList(params, { signal });
     },
     placeholderData: keepPreviousData,
   });
@@ -270,27 +299,10 @@ export function useSecurityChainCheck() {
 export const AUDIT_CATEGORIES = ["admin", "organization", "privacy", "security", "ai", "listing"] as const;
 export const AUDIT_PAGE = 50;
 
-/** apps/core/audit_views.py — no response schema (typed by hand, FBG‑120). */
-export type AuditEvent = {
-  seq: number;
-  at: string;
-  category: string;
-  action: string;
-  actor_id: string | null;
-  organization_id: string | null;
-  target_type: string;
-  target_id: string;
-  meta: Record<string, unknown> | null;
-  details: Record<string, unknown> | null;
-  redacted: boolean;
-  hash: string;
-};
-export type AuditPage = { count: number; limit: number; offset: number; results: AuditEvent[] };
-export type AuditVerdict = { ok: boolean; checked: number; head_seq: number | null; head_hash: string; broken_at: number | null; reason: string };
 
 export type AuditFilters = { category: string; action: string; actor: string; org: string; targetType: string; targetId: string; from: string; to: string; page: number };
 export const AUDIT_TEXT = ["action", "actor", "targetType", "targetId"] as const;
-const PARAM: Record<(typeof AUDIT_TEXT)[number], string> = { action: "action", actor: "actor", targetType: "target_type", targetId: "target_id" };
+const PARAM: Record<(typeof AUDIT_TEXT)[number], "action" | "actor" | "target_type" | "target_id"> = { action: "action", actor: "actor", targetType: "target_type", targetId: "target_id" };
 
 export function readAuditFilters(q: URLSearchParams): AuditFilters {
   const category = q.get("category") ?? "";
@@ -314,9 +326,9 @@ export function readAuditFilters(q: URLSearchParams): AuditFilters {
   };
 }
 
-export function auditQuery(f: AuditFilters): Record<string, string | number> {
-  const p: Record<string, string | number> = { limit: AUDIT_PAGE, offset: (f.page - 1) * AUDIT_PAGE };
-  if (f.category) p.category = f.category;
+export function auditQuery(f: AuditFilters): AuditEventsRetrieveParams {
+  const p: AuditEventsRetrieveParams = { limit: AUDIT_PAGE, offset: (f.page - 1) * AUDIT_PAGE };
+  if (f.category) p.category = f.category as AuditEventsRetrieveParams["category"];
   for (const k of AUDIT_TEXT) if (f[k]) p[PARAM[k]] = f[k];
   if (f.org) p.organization = f.org;
   if (f.from) p.from = f.from;
@@ -327,13 +339,13 @@ export function auditQuery(f: AuditFilters): Record<string, string | number> {
 export function useAuditEvents(f: AuditFilters) {
   return useQuery({
     queryKey: systemKeys.audit(f),
-    queryFn: ({ signal }) => auditEventsRetrieve(undefined, { params: auditQuery(f), signal }) as unknown as Promise<AuditPage>,
+    queryFn: ({ signal }) => auditEventsRetrieve(auditQuery(f), { signal }),
     placeholderData: keepPreviousData,
   });
 }
 
 export function useAuditChainCheck() {
-  return useMutation({ mutationFn: () => auditEventsVerifyRetrieve() as unknown as Promise<AuditVerdict> });
+  return useMutation({ mutationFn: () => auditEventsVerifyRetrieve() });
 }
 
 /** Short, readable form of a JSON value for the meta and details lists. */

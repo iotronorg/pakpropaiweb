@@ -3,10 +3,13 @@
  */
 
 export interface FraudBlacklistAddRequestRequest {
-  /** @minLength 1 */
+  /**
+     * One to six words; matches the same words in a checked text
+     * @minLength 1
+     */
   token: string;
   /** @minLength 1 */
-  reason?: string;
+  reason: string;
   /**
      * 0 or absent: never expires
      * @maximum 3650

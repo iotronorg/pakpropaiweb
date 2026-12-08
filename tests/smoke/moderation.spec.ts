@@ -4,6 +4,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { expectDirection, expectNoHorizontalScroll, msg, signIn, watchErrors } from "../support/api";
+import { expectAccessible } from "../support/a11y";
+
+// FE-QA-003: every smoke test ends with an axe check of the state it reached (data, dialogs, forms).
+test.afterEach(async ({ page }) => expectAccessible(page));
 
 const item = (id: string, title: string) => ({
   id,
@@ -117,4 +121,16 @@ test("someone who moderates nothing is refused", async ({ page }, info) => {
 test("signed out, moderation goes to sign-in and keeps the address", async ({ page }) => {
   await page.goto("/moderation/items?reason=appeal");
   await expect(page).toHaveURL(/\/login\?next=%2Fmoderation%2Fitems%3Freason%3Dappeal$/);
+});
+
+test("the current section tab is scrolled into view, and Tab still starts at the skip link", async ({ page }, info) => {
+  await signIn(page, { role: null, platformRole: "ops_admin" });
+  await page.goto("/moderation/threads");
+  const nav = page.getByRole("navigation", { name: msg(info, "moderation.nav.label") });
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toHaveText(msg(info, "moderation.nav.threads"));
+  await expect(current).toBeInViewport({ ratio: 0.9 }); // the tab overlaps the strip border by 1 px
+  await page.locator("body").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).toHaveAttribute("href", "#main-content");
 });

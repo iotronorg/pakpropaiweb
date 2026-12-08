@@ -5,10 +5,11 @@
 export interface RtbfStatus {
   id: string;
   status: string;
-  regulation: string;
+  /** @nullable */
+  regulation: string | null;
   request_source: string;
   requested_at: string;
   /** @nullable */
   completed_at: string | null;
-  erasure_scope: unknown;
+  erasure_scope: unknown | null;
 }

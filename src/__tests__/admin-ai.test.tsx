@@ -7,7 +7,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { AdminShell, AiCostsPage, AiKillSwitchesPage, AiOverviewPage, AiTraceDetailPage, AiTracesPage } from "@/features/admin";
-import { costDays, formatCost, readDays, readTraceFilters, traceFilterQuery, type AiTrace } from "@/features/admin/ai-api";
+import { costDays, formatCost, readDays, readOverview, readTrace, readTraceFilters, traceFilterQuery, type AiTrace } from "@/features/admin/ai-api";
+import type { AIOpsOverview } from "@/lib/api/generated/model/aIOpsOverview";
+import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
 import type { AICostReport } from "@/lib/api/generated/model/aICostReport";
 import type { PlatformRole } from "@/lib/session/types";
 import { makeSession } from "@/test/fixtures";
@@ -42,7 +44,7 @@ const LISTING = "f16837f3-bc6c-475d-84a7-755b4c584067";
 const trace = (over: Partial<AiTrace> = {}): AiTrace => ({
   id: TID, created_at: "2026-12-08T09:00:00Z", organization_id: ORG, conversation_ref: "c0ffee12ab", interactive: true,
   route: "llm", intent: "search", prompt_name: "faq", prompt_version: 3, prompt_digest: "abc123def456", provider: "openai",
-  model: "gpt-x-mini", llm_calls: 2, tokens_in: 1200, tokens_out: 300, cached_tokens: 100, pricing: "priced", cost: "0.00123400",
+  model: "gpt-x-mini", llm_calls: 2, tokens_in: 1200, tokens_out: 300, cached_tokens: 100, pricing: "priced", cost: 0.001234,
   currency: "USD", latency_ms: 1450, tool_calls: [{ name: "search_listings", step: 1, status: "ok", side_effect: "read", ms: 220 }],
   guard_results: [], grounding_result: "passed", grounding_codes: [], citations: [LISTING], fallback_used: false, error: "", ...over,
 });
@@ -51,7 +53,7 @@ const overview = {
   from: "2026-12-02", to: "2026-12-08", turns: 200, model_turns: 150, tokens_in: 90000, tokens_out: 10000, fallback_turns: 4,
   failed_turns: 10, unpriced_turns: 3, by_route: { llm: 150, direct: 40, stopped: 10 }, by_model: { "gpt-x-mini": 150, "": 50 },
   by_prompt: { faq: 120, "": 80 }, grounding: { passed: 140, fallback: 10, "": 50 }, errors: { "": 190, provider_timeout: 10 },
-  latency_ms: { p50: 850, p95: 2400, max: 9000 }, cost: [{ currency: "USD", total: "1.25000000" }],
+  latency_ms: { p50: 850, p95: 2400, max: 9000 }, cost: [{ currency: "USD", total: 1.25 }],
   active_kill_switches: [{ id: "k1", scope: "market", market_id: "AE", organization_id: null, reason: "Model misbehaving", created_at: "2026-12-08T08:00:00Z" }],
 };
 
@@ -67,6 +69,20 @@ const report = (over: Partial<AICostReport> = {}): AICostReport => ({
 });
 
 describe("helpers", () => {
+  it("reads the overview's breakdowns the schema leaves out (FBG-125) and the trace's free-form lists", () => {
+    const raw = { ...overview, by_route: { llm: 5, odd: "x" }, errors: { timeout: 2 } } as unknown as AIOpsOverview;
+    const o = readOverview(raw);
+    expect(o.by_route).toEqual({ llm: 5 });
+    expect(o.errors).toEqual({ timeout: 2 });
+    expect(readOverview({ ...raw, by_model: undefined } as unknown as AIOpsOverview).by_model).toEqual({});
+    const t = readTrace({ ...trace(), tool_calls: [{ name: "search", step: 1, ms: "fast" }, "junk"], guard_results: [{ stage: "input", reason: "pii" }, null], citations: ["L1", 7, { id: 1 }] } as unknown as AIOpsTrace);
+    expect(t.tool_calls).toEqual([
+      { name: "search", step: 1, status: undefined, reason: undefined, side_effect: undefined, ms: undefined, pending_action: undefined },
+    ]);
+    expect(t.guard_results).toEqual([{ stage: "input", reason: "pii" }]);
+    expect(t.citations).toEqual(["L1", 7]);
+  });
+
   it("trace filters: only known routes and periods; defaults stay out of the address", () => {
     const f = readTraceFilters(new URLSearchParams("days=30&route=llm&grounding=nope&model=gpt&fallback=true&page=3"));
     expect(f).toMatchObject({ days: 30, route: "llm", grounding: "", model: "gpt", fallback: true, page: 3 });

@@ -69,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-[9999] focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-md"
         >
-          Skip to main content
+          {(messages as { ui: { skipToContent: string } }).ui.skipToContent}
         </a>
         <Providers locale={locale} messages={messages}>
           {children}

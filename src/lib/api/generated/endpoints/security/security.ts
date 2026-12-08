@@ -15,7 +15,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Checks the hash chain of the newest security events.
+ * Checks the hash chain of the newest `limit` security events; `records_checked` is the number actually read (FBG-123).
  */
 export const securityChainVerifyRetrieve = (
     params?: SecurityChainVerifyRetrieveParams,
@@ -26,7 +26,10 @@ export const securityChainVerifyRetrieve = (
     },
       options);
     }
-  export const securityEventsList = (
+  /**
+ * Security events, newest first (FBG-121).
+ */
+export const securityEventsList = (
     params?: SecurityEventsListParams,
  options?: SecondParameter<typeof apiRequest<PaginatedApiSecurityEventList>>,) => {
       return apiRequest<PaginatedApiSecurityEventList>(
