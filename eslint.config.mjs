@@ -35,6 +35,10 @@ const MIGRATED = [
   "src/app/admin/{users,admins,platform-roles}/**/*.{ts,tsx}",
   // FE-ADMIN-003 organizations and agents
   "src/app/admin/{organizations,agents}/**/*.{ts,tsx}",
+  // FE-ADMIN-004 listings and verification (properties/compare is still the legacy screen)
+  "src/app/admin/properties/page.tsx",
+  "src/app/admin/properties/[[]id]/**/*.{ts,tsx}",
+  "src/app/admin/verification/**/*.{ts,tsx}",
   "src/app/suspended/**/*.{ts,tsx}",
 ];
 

@@ -1127,4 +1127,30 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Stopped at:** FE‑ADMIN‑003 complete; isolated stack and `next start` stopped; live scripts in the scratchpad only; backend repo clean; sessions 37 and 38 uncommitted.
 
-**Next session starts with:** FE‑ADMIN‑004 (listings lifecycle, verification, fraud). Read the property lifecycle/admin views and `apps/verification/views.py` first.
+**Next session starts with:** FE‑ADMIN‑004 (listings lifecycle, verification, fraud). Read the property lifecycle/admin views and `apps/verification/views.py` first. *(Listings and verification done in session 39.)*
+
+## Session 39 — 2026‑12‑08
+
+**Objective:** continue after session 38 — FE‑ADMIN‑004 (listings lifecycle, verification, fraud).
+
+**Starting state:** HEAD `aaa4fd9` (sessions 37 and 38 committed by the owner); tree clean.
+
+**Tasks completed:** FE‑ADMIN‑004 part 1 — SCR‑ADM‑010 listings, SCR‑ADM‑011 listing, SCR‑ADM‑012 verification queue, SCR‑ADM‑013 verification review. FE‑ADMIN‑004 stays In progress (fraud, blacklist; P2 OCR documents and flagged users).
+
+**Files created:** `src/features/admin/{listings-api.ts,ListingsAdminPage.tsx,ListingAdminDetailPage.tsx,VerificationPages.tsx}`, `src/app/admin/properties/[id]/page.tsx`, `src/app/admin/verification/[id]/page.tsx`, `src/__tests__/admin-listings.test.tsx`, `tests/smoke/admin-listings.spec.ts`.
+
+**Files modified:** `src/app/admin/properties/page.tsx`, `src/app/admin/verification/page.tsx` (legacy pages replaced), `src/features/admin/index.ts`, `src/features/listings/ListingDetailPage.tsx` (shared overview, history and status dialog), messages en/ur/ar, `eslint.config.mjs`, `package.json`; trackers, screen inventory, API map, gap analysis, documentation changelog.
+
+**Bugs fixed:** none in existing code. In the new work, found live: "Any status" listed public listings only (the API needs every status named) — fixed; a stray separator on the review and a bare dash on phone cards — fixed.
+
+**Tests executed:** TESTING_STATUS session 39 (Jest 796/796, E2E 157 + 1 legacy skip, tsc, lint:new, api:check, build, live 5/5 + API probes on an isolated backend).
+
+**Decisions:** FE‑ADR‑055. Moves and decisions per the matrix, not per the API; the workspace's lifecycle pieces reused; no listing editing in the console (KI‑FE‑113, owner to confirm).
+
+**Problems encountered:** the first API probe ran without a CSRF cookie, so every write was refused for that reason, not for permissions — discarded and repeated with `GET auth/csrf/` and an ops‑admin control call. In jsdom a click on a row checkbox right after the list first renders is lost (unit test uses "select all"; per‑row selection checked in the browser).
+
+**Blockers:** none. Backend gap FBG‑109 (P1) needs the backend team.
+
+**Stopped at:** FE‑ADMIN‑004 listings and verification complete; isolated stack and `next start` stopped; scratchpad symlink removed; live scripts in the scratchpad only; backend repo clean; session 39 uncommitted.
+
+**Next session starts with:** finish FE‑ADMIN‑004 — fraud (SCR‑ADM‑015) and blacklist (SCR‑ADM‑016), replacing the legacy `/admin/fraud`; then the P2 screens 014 and 017 if capacity allows. Read `apps/verification/views.py` fraud views and services first.

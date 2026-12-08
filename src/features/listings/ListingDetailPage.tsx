@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import type { UseMutationResult } from "@tanstack/react-query";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
@@ -47,6 +48,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const locale = useLocale() as AppLocale;
   const listing = useListing(orgId, listingId);
   const lifecycle = useListingLifecycle(orgId, listingId, listing.data);
+  const transition = useTransitionListing(orgId, listingId);
   const [changing, setChanging] = useState(false);
   const [tab, setTab] = useState<string | null>(null);
   const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)
@@ -150,8 +152,8 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
         <StatusDialog
           open={changing}
           onOpenChange={setChanging}
-          orgId={orgId}
-          listingId={listingId}
+          transition={transition}
+          editHref={`/w/${orgId}/listings/${encodeURIComponent(listingId)}/edit`}
           from={p.status}
           options={options}
         />
@@ -169,13 +171,13 @@ function tabFor(tab: string | null, manage: boolean): string {
   return MANAGER_TABS.includes(tab) && !manage ? "overview" : tab;
 }
 
-function statusLabel(t: T, status: string): string {
+export function statusLabel(t: T, status: string): string {
   return t.has(`status.${status}`) ? t(`status.${status}`) : status.replace(/_/g, " ");
 }
 
 /* ── Overview ─────────────────────────────────────────────────────────────── */
 
-function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: AppLocale }) {
+export function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: AppLocale }) {
   const facts: Array<[string, ReactNode]> = [];
   const add = (label: string, value: ReactNode | null | undefined | false) => {
     if (value != null && value !== false && value !== "") facts.push([label, value]);
@@ -257,7 +259,7 @@ function Gallery({ p, t }: { p: ListingDetail; t: T }) {
 
 /* ── Activity ─────────────────────────────────────────────────────────────── */
 
-function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; locale: AppLocale }) {
+export function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; locale: AppLocale }) {
   if (rows.length === 0) return <Card><EmptyState title={t("detail.noActivity")} /></Card>;
   return (
     <Card className="p-0">
@@ -285,24 +287,30 @@ function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; loc
 
 /* ── Status change (FE-PROP-006) ──────────────────────────────────────────── */
 
-function StatusDialog({
+/** What the status dialog needs from a transition mutation (workspace or platform console). */
+export type ListingTransition = Pick<
+  UseMutationResult<unknown, unknown, { to: string; reason: string }>,
+  "mutate" | "isPending" | "error" | "reset"
+>;
+
+/** Also used by the platform console (FE-ADMIN-004), which passes its own mutation and no edit link. */
+export function StatusDialog({
   open,
   onOpenChange,
-  orgId,
-  listingId,
+  transition: mutation,
+  editHref,
   from,
   options,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  orgId: string;
-  listingId: string;
+  transition: ListingTransition;
+  editHref?: string;
   from: string;
   options: LifecycleOption[];
 }) {
   const t = useTranslations("listings");
   const toast = useToast();
-  const mutation = useTransitionListing(orgId, listingId);
   const [to, setTo] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const chosen = options.find((o) => o.to === to) ?? null;
@@ -361,14 +369,14 @@ function StatusDialog({
           <Field label={t("lifecycle.reason")} helper={t("lifecycle.reasonHelp")}>
             <Textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          {error && <TransitionError error={error} t={t} editHref={`/w/${orgId}/listings/${encodeURIComponent(listingId)}/edit`} />}
+          {error && <TransitionError error={error} t={t} editHref={editHref} />}
         </form>
       </DialogContent>
     </Dialog>
   );
 }
 
-function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toApiError>; t: T; editHref: string }) {
+function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toApiError>; t: T; editHref?: string }) {
   // 400: the listing isn't complete enough to publish — list what's missing.
   const missing = Object.entries(error.fields);
   if (error.kind === "validation" && missing.length > 0) {
@@ -382,9 +390,11 @@ function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toAp
             </li>
           ))}
         </ul>
-        <p className="mt-2">
-          <Link className="underline" href={editHref}>{t("lifecycle.incompleteHint")}</Link>
-        </p>
+        {editHref && (
+          <p className="mt-2">
+            <Link className="underline" href={editHref}>{t("lifecycle.incompleteHint")}</Link>
+          </p>
+        )}
       </Alert>
     );
   }

@@ -4769,6 +4769,199 @@
         "conversion": "Conversion",
         "response": "Average first reply"
       }
+    },
+    "listings": {
+      "title": "Listings",
+      "subtitle": "Every listing on RealTron in any status. Approve the ones waiting for review, suspend ones that break the rules.",
+      "search": "Search",
+      "searchHelp": "Title, place, description or reference number.",
+      "filter": {
+        "status": "Status",
+        "any": "Any status"
+      },
+      "count": "{count, plural, =0 {No listings} =1 {1 listing} other {{shown} listings}}",
+      "caption": "Listings",
+      "empty": "No listings yet.",
+      "emptyFiltered": "No listings match these filters.",
+      "untitled": "Untitled listing",
+      "col": {
+        "listing": "Listing",
+        "status": "Status",
+        "place": "Country and city",
+        "checks": "Checks",
+        "score": "AI score",
+        "created": "Added"
+      },
+      "risk": {
+        "low": "Low risk",
+        "medium": "Medium risk",
+        "high": "High risk"
+      },
+      "rescoreAll": {
+        "label": "Score all again",
+        "title": "Score every listing again?",
+        "body": "The AI scores every listing again in the background. It can take a while and uses AI credits.",
+        "done": "Scoring has started. New scores appear as they're ready."
+      },
+      "bulk": {
+        "publish": {
+          "label": "Publish",
+          "title": "{count, plural, =1 {Publish 1 listing?} other {Publish # listings?}}",
+          "body": "Listings waiting for review are approved and go live. Listings that are incomplete or can't be published from their status stay as they are."
+        },
+        "suspend": {
+          "label": "Suspend",
+          "title": "{count, plural, =1 {Suspend 1 listing?} other {Suspend # listings?}}",
+          "body": "They are taken off the site at once and the listers are told why. Only moderators can reinstate them."
+        },
+        "archive": {
+          "label": "Archive",
+          "title": "{count, plural, =1 {Archive 1 listing?} other {Archive # listings?}}",
+          "body": "They are taken off the site. Their listers can bring them back."
+        },
+        "reason": "Reason",
+        "reasonOptional": "Reason (optional)",
+        "reasonHelp": "Kept in each listing's history and shown to the lister.",
+        "reasonRequired": "Enter a reason.",
+        "cancel": "Cancel",
+        "done": "Done",
+        "result": "{succeeded, plural, =0 {No listings changed} =1 {1 listing changed} other {# listings changed}}{failed, plural, =0 {.} other {; # couldn't change:}}"
+      }
+    },
+    "listing": {
+      "back": "All listings",
+      "notFound": "Listing not found",
+      "untitled": "Untitled listing",
+      "rescore": "Score again",
+      "rescored": "Scoring has started. The new score appears when it's ready.",
+      "change": "Change status",
+      "pendingTitle": "Waiting for review",
+      "pendingBody": "Check the listing and publish it, or send it back to draft with a reason.",
+      "suspendedTitle": "Suspended",
+      "suspendedBody": "The listing is off the site. Only a moderator can reinstate it.",
+      "ownership": "Ownership",
+      "organization": "Organization",
+      "openOrganization": "Open the organization",
+      "hasOrganization": "Listed by an organization",
+      "noOrganization": "Private seller",
+      "owner": "Account",
+      "openOwner": "Open the account",
+      "history": "Status history"
+    },
+    "verification": {
+      "title": "Verification",
+      "subtitle": "Requests to check a listing's documents. Passing one marks the listing verified and issues a certificate.",
+      "status": {
+        "pending": "Waiting",
+        "passed": "Passed",
+        "failed": "Failed",
+        "disputed": "Disputed"
+      },
+      "docType": {
+        "fard": "Fard (land record)",
+        "allotment": "Allotment letter",
+        "sale_deed": "Sale deed",
+        "noc": "No-objection certificate",
+        "tax_cert": "Tax certificate",
+        "cnic": "National ID card",
+        "poa": "Power of attorney",
+        "title_deed": "Title deed",
+        "oqood": "Oqood (off-plan contract)",
+        "emirates_id": "Emirates ID",
+        "title_register": "Title register",
+        "land_certificate": "Land certificate",
+        "mortgage_deed": "Mortgage deed",
+        "warranty_deed": "Warranty deed",
+        "title_insurance": "Title insurance",
+        "hoa_docs": "Owners' association papers",
+        "closing_disclosure": "Closing disclosure",
+        "promissory_note": "Promissory note",
+        "drivers_license": "Driver's license",
+        "state_id": "State ID",
+        "passport": "Passport",
+        "driving_licence": "Driving licence",
+        "other": "Other document"
+      },
+      "filter": {
+        "status": "Show",
+        "all": "All requests"
+      },
+      "count": "{count, plural, =0 {No requests} =1 {1 request} other {{shown} requests}}",
+      "caption": "Verification requests",
+      "empty": "No requests.",
+      "emptyPending": "Nothing is waiting for review.",
+      "untitled": "Untitled listing",
+      "col": {
+        "listing": "Listing",
+        "status": "Outcome",
+        "documents": "Documents",
+        "flags": "Warnings",
+        "requested": "Requested"
+      },
+      "noDocuments": "No documents",
+      "flags": "{count, plural, =1 {1 warning} other {# warnings}}",
+      "noteHelp": "Sent to the lister with the outcome. Say what's wrong or missing.",
+      "bulkReject": {
+        "label": "Fail",
+        "title": "{count, plural, =1 {Fail 1 request?} other {Fail # requests?}}",
+        "body": "The listings are marked unverified and each lister gets your note. Requests that were already decided are skipped.",
+        "done": "{count, plural, =0 {No requests were failed: they had already been decided.} =1 {1 request failed.} other {# requests failed.}}"
+      },
+      "back": "Verification queue",
+      "notFound": "Request not found",
+      "review": {
+        "requested": "Requested",
+        "requester": "Requested by",
+        "reviewer": "Decided by",
+        "decided": "Decided",
+        "signal": "Document signal score",
+        "openListing": "Open the listing",
+        "warnings": "Fraud warnings",
+        "notes": "Notes",
+        "documents": "{count, plural, =0 {Documents} =1 {1 document} other {# documents}}",
+        "noDocumentsHelp": "The lister hasn't uploaded any documents for this request."
+      },
+      "decide": {
+        "passed": {
+          "label": "Pass",
+          "title": "Pass this verification?",
+          "body": "The listing is marked verified, its trust certificate is created and the lister is told.",
+          "done": "Passed. The certificate is being created."
+        },
+        "failed": {
+          "label": "Fail",
+          "title": "Fail this verification?",
+          "body": "The listing is marked unverified and the lister gets your note.",
+          "done": "Failed. The lister has been told."
+        },
+        "disputed": {
+          "label": "Dispute",
+          "title": "Mark as disputed?",
+          "body": "The listing shows a disputed warning until the problem is settled. The lister gets your note.",
+          "done": "Marked disputed. The lister has been told."
+        },
+        "noteHelp": "Sent to the lister with the outcome. Say what's wrong or missing."
+      },
+      "document": {
+        "ownerName": "Owner name",
+        "idNumber": "ID number",
+        "address": "Property address",
+        "area": "Area",
+        "authority": "Issued by",
+        "confidence": "Reading confidence",
+        "status": {
+          "clean": "No problems",
+          "suspicious": "Suspicious",
+          "unreadable": "Unreadable"
+        },
+        "nothingRead": "Nothing could be read from this document.",
+        "flags": "{count, plural, =1 {1 warning} other {# warnings}}",
+        "level": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        }
+      }
     }
   },
   "suspended": {

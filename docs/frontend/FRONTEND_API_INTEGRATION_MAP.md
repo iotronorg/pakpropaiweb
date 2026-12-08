@@ -129,20 +129,20 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| List listings | SCR‑ORG‑060, SCR‑ADM‑010 | `properties/` | GET | filters incl. `status`, `purpose`, `category`, `subtype`, `amenities`, `location_id`, `min_price/max_price`, `min_bedrooms`, `min_bathrooms`, `near`+`radius_km`, `bbox`, `ordering` (incl. `distance_km`), `search`, `ref_no`, `type` (legacy), `legal_status`, `min_score` | Ready | FBG‑036 (`expires_before`) |
+| List listings | SCR‑ORG‑060, SCR‑ADM‑010 | `properties/` | GET | filters incl. `status`, `purpose`, `category`, `subtype`, `amenities`, `location_id`, `min_price/max_price`, `min_bedrooms`, `min_bathrooms`, `near`+`radius_km`, `bbox`, `ordering` (incl. `distance_km`), `search`, `ref_no`, `type` (legacy), `legal_status`, `min_score` | Ready — **Used s39 (console)**: without `status` only public listings come back, admins included, so the console names every status | FBG‑036 (`expires_before`) |
 | My listings | SCR‑ORG‑060 | `properties/mine/` | GET | owner/listing agent | Ready | — |
 | Create | SCR‑ORG‑061 | `properties/` | POST | v2 fields: `purpose, category, subtype, title, description, location_id, latitude/longitude, location_precision, size_value, size_unit, plot_size_m2, bedrooms, bathrooms, floor, total_floors, year_built, parking_spaces, pets_allowed, furnished_status, construction_status, price, currency, price_type, price_negotiable, price_on_request, deposit, service_charge, amenities[], attributes{}, status (draft/pending_review/published)`; **`country`** (frontend s12 sends the organization's market — the backend otherwise uses the platform default, FBG‑071) | **Integrated (s12)** — `attributes` rendered from `markets/{code}/` `listing_schema`, replaced whole on PATCH (unknown values left out); 400 `{attributes: {key: [msg]}}` lands on the field | FBG‑071 |
 | Detail / update / delete | SCR‑ORG‑062/063 | `properties/{id}/` | GET/PATCH/DELETE | full detail incl. `status_changed_at`, `published_at`, `expires_at`, `images[]` | Ready | — |
 | Deprecated aliases | — | `area_marla`, `area_unit`, `area_sqm`, `property_type` | — | still accepted/returned | Legacy | **Frontend must stop using before T‑1070g‑2** |
 | Taxonomy | SCR‑ORG‑061 | `properties/taxonomy/?market=&lang=` | GET | categories → subtypes, amenities (localized labels) | Ready | — |
 | Locations | SCR‑ORG‑061 | `locations/` | GET | `?q=` autocomplete incl. aliases; hierarchy | Ready | — |
-| Lifecycle | SCR‑ORG‑066, SCR‑ADM‑011 | `properties/{id}/transitions/` | GET/POST | GET → allowed targets + history; POST `{to, reason}` → 400 preconditions / 403 role / 409 invalid | Ready | — |
+| Lifecycle | SCR‑ORG‑066, SCR‑ADM‑011 | `properties/{id}/transitions/` | GET/POST | GET → allowed targets + history; POST `{to, reason}` → 400 preconditions / 403 role / 409 invalid | Ready — **Used s39 (console)** with `bulk-transition/` | — |
 | Images | SCR‑ORG‑064 | `properties/{id}/upload-images/`, `…/images/reorder/`, `…/images/{image_id}/` | POST/PATCH/DELETE | multipart all‑or‑nothing; `caption`, `alt_text`, width/height, thumbnail | Ready | — |
 | Price history | SCR‑ORG‑062 | `properties/{id}/price-history/` | GET | rows (no actor) | Ready | — |
 | Similar | SCR‑ORG‑062, SCR‑PUB‑011 | `properties/{id}/similar/` | GET | — | Ready | — |
 | Recommended for lead | SCR‑ORG‑011 | `properties/recommended/?lead={id}` | GET | listings with match info | Ready | — |
 | Request verification | SCR‑ORG‑062 | `properties/{id}/request_verification/` | POST | — | Ready | — |
-| Rescore | SCR‑ADM‑011 | `properties/{id}/rescore/`, `properties/rescore-all/` | POST | staff | Ready | — |
+| Rescore | SCR‑ADM‑011 | `properties/{id}/rescore/`, `properties/rescore-all/` | POST | staff | Ready — **Used s39**; answers `{queued}` (schema declares a listing, FBG‑109) | — |
 | AI missing info | SCR‑ORG‑065 | `properties/{id}/ai/missing-info/` | GET | → `{ready_to_publish, completeness_pct, missing[{field,label,severity,message}]}` (no model; not behind the flag) | Ready | — |
 | AI describe | SCR‑ORG‑065 | `properties/{id}/ai/describe/` | POST | → title, description, flagged sentences | Ready (flag, throttle) | — |
 | AI extract | SCR‑ORG‑065 | `properties/{id}/ai/extract/` | POST | `{text}` → field suggestions | Ready (flag, throttle) | — |
@@ -241,7 +241,7 @@
 | Overview figures | SCR‑ADM‑001 | `organizations/?is_active=true`, `agents/?status=pending` (param not in the schema), `verification/queue/?status=pending` (unpaged, `count`), `verification/fraud/stats/`, `moderation/queues/` (global moderators), `sla/status/`, `ai/kill-switches/?active=true` (`IsAIAdmin \| IsOpsAdmin`: exact roles), `ai/costs/?start=`, `security/events/` | GET | **Used s36** (one request per figure, by capability; 403 hides the figure) | FBG‑105 |
 | Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` + `deactivate/`, `mfa-reset/`, `platform-role/` | GET/POST/PATCH (DELETE never used) | **Used s37** — list `?search&role` (unpaged), create, PATCH name/email and `is_active: true` only, audited actions with reasons | FBG‑106 (paging, CNIC in list), FBG‑107 (writes open to read‑only roles, PATCH unaudited) |
 | Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
-| Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready | — |
+| Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready — **Used s39**: `queue/` (unpaged, no single read), `queue/{id}/` PATCH, `bulk-reject/`, `documents/?verification=`; any admin account (FBG‑109) | — |
 | Fraud | SCR‑ADM‑015…017 | `verification/fraud/stats/`, `alerts/`, `blacklist/`, `blacklist/{id}/`, `users/` | GET/POST/DELETE | Ready | — |
 | AI ops | SCR‑ADM‑020…025 | `ai/ops/overview/`, `prompts/`, `prompts/{name}/`, `models/`, `model-prices/`, `tools/`, `evals/`, `evals/{id}/`, `traces/`, `traces/{id}/` | GET/POST | Ready | — |
 | Kill switches | SCR‑ADM‑027 | `ai/kill-switches/`, `…/{id}/release/` | GET/POST | Ready | — |

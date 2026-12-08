@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-08 — Frontend session 39: FE‑ADMIN‑004 (listings and verification)
+
+- Screen inventory: SCR‑ADM‑010…013 built (listings and listing at the existing `/admin/properties` paths, verification queue and review). API map: listing list, lifecycle, rescore and verification rows.
+- Gap FBG‑109 (P1: listing moves and verification decisions open to every admin account; decisions unaudited; queue unpaged with no single read; `rescore` schema) added.
+- Decision FE‑ADR‑055 (workspace lifecycle pieces reused; moves and decisions per the matrix; no listing editing in the console).
+
 ## 2026-12-08 — Frontend session 38: FE‑ADMIN‑003
 
 - Screen inventory: SCR‑ADM‑006…009 built (organizations, organization with feature switches, agent approval, agent). API map: admin organization and agent rows.
