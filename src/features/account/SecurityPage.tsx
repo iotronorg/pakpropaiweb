@@ -26,6 +26,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { signOut } from "@/lib/session/use-session";
 import { cleanTotp } from "@/features/auth/MfaPage";
 import { LOW_RECOVERY_CODES, disableMfa, useMfaStatus } from "@/features/auth/mfa-api";
+import { usePasswordReasons } from "@/features/auth/parts";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { changePassword } from "./account-api";
 import { SessionsCard } from "./SessionsCard";
@@ -184,6 +185,7 @@ type PwField = "current" | "next" | "confirm";
 
 function PasswordCard() {
   const t = useTranslations("accountSecurity");
+  const reasons = usePasswordReasons();
   const [values, setValues] = useState<Record<PwField, string>>({ current: "", next: "", confirm: "" });
   const [errors, setErrors] = useState<Partial<Record<PwField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -217,7 +219,7 @@ function PasswordCard() {
       const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []);
       const newPw = [...list(body.new_password), ...(api.fields.new_password ?? [])];
       const currentPw = [...list(body.current_password), ...(api.fields.current_password ?? [])];
-      if (newPw.length) setErrors({ next: [...new Set(newPw)].join(" ") });
+      if (newPw.length) setErrors({ next: reasons(newPw) }); // Django validator reasons in the page language (FBG-087)
       else if (currentPw.length) setErrors({ current: currentPw[0] });
       else if (api.status === 400) setErrors({ current: t("password.errors.wrongCurrent") });
       else setFormError(errorMessage(err));

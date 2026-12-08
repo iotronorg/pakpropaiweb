@@ -172,18 +172,54 @@ export function PasswordField({ label, value, onChange, error, meter = false, au
 // ── Errors ───────────────────────────────────────────────────────────────
 
 /**
- * Field messages of a 400. Some auth views answer plain `serializer.errors`, which the error envelope
- * doesn't repeat as `fields`, so the body is read too.
+ * Field messages of a 400, every message per field. Some auth views answer plain `serializer.errors`, which
+ * the error envelope doesn't repeat as `fields`, so the body is read too.
  */
-export function serverFields(error: unknown): Record<string, string> {
-  const out: Record<string, string> = {};
+function serverFieldLists(error: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
   const api = toApiError(error);
-  for (const [k, v] of Object.entries(api.fields)) if (v[0]) out[k] = v.join(" ");
+  for (const [k, v] of Object.entries(api.fields)) if (v.length) out[k] = v;
   const body: unknown = isAxiosError(error) && error.response?.status === 400 ? error.response.data : null;
   if (body && typeof body === "object") {
-    for (const [k, v] of Object.entries(body)) if (!out[k] && Array.isArray(v) && v.length && v.every((x) => typeof x === "string")) out[k] = v.join(" ");
+    for (const [k, v] of Object.entries(body)) if (!out[k] && Array.isArray(v) && v.length && v.every((x) => typeof x === "string")) out[k] = v;
   }
   return out;
+}
+
+/** The backend's password reasons (Django validators: agent and organization sign-up, reset, change — FBG-087). */
+const PASSWORD_REASONS: readonly [RegExp, "short" | "numeric" | "common" | "similar"][] = [
+  [/too short/i, "short"],
+  [/entirely numeric/i, "numeric"],
+  [/too common/i, "common"],
+  [/too similar/i, "similar"],
+];
+
+/** Backend password reasons in the page language; a reason we don't know is shown as the backend wrote it. */
+export function usePasswordReasons() {
+  const t = useTranslations("auth.password");
+  return (messages: readonly string[]): string =>
+    [
+      ...new Set(
+        messages.map((m) => {
+          const hit = PASSWORD_REASONS.find(([re]) => re.test(m));
+          return hit ? t(hit[1]) : m;
+        }),
+      ),
+    ].join(" ");
+}
+
+/** Field messages of a 400, one text per field; password fields (`password`, `new_password`) in the page language. */
+export function useServerFields() {
+  const reasons = usePasswordReasons();
+  return (error: unknown): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(serverFieldLists(error)).map(([k, v]) => [k, k === "password" || k === "new_password" ? reasons(v) : v.join(" ")]),
+    );
+}
+
+/** "in 40 seconds" under a minute, else whole minutes rounded up. */
+function waitParts(seconds: number) {
+  return seconds < 60 ? { unit: "seconds" as const, seconds: Math.max(1, Math.ceil(seconds)) } : { unit: "minutes" as const, minutes: Math.ceil(seconds / 60) };
 }
 
 /** Messages for failures that don't depend on the form: too many tries, offline, server error. Else null. */
@@ -191,7 +227,12 @@ export function useCommonError() {
   const t = useTranslations("auth.errors");
   return (error: unknown): string | null => {
     const e = toApiError(error);
-    if (e.kind === "throttled") return e.retryAfterSeconds ? t("throttledFor", { minutes: Math.max(1, Math.ceil(e.retryAfterSeconds / 60)) }) : t("throttled");
+    if (e.kind === "throttled") {
+      // The real wait from the 429 (FBG-088); the shared OTP limit without one is "up to an hour".
+      if (!e.retryAfterSeconds) return t("throttled");
+      const w = waitParts(e.retryAfterSeconds);
+      return w.unit === "seconds" ? t("throttledForSeconds", { seconds: w.seconds }) : t("throttledFor", { minutes: w.minutes });
+    }
     if (e.kind === "network") return t("network");
     if (e.kind === "server") return t("server");
     return null;
@@ -230,7 +271,10 @@ export function CodeField({ value, onChange, error, autoFocus = true }: { value:
   );
 }
 
-/** "Send a new code", off for a minute after each send. `onResend` throws when sending failed. */
+/**
+ * "Send a new code", off for a minute after each send, or for the server's wait after a 429 (FBG-088).
+ * `onResend` throws when sending failed.
+ */
 export function ResendButton({ onResend, onError }: { onResend: () => Promise<unknown>; onError: (e: unknown) => void }) {
   const t = useTranslations("auth.code");
   const [left, setLeft] = useState(RESEND_SECONDS);
@@ -257,13 +301,15 @@ export function ResendButton({ onResend, onError }: { onResend: () => Promise<un
             setResent(true);
             setLeft(RESEND_SECONDS);
           } catch (e) {
+            const wait = toApiError(e);
+            if (wait.kind === "throttled" && wait.retryAfterSeconds) setLeft(wait.retryAfterSeconds);
             onError(e);
           } finally {
             setBusy(false);
           }
         }}
       >
-        {waiting ? t("resendIn", { seconds: left }) : t("resend")}
+        {!waiting ? t("resend") : left < 60 ? t("resendIn", { seconds: left }) : t("resendInMinutes", { minutes: Math.ceil(left / 60) })}
       </Button>
       <p aria-live="polite" className="text-[13px] text-muted">
         {resent ? t("resent") : ""}

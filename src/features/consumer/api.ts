@@ -5,6 +5,7 @@
  *
  *   viewings/{id}/                 the visitor's own viewing (lead.user = caller), 404 otherwise
  *   viewings/{id}/calendar.ics     invite; cancel/ reschedule/{slot_id} feedback/{rating,interested,notes}
+ *   viewings/{id}/feedback/ (GET)  the visitor's earlier answer; 404 when none yet (FBG-101, backend s48)
  *   viewing-slots/?listing&from&days   free slots in the listing's time zone
  *   auth/link-token/exchange/      message link → 30-minute session for that one page (FBG-014)
  *   me/saved-searches/{id}/        GET / PATCH {frequency, is_active}
@@ -22,22 +23,25 @@ import { viewingSlotsRetrieve } from "@/lib/api/generated/endpoints/viewing-slot
 import {
   viewingsCancelCreate,
   viewingsFeedbackCreate,
+  viewingsFeedbackRetrieve,
   viewingsRescheduleCreate,
   viewingsRetrieve,
 } from "@/lib/api/generated/endpoints/viewings/viewings";
 import type { ListingSummary } from "@/lib/api/generated/model/listingSummary";
+import type { Feedback } from "@/lib/api/generated/model/feedback";
 import type { FeedbackRequest } from "@/lib/api/generated/model/feedbackRequest";
 import type { PatchedSavedSearchEditRequest } from "@/lib/api/generated/model/patchedSavedSearchEditRequest";
 import type { SavedSearch } from "@/lib/api/generated/model/savedSearch";
 import type { SlotList } from "@/lib/api/generated/model/slotList";
 import type { Viewing } from "@/lib/api/generated/model/viewing";
 
-export type { SavedSearch, SlotList, Viewing };
+export type { Feedback, SavedSearch, SlotList, Viewing };
 
 const enc = encodeURIComponent;
 
 export const consumerKeys = {
   viewing: (id: string) => ["consumer", "viewing", id] as const,
+  feedback: (id: string) => ["consumer", "feedback", id] as const,
   slots: (listing: string, from: string) => ["consumer", "slots", listing, from] as const,
   savedSearch: (id: string) => ["consumer", "saved-search", id] as const,
   matches: (id: string) => ["consumer", "matches", id] as const,
@@ -90,7 +94,28 @@ export const useCancelViewing = (id: string) => useViewingWrite<void>(id, () => 
 export const useRescheduleViewing = (id: string) => useViewingWrite<string>(id, (slot_id) => viewingsRescheduleCreate(enc(id), { slot_id }));
 
 export function useViewingFeedback(id: string) {
-  return useMutation({ mutationFn: (body: FeedbackRequest) => viewingsFeedbackCreate(enc(id), body) });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FeedbackRequest) => viewingsFeedbackCreate(enc(id), body),
+    onSuccess: (saved) => qc.setQueryData(consumerKeys.feedback(id), saved),
+  });
+}
+
+/** The visitor's earlier answer, or null when there is none yet (404). */
+export function useEarlierFeedback(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: consumerKeys.feedback(id),
+    queryFn: async ({ signal }): Promise<Feedback | null> => {
+      try {
+        return await viewingsFeedbackRetrieve(enc(id), { signal });
+      } catch (e) {
+        if (toApiError(e).kind === "not_found") return null;
+        throw e;
+      }
+    },
+    enabled,
+    retry: false,
+  });
 }
 
 /** Free slots for a week from `from` (YYYY-MM-DD in the listing's zone). */

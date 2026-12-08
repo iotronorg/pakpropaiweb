@@ -32,7 +32,8 @@ beforeEach(() => {
 const ZONE = "Asia/Karachi";
 const row = (id: string, extra: Partial<InboxRow> = {}): InboxRow => ({
   kind: "whatsapp", id, lead_id: "L1", contact: { name: "Ali Khan", phone: "+923001112222", contact_withheld: false },
-  assigned_agent: { id: 7, name: "Sara Agent" }, controller: "ai", controlled_by: null, needs_reply: false,
+  // The backend sends the agent's numeric id; its schema says string (FBG-111). Nothing reads the id.
+  assigned_agent: { id: 7 as unknown as string, name: "Sara Agent" }, controller: "ai", controlled_by: null, needs_reply: false,
   handoff_requested_at: null, last_message: { direction: "in", preview: "Can I visit tomorrow?", at: "2026-12-02T09:00:00Z" },
   unread_count: 0, window_expires_at: "2026-12-03T09:00:00Z", window_open: true, opted_out: false, ...extra,
 });

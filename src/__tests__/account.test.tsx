@@ -201,7 +201,7 @@ describe("password", () => {
     fill("wrong", "new-pass-22");
     expect(await screen.findByText("Your current password is incorrect.")).toBeInTheDocument();
     fill("old-pass-1", "password123");
-    expect(await screen.findByText("This password is too common.")).toBeInTheDocument();
+    expect(await screen.findByText("That password is too common. Choose a less obvious one.")).toBeInTheDocument(); // FBG-087, page language
     fill("old-pass-1", "new-pass-22");
     expect(await screen.findByText("Password changed")).toBeInTheDocument();
     expect(sent.at(-1)).toEqual({ current_password: "old-pass-1", new_password: "new-pass-22" });

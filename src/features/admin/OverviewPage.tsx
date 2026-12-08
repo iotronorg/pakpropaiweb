@@ -217,13 +217,13 @@ export function OverviewPage() {
           show={canCosts}
           query={costs}
           label={t("aiCost")}
-          href="/admin/cost-governance"
+          href="/admin/ai/costs"
           value={(c) =>
             c.costs.length === 0 ? formatMoney(0, "USD", { locale }) : c.costs.map((row) => formatMoney(row.total, row.currency, { locale })).join(" · ")
           }
           hint={(c) => (c.unpriced > 0 ? t("aiCostUnpriced", { count: c.unpriced }) : t("aiCostHint", { count: c.conversations }))}
         />
-        <Figure show={canKill} query={kill} label={t("killSwitches")} value={n} hint={(v) => (v > 0 ? t("killSwitchesOn") : t("killSwitchesOff"))} attention={(v) => v > 0} />
+        <Figure show={canKill} query={kill} label={t("killSwitches")} href="/admin/ai/kill-switches" value={n} hint={(v) => (v > 0 ? t("killSwitchesOn") : t("killSwitchesOff"))} attention={(v) => v > 0} />
         <Figure
           show={canSystem}
           query={circuits}

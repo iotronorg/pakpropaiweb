@@ -19,6 +19,8 @@
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { inboxRetrieve, inboxWhatsappRetrieve } from "@/lib/api/generated/endpoints/inbox/inbox";
+import type { InboxRow } from "@/lib/api/generated/model/inboxRow";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 
@@ -29,25 +31,8 @@ const INBOX_PAGE = 30;
 const POLL_LIST = 30_000;
 const POLL_OPEN = 10_000;
 
-export type InboxRow = {
-  kind: "whatsapp" | "thread";
-  /** WhatsApp session id or thread id. */
-  id: string;
-  lead_id: string | null;
-  contact: { name: string | null; phone: string | null; contact_withheld: boolean };
-  assigned_agent: { id: number; name: string } | null;
-  controller: "ai" | "agent" | "blocked" | string;
-  controlled_by: { id: string; name: string | null } | null;
-  needs_reply: boolean;
-  handoff_requested_at: string | null;
-  last_message: { direction: "in" | "out"; preview: string; at: string } | null;
-  unread_count: number;
-  window_expires_at: string | null;
-  window_open: boolean | null;
-  opted_out: boolean;
-  subject?: string;
-  status?: string;
-};
+/** One inbox row (typed since backend s48, FBG-094). `kind` whatsapp: `id` is the session id; thread: the thread id. */
+export type { InboxRow };
 export type Author = "person" | "team" | "automated";
 export type Message = {
   id: string | number;
@@ -97,12 +82,7 @@ export function useInbox(orgId: WorkspaceOrgId, filter: InboxFilter, q: string) 
     queryKey: inboxKeys.list(orgId, filter, q),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
-      api
-        .get<{ results: InboxRow[]; next_cursor: string | null }>("/inbox/", {
-          params: { limit: INBOX_PAGE, ...(filter !== "all" ? { filter } : {}), ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) },
-          signal,
-        })
-        .then((r) => r.data),
+      inboxRetrieve({ limit: INBOX_PAGE, ...(filter !== "all" ? { filter } : {}), ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) }, { signal }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     refetchInterval: POLL_LIST,
   });
@@ -113,7 +93,7 @@ export function useConversation(orgId: WorkspaceOrgId, id: string, enabled: bool
   return useQuery<InboxRow>({
     // Under "list" so that marking it read refreshes it too.
     queryKey: [...inboxKeys.all(orgId), "list", "one", id],
-    queryFn: ({ signal }) => api.get<InboxRow>(`/inbox/whatsapp/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
+    queryFn: ({ signal }) => inboxWhatsappRetrieve(encodeURIComponent(id), { signal }),
     enabled,
     retry: false,
     refetchInterval: POLL_LIST,

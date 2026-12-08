@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * SCR-AUTH-005 organization registration (FE-AUTH-005), against pakpropai@c045d69 apps/organizations/views:
- *   organizations/register/ → 201 {otp_required, phone}; the account and organization exist from here on
+ * SCR-AUTH-005 organization registration (FE-AUTH-005, FE-AUTH-008), against pakpropai@14b6d73 apps/organizations/views:
+ *   organizations/register/ → 201 {otp_required, phone}; the account and organization exist from here on.
+ *     400 `password: [reasons]` for common, numeric or too-similar passwords (FBG-087), shown in the page language
  *   organizations/register/verify-otp/ {phone, code} → answers like a sign-in, with the auth cookies
- * A new code can't be sent (FBG-086: no endpoint issues an `org_registration` code), so the code step offers
- * signing in with the new password instead.
+ *   auth/otp/send/ {phone, purpose: "org_registration"} → a new code while the sign-up waits for one (FBG-086);
+ *     any other number gets the same 200. Signing in with the new password stays offered too.
  */
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -18,10 +19,10 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert } from "@/components/ui/Surface";
-import { api, registerOrganization, verifyOrgRegistrationOtp } from "@/lib/api";
+import { api, registerOrganization, sendOtp, verifyOrgRegistrationOtp } from "@/lib/api";
 import { isPlausiblePhone, PHONE_COUNTRIES } from "@/lib/format/phone";
 import { DEFAULT_MARKET, FALLBACK_MARKETS, type MarketCode } from "@/lib/market/fallback";
-import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, serverFields, useCommonError, TermsNote } from "./parts";
+import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, TermsNote, useCommonError, useServerFields } from "./parts";
 import { useCompleteSignIn } from "./use-complete-sign-in";
 
 const ORG_TYPES = ["agency", "brokerage", "developer", "community_development", "enterprise"] as const;
@@ -39,6 +40,7 @@ export function OrgRegisterPage() {
   const t = useTranslations("auth");
   const locale = useLocale();
   const common = useCommonError();
+  const serverFields = useServerFields();
   const [v, setV] = useState<Record<FieldName, string>>({ org_name: "", org_type: "agency", country: "", admin_name: "", email: "", phone: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -202,6 +204,7 @@ function OrgCode({ phone }: { phone: string }) {
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>
           {t("org.verify")}
         </Button>
+        <ResendButton onResend={() => sendOtp(phone, "org_registration")} onError={(e) => setError(common(e) ?? t("code.sendFailed"))} />
         <Alert tone="info" title={t("org.noCodeTitle")}>
           {t.rich("org.noCode", { link: (c) => <Link className={linkClass} href="/login">{c}</Link> })}
         </Alert>

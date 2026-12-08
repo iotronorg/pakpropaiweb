@@ -1,6 +1,6 @@
 /**
  * Smoke: consumer pages reached from messages (FE-PUB-003) — the visitor's viewing (change time),
- * feedback after the visit, a message link, and an alert's stop link signed out.
+ * feedback after the visit (an earlier answer read back), a message link, and an alert's stop link signed out.
  */
 import { expect, test } from "@playwright/test";
 import { expectDirection, expectNoHorizontalScroll, mockApi, msg, signIn, watchErrors } from "../support/api";
@@ -52,20 +52,22 @@ test("the visitor sees their viewing and moves it to another time", async ({ pag
   errors.expectClean();
 });
 
-test("after the visit, the visitor sends feedback", async ({ page }, info) => {
+test("after the visit, the visitor sees an earlier answer and sends it again", async ({ page }, info) => {
   const errors = watchErrors(page);
   await signIn(page, {
     role: null,
     account: "client",
     routes: {
       [`viewings/${ID}/`]: viewing(-3),
-      [`viewings/${ID}/feedback/`]: { side: "user", rating: 5, interested: true, notes: "", updated_at: "2026-12-07T10:00:00Z" },
+      // GET reads the earlier answer back (FBG-101); POST answers the same.
+      [`viewings/${ID}/feedback/`]: { side: "user", rating: 4, interested: true, notes: "", updated_at: "2026-12-07T10:00:00Z" },
     },
   });
   await page.goto(`/viewings/${ID}/feedback`);
   await expect(page.getByRole("heading", { level: 1, name: msg(info, "consumer.feedback.title") })).toBeVisible();
+  await expect(page.getByLabel(msg(info, "consumer.feedback.stars.4"))).toBeChecked();
   await page.getByLabel(msg(info, "consumer.feedback.stars.5")).check();
-  await page.getByRole("button", { name: msg(info, "consumer.feedback.send") }).click();
+  await page.getByRole("button", { name: msg(info, "consumer.feedback.update") }).click();
   await expect(page.getByText(msg(info, "consumer.feedback.thanks"))).toBeVisible();
   await expectNoHorizontalScroll(page);
   errors.expectClean();

@@ -1206,3 +1206,29 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑MOD‑003 complete; stack and servers stopped; sessions 40–41 uncommitted.
 
 **Next session starts with:** FE‑AUTH‑008 (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 42 — 2026‑12‑08
+
+**Objective:** continue after session 41 — FE‑AUTH‑008 (sign‑in pages on the backend s48 contracts), then the next ready tasks, FE‑PUB‑006 and (after the owner said "continue", twice) FE‑CRM‑014 and FE‑ADMIN‑005, then (a third "continue") FE‑ADMIN‑006.
+
+**Starting state:** HEAD `79c8723` (sessions 40 and 41 committed by the owner as "session 39 completed"); tree clean. Backend `pakpropai` now at `14b6d73` (session 48 committed). Checked: the schema exported from `14b6d73` is byte‑identical to `openapi/openapi.yaml`; session 41's moderation work present and its tests pass.
+
+**Tasks completed:** FE‑AUTH‑008 (KI‑FE‑098, KI‑FE‑099 fixed); FE‑PUB‑006 (KI‑FE‑106/107/108 narrowed to their non‑backend parts); FE‑CRM‑014 (templates from the organization's approved list with previews for every role, typed inbox, real plan usage); FE‑ADMIN‑005 (AI console: overview, traces, costs, kill switches; legacy cost page retired). New backend gaps FBG‑111, FBG‑112 (P3); KI‑FE‑116 (owner decision).
+
+**Files modified:** `src/lib/api/errors.ts`, `src/features/auth/{parts.tsx,OrgRegisterPage.tsx,AgentRegisterPage.tsx,ForgotPasswordPage.tsx}`, `src/features/account/SecurityPage.tsx`, `src/features/public-listing/ListingPage.tsx`, `src/features/consumer/{api.ts,FeedbackPage.tsx,SavedSearchPage.tsx,thread-api.ts}`, `src/features/compare/data.ts`, `src/features/inbox/{template-api.ts,TemplateDialog.tsx,api.ts,InboxPage.tsx}`, `src/features/home/{api.ts,widgets-v2.tsx}`, `src/features/admin/{ai-api.ts,AiPages.tsx,sections.ts,OverviewPage.tsx,index.ts}`, `src/app/admin/ai/**`, `src/app/admin/cost-governance/page.tsx`, messages en/ur/ar, tests `src/__tests__/{auth-pages,account,public-listing,consumer,consumer-thread,compare,inbox-reply,inbox,home-dashboard,admin-ai,admin-console}.test.tsx`, smoke `tests/smoke/{consumer,admin-ai}.spec.ts`, smoke `tests/smoke/consumer.spec.ts`; trackers, gap analysis, API map.
+
+**Bugs fixed:** KI‑FE‑098 (organization sign‑up couldn't send a new code), KI‑FE‑099 (too many tries said "up to an hour" instead of the real wait). Backend password reasons were shown in English on Urdu/Arabic pages — now translated. The feedback page's and template dialog's errors were English in Urdu/Arabic (KI‑FE‑102, these screens). Agents and other non‑business accounts had no template preview and typed values blind; Home showed only limits for agents and listings. The legacy AI cost page showed 24‑hour estimates and a "Save limits" button that saved nothing.
+
+**Tests executed:** TESTING_STATUS session 42 (final: Jest 830/830, E2E 169 + 1 legacy skip, tsc, lint:new, full lint 42 old problems (46 before; the retired cost page had 4), api:check, build; live: FE‑AUTH‑008 11/12 checks, FE‑PUB‑006 21/21, FE‑CRM‑014 16/16 + Arabic 375 px, FE‑ADMIN‑005 35/35, all on an isolated `14b6d73` backend).
+
+**Decisions:** none new (FE‑ADR‑056 applies). Shared `useServerFields`/`usePasswordReasons` replace `serverFields` in the auth pages (removed, no callers left). The public listing uses the backend's `whatsapp_url` as is (its prefilled text is English; the backend matches the reference in it). Thread text messages stay JSON (the generated call is multipart only). The template dialog shows Meta language codes as names in the page language (with the code).
+
+**Problems encountered:** dev settings raise the OTP send limit to 60/hour, so the first live run never got a 429 — repeated with a scratchpad settings overlay restoring 3/hour (backend repo untouched). Playwright's `isVisible({timeout})` doesn't wait; the first script raced the answers (script fixed). A Jest test that switched to fake timers mid‑request hung the request; fake timers now cover the whole test. The first E2E run was a 6.5‑minute cold run where 11 tests in unrelated specs didn't pass first time; repeat runs passed. One full Jest run had `account-sessions` fail to load (KI‑FE‑115, not reproduced). The FE‑PUB‑006 seed put UAE place ids in a PK saved search, so its matches request answered 400 ("Unknown: 2, 69") — a seed artefact; the places themselves showed. The consumer smoke mock answers GET and POST alike, so it now covers the earlier‑answer path.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014 and FE‑ADMIN‑005 complete; isolated stack and `next start` stopped; scratchpad symlink removed; live scripts, seed and settings overlay in the scratchpad only; backend repo clean; session 42 uncommitted.
+
+**Continued — FE‑ADMIN‑006:** compliance desk built (screenings + detail, sanctions list, privacy operations with a confirmed erasure; legacy pages replaced, `privacy-operations` redirects; shared `OrgPicker`). FE‑ADR‑058; gaps FBG‑113…118. Checks: Jest 838/838, E2E 175 + 1 skip, tsc, lint:new, full lint 40 old, api:check, build; live 26/26. Unused `Combobox` import in `AiPages.tsx` removed after the picker moved. PII labels follow the backend's pattern names (`card`, `account`). Stack torn down; backend repo clean.
+
+**Next session starts with:** FE‑ADMIN‑007 (see DEVELOPMENT_STATUS "Exact next action").

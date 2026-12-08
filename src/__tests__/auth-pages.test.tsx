@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { OrgRegisterPage } from "@/features/auth/OrgRegisterPage";
 import { cleanCode, passwordIssue, passwordStrength, RESEND_SECONDS, ResendButton } from "@/features/auth/parts";
+import { ApiError } from "@/lib/api/errors";
 import { clearMfaChallenge, getMfaChallenge } from "@/lib/session/mfa-challenge";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
@@ -92,6 +93,10 @@ describe("sign in", () => {
     await password(() => HttpResponse.json({ detail: "x" }, { status: 429, headers: { "Retry-After": "600" } }));
     expect(await screen.findByText(/Try again in 10 minutes/)).toBeInTheDocument();
   });
+  it("reads the wait from the body when the header can't be read (FBG-088), seconds under a minute", async () => {
+    await password(() => HttpResponse.json({ detail: "x", retry_after: 42 }, { status: 429 }));
+    expect(await screen.findByText(/Try again in 42 seconds/)).toBeInTheDocument();
+  });
   it("asks for both fields without calling the API", () => {
     renderWithProviders(<LoginPage />);
     click("Sign in");
@@ -145,6 +150,23 @@ it("a new code can be asked for after a minute", async () => {
   }
 });
 
+it("after a 429 the new-code button waits the server's time (FBG-088)", async () => {
+  jest.useFakeTimers();
+  try {
+    const onError = jest.fn();
+    const onResend = jest.fn().mockRejectedValue(new ApiError({ status: 429, code: "throttled", message: "x", retryAfterSeconds: 300 }));
+    renderWithProviders(<ResendButton onResend={onResend} onError={onError} />);
+    act(() => void jest.advanceTimersByTime(RESEND_SECONDS * 1000));
+    await act(async () => void click("Send a new code"));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "New code in 5 min" })).toBeDisabled();
+    act(() => void jest.advanceTimersByTime(250 * 1000));
+    expect(screen.getByRole("button", { name: "New code in 50 s" })).toBeDisabled();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 describe("forgot password", () => {
   async function toConfirm() {
     server.use(http.post(apiUrl("/auth/password/reset/request/"), () => HttpResponse.json({ detail: "ok" })));
@@ -170,7 +192,8 @@ describe("forgot password", () => {
     type(/^New password/, "password1");
     type(/^Confirm password/, "password1");
     click(/Save password/);
-    expect(await screen.findByText("This password is too common.")).toBeInTheDocument();
+    // Django's reason in the page language (FBG-087).
+    expect(await screen.findByText("That password is too common. Choose a less obvious one.")).toBeInTheDocument();
     expect(screen.getByLabelText(/6-digit code/)).toHaveValue("123456");
   });
 });
@@ -204,12 +227,47 @@ describe("organization registration", () => {
     click("Create workspace");
     type2(await screen.findByLabelText(/6-digit code/), "123456");
     expect(body).toEqual({ org_name: "Apex", org_type: "agency", country: "PK", admin_name: "Alice", email: "a@apex.co", phone: PHONE, password: "Fresh!Pass2027" });
-    // No "send a new code": the backend can't send one here.
-    expect(screen.queryByRole("button", { name: /new code/i })).toBeNull();
+    // A new code comes from auth/otp/send/ (FBG-086) after the minute; signing in stays offered.
+    expect(screen.getByRole("button", { name: /New code in/ })).toBeDisabled();
     expect(screen.getByRole("link", { name: "sign in" })).toHaveAttribute("href", "/login");
     click("Verify and continue");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login/mfa/setup"));
     expect(credentials).toBe("include");
+  });
+  it("sends a new sign-up code with the org_registration purpose (FBG-086)", async () => {
+    markets();
+    const sent: unknown[] = [];
+    server.use(
+      http.post(apiUrl("/organizations/register/"), () => HttpResponse.json({ otp_required: true, phone: PHONE }, { status: 201 })),
+      http.post(apiUrl("/auth/otp/send/"), async ({ request }) => (sent.push(await request.json()), HttpResponse.json({ message: "ok", phone: PHONE }))),
+    );
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      renderWithProviders(<OrgRegisterPage />);
+      await fill();
+      click("Create workspace");
+      await screen.findByLabelText(/6-digit code/);
+      act(() => void jest.advanceTimersByTime(RESEND_SECONDS * 1000));
+      await act(async () => void click("Send a new code"));
+      await waitFor(() => expect(sent).toEqual([{ phone: PHONE, purpose: "org_registration" }]));
+      expect(await screen.findByText(/New code requested/)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+  it("shows the backend's password reasons in the page language (FBG-087)", async () => {
+    markets();
+    server.use(
+      http.post(apiUrl("/organizations/register/"), () =>
+        apiError(400, "validation_error", "x", { password: ["The password is too similar to the email address.", "This password is too common.", "Something new."] }),
+      ),
+    );
+    renderWithProviders(<OrgRegisterPage />);
+    await fill();
+    click("Create workspace");
+    expect(
+      await screen.findByText("That password is too close to your name, email or phone. That password is too common. Choose a less obvious one. Something new."),
+    ).toBeInTheDocument();
   });
   it("marks empty fields, warns about countries without settings, shows server field errors", async () => {
     markets();

@@ -11,13 +11,13 @@
  *       shared_amenities (keys), best {lowest_price, lowest_price_per_m2, largest, newest_listing} → a
  *       listing id or null (tied / unknown / not comparable), unavailable (ids no longer public), fx.
  *
- * Amenities come as keys only. Their labels come from each listing's public page (`labels` per
- * language), read through the same cache; a key without one is shown tidied up.
+ * Amenities come as keys; their labels per language come in the same answer (`amenity_labels`, backend s48,
+ * FBG-103). A key without one is shown tidied up.
  */
 import type { Comparison } from "@/lib/api/generated/model/comparison";
 import type { ComparedListing } from "@/lib/api/generated/model/comparedListing";
 import type { ComparedMoney } from "@/lib/api/generated/model/comparedMoney";
-import { getPublicListing, publicGet } from "@/features/public-listing/data";
+import { publicGet } from "@/features/public-listing/data";
 
 export type { Comparison, ComparedListing, ComparedMoney };
 
@@ -84,25 +84,10 @@ export async function getComparison(ids: string[], currency: string | null): Pro
     if (res.status === 400) return { kind: "invalid" };
     if (!res.ok) return { kind: "error" };
     const comparison = (await res.json()) as Comparison;
-    return { kind: "found", comparison, amenityLabels: await amenityLabels(comparison) };
+    return { kind: "found", comparison, amenityLabels: comparison.amenity_labels ?? {} };
   } catch {
     return { kind: "error" };
   }
-}
-
-/** key → {language → label}, from the listings' own public pages (only when there are amenities to name). */
-async function amenityLabels(c: Comparison): Promise<Record<string, Record<string, string>>> {
-  const wanted = new Set([...c.shared_amenities, ...c.items.flatMap((i) => i.amenities_only_here)]);
-  if (wanted.size === 0) return {};
-  const pages = await Promise.all(c.items.map((i) => getPublicListing(i.listing.slug || i.listing.id)));
-  const out: Record<string, Record<string, string>> = {};
-  for (const p of pages) {
-    if (p.kind !== "found") continue;
-    for (const a of p.listing.amenities) {
-      if (wanted.has(a.key) && a.labels && typeof a.labels === "object") out[a.key] = a.labels as Record<string, string>;
-    }
-  }
-  return out;
 }
 
 export function amenityLabel(key: string, labels: Record<string, Record<string, string>>, locale: string): string {

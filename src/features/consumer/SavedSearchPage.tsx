@@ -4,6 +4,8 @@
  * SCR-PUB-014 saved search. The alert's stop link (`?stop=` token) works without signing in: one
  * button pauses the search. Signed in: the search's alerts (frequency, pause/resume), what it looks
  * for, and what matches now. The channel can't be changed here (it needs the person's consent again).
+ * What it looks for: chips in the page language from `criteria`, with the places by name (`places`, FBG-100);
+ * the backend's `summary` (English) only when the criteria give no chip.
  */
 import { BellOff, BellRing } from "lucide-react";
 import Link from "next/link";
@@ -111,14 +113,15 @@ function StopCard({ token, onStopped }: { token: string; onStopped: () => void }
   );
 }
 
-function criteriaChips(c: Record<string, unknown>, t: ReturnType<typeof useTranslations>, locale: AppLocale): string[] {
+function criteriaChips(c: Record<string, unknown>, places: readonly { name: string }[], t: ReturnType<typeof useTranslations>, locale: AppLocale): string[] {
   const chips: string[] = [];
   const s = (v: unknown) => (typeof v === "string" && v ? v : null);
   const o = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
   const purpose = s(c.purpose);
   if (purpose) chips.push(t.has(`saved.purpose.${purpose}`) ? t(`saved.purpose.${purpose}`) : purpose);
+  for (const p of places) if (p.name) chips.push(p.name);
   const where = s(o(c.location).free_text);
-  if (where) chips.push(where);
+  if (where && !places.some((p) => p.name === where)) chips.push(where);
   const price = o(c.price);
   const cur = s(price.currency);
   const money = (v: unknown) => (typeof v === "number" ? (cur ? formatMoney(v, cur, { locale, compact: true }) : formatNumber(v, { locale })) : null);
@@ -130,14 +133,14 @@ function criteriaChips(c: Record<string, unknown>, t: ReturnType<typeof useTrans
   if (typeof beds === "number" && beds > 0) chips.push(t("saved.beds", { count: beds }));
   const keywords = s(c.keywords);
   if (keywords) chips.push(`“${keywords}”`);
-  return chips;
+  return [...new Set(chips)];
 }
 
 function Details({ search: s, locale }: { search: SavedSearch; locale: AppLocale }) {
   const t = useTranslations("consumer");
   const edit = useEditSavedSearch(s.id);
   const matches = useMatches(s);
-  const chips = criteriaChips((s.criteria ?? {}) as Record<string, unknown>, t, locale);
+  const chips = criteriaChips((s.criteria ?? {}) as Record<string, unknown>, s.places ?? [], t, locale);
   const paused = !s.is_active;
   const reason = paused ? (["user", "unsubscribed", "criteria"].includes(s.paused_reason) ? t(`saved.pausedReason.${s.paused_reason}`) : t("saved.pausedReason.user")) : null;
 
@@ -158,6 +161,7 @@ function Details({ search: s, locale }: { search: SavedSearch; locale: AppLocale
             ))}
           </ul>
         )}
+        {chips.length === 0 && s.summary && <p className="text-sm text-muted">{s.summary}</p>}
       </header>
 
       <Card className="space-y-4 p-4">

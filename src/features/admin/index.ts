@@ -12,3 +12,5 @@ export { ListingsAdminPage } from "./ListingsAdminPage";
 export { ListingAdminDetailPage } from "./ListingAdminDetailPage";
 export { VerificationQueuePage, VerificationReviewPage } from "./VerificationPages";
 export { FraudPage, BlacklistPage, FlaggedUsersPage } from "./FraudPages";
+export { AiOverviewPage, AiTracesPage, AiTraceDetailPage, AiCostsPage, AiKillSwitchesPage } from "./AiPages";
+export { ScreeningsPage, ScreeningDetailPage, SanctionsPage, PrivacyPage } from "./CompliancePages";

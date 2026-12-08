@@ -24,6 +24,7 @@ import {
   threadsBlockDestroy,
   threadsCloseCreate,
   threadsList,
+  threadsMessagesCreate,
   threadsMessagesList,
   threadsReadCreate,
   threadsReportCreate,
@@ -108,9 +109,8 @@ function useThreadWrite<A>(id: string, write: (arg: A) => Promise<Thread>) {
 export const useMarkRead = (id: string) => useThreadWrite<void>(id, () => threadsReadCreate(enc(id)));
 export const useSharing = (id: string) => useThreadWrite<boolean>(id, (share) => threadsSharingCreate(enc(id), { share }));
 export const useCloseThread = (id: string) => useThreadWrite<void>(id, () => threadsCloseCreate(enc(id)));
-// Both answer the thread (200); the generated DELETE is typed void (its schema names no body).
-export const useBlock = (id: string) =>
-  useThreadWrite<boolean>(id, (block) => (block ? threadsBlockCreate(enc(id)) : (threadsBlockDestroy(enc(id)) as unknown as Promise<Thread>)));
+// Both answer the thread (200; the DELETE is typed since backend s48, FBG-102).
+export const useBlock = (id: string) => useThreadWrite<boolean>(id, (block) => (block ? threadsBlockCreate(enc(id)) : threadsBlockDestroy(enc(id))));
 
 export function useReport(id: string) {
   return useMutation({ mutationFn: (body: ReportThreadRequest) => threadsReportCreate(enc(id), body) });
@@ -119,8 +119,10 @@ export function useReport(id: string) {
 export type Outgoing = { body: string; files: File[]; key: string };
 
 /**
- * Send a message. Photos go as multipart (the generated call is JSON only). One Idempotency-Key per
- * message: a retry of the same send isn't posted twice.
+ * Send a message. With photos through the generated multipart call (documented since backend s48, FBG-102);
+ * text alone as JSON (the generated call is multipart only; the backend takes both). One Idempotency-Key
+ * per message: a retry of the same send isn't posted twice. The headers are given whole because the options
+ * replace the generated call's headers, and the shared client's default type is JSON.
  */
 export function useSendMessage(id: string) {
   const qc = useQueryClient();
@@ -128,10 +130,7 @@ export function useSendMessage(id: string) {
     mutationFn: async ({ body, files, key }: Outgoing) => {
       const headers = { "Idempotency-Key": key };
       if (files.length === 0) return (await api.post<ThreadMessage>(`/threads/${enc(id)}/messages/`, { body }, { headers })).data;
-      const form = new FormData();
-      if (body) form.append("body", body);
-      for (const f of files) form.append("files", f);
-      return (await api.post<ThreadMessage>(`/threads/${enc(id)}/messages/`, form, { headers: { ...headers, "Content-Type": "multipart/form-data" } })).data;
+      return threadsMessagesCreate(enc(id), { ...(body ? { body } : {}), files }, { headers: { ...headers, "Content-Type": "multipart/form-data" } });
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: threadKeys.one(id) });

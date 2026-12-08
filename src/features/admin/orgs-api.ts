@@ -189,3 +189,16 @@ export function useDecideAgent() {
       Promise.all([qc.invalidateQueries({ queryKey: agentKeys.all }), qc.invalidateQueries({ queryKey: ["admin", "overview"] })]),
   });
 }
+
+/** Organizations by name, for console filters and forms (first page of the console list). */
+export type OrgOption = { id: string; name: string };
+
+export function useOrgSearch(q: string, enabled: boolean) {
+  return useQuery<OrgOption[]>({
+    queryKey: [...orgKeys.all, "search", q] as const,
+    queryFn: ({ signal }) => organizationsList({ page: 1, ...(q ? { search: q } : {}) }, { signal }).then((r) => r.results.map((o) => ({ id: String(o.id), name: o.name }))),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+

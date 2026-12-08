@@ -158,6 +158,30 @@ describe("thread page", () => {
     expect(screen.getByRole("button", { name: "Add photos" })).toBeEnabled();
   });
 
+  it("a photo goes as multipart through the typed call, with the text and an Idempotency-Key (FBG-102)", async () => {
+    let got: { type: string | null; key: string | null; body: FormDataEntryValue | null; files: number } | null = null;
+    serve(thread({ contacts_shared: true, counterpart: { name: "Acme Estates", phone: "+92 300 7654321" } }), []);
+    server.use(
+      http.post(apiUrl(`/threads/${ID}/messages/`), async ({ request }) => {
+        const type = request.headers.get("content-type");
+        const form = await request.formData();
+        got = { type, key: request.headers.get("Idempotency-Key"), body: form.get("body"), files: form.getAll("files").length }; // jsdom loses the file name on re-parsing
+        return HttpResponse.json(msg("m9", "user", "Kitchen"), { status: 201 });
+      }),
+    );
+    const { container } = renderWithProviders(<ThreadEntry id={ID} />, { session: client });
+    await screen.findByRole("button", { name: "Add photos" });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "kitchen.jpg", { type: "image/jpeg" })] } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your message" }), { target: { value: "Kitchen" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(got).not.toBeNull());
+    expect(got!.type).toMatch(/^multipart\/form-data/);
+    expect(got!.key).toBeTruthy();
+    expect(got!.body).toBe("Kitchen");
+    expect(got!.files).toBe(1);
+  });
+
   it("start sharing shows the consent text and posts share: true", async () => {
     const bodies: unknown[] = [];
     let sharing = false;

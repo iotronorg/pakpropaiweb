@@ -192,6 +192,42 @@ describe("page", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("Ask on WhatsApp opens the backend's contact link, says who answers, hides without one (FBG-098)", async () => {
+    const url = "https://wa.me/923001234567?text=Hi%2C%20I%20am%20interested%20in%20listing%20RT-LHR-1.";
+    const org = { ...LISTING, contact: { channel: "organization", whatsapp_url: url, prefilled_text: "x" } } as PublicListing;
+    const { unmount } = renderWithProviders(await ListingPage({ listing: org, signedIn: false }));
+    expect(screen.getByRole("link", { name: "Ask on WhatsApp" })).toHaveAttribute("href", url);
+    expect(screen.getByText(messages.publicListing.contactOrganization)).toBeInTheDocument();
+    unmount();
+    const platform = { ...org, contact: { ...org.contact!, channel: "platform" } } as PublicListing;
+    const second = renderWithProviders(await ListingPage({ listing: platform, signedIn: false }));
+    expect(screen.getByText(messages.publicListing.contactPlatform)).toBeInTheDocument();
+    second.unmount();
+    renderWithProviders(await ListingPage({ listing: { ...LISTING, contact: null } as PublicListing, signedIn: false }));
+    expect(screen.queryByRole("link", { name: "Ask on WhatsApp" })).not.toBeInTheDocument();
+  });
+
+  it("market details from attribute_labels: labels, choices, yes/no, numbers; none → no section (FBG-099)", async () => {
+    const withAttrs = {
+      ...LISTING,
+      attributes: { corner_plot: true, facing: "north_east", road_width_ft: 40, possession: "" },
+      attribute_labels: {
+        corner_plot: { label: "Corner plot", type: "boolean" },
+        facing: { label: "Facing", type: "enum", choices: { north_east: "North-east" } },
+        road_width_ft: { label: "Road width (ft)", type: "integer" },
+      },
+    } as unknown as PublicListing;
+    const { unmount } = renderWithProviders(await ListingPage({ listing: withAttrs, signedIn: false }));
+    const section = screen.getByRole("heading", { name: "Market details" }).parentElement!;
+    expect(within(section).getByText("Corner plot").closest("div")).toHaveTextContent("Corner plotYes");
+    expect(within(section).getByText("Facing").closest("div")).toHaveTextContent("FacingNorth-east");
+    expect(within(section).getByText("Road width (ft)").closest("div")).toHaveTextContent("Road width (ft)40");
+    expect(within(section).queryByText("Possession")).not.toBeInTheDocument(); // empty value
+    unmount();
+    renderWithProviders(await ListingPage({ listing: LISTING, signedIn: false }));
+    expect(screen.queryByRole("heading", { name: "Market details" })).not.toBeInTheDocument();
+  });
+
   it("price on request and rent per month; licence numbers where a market requires them", async () => {
     const rent = { ...LISTING, price: null, price_on_request: true } as PublicListing;
     const { unmount } = renderWithProviders(await ListingPage({ listing: rent, signedIn: false }));

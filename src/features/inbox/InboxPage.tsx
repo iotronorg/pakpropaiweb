@@ -285,7 +285,7 @@ function InboxRowButton({ row: r, current, onOpen }: { row: InboxRow; current: b
           )}
           {r.opted_out && <StatusBadge tone="danger" label={t("row.optedOut")} />}
           {r.assigned_agent ? (
-            <span className="text-[11px] text-muted">· {t("row.agent", { name: r.assigned_agent.name })}</span>
+            <span className="text-[11px] text-muted">· {r.assigned_agent.name ? t("row.agent", { name: r.assigned_agent.name }) : t("row.agentAssigned")}</span>
           ) : (
             <span className="text-[11px] text-muted">· {t("row.unassigned")}</span>
           )}

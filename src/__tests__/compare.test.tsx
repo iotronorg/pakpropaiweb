@@ -100,18 +100,17 @@ describe("link and data", () => {
     expect(parseCurrency("dollars")).toBeNull();
   });
 
-  it("reads the public endpoint without credentials; labels amenities from the listings' pages", async () => {
+  it("reads the public endpoint without credentials; labels amenities from its amenity_labels (FBG-103)", async () => {
     let cookie: string | null = "unset";
     let query = "";
+    let pageReads = 0;
     server.use(
       http.get(apiUrl("/public/listings/compare/"), ({ request }) => {
         cookie = request.headers.get("cookie");
         query = new URL(request.url).search;
-        return HttpResponse.json(COMPARISON);
+        return HttpResponse.json({ ...COMPARISON, amenity_labels: { gas: { en: "Gas", ur: "گیس" }, parking: { en: "Parking" } } });
       }),
-      http.get(apiUrl("/public/listings/:key/"), ({ params }) =>
-        HttpResponse.json({ id: params.key, slug: params.key, amenities: [{ key: "gas", labels: { en: "Gas", ur: "گیس" } }, { key: "parking", labels: { en: "Parking" } }] }),
-      ),
+      http.get(apiUrl("/public/listings/:key/"), () => ((pageReads += 1), HttpResponse.json({}))),
     );
     const r = await getComparison([A, B], "USD");
     expect(cookie).toBeNull();
@@ -123,6 +122,7 @@ describe("link and data", () => {
       expect(amenityLabel("parking", r.amenityLabels, "ur")).toBe("Parking");
       expect(amenityLabel("sea_view", r.amenityLabels, "en")).toBe("Sea view");
     }
+    expect(pageReads).toBe(0); // no extra read per listing any more
   });
 
   it("404 → too few left; 400 → invalid; 5xx → error", async () => {

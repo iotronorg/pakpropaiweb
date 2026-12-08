@@ -14,13 +14,14 @@ import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert } from "@/components/ui/Surface";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/api";
 import { isPlausiblePhone } from "@/lib/format/phone";
-import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, serverFields, useCommonError } from "./parts";
+import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, useCommonError, useServerFields } from "./parts";
 import { useCompleteSignIn } from "./use-complete-sign-in";
 
 export function ForgotPasswordPage() {
   const t = useTranslations("auth");
   const complete = useCompleteSignIn();
   const common = useCommonError();
+  const serverFields = useServerFields();
   const [phone, setPhone] = useState("");
   const [step, setStep] = useState<"phone" | "confirm" | "no-access">("phone");
   const [code, setCode] = useState("");

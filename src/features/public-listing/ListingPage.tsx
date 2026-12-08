@@ -1,12 +1,16 @@
 /**
  * SCR-PUB-011 public listing page (FE-PUB-002), rendered on the server from the public endpoint:
- * photos, price, key facts, description, amenities, the approximate place with nearby places (OSM,
- * with attribution), the lister (and licence numbers where a market requires them), share and "Ask on
- * WhatsApp", similar listings. The manager of the listing also sees its status (ManageBanner).
+ * photos, price, key facts, market details, description, amenities, the approximate place with nearby
+ * places (OSM, with attribution), the lister (and licence numbers where a market requires them), share and
+ * "Ask on WhatsApp", similar listings. The manager of the listing also sees its status (ManageBanner).
  *
- * Not here: a map (no map library in the app; the public point is approximate anyway), market
- * attributes (no labels in the public answer), contacting the lister directly (`POST enquiries/`,
- * FE-PUB-005; the thread it opens is FE-PUB-004's `/threads/{id}`) and reporting the listing.
+ * Backend s48 (FE-PUB-006): "Ask on WhatsApp" opens the answer's `contact.whatsapp_url` — the organization's
+ * own number once Meta confirmed it, else the platform's; no button when `contact` is null (FBG-098).
+ * Market details are labelled from `attribute_labels` (English) unless we have a translation (FBG-099).
+ *
+ * Not here: a map (no map library in the app; the public point is approximate anyway), contacting the
+ * lister directly (`POST enquiries/`, FE-PUB-005; the thread it opens is FE-PUB-004's `/threads/{id}`)
+ * and reporting the listing.
  */
 import { BadgeCheck, MapPin, MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -21,10 +25,37 @@ import { ManageBanner } from "./ManageBanner";
 import { PublicHeader } from "./PublicHeader";
 import { ShareButton } from "./ShareButton";
 
-/** The platform's WhatsApp number (the assistant answers there); the button is hidden without it. */
-const WHATSAPP = (process.env.NEXT_PUBLIC_WA_DEMO_NUMBER ?? "").replace(/\D/g, "");
-
 type T = Awaited<ReturnType<typeof getTranslations>>;
+
+type AttributeLabel = { label?: string; type?: string; choices?: Record<string, string> };
+
+const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * Market details as [label, value] rows, by the workspace's rules (`useAttributeText`): our translation of
+ * the key or value when there is one, else the backend's English label (FBG-099), else the key in words.
+ */
+export function attributeRows(attributes: unknown, labels: unknown, t: T, locale: AppLocale): [string, string][] {
+  if (!attributes || typeof attributes !== "object") return [];
+  const specs = (labels && typeof labels === "object" ? labels : {}) as Record<string, AttributeLabel>;
+  const rows: [string, string][] = [];
+  for (const [key, v] of Object.entries(attributes as Record<string, unknown>)) {
+    const spec = specs[key] ?? {};
+    const name = t.has(`listings.attributes.labels.${key}`) ? t(`listings.attributes.labels.${key}`) : spec.label || words(key);
+    let text: string | null = null;
+    if (typeof v === "boolean") text = v ? t("publicListing.yes") : t("publicListing.no");
+    else if (typeof v === "number") text = formatNumber(v, { locale });
+    else if (typeof v === "string" && v !== "") {
+      text = t.has(`listings.attributes.values.${key}.${v}`)
+        ? t(`listings.attributes.values.${key}.${v}`)
+        : t.has(`listings.attributes.values.common.${v}`)
+          ? t(`listings.attributes.values.common.${v}`)
+          : spec.choices?.[v] || (spec.type === "enum" ? words(v) : v);
+    }
+    if (text !== null) rows.push([name, text]);
+  }
+  return rows;
+}
 
 export function priceText(l: Pick<PublicListing, "price" | "currency" | "price_type">, t: T, locale: AppLocale): string {
   if (l.price == null) return t("publicListing.priceOnRequest");
@@ -65,7 +96,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
       ].filter(([, v]) => !!v) as [string, string][])
     : [];
   const path = listingPath(l.slug);
-  const waText = t("publicListing.whatsappText", { ref: l.ref_no, title: l.title });
+  const market = attributeRows(l.attributes, l.attribute_labels, t, locale);
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -113,6 +144,26 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                 ))}
               </dl>
             </section>
+
+            {market.length > 0 && (
+              <section aria-labelledby="market" className="space-y-3">
+                <h2 id="market" className="text-lg font-semibold text-default">
+                  {t("publicListing.marketDetails")}
+                </h2>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                  {market.map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="text-sm text-muted">
+                        <bdi>{k}</bdi>
+                      </dt>
+                      <dd className="font-medium text-default">
+                        <bdi>{v}</bdi>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
 
             {l.description && (
               <section aria-labelledby="about" className="space-y-2">
@@ -193,9 +244,9 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                {WHATSAPP && (
+                {l.contact && (
                   <a
-                    href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waText)}`}
+                    href={l.contact.whatsapp_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-10 items-center gap-2 rounded-control bg-brand-solid px-4 text-sm font-medium text-on-brand hover:bg-brand-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -206,6 +257,11 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                 )}
                 <ShareButton title={l.title} path={path} />
               </div>
+              {l.contact && (
+                <p className="text-sm text-muted">
+                  {l.contact.channel === "organization" ? t("publicListing.contactOrganization") : t("publicListing.contactPlatform")}
+                </p>
+              )}
             </Card>
 
             <Card className="space-y-2 p-4">

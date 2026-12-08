@@ -163,9 +163,8 @@ export function ListingsToFix({ orgId, scope }: Ctx & { scope: Scope }) {
   );
 }
 
+/** Seats and listings are counted from the database since backend s48 (FBG-090), so every row shows "used of limit". */
 const USAGE_ROWS = ["agents", "inventory", "wa_tokens"] as const;
-/** The backend never counts listings, nor agents who join by invite (FBG-090): show those limits, not "used". */
-const COUNTED: ReadonlySet<string> = new Set(["wa_tokens"]);
 
 export function PlanUsageCard({ orgId }: Ctx) {
   const t = useTranslations("home.plan");
@@ -187,12 +186,8 @@ export function PlanUsageCard({ orgId }: Ctx) {
               const u = usage[key];
               if (!u) return null;
               // No limit: there is nothing to measure against, so only the number is shown.
-              const pct = u.limit === null || !COUNTED.has(key) ? null : u.limit === 0 ? 100 : (u.used / u.limit) * 100;
-              const text = !COUNTED.has(key)
-                ? u.limit === null
-                  ? t("noLimit")
-                  : t("upTo", { limit: n(u.limit) })
-                : u.limit === null ? t("unlimited", { used: n(u.used) }) : t("of", { used: n(u.used), limit: n(u.limit) });
+              const pct = u.limit === null ? null : u.limit === 0 ? 100 : (u.used / u.limit) * 100;
+              const text = u.limit === null ? t("unlimited", { used: n(u.used) }) : t("of", { used: n(u.used), limit: n(u.limit) });
               return (
                 <div key={key}>
                   <div className="flex items-baseline justify-between gap-3 text-sm">

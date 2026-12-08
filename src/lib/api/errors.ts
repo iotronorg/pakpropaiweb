@@ -95,6 +95,8 @@ type Envelope = {
   request_id?: string;
   detail?: unknown;
   error?: unknown;
+  /** Seconds to wait, on every 429 from a rate limit (FBG-088). */
+  retry_after?: unknown;
 };
 
 /** DRF field errors can be nested lists/objects; flatten to string[] per field. */
@@ -172,7 +174,8 @@ export function toApiError(error: unknown): ApiError {
       message: serverMessage || FALLBACK_MESSAGES[kind],
       fields,
       requestId,
-      retryAfterSeconds: parseRetryAfter(headerValue(response.headers, "retry-after")),
+      // The header needs CORS exposure; the body copy (FBG-088) is always readable.
+      retryAfterSeconds: parseRetryAfter(headerValue(response.headers, "retry-after")) ?? parseRetryAfter(data.retry_after),
     });
   }
 

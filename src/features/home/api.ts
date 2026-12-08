@@ -15,6 +15,7 @@ import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { dayBounds } from "@/features/calendar/time";
 import type { InboxRow } from "@/features/inbox/api";
+import { inboxRetrieve } from "@/lib/api/generated/endpoints/inbox/inbox";
 import { listingKeys } from "@/features/listings/api";
 import { dayKey } from "@/lib/format";
 import type { Scope } from "./layout";
@@ -220,10 +221,8 @@ const INBOX_LIMIT = 100; // the backend's maximum
 export function useNeedsReply(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery({
     queryKey: orgKey(orgId, "inbox", "home-needs-reply"),
-    queryFn: () =>
-      api
-        .get<{ results: InboxRow[]; next_cursor: string | null }>("/inbox/", { params: { filter: "needs_reply", limit: INBOX_LIMIT } })
-        .then((r) => ({ rows: r.data.results, hasMore: r.data.next_cursor !== null })),
+    queryFn: ({ signal }) =>
+      inboxRetrieve({ filter: "needs_reply", limit: INBOX_LIMIT }, { signal }).then((r) => ({ rows: r.results, hasMore: r.next_cursor !== null })),
     enabled,
     staleTime: STALE,
   });

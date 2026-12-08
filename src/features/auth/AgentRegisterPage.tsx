@@ -20,7 +20,7 @@ import { Alert } from "@/components/ui/Surface";
 import { registerAgent, sendOtp, verifyRegistrationOtp } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { isPlausiblePhone } from "@/lib/format/phone";
-import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, serverFields, useCommonError, TermsNote } from "./parts";
+import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, TermsNote, useCommonError, useServerFields } from "./parts";
 
 const AGENT_TYPES = ["individual", "agency", "developer"] as const;
 const SPECIALIZATIONS = ["residential_buy", "residential_rent", "commercial", "plots", "new_projects", "luxury", "industrial"] as const;
@@ -45,6 +45,7 @@ type Step = "account" | "profile" | "code" | "done";
 export function AgentRegisterPage() {
   const t = useTranslations("auth");
   const common = useCommonError();
+  const serverFields = useServerFields();
   const [step, setStep] = useState<Step>("account");
   const [v, setV] = useState(BLANK);
   const [specs, setSpecs] = useState<string[]>([]);

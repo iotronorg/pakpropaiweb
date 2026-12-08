@@ -335,10 +335,12 @@ describe("HomeDashboard", () => {
     const plan = screen.getByRole("region", { name: "Plan usage" });
     expect(await within(plan).findByRole("meter", { name: "AI replies this month" })).toHaveAttribute("aria-valuenow", "100");
     expect(within(plan).getByText("Limit reached")).toBeInTheDocument();
-    // FBG-090: the server's agent and listing counts are wrong, so only the limits are shown.
-    expect(within(plan).getAllByRole("meter")).toHaveLength(1);
-    expect(within(plan).getByText("Up to 10")).toBeInTheDocument();
-    expect(within(plan).getByText("No limit")).toBeInTheDocument();
+    // FBG-090 (s48): seats and listings are real counts, shown like the AI replies.
+    expect(within(plan).getByRole("meter", { name: "Agents" })).toHaveAttribute("aria-valuenow", "80");
+    expect(within(plan).getByText("8 of 10")).toBeInTheDocument();
+    expect(within(plan).getByText("Close to the limit")).toBeInTheDocument();
+    expect(within(plan).getByText("0 (no limit)")).toBeInTheDocument(); // listings without a limit: no meter
+    expect(within(plan).getAllByRole("meter")).toHaveLength(2);
     expect(await axe(container)).toHaveNoViolations();
   });
 

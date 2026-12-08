@@ -76,10 +76,10 @@ describe("sections and routes", () => {
 
   it("each role sees only its sections (matrix §5.2), and every item it sees opens for it", () => {
     expect(navKeys(staff("support_admin"))).toEqual(["overview", "notifications", "users", "organizations", "agents"]);
-    expect(navKeys(staff("ai_admin"))).toEqual(["overview", "notifications", "aiCosts"]);
+    expect(navKeys(staff("ai_admin"))).toEqual(["overview", "notifications", "aiOverview", "aiTraces", "aiCosts", "aiKillSwitches"]);
     expect(navKeys(staff("billing_admin"))).toEqual(["overview", "notifications", "organizations", "aiCosts", "analytics", "reports", "marketTrends"]);
     expect(navKeys(staff("compliance_admin"))).toEqual([
-      "overview", "notifications", "users", "organizations", "agents", "verification", "fraud", "moderation", "screenings", "privacy", "systemLog",
+      "overview", "notifications", "users", "organizations", "agents", "verification", "fraud", "moderation", "screenings", "sanctions", "privacy", "systemLog",
     ]);
     const all = ADMIN_NAV.flatMap((g) => g.items.map((i) => i.key));
     expect(navKeys(staff("super_admin"))).toEqual(all);
@@ -158,7 +158,8 @@ describe("guard", () => {
     renderWithProviders(<AdminShell>content</AdminShell>, { session: staff("ai_admin") });
     fireEvent.click(screen.getByRole("button", { name: "Open the console menu" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("link", { name: "AI costs" })).toHaveAttribute("href", "/admin/cost-governance");
+    expect(within(dialog).getByRole("link", { name: "AI costs" })).toHaveAttribute("href", "/admin/ai/costs");
+    expect(within(dialog).getByRole("link", { name: "AI traces" })).toHaveAttribute("href", "/admin/ai/traces");
   });
 });
 

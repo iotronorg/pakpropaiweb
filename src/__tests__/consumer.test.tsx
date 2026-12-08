@@ -236,6 +236,7 @@ describe("feedback", () => {
     serveViewing(viewing({ scheduled_at: new Date(Date.now() - 3 * HOUR).toISOString() }));
     let body: unknown = null;
     server.use(
+      http.get(apiUrl(`/viewings/${ID}/feedback/`), () => apiError(404, "not_found", "No feedback yet.")),
       http.post(apiUrl(`/viewings/${ID}/feedback/`), async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ side: "user", rating: 4, interested: true, notes: "Nice", updated_at: "2026-12-07T10:00:00Z" });
@@ -252,6 +253,28 @@ describe("feedback", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
     expect(await screen.findByText("Thank you!")).toBeInTheDocument();
     expect(body).toEqual({ rating: 4, interested: true, notes: "Nice garden" });
+  });
+
+  it("an earlier answer fills the form and says when it was sent; sending again replaces it (FBG-101)", async () => {
+    serveViewing(viewing({ scheduled_at: new Date(Date.now() - 3 * HOUR).toISOString() }));
+    let body: unknown = null;
+    server.use(
+      http.get(apiUrl(`/viewings/${ID}/feedback/`), () => HttpResponse.json({ side: "user", rating: 3, interested: false, notes: "Small kitchen", updated_at: "2026-12-07T10:00:00Z" })),
+      http.post(apiUrl(`/viewings/${ID}/feedback/`), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ side: "user", rating: 5, interested: false, notes: "Small kitchen", updated_at: "2026-12-08T10:00:00Z" });
+      }),
+    );
+    const { container } = renderWithProviders(<ViewingEntry id={ID} page="feedback" />, { session: client });
+    expect(await screen.findByText(/You sent feedback on .*7.*2026/)).toBeInTheDocument();
+    expect(screen.getByLabelText("3 · Good")).toBeChecked();
+    expect(screen.getByLabelText("No")).toBeChecked();
+    expect(screen.getByLabelText("Anything to add? (optional)")).toHaveValue("Small kitchen");
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(screen.getByLabelText("5 · Excellent"));
+    fireEvent.click(screen.getByRole("button", { name: "Update feedback" }));
+    expect(await screen.findByText("Thank you!")).toBeInTheDocument();
+    expect(body).toEqual({ rating: 5, interested: false, notes: "Small kitchen" });
   });
 });
 
@@ -368,6 +391,25 @@ describe("saved search", () => {
     expect(await screen.findByText("Alerts are paused.")).toBeInTheDocument();
     expect(patches).toEqual([{ is_active: false }]);
     expect(screen.getByRole("button", { name: "Turn alerts back on" })).toBeInTheDocument();
+  });
+
+  it("places by name from `places`; the backend summary only when no chip can be said (FBG-100)", async () => {
+    const withPlaces = { ...search, criteria: { ...search.criteria, location: { location_ids: [11, 12] } }, places: [{ id: 11, name: "Gulberg" }, { id: 12, name: "Model Town" }], summary: "x" };
+    server.use(
+      http.get(apiUrl(`/me/saved-searches/${SID}/`), () => HttpResponse.json(withPlaces)),
+      http.post(apiUrl("/search/"), () => HttpResponse.json({ results: [], total: 0 })),
+    );
+    const { unmount } = renderWithProviders(<SavedSearchPage id={SID} />, { session: client });
+    const chips = await screen.findByRole("list", { name: "What it looks for" });
+    expect(within(chips).getByText("Gulberg")).toBeInTheDocument();
+    expect(within(chips).getByText("Model Town")).toBeInTheDocument();
+    expect(screen.queryByText("x")).not.toBeInTheDocument();
+    unmount();
+    const opaque = { ...search, criteria: { market: "PK" }, places: [], summary: "Anything to buy in Pakistan" };
+    server.use(http.get(apiUrl(`/me/saved-searches/${SID}/`), () => HttpResponse.json(opaque)));
+    renderWithProviders(<SavedSearchPage id={SID} />, { session: client });
+    expect(await screen.findByText("Anything to buy in Pakistan")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "What it looks for" })).not.toBeInTheDocument();
   });
 
   it("not this account's search", async () => {

@@ -574,9 +574,7 @@
       "of": "{used} of {limit}",
       "unlimited": "{used} (no limit)",
       "near": "Close to the limit",
-      "reached": "Limit reached",
-      "upTo": "Up to {limit}",
-      "noLimit": "No limit"
+      "reached": "Limit reached"
     }
   },
   "listings": {
@@ -1824,7 +1822,8 @@
       "enquiry": "Enquiry",
       "optedOut": "Opted out",
       "agent": "Agent: {name}",
-      "unassigned": "No agent"
+      "unassigned": "No agent",
+      "agentAssigned": "Agent assigned"
     },
     "notListed": {
       "title": "Conversation not found",
@@ -1846,16 +1845,11 @@
       "open": "Send a template",
       "title": "Send a WhatsApp template",
       "body": "When they answer, you can write freely for 24 hours.",
-      "none": "No templates are set up yet. Ask RealTron support to add them.",
+      "none": "No templates to send yet. Templates approved at Meta for your WhatsApp number appear here (marketing templates are for campaigns).",
       "template": "Template",
       "language": "Language",
-      "languageHelp": "Must be the language approved at Meta.",
       "value": "Value {n}",
-      "addValue": "Add a value",
-      "removeValue": "Remove value {n}",
       "preview": "Preview",
-      "noPreview": "No preview",
-      "noPreviewBody": "We can't read this template's text. Add one value for each blank, in order. With the wrong number, WhatsApp won't deliver it.",
       "unsupported": "This template needs a picture or a value we can't send yet. Choose another.",
       "consent": "Only write to people who agreed to hear from you.",
       "send": "Send template",
@@ -1867,7 +1861,8 @@
         "optedOut": "This person asked not to receive WhatsApp messages.",
         "rateLimited": "You've sent 20 templates this hour. Try again in the next hour.",
         "noPhone": "This person has no WhatsApp number.",
-        "withheld": "This person stopped sharing contact details."
+        "withheld": "This person stopped sharing contact details.",
+        "changed": "This template changed at Meta. The list is updated: check it and send again."
       }
     }
   },
@@ -3383,13 +3378,16 @@
       "strong": "strong",
       "short": "Use at least 8 characters.",
       "numeric": "Don't use only numbers.",
-      "mismatch": "The passwords don't match."
+      "mismatch": "The passwords don't match.",
+      "common": "That password is too common. Choose a less obvious one.",
+      "similar": "That password is too close to your name, email or phone."
     },
     "errors": {
       "network": "Can't reach the server. Check your connection and try again.",
       "server": "Something went wrong. Try again shortly.",
       "throttled": "Too many tries. Wait up to an hour, then try again.",
-      "throttledFor": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+      "throttledFor": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "throttledForSeconds": "Too many tries. Try again in {seconds, plural, one {# second} other {# seconds}}."
     },
     "code": {
       "label": "6-digit code",
@@ -3404,7 +3402,8 @@
       "resend": "Send a new code",
       "resendIn": "New code in {seconds} s",
       "resent": "New code requested. Use the latest one.",
-      "otherNumber": "Use another number"
+      "otherNumber": "Use another number",
+      "resendInMinutes": "New code in {minutes} min"
     },
     "login": {
       "title": "Sign in",
@@ -3966,7 +3965,6 @@
       "brn": "Agent BRN",
       "orn": "Agency ORN"
     },
-    "whatsappText": "Hi, I'm interested in {title} ({ref}).",
     "verified": "Verified",
     "keyFacts": "Key facts",
     "description": "About this property",
@@ -4005,7 +4003,10 @@
     "notPublicBody": "It may have been sold, rented or removed, or it isn't public yet.",
     "home": "Go to the home page",
     "failedTitle": "We couldn't load this listing",
-    "failedBody": "Please try again in a moment."
+    "failedBody": "Please try again in a moment.",
+    "marketDetails": "Market details",
+    "contactOrganization": "Opens a WhatsApp chat with the lister's team.",
+    "contactPlatform": "Our assistant answers on WhatsApp and passes your question to the lister."
   },
   "consumer": {
     "loading": "Loading…",
@@ -4083,7 +4084,9 @@
       "notes": "Anything to add? (optional)",
       "notesHelp": "{n} / {max}",
       "replaces": "Sending again replaces your earlier answer.",
-      "send": "Send feedback"
+      "send": "Send feedback",
+      "earlier": "You sent feedback on {when}. Change anything and send it again.",
+      "update": "Update feedback"
     },
     "link": {
       "opening": "Opening your link…",
@@ -4401,7 +4404,11 @@
         "marketTrends": "Market trends",
         "benchmarks": "Audit benchmarks",
         "propertyAudits": "Property audits",
-        "adminAccounts": "Admin accounts"
+        "adminAccounts": "Admin accounts",
+        "aiOverview": "AI overview",
+        "aiTraces": "AI traces",
+        "aiKillSwitches": "Kill switches",
+        "sanctions": "Sanctions list"
       }
     },
     "role": {
@@ -5075,6 +5082,431 @@
         "reason": {
           "scan": "Sent a suspicious document",
           "volume": "{count, plural, =1 {Very many WhatsApp messages (1)} other {Very many WhatsApp messages ({shown})}}"
+        }
+      }
+    },
+    "ai": {
+      "period": {
+        "label": "Period",
+        "today": "Today (UTC)",
+        "last": "Last {count} days"
+      },
+      "unit": {
+        "ms": "{n} ms",
+        "s": "{n} s"
+      },
+      "route": {
+        "llm": "Model",
+        "direct": "Rule-based reply",
+        "confirmation": "Confirmation reply",
+        "cache": "Cached answer",
+        "guard_blocked": "Blocked message",
+        "throttled": "Budget limit",
+        "stopped": "Kill switch"
+      },
+      "grounding": {
+        "passed": "Grounded",
+        "corrected": "Corrected",
+        "fallback": "Safe fallback",
+        "error": "Check failed",
+        "skipped": "Not checked (proposal)",
+        "blocked": "Blocked"
+      },
+      "overview": {
+        "title": "AI overview",
+        "subtitle": "How the assistant behaved: turns, failures, speed and cost.",
+        "figures": "Key figures",
+        "ofTurns": "{percent}% of turns",
+        "turns": "Turns",
+        "modelTurns": "{count, plural, =0 {None used a model} other {{shown} used a model}}",
+        "failed": "Failed turns",
+        "fallback": "Fallback turns",
+        "latency": "Median model time",
+        "latencyHint": "95th percentile {p95} · slowest {max}",
+        "tokens": "Tokens",
+        "tokensHint": "{in} in · {out} out",
+        "cost": "Cost",
+        "noCost": "No priced turns",
+        "unpriced": "{count, plural, =1 {1 turn has no price, so the cost is incomplete} other {{shown} turns have no price, so the cost is incomplete}}",
+        "costHint": "Priced turns, at the model prices in force that day",
+        "byRoute": "By route",
+        "byGrounding": "Grounding checks",
+        "byModel": "By model",
+        "byPrompt": "By prompt",
+        "byError": "Errors",
+        "notChecked": "Not checked",
+        "noModel": "No model",
+        "noPrompt": "No prompt",
+        "noErrors": "No errors in this period.",
+        "none": "No turns in this period.",
+        "stopped": "{count, plural, =1 {The assistant is stopped in 1 place} other {The assistant is stopped in {count} places}}",
+        "manageStops": "Manage kill switches"
+      },
+      "traces": {
+        "title": "AI traces",
+        "subtitle": "Each assistant turn, newest first. No message text and no person is stored.",
+        "filters": "Trace filters",
+        "period": "Period",
+        "today": "Today (UTC)",
+        "last": "Last {count} days",
+        "route": "Route",
+        "groundingLabel": "Grounding",
+        "all": "All",
+        "fallbackOnly": "Fallback turns only",
+        "model": "Model",
+        "prompt": "Prompt",
+        "error": "Error code",
+        "apply": "Apply",
+        "clear": "Clear filters",
+        "organizationFilter": "Organization:",
+        "conversationFilter": "Conversation:",
+        "removeFilter": "Remove",
+        "count": "{count, plural, =0 {No turns} =1 {1 turn} other {{shown} turns}}",
+        "empty": "No turns match",
+        "emptyHelp": "Try a longer period or fewer filters.",
+        "unpriced": "No price",
+        "cardFigures": "{tokens} tokens · {cost} · {latency}",
+        "fallback": "Fallback",
+        "guarded": "Blocked by a guard",
+        "failed": "Failed",
+        "col": {
+          "time": "When",
+          "route": "Route",
+          "model": "Model and prompt",
+          "tokens": "Tokens",
+          "cost": "Cost",
+          "latency": "Time taken",
+          "checks": "Checks"
+        }
+      },
+      "trace": {
+        "back": "Back to traces",
+        "title": "AI turn",
+        "noText": "No message text is stored",
+        "turn": "Turn",
+        "route": "Route",
+        "intent": "Intent",
+        "interactive": "Someone waiting",
+        "yes": "Yes",
+        "no": "No",
+        "conversation": "Conversation (hashed)",
+        "organization": "Organization",
+        "orgTraces": "This organization's turns",
+        "noOrganization": "None (platform)",
+        "model": "Model",
+        "prompt": "Prompt",
+        "provider": "Provider and model",
+        "calls": "Model calls",
+        "fallback": "Fallback",
+        "fallbackUsed": "Fallback used",
+        "usage": "Usage",
+        "tokens": "Tokens",
+        "tokensValue": "{in} in · {out} out · {cached} cached",
+        "cost": "Cost",
+        "unpriced": "No price for this model that day",
+        "noCalls": "No model calls",
+        "latency": "Time taken",
+        "checks": "Checks",
+        "grounding": "Grounding",
+        "notChecked": "Not checked",
+        "guards": "Guards",
+        "noGuards": "None triggered",
+        "error": "Error",
+        "noError": "None",
+        "citations": "Listings cited",
+        "noCitations": "None",
+        "tools": "Tool calls",
+        "noTools": "No tools were called.",
+        "tool": "Tool",
+        "status": "Outcome",
+        "sideEffect": "Effect",
+        "time": "Time",
+        "noArguments": "Arguments aren't stored."
+      },
+      "costs": {
+        "title": "AI costs",
+        "subtitle": "Real model cost per day, per conversation and per qualified lead.",
+        "organization": "Organization",
+        "organizationHelp": "Leave empty for the whole platform.",
+        "currency": "Currency",
+        "incomplete": "{count, plural, =1 {1 turn has no price} other {{shown} turns have no price}}",
+        "incompleteHelp": "Their models had no price on those days, so the totals below are too low.",
+        "figures": "Cost figures",
+        "total": "Total cost",
+        "period": "{start} – {end} (UTC)",
+        "perConversation": "Per conversation",
+        "conversations": "{count, plural, =0 {No conversations} =1 {1 conversation} other {{shown} conversations}}",
+        "perLead": "Per qualified lead",
+        "leads": "{count, plural, =0 {No qualified leads} =1 {1 qualified lead} other {{shown} qualified leads}}",
+        "tokens": "Tokens",
+        "tokensHint": "{in} in · {out} out · {cached} cached",
+        "quality": "Turns and failures",
+        "q": {
+          "turns": "Turns",
+          "failed": "Failed",
+          "fallback": "Fallback",
+          "guardBlocked": "Blocked by guards",
+          "groundingBlocked": "Grounding fallback or block"
+        },
+        "modelTurns": "{shown} used a model",
+        "seeOverview": "See the AI overview",
+        "byDay": "Cost per day ({currency})",
+        "empty": "No AI turns in this period",
+        "emptyHelp": "Costs appear once the assistant answers.",
+        "col": {
+          "day": "Day",
+          "turns": "Turns",
+          "cost": "Cost",
+          "bar": "Compared with the highest day"
+        },
+        "utc": "Days are UTC."
+      },
+      "stops": {
+        "title": "Kill switches",
+        "subtitle": "Stop the assistant at once — everywhere, in one market or for one organization. Every stop and restart is recorded.",
+        "listLabel": "Stops",
+        "tab": {
+          "active": "In force",
+          "history": "History"
+        },
+        "target": {
+          "platform": "Everywhere",
+          "market": "Market {market}",
+          "organization": "Organization {id}"
+        },
+        "released": "Released {when}",
+        "inForce": "In force",
+        "release": "Restart",
+        "releaseNamed": "Restart the assistant: {where}",
+        "col": {
+          "where": "Where",
+          "reason": "Reason",
+          "since": "Stopped",
+          "state": "State",
+          "actions": "Actions"
+        },
+        "emptyActive": "The assistant is running everywhere",
+        "emptyActiveHelp": "No stop is in force.",
+        "emptyHistory": "No stops yet",
+        "releaseTitle": "Restart the assistant: {where}?",
+        "releaseBody": "It answers again from the next message there, unless another stop also covers it.",
+        "releasedNotice": "Restarted: {where}.",
+        "alreadyReleased": "That stop was already released.",
+        "form": {
+          "title": "Stop the assistant",
+          "help": "Takes effect on the next message. People are told the assistant is paused; nothing else is done with their message.",
+          "scope": "Where",
+          "scopes": {
+            "platform": "Everywhere",
+            "platformHelp": "Every market and organization",
+            "market": "One market",
+            "marketHelp": "Everyone in that market",
+            "organization": "One organization",
+            "organizationHelp": "That organization's chats and tools"
+          },
+          "market": "Market",
+          "chooseMarket": "Choose a market",
+          "marketRequired": "Choose a market.",
+          "organization": "Organization",
+          "organizationRequired": "Choose an organization.",
+          "reason": "Reason",
+          "reasonHelp": "Recorded with the stop. Up to 300 characters.",
+          "reasonRequired": "Give a reason.",
+          "submit": "Stop the assistant",
+          "orgNamed": "Organization {name}",
+          "confirmTitle": "Stop the assistant: {where}?",
+          "confirmBody": "From the next message, the assistant answers nobody there until someone restarts it.",
+          "stopped": "Stopped: {where}.",
+          "already": "The assistant was already stopped there: {where}."
+        }
+      }
+    },
+    "orgPicker": {
+      "idHelp": "Organization ID (UUID).",
+      "placeholder": "Search organizations",
+      "clear": "Clear"
+    },
+    "compliance": {
+      "status": {
+        "clear": "Clear",
+        "flagged": "Flagged",
+        "blocked": "Blocked"
+      },
+      "match": {
+        "exact": "Exact name match",
+        "fuzzy": "Similar name",
+        "id_match": "ID number match"
+      },
+      "source": {
+        "OFAC": "OFAC (US)",
+        "UN": "UN Security Council",
+        "EU": "EU sanctions",
+        "FBR_CBR": "FBR/CBR Pakistan",
+        "LOCAL": "Local list"
+      },
+      "risk": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "idType": {
+        "cnic": "CNIC",
+        "passport": "Passport",
+        "company_reg": "Company registration"
+      },
+      "screenings": {
+        "title": "AML screenings",
+        "subtitle": "Sanction checks run on buyers and sellers, newest first.",
+        "download": "Download CSV",
+        "downloadNote": "The CSV has every screening of the organization chosen (or all), whatever the status and date filters.",
+        "status": "Status",
+        "all": "All",
+        "from": "Screened from",
+        "organization": "Organization",
+        "organizationHelp": "Leave empty for every organization.",
+        "figures": "Screenings by status",
+        "empty": "No screenings match",
+        "emptyHelp": "Screenings appear when a reservation checks the people involved.",
+        "newestOnly": "Showing the newest {shown}. Narrow the filters to see older ones.",
+        "col": {
+          "name": "Name screened",
+          "id": "ID number",
+          "match": "Match",
+          "score": "Risk score",
+          "status": "Status",
+          "when": "When"
+        }
+      },
+      "screening": {
+        "back": "Back to screenings",
+        "when": "Screened",
+        "score": "Risk score",
+        "match": "Match",
+        "source": "List",
+        "id": "ID number (first 4 characters)",
+        "organization": "Organization",
+        "noOrganization": "None",
+        "reservation": "Reservation",
+        "noReservation": "None",
+        "readOnly": "Screenings are a record of the check. They can't be changed or reviewed here; the backend has no review step yet."
+      },
+      "sanctions": {
+        "title": "Sanctions list",
+        "subtitle": "Names and ID numbers that screenings match against.",
+        "listTitle": "Names on the list",
+        "count": "{count, plural, =0 {No names} =1 {1 name} other {{shown} names}}",
+        "empty": "The list is empty",
+        "emptyHelp": "Screenings then only use the external lists.",
+        "remove": "Remove",
+        "removeNamed": "Remove {name} from the list",
+        "removeTitle": "Remove {name} from the sanctions list?",
+        "removeBody": "Screenings stop matching this name from now on. Earlier screenings stay as they are.",
+        "removed": "{name} was removed from the list.",
+        "notAudited": "Changes to this list aren't recorded in the system log yet.",
+        "col": {
+          "name": "Name",
+          "id": "ID number",
+          "source": "List",
+          "risk": "Risk",
+          "added": "Added",
+          "actions": "Actions"
+        },
+        "add": {
+          "title": "Add a name",
+          "name": "Name",
+          "nameRequired": "Enter a name.",
+          "idNumber": "ID number",
+          "idNumberHelp": "Optional. Only its first 4 characters and a fingerprint are kept.",
+          "idType": "ID type",
+          "noIdType": "Not given",
+          "source": "List",
+          "risk": "Risk",
+          "submit": "Add to the list",
+          "added": "{name} was added to the list."
+        }
+      },
+      "privacy": {
+        "title": "Privacy operations",
+        "subtitle": "Personal data found in messages, erasure requests and the privacy audit log.",
+        "pii": {
+          "title": "Personal data detected",
+          "help": "Last 24 hours, by kind. The values themselves are not shown.",
+          "none": "Nothing detected in the last 24 hours."
+        },
+        "pattern": {
+          "phone": "Phone numbers",
+          "email": "Email addresses",
+          "cnic": "CNIC numbers",
+          "passport": "Passport numbers",
+          "iban": "Bank account numbers (IBAN)",
+          "card": "Card numbers",
+          "account": "Account numbers"
+        },
+        "erasure": {
+          "title": "Erasure (right to be forgotten)",
+          "help": "Erasing removes a customer's personal data everywhere. It starts at once and can't be undone.",
+          "phone": "Customer phone number",
+          "phoneHelp": "International format, e.g. +923001234567.",
+          "phoneInvalid": "Enter the number in international format, e.g. +923001234567.",
+          "start": "Erase personal data",
+          "lookup": "Erasure request ID",
+          "lookupHelp": "Shown when a request starts, and in the audit log.",
+          "idInvalid": "Enter a request ID (a UUID).",
+          "find": "Show status",
+          "confirmTitle": "Erase the personal data of {phone}?",
+          "confirmBody": "Their account is blocked and their personal data removed from leads, messages and records. This can't be undone.",
+          "typeAgain": "Type the phone number again to confirm",
+          "mismatch": "The numbers don't match.",
+          "confirm": "Erase for good",
+          "refused": {
+            "unknown": "No customer has this number.",
+            "staff": "This is a staff account; an administrator removes it instead.",
+            "owner": "This person owns an organization. Ownership has to be transferred first.",
+            "reservation": "This person has a reservation in progress. Erase after it ends."
+          },
+          "statusTitle": "Erasure request",
+          "close": "Close",
+          "status": "Status",
+          "requested": "Requested",
+          "completed": "Finished",
+          "regulation": "Regulation",
+          "steps": "Records handled",
+          "state": {
+            "pending": "Waiting",
+            "processing": "In progress",
+            "completed": "Completed",
+            "failed": "Failed"
+          }
+        },
+        "action": {
+          "pii_detected": "Personal data detected",
+          "erasure_initiated": "Erasure started",
+          "erasure_completed": "Erasure completed",
+          "consent_change": "Consent changed",
+          "export_generated": "Data export made",
+          "data_transfer_checked": "Data transfer checked"
+        },
+        "audit": {
+          "title": "Privacy audit log",
+          "help": "Newest first. People are shown as a fingerprint, never by name or number.",
+          "download": "Download CSV",
+          "downloadNote": "The CSV has every row of the organization chosen (or all), whatever the other filters.",
+          "action": "Action",
+          "all": "All",
+          "jurisdiction": "Jurisdiction",
+          "jurisdictionHelp": "For example PK or AE; press Enter.",
+          "organization": "Organization",
+          "sensitive": "Sensitive",
+          "showRequest": "Show the request",
+          "empty": "No entries match",
+          "newestOnly": "Showing the newest {shown}.",
+          "col": {
+            "action": "Action",
+            "subject": "Person (fingerprint)",
+            "rule": "Jurisdiction · regulation",
+            "request": "Request",
+            "when": "When"
+          }
         }
       }
     }

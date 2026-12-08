@@ -10,9 +10,11 @@
  */
 import {
   Activity,
+  Ban,
   BadgeCheck,
   BarChart3,
   Bell,
+  Bot,
   Building,
   Building2,
   ClipboardCheck,
@@ -23,6 +25,8 @@ import {
   Gauge,
   Home,
   LayoutDashboard,
+  ListTree,
+  OctagonPause,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -48,7 +52,10 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/properties", "admin.listings.lifecycle"],
   ["/admin/verification", "admin.verification"],
   ["/admin/fraud", "admin.fraud"],
-  ["/admin/cost-governance", "admin.ai.costs"],
+  ["/admin/ai", "admin.ai.ops"], // overview and traces (FE-ADMIN-005)
+  ["/admin/ai/costs", "admin.ai.costs"],
+  ["/admin/ai/kill-switches", "admin.ai.kill_switch"],
+  ["/admin/cost-governance", "admin.ai.costs"], // redirects to /admin/ai/costs
   ["/admin/compliance", "admin.compliance"],
   ["/admin/setup", "admin.system"],
   ["/admin/sla", "admin.system"],
@@ -91,8 +98,12 @@ export type AdminNavKey =
   | "verification"
   | "fraud"
   | "moderation"
+  | "aiOverview"
+  | "aiTraces"
   | "aiCosts"
+  | "aiKillSwitches"
   | "screenings"
+  | "sanctions"
   | "privacy"
   | "config"
   | "sla"
@@ -156,13 +167,19 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
   },
   {
     group: "ai",
-    items: [{ key: "aiCosts", href: "/admin/cost-governance", icon: Coins, need: "admin.ai.costs" }],
+    items: [
+      { key: "aiOverview", href: "/admin/ai", icon: Bot, need: "admin.ai.ops", exact: true },
+      { key: "aiTraces", href: "/admin/ai/traces", icon: ListTree, need: "admin.ai.ops" },
+      { key: "aiCosts", href: "/admin/ai/costs", icon: Coins, need: "admin.ai.costs" },
+      { key: "aiKillSwitches", href: "/admin/ai/kill-switches", icon: OctagonPause, need: "admin.ai.kill_switch" },
+    ],
   },
   {
     group: "compliance",
     items: [
       { key: "screenings", href: "/admin/compliance", icon: Scale, need: "admin.compliance", exact: true },
-      { key: "privacy", href: "/admin/compliance/privacy-operations", icon: FileSearch, need: "admin.compliance" },
+      { key: "sanctions", href: "/admin/compliance/sanctions", icon: Ban, need: "admin.compliance" },
+      { key: "privacy", href: "/admin/compliance/privacy", icon: FileSearch, need: "admin.compliance" },
     ],
   },
   {
