@@ -4433,7 +4433,9 @@
         "aiOverview": "AI کا جائزہ",
         "aiTraces": "AI ٹریسز",
         "aiKillSwitches": "کِل سوئچ",
-        "sanctions": "پابندیوں کی فہرست"
+        "sanctions": "پابندیوں کی فہرست",
+        "auditTrail": "آڈٹ ٹریل",
+        "securityEvents": "سیکیورٹی واقعات"
       }
     },
     "role": {
@@ -5532,6 +5534,282 @@
             "request": "درخواست",
             "when": "کب"
           }
+        }
+      }
+    },
+    "system": {
+      "config": {
+        "title": "پلیٹ فارم کی ترتیبات",
+        "subtitle": "پورے پلیٹ فارم کے فیچر فلیگ، کنکشن اور قیمتیں۔ تبدیلیاں ایک منٹ میں لاگو ہوتی ہیں۔",
+        "missingTitle": "سیٹ اپ مکمل نہیں",
+        "missing": "ابھی درکار: {keys}۔",
+        "sections": "حصے",
+        "notAudited": "یہاں کی تبدیلیاں ابھی آڈٹ ٹریل میں درج نہیں ہوتیں۔",
+        "saved": "{count, plural, =1 {1 تبدیلی محفوظ ہو گئی۔} other {# تبدیلیاں محفوظ ہو گئیں۔}}",
+        "save": "{count, plural, =1 {1 تبدیلی محفوظ کریں} other {# تبدیلیاں محفوظ کریں}}",
+        "noChanges": "کوئی تبدیلی نہیں",
+        "discard": "تبدیلیاں رد کریں",
+        "unfreezeTitle": "{count, plural, =1 {منجمد ماڈیول آن کریں؟} other {# منجمد ماڈیول آن کریں؟}}",
+        "unfreezeBody": "{names} لانچ کے لیے منجمد ہے (ضابطہ، لائسنس یا لاگت کا خطرہ)۔ صرف ضروری منظوری کے ساتھ آن کریں۔ یہ ہر تنظیم پر لاگو ہوتا ہے۔",
+        "unfreeze": "پھر بھی آن کریں",
+        "frozen": "لانچ کے لیے منجمد",
+        "review": "فیصلہ درکار",
+        "secretKeep": "موجود ہے۔ بدلنے کے لیے نئی قدر لکھیں؛ رکھنے کے لیے خالی چھوڑیں۔",
+        "secretEmpty": "موجود نہیں۔ قدر لکھ کر محفوظ کریں۔",
+        "secretSet": "موجود",
+        "secretNotSet": "موجود نہیں",
+        "amountInvalid": "پورا عدد لکھیں (0 یا زیادہ)۔",
+        "plan": {
+          "basic": "بنیادی",
+          "professional": "پروفیشنل",
+          "enterprise": "انٹرپرائز"
+        },
+        "label": {
+          "stripePrice": "{plan} پلان — Stripe قیمت ID ({currency})",
+          "stripePriceDefault": "{plan} پلان — Stripe قیمت ID",
+          "billingPrice": "{plan} پلان کی قیمت ({currency})"
+        },
+        "group": {
+          "flags": {
+            "title": "فیچر فلیگ",
+            "help": "ہر تنظیم کے لیے اسسٹنٹ اور ورک اسپیس کے فیچر آن یا آف کریں۔"
+          },
+          "whatsapp": {
+            "title": "WhatsApp Cloud API",
+            "help": "پلیٹ فارم کا WhatsApp نمبر اور اس کی Meta اسناد۔"
+          },
+          "ai": {
+            "title": "AI اور پتہ",
+            "help": "ماڈل فراہم کنندہ اور بیک اینڈ کا عوامی پتہ۔"
+          },
+          "billing": {
+            "title": "سبسکرپشن",
+            "help": "تنظیمیں پلان کی ادائیگی کیسے کرتی ہیں، اور پلان کی قیمتیں۔"
+          },
+          "payments": {
+            "title": "ریزرویشن کی ادائیگیاں",
+            "help": "ریزرویشن کی ٹوکن ادائیگیاں کہاں جاتی ہیں، اور ان کی حدیں۔"
+          },
+          "other": {
+            "title": "دیگر ترتیبات",
+            "help": "وہ ترتیبات جن کی وضاحت یہ کنسول ابھی نہیں کرتا۔ قدریں جیسی محفوظ ہیں ویسی دکھائی جاتی ہیں۔"
+          }
+        },
+        "choice": {
+          "manual": "دستی",
+          "stripe": "Stripe",
+          "safepay": "Safepay",
+          "bsecure": "bSecure",
+          "gemini": "Gemini (کلاؤڈ)",
+          "local": "مقامی (Ollama)",
+          "sandbox": "سینڈ باکس (جانچ)",
+          "production": "پروڈکشن"
+        },
+        "field": {
+          "feature_property_search": "پراپرٹی تلاش",
+          "feature_property_listing": "WhatsApp سے لسٹنگ",
+          "feature_tax_advice": "ٹیکس مشورہ",
+          "feature_loan_eligibility": "قرض کی اہلیت",
+          "feature_scam_check": "دھوکہ دہی کی جانچ",
+          "feature_document_verification": "دستاویز کی تصدیق",
+          "feature_property_audit": "پراپرٹی آڈٹ رپورٹس",
+          "feature_talk_to_agent": "ایجنٹ سے بات",
+          "feature_listing_assistant": "لسٹنگ اسسٹنٹ کے مسودے",
+          "feature_comparison_narrative": "لسٹنگز کا تحریری موازنہ",
+          "feature_market_knowledge": "مارکیٹ معلومات کے جواب",
+          "feature_voice_messages": "صوتی پیغامات",
+          "feature_follow_up_automation": "خودکار فالو اپ",
+          "feature_auto_assign": "لیڈز کی خودکار تقسیم",
+          "feature_investment_commentary": "AI سرمایہ کاری تبصرہ",
+          "semantic_cache_enabled": "مشترکہ جواب کیش",
+          "feature_deal_lock": "ٹوکن ادائیگی کے ساتھ ریزرویشن",
+          "feature_voice_calls": "صوتی کالز",
+          "feature_syndication": "سنڈیکیشن مارکیٹ پلیس",
+          "scraper_search_enabled": "دوسرے پورٹلز پر تلاش",
+          "wa_access_token": "رسائی ٹوکن",
+          "wa_phone_number_id": "فون نمبر ID",
+          "wa_waba_id": "بزنس اکاؤنٹ ID",
+          "wa_verify_token": "ویب ہک تصدیقی ٹوکن",
+          "wa_app_secret": "ایپ سیکرٹ",
+          "wa_otp_template_name": "سائن ان کوڈ ٹیمپلیٹ",
+          "ai_backend": "ماڈل فراہم کنندہ",
+          "gemini_api_key": "Gemini API کلید",
+          "gemini_model": "Gemini ماڈل",
+          "base_url": "بیک اینڈ کا عوامی پتہ",
+          "billing_gateway": "سبسکرپشن ادائیگیاں",
+          "stripe_secret_key": "Stripe سیکرٹ کلید",
+          "stripe_webhook_secret": "Stripe ویب ہک سیکرٹ",
+          "active_payment_gateway": "ریزرویشن ادائیگیاں",
+          "jazzcash_number": "JazzCash نمبر",
+          "easypaisa_number": "Easypaisa نمبر",
+          "bank_account_name": "بینک اکاؤنٹ کا نام",
+          "bank_account_number": "بینک اکاؤنٹ نمبر",
+          "safepay_merchant_key": "Safepay مرچنٹ کلید",
+          "safepay_secret_key": "Safepay سیکرٹ کلید",
+          "safepay_environment": "Safepay موڈ",
+          "bsecure_client_id": "bSecure کلائنٹ ID",
+          "bsecure_client_secret": "bSecure کلائنٹ سیکرٹ",
+          "bsecure_environment": "bSecure موڈ",
+          "deal_lock_min_amount": "کم سے کم ٹوکن رقم",
+          "deal_lock_max_amount": "زیادہ سے زیادہ ٹوکن رقم"
+        },
+        "help": {
+          "feature_property_search": "خریدار علاقے، قیمت اور قسم سے لسٹنگ تلاش کرتے ہیں۔",
+          "feature_property_listing": "فروخت کنندہ WhatsApp سے پراپرٹی بھیجتے ہیں۔",
+          "feature_tax_advice": "علاقے کے لحاظ سے ٹیکس کا اندازہ۔",
+          "feature_loan_eligibility": "رہن اور بینک فنانس کی جانچ۔",
+          "feature_scam_check": "لوگ کسی سودے یا ایجنٹ کی دھوکہ دہی کی جانچ کے لیے رپورٹ کرتے ہیں۔",
+          "feature_document_verification": "دستاویزات کی تصاویر پڑھی اور جانچی جاتی ہیں۔",
+          "feature_property_audit": "خطرے کے اسکور کے ساتھ PDF رپورٹس۔",
+          "feature_talk_to_agent": "خریدار کو تصدیق شدہ ایجنٹ سے ملایا جاتا ہے۔",
+          "feature_listing_assistant": "لسٹنگ کے متن کے AI مسودے (ادا شدہ ماڈل کال)۔",
+          "feature_comparison_narrative": "2–4 لسٹنگز کا تحریری موازنہ (ادا شدہ ماڈل کال)۔",
+          "feature_market_knowledge": "مارکیٹ کے بارے میں حوالوں کے ساتھ جواب۔",
+          "feature_voice_messages": "صوتی نوٹس تحریر میں بدلے جاتے ہیں۔",
+          "feature_follow_up_automation": "AI لیڈز کو فالو اپ پیغامات بھیجتا ہے۔",
+          "feature_auto_assign": "نئی لیڈز دستیاب ایجنٹ کو جاتی ہیں۔",
+          "feature_investment_commentary": "اس کے دستبرداری نوٹ کو پہلے قانونی منظوری درکار ہے۔",
+          "semantic_cache_enabled": "عام جواب تنظیم کے اندر دوبارہ استعمال ہوتے ہیں (ADR‑042)۔",
+          "feature_deal_lock": "ضابطہ شدہ ٹوکن ادائیگیاں: لائسنس یافتہ ادائیگی پارٹنر اور قانونی منظوری درکار۔",
+          "feature_voice_calls": "Twilio کالز: نئی کالز بند، تاریخ پڑھی جا سکتی ہے۔",
+          "feature_syndication": "مارکیٹ پلیس: نئی سرگرمی بند، تاریخ پڑھی جا سکتی ہے۔",
+          "scraper_search_enabled": "سروس کی شرائط اور کاپی رائٹ کا خطرہ۔",
+          "wa_verify_token": "کوئی بھی متن؛ یہی قدر Meta کی ویب ہک ترتیبات میں جاتی ہے۔",
+          "base_url": "بیک اینڈ کے بھیجے گئے لنکس میں استعمال ہوتا ہے، مثلاً https://api.example.com۔",
+          "ai_backend": "مقامی صرف جانچ کے لیے ہے۔",
+          "deal_lock_min_amount": "تنظیم کی کرنسی میں؛ 0 کا مطلب کوئی نچلی حد نہیں۔",
+          "deal_lock_max_amount": "0 کا مطلب کوئی بالائی حد نہیں۔"
+        }
+      },
+      "sla": {
+        "title": "سرکٹس",
+        "subtitle": "جب کوئی بیرونی سروس بار بار ناکام ہو تو اس کا سرکٹ کھل جاتا ہے اور بحالی تک پلیٹ فارم متبادل استعمال کرتا ہے۔",
+        "asOf": "اپ ڈیٹ {time}",
+        "someOpen": "{count, plural, =1 {1 سرکٹ کھلا ہے} other {# سرکٹ کھلے ہیں}}",
+        "allClosed": "تمام سروسز کام کر رہی ہیں",
+        "circuits": "سروسز",
+        "service": {
+          "meta_cloud_api": "WhatsApp (Meta Cloud API)",
+          "whisper_stt": "صوتی تحریر",
+          "llm_provider": "AI ماڈل فراہم کنندہ"
+        },
+        "state": {
+          "CLOSED": "کام کر رہی ہے",
+          "HALF_OPEN": "بحال ہو رہی ہے",
+          "OPEN": "کھلا"
+        },
+        "explain": {
+          "closed": "درخواستیں معمول کے مطابق سروس کو جاتی ہیں۔",
+          "half": "چند درخواستوں سے سروس دوبارہ آزمائی جا رہی ہے۔",
+          "open": "درخواستیں متبادل استعمال کرتی ہیں؛ وقفے کے بعد سروس دوبارہ آزمائی جاتی ہے۔"
+        },
+        "errorRate": "غلطی کی شرح {rate}",
+        "since": "{time} سے کھلا",
+        "reset": "سرکٹ ری سیٹ کریں",
+        "isolation": "قطار کی علیحدگی",
+        "isolationHelp": "بہت زیادہ پس منظر کام بھیجنے والی تنظیموں کو الگ قطار میں منتقل کیا جاتا ہے تاکہ دوسروں کی رفتار کم نہ ہو۔",
+        "noneIsolated": "کوئی تنظیم علیحدہ نہیں۔",
+        "resetTitle": "{name} کا سرکٹ ری سیٹ کریں؟",
+        "resetBody": "درخواستیں فوراً دوبارہ سروس کو جائیں گی۔ اگر یہ اب بھی ناکام ہو تو سرکٹ دوبارہ کھل جائے گا۔ ری سیٹ ابھی آڈٹ ٹریل میں درج نہیں ہوتے۔",
+        "resetDone": "{name}: {state}۔"
+      },
+      "security": {
+        "title": "سیکیورٹی واقعات",
+        "subtitle": "وہ درخواستیں جنہیں API نے روکا یا نشان زد کیا، نئی سب سے پہلے۔ ہر واقعہ پچھلے سے جڑا ہے۔",
+        "col": {
+          "severity": "شدت",
+          "type": "واقعہ",
+          "request": "درخواست",
+          "ip": "IP پتہ",
+          "org": "تنظیم",
+          "when": "کب"
+        },
+        "type": {
+          "sql_injection": "SQL انجیکشن کی کوشش",
+          "cross_tenant": "دوسری تنظیم تک رسائی",
+          "jwt_anomaly": "سائن ان ٹوکن میں بے قاعدگی",
+          "auth_failure": "سائن ان ناکام",
+          "rate_limit_blocked": "بہت زیادہ درخواستوں پر روکا گیا",
+          "suspicious_header": "مشکوک ہیڈر",
+          "parameter_tampering": "پیرامیٹرز میں چھیڑ چھاڑ"
+        },
+        "severity": {
+          "1": "کم",
+          "2": "درمیانی",
+          "3": "زیادہ",
+          "4": "سنگین"
+        },
+        "typeFilter": "واقعہ",
+        "all": "سب",
+        "ip": "IP پتہ",
+        "ipHelp": "بالکل درست پتہ؛ Enter دبائیں۔",
+        "ipInvalid": "IPv4 یا IPv6 پتہ لکھیں۔",
+        "organization": "تنظیم",
+        "count": "{count, plural, =0 {کوئی واقعہ نہیں} =1 {1 واقعہ} other {{shown} واقعات}}",
+        "empty": "کوئی سیکیورٹی واقعہ نہیں ملا",
+        "chain": {
+          "title": "واقعات کی زنجیر جانچیں",
+          "help": "سب سے پرانے سے شروع کر کے ہر واقعے کا فنگر پرنٹ دوبارہ بناتا ہے، تاکہ پتہ چلے کہ کوئی واقعہ بدلا یا ہٹایا گیا یا نہیں۔",
+          "limit": "جانچنے والے واقعات",
+          "run": "زنجیر جانچیں",
+          "valid": "زنجیر سلامت ہے",
+          "broken": "زنجیر ٹوٹی ہوئی ہے"
+        }
+      },
+      "audit": {
+        "title": "آڈٹ ٹریل",
+        "subtitle": "پلیٹ فارم پر ہر درج شدہ عمل، نیا سب سے پہلے، زنجیر سے جڑا تاکہ تبدیلیاں پکڑی جا سکیں۔",
+        "col": {
+          "seq": "نمبر",
+          "when": "کب",
+          "action": "عمل",
+          "actor": "کس نے",
+          "target": "کس پر",
+          "org": "تنظیم",
+          "details": "تفصیل"
+        },
+        "category": {
+          "admin": "ایڈمن",
+          "organization": "تنظیم",
+          "privacy": "رازداری",
+          "security": "سیکیورٹی",
+          "ai": "AI",
+          "listing": "لسٹنگ"
+        },
+        "redacted": "ذاتی تفصیلات ہٹا دی گئیں",
+        "system": "سسٹم",
+        "open": "تفصیل",
+        "openNamed": "واقعہ {seq} کی تفصیل",
+        "count": "{count, plural, =0 {کوئی واقعہ نہیں} =1 {1 واقعہ} other {{shown} واقعات}}",
+        "empty": "کوئی واقعہ نہیں ملا",
+        "filter": {
+          "category": "زمرہ",
+          "all": "سب",
+          "from": "سے (UTC دن)",
+          "to": "تک (UTC دن)",
+          "organization": "تنظیم",
+          "action": "عمل",
+          "actionHelp": "بالکل درست کوڈ، مثلاً organization.suspended۔",
+          "actor": "کس نے (صارف ID)",
+          "actorHelp": "بالکل درست صارف ID۔",
+          "targetType": "ہدف کی قسم",
+          "targetId": "ہدف ID",
+          "apply": "فلٹر لاگو کریں",
+          "clear": "فلٹر ہٹائیں"
+        },
+        "dialogTitle": "واقعہ {seq}",
+        "hash": "فنگر پرنٹ",
+        "meta": "حقائق",
+        "personal": "ذاتی تفصیلات",
+        "showPersonal": "{count, plural, =1 {1 ذاتی تفصیل دکھائیں} other {# ذاتی تفصیلات دکھائیں}}",
+        "redactedHelp": "ڈیٹا مٹانے کے بعد اس واقعے کی ذاتی تفصیلات ہٹا دی گئیں؛ حقائق اور فنگر پرنٹ باقی ہیں۔",
+        "chain": {
+          "title": "آڈٹ زنجیر جانچیں",
+          "help": "پوری ٹریل ترتیب سے دیکھتا ہے اور پہلے غیر مطابق واقعے پر رک جاتا ہے۔",
+          "run": "زنجیر جانچیں",
+          "valid": "{count, plural, =0 {ٹریل خالی ہے} =1 {سلامت: 1 واقعہ جانچا گیا} other {سلامت: {shown} واقعات جانچے گئے}}",
+          "head": "تازہ ترین واقعہ: {seq}",
+          "broken": "واقعہ {seq} پر ٹوٹی ہوئی"
         }
       }
     }

@@ -240,16 +240,16 @@
 |---|---|---|---|---|---|
 | Overview figures | SCR‑ADM‑001 | `organizations/?is_active=true`, `agents/?status=pending` (param not in the schema), `verification/queue/?status=pending` (unpaged, `count`), `verification/fraud/stats/`, `moderation/queues/` (global moderators), `sla/status/`, `ai/kill-switches/?active=true` (`IsAIAdmin \| IsOpsAdmin`: exact roles), `ai/costs/?start=`, `security/events/` | GET | **Used s36** (one request per figure, by capability; 403 hides the figure) | FBG‑105 |
 | Users | SCR‑ADM‑002…005 | `auth/users/`, `auth/users/{id}/` + `deactivate/`, `mfa-reset/`, `platform-role/` | GET/POST/PATCH (DELETE never used) | **Used s37** — list `?search&role` (unpaged), create, PATCH name/email and `is_active: true` only, audited actions with reasons | FBG‑106 (paging, CNIC in list), FBG‑107 (writes open to read‑only roles, PATCH unaudited) |
-| Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Ready | — |
+| Platform config & flags | SCR‑ADM‑035 | `config/` | GET/PATCH | Used s42 (FE‑ADMIN‑007; FBG‑119, 120, 124) | — |
 | Verification | SCR‑ADM‑012…014 | `verification/queue/`, `…/{id}/`, `bulk-reject/`, `documents/`, `documents/{id}/`, `…/review/`, `documents/{scan_id}/link/{verification_id}/`, `{property_id}/certificate/`, `fraud-check/`, `id-verify/` | GET/POST/PATCH | Ready — **Used s39**: `queue/` (unpaged, no single read), `queue/{id}/` PATCH, `bulk-reject/`, `documents/?verification=`; any admin account (FBG‑109) | — |
 | Fraud | SCR‑ADM‑015…017 | `verification/fraud/stats/`, `alerts/`, `blacklist/`, `blacklist/{id}/`, `users/` | GET/POST/DELETE | Ready | — |
 | AI ops | SCR‑ADM‑020…025 | `ai/ops/overview/`, `prompts/`, `prompts/{name}/`, `models/`, `model-prices/`, `tools/`, `evals/`, `evals/{id}/`, `traces/`, `traces/{id}/` | GET/POST | **Used s42** (FE‑ADMIN‑005): `overview/?from&to`, `traces/` (filters, `limit=50&offset`), `traces/{id}/`; prompts, models & prices, tools, evals are P2 (FE‑ADMIN‑008) | FBG‑112 (no response schema) |
 | Kill switches | SCR‑ADM‑027 | `ai/kill-switches/`, `…/{id}/release/` | GET/POST | **Used s42** (FE‑ADMIN‑005): `?active=true|false&page`, POST `{scope, market?|organization?, reason}` (409 = already stopped), release (409 = already released); costs `ai/costs/?start&end&org` on SCR‑ADM‑026 | — |
 | Compliance | SCR‑ADM‑030…032 | `compliance/screenings/`, `…/{id}/`, `screenings/export/`, `sanctions/`, `sanctions/{id}/`, `pii-detections/summary/`, `privacy-audit/`, `privacy-audit/export/`, `rtbf/{id}/` | GET/POST/DELETE | Used s42 (FE‑ADMIN‑006; plus `rtbf/initiate/` behind a typed‑number confirmation; gaps FBG‑113…118) | — |
-| SLA | SCR‑ADM‑036 | `sla/status/`, `sla/circuits/{service}/reset/` | GET/POST | Ready | — |
+| SLA | SCR‑ADM‑036 | `sla/status/`, `sla/circuits/{service}/reset/` | GET/POST | Used s42 (FE‑ADMIN‑007; FBG‑120, 122) | — |
 | Observability | SCR‑ADM‑037 | `observability/metrics/`, `traces/`, `health/` | GET | Ready | — |
-| Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Ready | — |
-| Audit | SCR‑ADM‑039/040 | `audit-events/`, `audit-events/verify/`, `audit-log/` | GET | Ready | — |
+| Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Used s42 (FE‑ADMIN‑007; FBG‑121, 123) | — |
+| Audit | SCR‑ADM‑039/040 | `audit-events/`, `audit-events/verify/`, `audit-log/` | GET | Used s42 (FE‑ADMIN‑007: `audit-events/` + `verify/`; `audit-log/` still the legacy page; FBG‑121) | — |
 | Audit PDFs & benchmarks | SCR‑ADM‑045/046 | `audit/`, `audit/download/{id}/`, `audit/benchmarks/`, `…/{id}/` | GET/POST/PATCH/DELETE | Ready | — |
 | Org knowledge (admin) | SCR‑ORG‑121 | `ai/knowledge/`, `ai/knowledge/{source}/` | GET/POST/DELETE | Ready | — |
 | External API keys | SCR‑ORG‑107 | `external/keys/`, `…/{key_id}/` | GET/POST/DELETE | Ready | — |

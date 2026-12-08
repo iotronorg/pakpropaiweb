@@ -4408,7 +4408,9 @@
         "aiOverview": "AI overview",
         "aiTraces": "AI traces",
         "aiKillSwitches": "Kill switches",
-        "sanctions": "Sanctions list"
+        "sanctions": "Sanctions list",
+        "auditTrail": "Audit trail",
+        "securityEvents": "Security events"
       }
     },
     "role": {
@@ -5507,6 +5509,282 @@
             "request": "Request",
             "when": "When"
           }
+        }
+      }
+    },
+    "system": {
+      "config": {
+        "title": "Platform configuration",
+        "subtitle": "Feature flags, connections and prices for the whole platform. Changes apply within a minute.",
+        "missingTitle": "Setup isn't complete",
+        "missing": "Still needed: {keys}.",
+        "sections": "Sections",
+        "notAudited": "Changes here aren't recorded in the audit trail yet.",
+        "saved": "{count, plural, =1 {1 change saved.} other {# changes saved.}}",
+        "save": "{count, plural, =1 {Save 1 change} other {Save # changes}}",
+        "noChanges": "No changes",
+        "discard": "Discard changes",
+        "unfreezeTitle": "{count, plural, =1 {Turn on a frozen module?} other {Turn on # frozen modules?}}",
+        "unfreezeBody": "{names} is frozen for launch (regulatory, licensing or cost risk). Turn it on only with the sign‑off it needs. It takes effect for every organization.",
+        "unfreeze": "Turn on anyway",
+        "frozen": "Frozen for launch",
+        "review": "Needs a decision",
+        "secretKeep": "Set. Type a new value to replace it; leave empty to keep it.",
+        "secretEmpty": "Not set. Type the value to set it.",
+        "secretSet": "Set",
+        "secretNotSet": "Not set",
+        "amountInvalid": "Enter a whole number (0 or more).",
+        "plan": {
+          "basic": "Basic",
+          "professional": "Professional",
+          "enterprise": "Enterprise"
+        },
+        "label": {
+          "stripePrice": "{plan} plan — Stripe price ID ({currency})",
+          "stripePriceDefault": "{plan} plan — Stripe price ID",
+          "billingPrice": "{plan} plan price ({currency})"
+        },
+        "group": {
+          "flags": {
+            "title": "Feature flags",
+            "help": "Turn assistant and workspace features on or off for every organization."
+          },
+          "whatsapp": {
+            "title": "WhatsApp Cloud API",
+            "help": "The platform's WhatsApp number and its Meta credentials."
+          },
+          "ai": {
+            "title": "AI and address",
+            "help": "The model provider and the backend's public address."
+          },
+          "billing": {
+            "title": "Subscriptions",
+            "help": "How organizations pay for plans, and the plan prices."
+          },
+          "payments": {
+            "title": "Reservation payments",
+            "help": "Where token payments for reservations go, and their limits."
+          },
+          "other": {
+            "title": "Other settings",
+            "help": "Settings this console doesn't describe yet. Values are shown as stored."
+          }
+        },
+        "choice": {
+          "manual": "Manual",
+          "stripe": "Stripe",
+          "safepay": "Safepay",
+          "bsecure": "bSecure",
+          "gemini": "Gemini (cloud)",
+          "local": "Local (Ollama)",
+          "sandbox": "Sandbox (testing)",
+          "production": "Production"
+        },
+        "field": {
+          "feature_property_search": "Property search",
+          "feature_property_listing": "Listing by WhatsApp",
+          "feature_tax_advice": "Tax advice",
+          "feature_loan_eligibility": "Loan eligibility",
+          "feature_scam_check": "Scam check",
+          "feature_document_verification": "Document verification",
+          "feature_property_audit": "Property audit reports",
+          "feature_talk_to_agent": "Talk to an agent",
+          "feature_listing_assistant": "Listing assistant drafts",
+          "feature_comparison_narrative": "Written listing comparisons",
+          "feature_market_knowledge": "Market knowledge answers",
+          "feature_voice_messages": "Voice messages",
+          "feature_follow_up_automation": "Automatic follow‑ups",
+          "feature_auto_assign": "Automatic lead assignment",
+          "feature_investment_commentary": "AI investment commentary",
+          "semantic_cache_enabled": "Shared answer cache",
+          "feature_deal_lock": "Reservations with token payment",
+          "feature_voice_calls": "Voice calls",
+          "feature_syndication": "Syndication marketplace",
+          "scraper_search_enabled": "Search on third‑party portals",
+          "wa_access_token": "Access token",
+          "wa_phone_number_id": "Phone number ID",
+          "wa_waba_id": "Business account ID",
+          "wa_verify_token": "Webhook verify token",
+          "wa_app_secret": "App secret",
+          "wa_otp_template_name": "Sign‑in code template",
+          "ai_backend": "Model provider",
+          "gemini_api_key": "Gemini API key",
+          "gemini_model": "Gemini model",
+          "base_url": "Backend public address",
+          "billing_gateway": "Subscription payments",
+          "stripe_secret_key": "Stripe secret key",
+          "stripe_webhook_secret": "Stripe webhook secret",
+          "active_payment_gateway": "Reservation payments",
+          "jazzcash_number": "JazzCash number",
+          "easypaisa_number": "Easypaisa number",
+          "bank_account_name": "Bank account name",
+          "bank_account_number": "Bank account number",
+          "safepay_merchant_key": "Safepay merchant key",
+          "safepay_secret_key": "Safepay secret key",
+          "safepay_environment": "Safepay mode",
+          "bsecure_client_id": "bSecure client ID",
+          "bsecure_client_secret": "bSecure client secret",
+          "bsecure_environment": "bSecure mode",
+          "deal_lock_min_amount": "Smallest token amount",
+          "deal_lock_max_amount": "Largest token amount"
+        },
+        "help": {
+          "feature_property_search": "Buyers search listings by area, price and type.",
+          "feature_property_listing": "Sellers send a property by WhatsApp.",
+          "feature_tax_advice": "Tax estimates by region.",
+          "feature_loan_eligibility": "Mortgage and bank finance checks.",
+          "feature_scam_check": "People report a deal or an agent for a fraud check.",
+          "feature_document_verification": "Document photos are read and checked.",
+          "feature_property_audit": "PDF reports with risk scores.",
+          "feature_talk_to_agent": "Buyers are handed to a verified agent.",
+          "feature_listing_assistant": "AI drafts for listing text (a paid model call).",
+          "feature_comparison_narrative": "A written comparison of 2–4 listings (a paid model call).",
+          "feature_market_knowledge": "Answers with sources about the market.",
+          "feature_voice_messages": "Voice notes are transcribed.",
+          "feature_follow_up_automation": "AI sends follow‑up messages to leads.",
+          "feature_auto_assign": "New leads go to an available agent.",
+          "feature_investment_commentary": "Its disclaimer needs legal sign‑off first.",
+          "semantic_cache_enabled": "General answers are reused within an organization (ADR‑042).",
+          "feature_deal_lock": "Regulated token payments: needs a licensed payment partner and legal sign‑off.",
+          "feature_voice_calls": "Twilio calling: new calls blocked, history stays readable.",
+          "feature_syndication": "Marketplace: new activity blocked, history stays readable.",
+          "scraper_search_enabled": "Terms‑of‑service and copyright risk.",
+          "wa_verify_token": "Any text; the same value goes in Meta's webhook settings.",
+          "base_url": "Used in links the backend sends, e.g. https://api.example.com.",
+          "ai_backend": "Local is for testing only.",
+          "deal_lock_min_amount": "In the organization's currency; 0 means no lower limit.",
+          "deal_lock_max_amount": "0 means no upper limit."
+        }
+      },
+      "sla": {
+        "title": "Circuits",
+        "subtitle": "When an outside service keeps failing, its circuit opens and the platform uses a fallback until it recovers.",
+        "asOf": "Updated {time}",
+        "someOpen": "{count, plural, =1 {1 circuit is open} other {# circuits are open}}",
+        "allClosed": "All services are working",
+        "circuits": "Services",
+        "service": {
+          "meta_cloud_api": "WhatsApp (Meta Cloud API)",
+          "whisper_stt": "Voice transcription",
+          "llm_provider": "AI model provider"
+        },
+        "state": {
+          "CLOSED": "Working",
+          "HALF_OPEN": "Recovering",
+          "OPEN": "Open"
+        },
+        "explain": {
+          "closed": "Requests go to the service as usual.",
+          "half": "Trying the service again with a few requests.",
+          "open": "Requests use the fallback; the service is tried again after a pause."
+        },
+        "errorRate": "Error rate {rate}",
+        "since": "Open since {time}",
+        "reset": "Reset circuit",
+        "isolation": "Queue isolation",
+        "isolationHelp": "Organizations sending too much background work are moved to a separate queue so others aren't slowed.",
+        "noneIsolated": "No organization is isolated.",
+        "resetTitle": "Reset the {name} circuit?",
+        "resetBody": "Requests go straight to the service again. If it's still failing, the circuit opens again. Resets aren't recorded in the audit trail yet.",
+        "resetDone": "{name}: {state}."
+      },
+      "security": {
+        "title": "Security events",
+        "subtitle": "Requests the API blocked or flagged, newest first. Each event is chained to the one before it.",
+        "col": {
+          "severity": "Severity",
+          "type": "Event",
+          "request": "Request",
+          "ip": "IP address",
+          "org": "Organization",
+          "when": "When"
+        },
+        "type": {
+          "sql_injection": "SQL injection attempt",
+          "cross_tenant": "Access to another organization",
+          "jwt_anomaly": "Sign‑in token anomaly",
+          "auth_failure": "Sign‑in failure",
+          "rate_limit_blocked": "Blocked for too many requests",
+          "suspicious_header": "Suspicious header",
+          "parameter_tampering": "Tampered parameters"
+        },
+        "severity": {
+          "1": "Low",
+          "2": "Medium",
+          "3": "High",
+          "4": "Critical"
+        },
+        "typeFilter": "Event",
+        "all": "All",
+        "ip": "IP address",
+        "ipHelp": "Exact address; press Enter.",
+        "ipInvalid": "Enter an IPv4 or IPv6 address.",
+        "organization": "Organization",
+        "count": "{count, plural, =0 {No events} =1 {1 event} other {{shown} events}}",
+        "empty": "No security events match",
+        "chain": {
+          "title": "Check the event chain",
+          "help": "Recomputes each event's fingerprint from the oldest one onward, to show whether any event was changed or removed.",
+          "limit": "Events to check",
+          "run": "Check chain",
+          "valid": "The chain is intact",
+          "broken": "The chain is broken"
+        }
+      },
+      "audit": {
+        "title": "Audit trail",
+        "subtitle": "Every recorded action on the platform, newest first, chained so changes can be detected.",
+        "col": {
+          "seq": "No.",
+          "when": "When",
+          "action": "Action",
+          "actor": "By",
+          "target": "On",
+          "org": "Organization",
+          "details": "Details"
+        },
+        "category": {
+          "admin": "Admin",
+          "organization": "Organization",
+          "privacy": "Privacy",
+          "security": "Security",
+          "ai": "AI",
+          "listing": "Listing"
+        },
+        "redacted": "Personal details removed",
+        "system": "System",
+        "open": "Details",
+        "openNamed": "Details of event {seq}",
+        "count": "{count, plural, =0 {No events} =1 {1 event} other {{shown} events}}",
+        "empty": "No events match",
+        "filter": {
+          "category": "Category",
+          "all": "All",
+          "from": "From (UTC day)",
+          "to": "To (UTC day)",
+          "organization": "Organization",
+          "action": "Action",
+          "actionHelp": "Exact code, e.g. organization.suspended.",
+          "actor": "By (user ID)",
+          "actorHelp": "Exact user ID.",
+          "targetType": "Target type",
+          "targetId": "Target ID",
+          "apply": "Apply filters",
+          "clear": "Clear filters"
+        },
+        "dialogTitle": "Event {seq}",
+        "hash": "Fingerprint",
+        "meta": "Facts",
+        "personal": "Personal details",
+        "showPersonal": "{count, plural, =1 {Show 1 personal detail} other {Show # personal details}}",
+        "redactedHelp": "This event's personal details were removed after an erasure; the facts and fingerprint stay.",
+        "chain": {
+          "title": "Check the audit chain",
+          "help": "Walks the whole trail in order and stops at the first event that doesn't fit.",
+          "run": "Check chain",
+          "valid": "{count, plural, =0 {The trail is empty} =1 {Intact: 1 event checked} other {Intact: {shown} events checked}}",
+          "head": "Latest event: {seq}",
+          "broken": "Broken at event {seq}"
         }
       }
     }

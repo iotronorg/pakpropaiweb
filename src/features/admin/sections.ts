@@ -10,6 +10,8 @@
  */
 import {
   Activity,
+  ScrollText,
+  ShieldEllipsis,
   Ban,
   BadgeCheck,
   BarChart3,
@@ -57,12 +59,15 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/ai/kill-switches", "admin.ai.kill_switch"],
   ["/admin/cost-governance", "admin.ai.costs"], // redirects to /admin/ai/costs
   ["/admin/compliance", "admin.compliance"],
-  ["/admin/setup", "admin.system"],
-  ["/admin/sla", "admin.system"],
+  ["/admin/setup", "admin.system"], // redirects to /admin/system/config
+  ["/admin/system", "admin.system"], // config, circuits (FE-ADMIN-007)
+  ["/admin/system/security", "admin.audit"],
+  ["/admin/sla", "admin.system"], // redirects to /admin/system/sla
   ["/admin/observability", "admin.system"],
   ["/admin/audit", "admin.system"], // property audits (SCR-ADM-046) and benchmarks (SCR-ADM-045)
   ["/admin/deals", "admin.system"], // frozen (SCR-ADM-900)
   ["/admin/audit-log", "admin.audit"],
+  ["/admin/audit-events", "admin.audit"],
   ["/admin/analytics", "admin.reports"],
   ["/admin/reports", "admin.reports"],
   ["/admin/market-trends", "admin.reports"],
@@ -109,6 +114,8 @@ export type AdminNavKey =
   | "sla"
   | "observability"
   | "systemLog"
+  | "auditTrail"
+  | "securityEvents"
   | "analytics"
   | "reports"
   | "marketTrends"
@@ -185,14 +192,18 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
   {
     group: "system",
     items: [
-      { key: "config", href: "/admin/setup", icon: SlidersHorizontal, need: "admin.system" },
-      { key: "sla", href: "/admin/sla", icon: Gauge, need: "admin.system" },
+      { key: "config", href: "/admin/system/config", icon: SlidersHorizontal, need: "admin.system" },
+      { key: "sla", href: "/admin/system/sla", icon: Gauge, need: "admin.system" },
       { key: "observability", href: "/admin/observability", icon: Activity, need: "admin.system" },
     ],
   },
   {
     group: "audit",
-    items: [{ key: "systemLog", href: "/admin/audit-log", icon: FileText, need: "admin.audit" }],
+    items: [
+      { key: "auditTrail", href: "/admin/audit-events", icon: ScrollText, need: "admin.audit" },
+      { key: "securityEvents", href: "/admin/system/security", icon: ShieldEllipsis, need: "admin.audit" },
+      { key: "systemLog", href: "/admin/audit-log", icon: FileText, need: "admin.audit" },
+    ],
   },
   {
     group: "insights",

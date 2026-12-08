@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑08 · end of session 42 · branch `development` @ `79c8723` (sessions 40 and 41 committed by the owner as "session 39 completed") + uncommitted session 42. **Claude never commits** (owner instruction). Backend `pakpropai` @ `14b6d73` (session 48 committed; the schema exported from it is byte‑identical to `openapi/openapi.yaml`, checked s42).
+Last updated: 2026‑12‑08 · end of session 42 · branch `development` @ `2518ade` (session 42 up to FE‑ADMIN‑006 committed by the owner as "session 40 completed") + uncommitted FE‑ADMIN‑007. **Claude never commits** (owner instruction). Backend `pakpropai` @ `14b6d73` (session 48 committed; the schema exported from it is byte‑identical to `openapi/openapi.yaml`, checked s42).
 
 ## Snapshot
 
@@ -12,13 +12,13 @@ Last updated: 2026‑12‑08 · end of session 42 · branch `development` @ `79c
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
 | **Phase 3 progress** | **17 of 17 Completed** (last: FE‑CRM‑011, s28) |
-| **Phase 7a progress** | 7 of 8 Completed (FE‑ADMIN‑001 s36, ‑002 s37, ‑003 s38, ‑004 s39–s40, ‑009 s40, ‑005 and ‑006 s42). Pending: FE‑ADMIN‑007 |
+| **Phase 7a progress** | **8 of 8 Completed** (FE‑ADMIN‑001 s36, ‑002 s37, ‑003 s38, ‑004 s39–s40, ‑009 s40, ‑005, ‑006 and ‑007 s42) — M‑FE‑5 done |
 | **Backend s48 adoption** | 4 of 5 (FE‑MOD‑003 s41; FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014 s42; FE‑FOUND‑023 P2 pending) — the console part is FE‑ADMIN‑009 (done) |
 | **Phase 4 progress** | 6 of 7 Completed (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35). Pending: FE‑PUB‑005 (P2, added s35) |
-| **MVP progress** | 81 of 91 tracked MVP tasks Completed (89 %) — counted from the task rows (Phases 0–4, 7a, 8, and the four P1 s48 adoption tasks). The share fell because s48 added adoption work, not because anything regressed. Later tasks are still module‑sized, so this figure is coarse |
-| **Last completed task** | FE‑ADMIN‑006 — compliance desk (screenings, sanctions list, privacy operations); FE‑ADMIN‑005 — AI console (overview, traces, costs, kill switches); FE‑CRM‑014 — workspace templates, typed inbox, plan usage on s48; FE‑PUB‑006 — public and consumer pages; FE‑AUTH‑008 — sign‑in pages (all session 42). Before: FE‑MOD‑003 — moderation on the s48 contracts (session 41); FE‑ADMIN‑004 — fraud signals, blacklist, flagged accounts (finishing listings/verification of s39) and FE‑ADMIN‑009 — s48 admin contracts (session 40) |
-| **Current task** | None in progress. Next: FE‑ADMIN‑007 (P1 console: feature flags, SLA circuits, security events, audit chain) |
-| **Current module** | Phase 7a (admin minimum): 7 of 8; backend s48 adoption 4 of 5; Phase 4 has only FE‑PUB‑005 (P2) left |
+| **MVP progress** | 82 of 91 tracked MVP tasks Completed (90 %) — counted from the task rows (Phases 0–4, 7a, 8, and the four P1 s48 adoption tasks). The share fell because s48 added adoption work, not because anything regressed. Later tasks are still module‑sized, so this figure is coarse |
+| **Last completed task** | FE‑ADMIN‑007 — configuration and flags, circuits, security events, audit trail; FE‑ADMIN‑006 — compliance desk (screenings, sanctions list, privacy operations); FE‑ADMIN‑005 — AI console (overview, traces, costs, kill switches); FE‑CRM‑014 — workspace templates, typed inbox, plan usage on s48; FE‑PUB‑006 — public and consumer pages; FE‑AUTH‑008 — sign‑in pages (all session 42). Before: FE‑MOD‑003 — moderation on the s48 contracts (session 41); FE‑ADMIN‑004 — fraud signals, blacklist, flagged accounts (finishing listings/verification of s39) and FE‑ADMIN‑009 — s48 admin contracts (session 40) |
+| **Current task** | None in progress. Next: FE‑QA‑001 (P1: the 38 pre‑existing lint problems), then the Phase 8 QA tasks |
+| **Current module** | Phase 7a (admin minimum): 8 of 8 (done); backend s48 adoption 4 of 5; Phase 4 has only FE‑PUB‑005 (P2) left |
 
 ## Completed features (verified)
 
@@ -123,8 +123,8 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Current known state
 
-- Typecheck clean; 838/838 Jest tests pass (71 suites, s42 end; one full run earlier in s42 had `account-sessions` fail to load, KI‑FE‑115); Playwright 175 passed + 1 legacy skip on `next start`; `api:check` green; production build passes (session 42). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
-- Lint: 40 problems (20 errors / 20 warnings), all pre‑existing (the retired legacy compliance pages had 2) (KI‑FE‑001; 4 warnings left with the legacy fraud page); new code has 0.
+- Typecheck clean; 846/846 Jest tests pass (72 suites, s42 end; one full run earlier in s42 had `account-sessions` fail to load, KI‑FE‑115); Playwright 181 passed + 1 legacy skip on `next start`; `api:check` green; production build passes (session 42). `npm audit`: 19 moderate, dev‑only Jest chain (KI‑FE‑104, owner: record only).
+- Lint: 38 problems (19 errors / 19 warnings), all pre‑existing (the replaced legacy compliance, setup and SLA pages had 4) (KI‑FE‑001; 4 warnings left with the legacy fraud page); new code has 0.
 - Login lands every organization member (any account type) in `/w/[orgId]`; WhatsApp‑only clients land on `/client` (s35); admins go to `/admin`; moderators without another workspace go to `/moderation` (s32); solo agents still use the legacy dashboard (`/w/me` isn't built). Unbuilt `/w` items link to their legacy page ("Old version") for agent/developer accounts; client‑account members see them as "Soon" (no legacy dashboard).
 - Nonce CSP enforced; `npm audit` 0 vulnerabilities (session 4; no dependency changes since).
 - `agents/me/` is still probed for agent/developer accounts (no `has_agent_profile` in the bootstrap) → owners without a profile log a 404 (KI‑FE‑034).
@@ -143,9 +143,9 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Exact next action
 
-1. **Owner:** review and commit session 42. For deploy: set `WHATSAPP_PUBLIC_NUMBER` in the backend env (the public listing's "Ask on WhatsApp" now depends on it). Decide KI‑FE‑116 (AI console stricter than the backend). Still open for the owner: KI‑FE‑109 (assign platform roles), whether admins create organizations/agents (KI‑FE‑112) or edit listings (KI‑FE‑113) in the console, retiring `/admin/{clients,appointments,developers}`. Backend: FBG‑110 (P2).
-2. **FE‑ADMIN‑007** (P1): feature flags, SLA circuits, security events, audit log with chain verify (SCR‑ADM inventory rows for flags/SLA/security/audit). Read the backend views and serializers first, as for FE‑ADMIN‑006; reuse `OrgPicker`, `DownloadButton`‑style CSV and the address‑filter pattern from `CompliancePages.tsx`.
-3. Then FE‑FOUND‑023 and FE‑ADMIN‑010 (P2). Backend gaps open: FBG‑110 (P2), FBG‑113 and FBG‑117 (P2), FBG‑111, ‑112, ‑114, ‑115, ‑116, ‑118 (P3).
+1. **Owner:** review and commit FE‑ADMIN‑007 (the rest of session 42 is in `2518ade`). For deploy: set `WHATSAPP_PUBLIC_NUMBER` in the backend env (the public listing's "Ask on WhatsApp" now depends on it). Decide KI‑FE‑116 (AI console stricter than the backend). Ask the backend for FBG‑119 before launch. Still open for the owner: KI‑FE‑109 (assign platform roles), whether admins create organizations/agents (KI‑FE‑112) or edit listings (KI‑FE‑113) in the console, retiring `/admin/{clients,appointments,developers}`. Backend: FBG‑110 (P2).
+2. **FE‑QA‑001** (P1): fix the 38 pre‑existing lint problems (KI‑FE‑001), most in legacy pages; replace or retire legacy pages where a console/workspace page now exists. Then FE‑QA‑003 (accessibility audit), FE‑QA‑004 (security review), FE‑QA‑002 (role E2E suites); FE‑QA‑005 (deploy) needs the owner.
+3. P2: FE‑FOUND‑023, FE‑ADMIN‑010, FE‑PUB‑005. Backend gaps open: **FBG‑119 (P1: `config/` writable by every platform admin)**, FBG‑110, ‑113, ‑117, ‑120 (P2), FBG‑111, ‑112, ‑114…116, ‑118, ‑121…124 (P3).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.
 
 Local backend recipe (sessions 5–20; exact commands in TESTING_STATUS session 7; seeds described in TESTING_STATUS sessions 8 and 9): isolated Docker network `fecheck` with `pakpropai-test-db:geo` + `redis:7-alpine`, `pakpropai-test:dev` running `migrate`, seed scripts, and `daphne` published on `127.0.0.1:8000`; frontend on port 3000 (the CORS‑allowed origin). The backend repo is mounted read‑only. Session 6 added a fake OpenAI‑compatible model container (`OLLAMA_BASE_URL=http://fecheck-llm:8080`, `AI_BACKEND=local`) answering fixed JSON, so AI features can be checked end‑to‑end without a paid model. Login body: `{"identifier", "password"}`; locale cookie `realtron_locale`. Session 12's live script needs Playwright resolvable from the scratchpad (symlink the project's `node_modules` there, remove afterwards). Session 11 added dead‑proxy env (`HTTP(S)_PROXY=http://127.0.0.1:9`, `NO_PROXY` for the fecheck hosts) to the backend container so no test data reaches Meta (dev runs Celery tasks inline). Session 42: AI traces can be seeded with `AITrace.objects.bulk_create` then `update(created_at=…)` (the field is `auto_now_add`), prices with `ModelPrice`; admins with `make_user(role="admin", platform_role=…, is_staff=True)`. Meta templates can be seeded without Meta by writing the fetcher's cache key `wa_templates:{org_id}` (list of `{name, language, category, components, body_preview}`) in Redis from the seed. Dev settings raise the OTP send limit to 60/hour — to reach the real 3/hour 429, mount a settings overlay from the scratchpad (`from config.settings.dev import *` + `otp_send: 3/hour`) at `/extra` with `PYTHONPATH=/app:/extra` (the repo stays read‑only). Session 13: mount a `tmpfs` at `/app/media` (repo is read‑only) for uploads, pre‑set `localStorage.realtron_cookie_consent` in Playwright, space out logins (auth throttle), write a seed in the scratchpad (earlier seeds are gone with their scratchpads).

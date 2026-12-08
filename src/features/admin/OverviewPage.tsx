@@ -228,7 +228,7 @@ export function OverviewPage() {
           show={canSystem}
           query={circuits}
           label={t("circuits")}
-          href="/admin/sla"
+          href="/admin/system/sla"
           value={(c) => (c.open.length === 0 ? t("circuitsOk") : t("circuitsOpen", { count: c.open.length }))}
           hint={(c) =>
             c.open.length > 0

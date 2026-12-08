@@ -14,3 +14,4 @@ export { VerificationQueuePage, VerificationReviewPage } from "./VerificationPag
 export { FraudPage, BlacklistPage, FlaggedUsersPage } from "./FraudPages";
 export { AiOverviewPage, AiTracesPage, AiTraceDetailPage, AiCostsPage, AiKillSwitchesPage } from "./AiPages";
 export { ScreeningsPage, ScreeningDetailPage, SanctionsPage, PrivacyPage } from "./CompliancePages";
+export { ConfigPage, SlaPage, SecurityEventsPage, AuditEventsPage } from "./SystemPages";

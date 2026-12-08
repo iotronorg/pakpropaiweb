@@ -79,7 +79,7 @@ describe("sections and routes", () => {
     expect(navKeys(staff("ai_admin"))).toEqual(["overview", "notifications", "aiOverview", "aiTraces", "aiCosts", "aiKillSwitches"]);
     expect(navKeys(staff("billing_admin"))).toEqual(["overview", "notifications", "organizations", "aiCosts", "analytics", "reports", "marketTrends"]);
     expect(navKeys(staff("compliance_admin"))).toEqual([
-      "overview", "notifications", "users", "organizations", "agents", "verification", "fraud", "moderation", "screenings", "sanctions", "privacy", "systemLog",
+      "overview", "notifications", "users", "organizations", "agents", "verification", "fraud", "moderation", "screenings", "sanctions", "privacy", "auditTrail", "securityEvents", "systemLog",
     ]);
     const all = ADMIN_NAV.flatMap((g) => g.items.map((i) => i.key));
     expect(navKeys(staff("super_admin"))).toEqual(all);

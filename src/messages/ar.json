@@ -4433,7 +4433,9 @@
         "aiOverview": "نظرة عامة على الذكاء الاصطناعي",
         "aiTraces": "سجلات الذكاء الاصطناعي",
         "aiKillSwitches": "مفاتيح الإيقاف",
-        "sanctions": "قائمة العقوبات"
+        "sanctions": "قائمة العقوبات",
+        "auditTrail": "سجل التدقيق",
+        "securityEvents": "الأحداث الأمنية"
       }
     },
     "role": {
@@ -5532,6 +5534,282 @@
             "request": "الطلب",
             "when": "متى"
           }
+        }
+      }
+    },
+    "system": {
+      "config": {
+        "title": "إعدادات المنصة",
+        "subtitle": "مفاتيح الميزات والاتصالات والأسعار للمنصة كلها. تُطبَّق التغييرات خلال دقيقة.",
+        "missingTitle": "الإعداد غير مكتمل",
+        "missing": "ما زال مطلوبًا: {keys}.",
+        "sections": "الأقسام",
+        "notAudited": "لا تُسجَّل التغييرات هنا في سجل التدقيق بعد.",
+        "saved": "{count, plural, =1 {حُفظ تغيير واحد.} other {حُفظت # تغييرات.}}",
+        "save": "{count, plural, =1 {حفظ تغيير واحد} other {حفظ # تغييرات}}",
+        "noChanges": "لا تغييرات",
+        "discard": "تجاهل التغييرات",
+        "unfreezeTitle": "{count, plural, =1 {تشغيل وحدة مجمّدة؟} other {تشغيل # وحدات مجمّدة؟}}",
+        "unfreezeBody": "{names} مجمّدة للإطلاق (مخاطر تنظيمية أو ترخيص أو تكلفة). شغّلها فقط بالموافقة اللازمة. يسري ذلك على كل المؤسسات.",
+        "unfreeze": "التشغيل على أي حال",
+        "frozen": "مجمّدة للإطلاق",
+        "review": "تحتاج إلى قرار",
+        "secretKeep": "مضبوط. اكتب قيمة جديدة لاستبداله؛ اتركه فارغًا للإبقاء عليه.",
+        "secretEmpty": "غير مضبوط. اكتب القيمة لضبطه.",
+        "secretSet": "مضبوط",
+        "secretNotSet": "غير مضبوط",
+        "amountInvalid": "أدخل عددًا صحيحًا (0 أو أكثر).",
+        "plan": {
+          "basic": "الأساسية",
+          "professional": "الاحترافية",
+          "enterprise": "المؤسسات"
+        },
+        "label": {
+          "stripePrice": "الخطة {plan} — معرّف سعر Stripe ({currency})",
+          "stripePriceDefault": "الخطة {plan} — معرّف سعر Stripe",
+          "billingPrice": "سعر الخطة {plan} ({currency})"
+        },
+        "group": {
+          "flags": {
+            "title": "مفاتيح الميزات",
+            "help": "شغّل ميزات المساعد ومساحة العمل أو أوقفها لكل المؤسسات."
+          },
+          "whatsapp": {
+            "title": "WhatsApp Cloud API",
+            "help": "رقم واتساب الخاص بالمنصة وبيانات اعتماد Meta."
+          },
+          "ai": {
+            "title": "الذكاء الاصطناعي والعنوان",
+            "help": "مزوّد النموذج والعنوان العام للخادم."
+          },
+          "billing": {
+            "title": "الاشتراكات",
+            "help": "كيف تدفع المؤسسات للخطط، وأسعار الخطط."
+          },
+          "payments": {
+            "title": "مدفوعات الحجز",
+            "help": "إلى أين تذهب مدفوعات العربون للحجوزات، وحدودها."
+          },
+          "other": {
+            "title": "إعدادات أخرى",
+            "help": "إعدادات لا تصفها هذه اللوحة بعد. تُعرض القيم كما هي محفوظة."
+          }
+        },
+        "choice": {
+          "manual": "يدوي",
+          "stripe": "Stripe",
+          "safepay": "Safepay",
+          "bsecure": "bSecure",
+          "gemini": "Gemini (سحابي)",
+          "local": "محلي (Ollama)",
+          "sandbox": "تجريبي (اختبار)",
+          "production": "إنتاج"
+        },
+        "field": {
+          "feature_property_search": "البحث عن العقارات",
+          "feature_property_listing": "الإدراج عبر واتساب",
+          "feature_tax_advice": "المشورة الضريبية",
+          "feature_loan_eligibility": "أهلية التمويل",
+          "feature_scam_check": "فحص الاحتيال",
+          "feature_document_verification": "التحقق من المستندات",
+          "feature_property_audit": "تقارير تدقيق العقارات",
+          "feature_talk_to_agent": "التحدث إلى وكيل",
+          "feature_listing_assistant": "مسودات مساعد الإدراج",
+          "feature_comparison_narrative": "مقارنات مكتوبة بين العقارات",
+          "feature_market_knowledge": "إجابات معرفة السوق",
+          "feature_voice_messages": "الرسائل الصوتية",
+          "feature_follow_up_automation": "المتابعة التلقائية",
+          "feature_auto_assign": "التوزيع التلقائي للعملاء المحتملين",
+          "feature_investment_commentary": "تعليق استثماري بالذكاء الاصطناعي",
+          "semantic_cache_enabled": "ذاكرة إجابات مشتركة",
+          "feature_deal_lock": "حجوزات بدفع عربون",
+          "feature_voice_calls": "المكالمات الصوتية",
+          "feature_syndication": "سوق المشاركة",
+          "scraper_search_enabled": "البحث في بوابات خارجية",
+          "wa_access_token": "رمز الوصول",
+          "wa_phone_number_id": "معرّف رقم الهاتف",
+          "wa_waba_id": "معرّف الحساب التجاري",
+          "wa_verify_token": "رمز التحقق من الويب هوك",
+          "wa_app_secret": "سر التطبيق",
+          "wa_otp_template_name": "قالب رمز الدخول",
+          "ai_backend": "مزوّد النموذج",
+          "gemini_api_key": "مفتاح Gemini API",
+          "gemini_model": "نموذج Gemini",
+          "base_url": "العنوان العام للخادم",
+          "billing_gateway": "مدفوعات الاشتراك",
+          "stripe_secret_key": "مفتاح Stripe السري",
+          "stripe_webhook_secret": "سر ويب هوك Stripe",
+          "active_payment_gateway": "مدفوعات الحجز",
+          "jazzcash_number": "رقم JazzCash",
+          "easypaisa_number": "رقم Easypaisa",
+          "bank_account_name": "اسم الحساب المصرفي",
+          "bank_account_number": "رقم الحساب المصرفي",
+          "safepay_merchant_key": "مفتاح تاجر Safepay",
+          "safepay_secret_key": "مفتاح Safepay السري",
+          "safepay_environment": "وضع Safepay",
+          "bsecure_client_id": "معرّف عميل bSecure",
+          "bsecure_client_secret": "سر عميل bSecure",
+          "bsecure_environment": "وضع bSecure",
+          "deal_lock_min_amount": "أصغر مبلغ عربون",
+          "deal_lock_max_amount": "أكبر مبلغ عربون"
+        },
+        "help": {
+          "feature_property_search": "يبحث المشترون حسب المنطقة والسعر والنوع.",
+          "feature_property_listing": "يرسل البائعون العقار عبر واتساب.",
+          "feature_tax_advice": "تقديرات ضريبية حسب المنطقة.",
+          "feature_loan_eligibility": "فحوص الرهن والتمويل المصرفي.",
+          "feature_scam_check": "يبلّغ الناس عن صفقة أو وكيل لفحص الاحتيال.",
+          "feature_document_verification": "تُقرأ صور المستندات وتُفحص.",
+          "feature_property_audit": "تقارير PDF بدرجات مخاطر.",
+          "feature_talk_to_agent": "يُحوَّل المشترون إلى وكيل موثّق.",
+          "feature_listing_assistant": "مسودات نصوص الإدراج بالذكاء الاصطناعي (استدعاء نموذج مدفوع).",
+          "feature_comparison_narrative": "مقارنة مكتوبة بين 2–4 عقارات (استدعاء نموذج مدفوع).",
+          "feature_market_knowledge": "إجابات عن السوق مع مصادرها.",
+          "feature_voice_messages": "تُفرَّغ الملاحظات الصوتية نصًّا.",
+          "feature_follow_up_automation": "يرسل الذكاء الاصطناعي رسائل متابعة للعملاء المحتملين.",
+          "feature_auto_assign": "يذهب العملاء الجدد إلى وكيل متاح.",
+          "feature_investment_commentary": "يحتاج إخلاء المسؤولية إلى موافقة قانونية أولًا.",
+          "semantic_cache_enabled": "تُعاد الإجابات العامة داخل المؤسسة (ADR‑042).",
+          "feature_deal_lock": "مدفوعات عربون خاضعة للتنظيم: تحتاج شريك دفع مرخّصًا وموافقة قانونية.",
+          "feature_voice_calls": "مكالمات Twilio: المكالمات الجديدة موقوفة، والسجل يبقى مقروءًا.",
+          "feature_syndication": "السوق: النشاط الجديد موقوف، والسجل يبقى مقروءًا.",
+          "scraper_search_enabled": "مخاطر شروط الخدمة وحقوق النشر.",
+          "wa_verify_token": "أي نص؛ القيمة نفسها توضع في إعدادات ويب هوك Meta.",
+          "base_url": "يُستخدم في الروابط التي يرسلها الخادم، مثل https://api.example.com.",
+          "ai_backend": "المحلي للاختبار فقط.",
+          "deal_lock_min_amount": "بعملة المؤسسة؛ 0 يعني بلا حد أدنى.",
+          "deal_lock_max_amount": "0 يعني بلا حد أعلى."
+        }
+      },
+      "sla": {
+        "title": "الدوائر",
+        "subtitle": "عندما تفشل خدمة خارجية مرارًا تُفتح دائرتها وتستخدم المنصة بديلًا حتى تتعافى.",
+        "asOf": "حُدّث {time}",
+        "someOpen": "{count, plural, =1 {دائرة واحدة مفتوحة} other {# دوائر مفتوحة}}",
+        "allClosed": "كل الخدمات تعمل",
+        "circuits": "الخدمات",
+        "service": {
+          "meta_cloud_api": "واتساب (Meta Cloud API)",
+          "whisper_stt": "تفريغ الصوت",
+          "llm_provider": "مزوّد نموذج الذكاء الاصطناعي"
+        },
+        "state": {
+          "CLOSED": "تعمل",
+          "HALF_OPEN": "تتعافى",
+          "OPEN": "مفتوحة"
+        },
+        "explain": {
+          "closed": "تذهب الطلبات إلى الخدمة كالمعتاد.",
+          "half": "تُجرَّب الخدمة مجددًا ببضعة طلبات.",
+          "open": "تستخدم الطلبات البديل؛ تُجرَّب الخدمة مجددًا بعد مهلة."
+        },
+        "errorRate": "نسبة الأخطاء {rate}",
+        "since": "مفتوحة منذ {time}",
+        "reset": "إعادة ضبط الدائرة",
+        "isolation": "عزل الطوابير",
+        "isolationHelp": "تُنقل المؤسسات التي ترسل أعمالًا خلفية كثيرة إلى طابور منفصل حتى لا تبطئ غيرها.",
+        "noneIsolated": "لا مؤسسة معزولة.",
+        "resetTitle": "إعادة ضبط دائرة {name}؟",
+        "resetBody": "تذهب الطلبات مباشرة إلى الخدمة مجددًا. إن ظلت تفشل تُفتح الدائرة من جديد. لا تُسجَّل إعادة الضبط في سجل التدقيق بعد.",
+        "resetDone": "{name}: {state}."
+      },
+      "security": {
+        "title": "الأحداث الأمنية",
+        "subtitle": "طلبات حظرتها الواجهة البرمجية أو علّمتها، الأحدث أولًا. كل حدث مرتبط بما قبله.",
+        "col": {
+          "severity": "الخطورة",
+          "type": "الحدث",
+          "request": "الطلب",
+          "ip": "عنوان IP",
+          "org": "المؤسسة",
+          "when": "متى"
+        },
+        "type": {
+          "sql_injection": "محاولة حقن SQL",
+          "cross_tenant": "وصول إلى مؤسسة أخرى",
+          "jwt_anomaly": "خلل في رمز الدخول",
+          "auth_failure": "فشل تسجيل الدخول",
+          "rate_limit_blocked": "حظر لكثرة الطلبات",
+          "suspicious_header": "ترويسة مريبة",
+          "parameter_tampering": "عبث بالمعاملات"
+        },
+        "severity": {
+          "1": "منخفضة",
+          "2": "متوسطة",
+          "3": "مرتفعة",
+          "4": "حرجة"
+        },
+        "typeFilter": "الحدث",
+        "all": "الكل",
+        "ip": "عنوان IP",
+        "ipHelp": "العنوان بالضبط؛ اضغط Enter.",
+        "ipInvalid": "أدخل عنوان IPv4 أو IPv6.",
+        "organization": "المؤسسة",
+        "count": "{count, plural, =0 {لا أحداث} =1 {حدث واحد} other {{shown} أحداث}}",
+        "empty": "لا أحداث أمنية مطابقة",
+        "chain": {
+          "title": "فحص سلسلة الأحداث",
+          "help": "يعيد حساب بصمة كل حدث بدءًا من الأقدم، ليبيّن هل غُيّر حدث أو حُذف.",
+          "limit": "الأحداث المراد فحصها",
+          "run": "فحص السلسلة",
+          "valid": "السلسلة سليمة",
+          "broken": "السلسلة مكسورة"
+        }
+      },
+      "audit": {
+        "title": "سجل التدقيق",
+        "subtitle": "كل إجراء مسجّل على المنصة، الأحدث أولًا، في سلسلة تكشف أي تغيير.",
+        "col": {
+          "seq": "الرقم",
+          "when": "متى",
+          "action": "الإجراء",
+          "actor": "بواسطة",
+          "target": "على",
+          "org": "المؤسسة",
+          "details": "التفاصيل"
+        },
+        "category": {
+          "admin": "الإدارة",
+          "organization": "المؤسسة",
+          "privacy": "الخصوصية",
+          "security": "الأمان",
+          "ai": "الذكاء الاصطناعي",
+          "listing": "الإدراج"
+        },
+        "redacted": "أُزيلت التفاصيل الشخصية",
+        "system": "النظام",
+        "open": "التفاصيل",
+        "openNamed": "تفاصيل الحدث {seq}",
+        "count": "{count, plural, =0 {لا أحداث} =1 {حدث واحد} other {{shown} أحداث}}",
+        "empty": "لا أحداث مطابقة",
+        "filter": {
+          "category": "الفئة",
+          "all": "الكل",
+          "from": "من (يوم UTC)",
+          "to": "إلى (يوم UTC)",
+          "organization": "المؤسسة",
+          "action": "الإجراء",
+          "actionHelp": "الرمز بالضبط، مثل organization.suspended.",
+          "actor": "بواسطة (معرّف المستخدم)",
+          "actorHelp": "معرّف المستخدم بالضبط.",
+          "targetType": "نوع الهدف",
+          "targetId": "معرّف الهدف",
+          "apply": "تطبيق عوامل التصفية",
+          "clear": "مسح عوامل التصفية"
+        },
+        "dialogTitle": "الحدث {seq}",
+        "hash": "البصمة",
+        "meta": "الوقائع",
+        "personal": "التفاصيل الشخصية",
+        "showPersonal": "{count, plural, =1 {عرض تفصيل شخصي واحد} other {عرض # تفاصيل شخصية}}",
+        "redactedHelp": "أُزيلت التفاصيل الشخصية لهذا الحدث بعد المحو؛ تبقى الوقائع والبصمة.",
+        "chain": {
+          "title": "فحص سلسلة التدقيق",
+          "help": "يمرّ على السجل كله بالترتيب ويتوقف عند أول حدث لا يتطابق.",
+          "run": "فحص السلسلة",
+          "valid": "{count, plural, =0 {السجل فارغ} =1 {سليمة: فُحص حدث واحد} other {سليمة: فُحص {shown} حدثًا}}",
+          "head": "آخر حدث: {seq}",
+          "broken": "مكسورة عند الحدث {seq}"
         }
       }
     }
