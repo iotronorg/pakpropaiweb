@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { AdminsPage, UserDetailPage, UsersPage } from "@/features/admin";
-import { pageOfUsers, readUserFilters, toE164, userFilterQuery, USERS_PAGE_SIZE, type UserList } from "@/features/admin/users-api";
+import { pagesOf, readUserFilters, toE164, userFilterQuery, USERS_PAGE_SIZE, type UserList } from "@/features/admin/users-api";
 import type { PlatformRole } from "@/lib/session/types";
 import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
@@ -64,10 +64,8 @@ describe("helpers", () => {
     expect(readUserFilters(new URLSearchParams("q= 0300 &type=agent&status=inactive&page=3"))).toEqual({ q: "0300", type: "agent", status: "inactive", page: 3 });
     expect(readUserFilters(new URLSearchParams("type=root&status=x&page=-2"))).toEqual({ q: "", type: "", status: "", page: 1 });
     expect(userFilterQuery({ q: "ali", type: "", status: "active", page: 1 })).toBe("?q=ali&status=active");
-    const all = Array.from({ length: 60 }, (_, i) => user(i, { is_active: i % 10 !== 0 }));
-    expect(pageOfUsers(all, { status: "", page: 3 })).toMatchObject({ total: 60, page: 3, pages: 3 });
-    expect(pageOfUsers(all, { status: "", page: 3 }).rows).toHaveLength(60 - 2 * USERS_PAGE_SIZE);
-    expect(pageOfUsers(all, { status: "inactive", page: 9 })).toMatchObject({ total: 6, page: 1, pages: 1 });
+    expect(pagesOf(60, USERS_PAGE_SIZE)).toBe(3);
+    expect(pagesOf(0, USERS_PAGE_SIZE)).toBe(1);
   });
 
   it("phone numbers need their country code", () => {
@@ -93,7 +91,7 @@ describe("users list", () => {
     expect(link).toHaveAttribute("href", "/admin/users/u1");
     expect(screen.getAllByText("Operations admin").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Deactivated").length).toBeGreaterThan(0);
-    expect(seen).toEqual(["?search=ali&role=admin"]);
+    expect(seen).toEqual(["?page=1&page_size=25&search=ali&role=admin"]);
     expect(screen.queryByRole("button", { name: "Create account" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("combobox", { name: "Status" }));
     fireEvent.click(await screen.findByRole("option", { name: "Deactivated" }));
@@ -101,15 +99,21 @@ describe("users list", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("pages through more than one page", async () => {
-    server.use(http.get(apiUrl("/auth/users/"), () => HttpResponse.json({ count: 30, results: Array.from({ length: 30 }, (_, i) => user(i)) })));
-    mockSearch = "page=2";
+  it("pages through more than one page (the backend pages, FBG-106)", async () => {
+    const seen: string[] = [];
+    server.use(
+      http.get(apiUrl("/auth/users/"), ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json({ count: 30, next: null, previous: null, results: Array.from({ length: 5 }, (_, i) => user(25 + i)) });
+      }),
+    );
+    mockSearch = "page=2&status=inactive";
     renderWithProviders(<UsersPage />, { session: staff("super_admin") });
     expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Person 29/ }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: /Person 0\b/ })).not.toBeInTheDocument();
+    expect(seen).toEqual(["?page=2&page_size=25&is_active=false"]);
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-    expect(mockReplace).toHaveBeenCalledWith("/admin/users");
+    expect(mockReplace).toHaveBeenCalledWith("/admin/users?status=inactive");
   });
 
   it("ops admins create an account: country code required, taken number explained, then opened", async () => {
@@ -179,19 +183,23 @@ describe("account", () => {
     expect(screen.getByRole("button", { name: "Reactivate" })).toBeInTheDocument();
   });
 
-  it("reactivates with is_active only; MFA reset refusals are said in words", async () => {
-    let patched: unknown;
+  it("reactivates with a reason (reactivate/, FBG-107); MFA reset refusals are said in words", async () => {
+    let sent: unknown;
     server.use(
       http.get(apiUrl("/auth/users/u7/"), () => HttpResponse.json(detail({ is_active: false }))),
-      http.patch(apiUrl("/auth/users/u7/"), async ({ request }) => {
-        patched = await request.json();
-        return HttpResponse.json(user(7, { role: "agent", mfa_enabled: true }));
+      http.post(apiUrl("/auth/users/u7/reactivate/"), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(detail({ role: "agent", mfa_enabled: true }));
       }),
       http.post(apiUrl("/auth/users/u7/mfa-reset/"), () => apiError(409, "users.mfa_not_enabled", "MFA is not enabled.")),
     );
     renderWithProviders(<UserDetailPage id="u7" />, { session: staff("super_admin") });
     fireEvent.click(await screen.findByRole("button", { name: "Reactivate" }));
-    await waitFor(() => expect(patched).toEqual({ is_active: true }));
+    const again = await screen.findByRole("dialog");
+    fireEvent.change(within(again).getByLabelText(/Reason/), { target: { value: "Appeal accepted" } });
+    fireEvent.click(within(again).getByRole("button", { name: "Reactivate" }));
+    await waitFor(() => expect(sent).toEqual({ reason: "Appeal accepted" }));
+    expect(await screen.findByText(/The account is active again/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset two-step sign-in" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: "Lost phone, ID checked" } });
@@ -241,7 +249,7 @@ describe("platform admins", () => {
     expect(items[0]).toHaveTextContent("Person 2");
     expect(within(items[2]).getByText("You")).toBeInTheDocument();
     expect(within(items[2]).queryByRole("button")).not.toBeInTheDocument();
-    expect(seen).toEqual(["?role=admin"]);
+    expect(seen).toEqual(["?page=1&page_size=100&role=admin"]);
     expect(await axe(container)).toHaveNoViolations();
 
     fireEvent.click(screen.getByRole("button", { name: "Change role for Person 1" }));

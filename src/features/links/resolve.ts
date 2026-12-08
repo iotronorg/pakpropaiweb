@@ -38,8 +38,8 @@ const RULES: Record<ResolvableKind, Rule> = {
   leadTasks: { fetch: leadsRetrieve },
   appointment: { fetch: leadsAppointmentsRetrieve },
   thread: { fetch: threadsRetrieve, accept: (d) => d.side !== "user" },
-  // The schema gives this answer no body type (FBG-094); only success matters here.
-  conversation: { fetch: inboxWhatsappRetrieve },
+  // An `InboxRow` (FBG-094, s48); it names no organization, so only success matters here.
+  conversation: { fetch: (id, options) => inboxWhatsappRetrieve(id, options).then(() => undefined) },
 };
 
 /** At most this many memberships are tried (one request each). */

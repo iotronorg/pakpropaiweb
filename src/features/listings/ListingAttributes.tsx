@@ -19,8 +19,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
-import { formatNumber } from "@/lib/format";
-import { requiredAttributeKeys, type AttributeSpec, type MarketConfig } from "@/lib/market/api";
+import { formatNumber, type AppLocale } from "@/lib/format";
+import { requiredAttributeKeys, type AttributeSpec, type ListingSchema, type MarketConfig } from "@/lib/market/api";
 import type { ListingFormValues } from "./form";
 
 type Form = UseFormReturn<ListingFormValues>;
@@ -28,8 +28,48 @@ const NONE = "__none";
 
 const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+/** Attribute labels and values in words — the same rules for the form and read-only views. */
+export function useAttributeText() {
+  const t = useTranslations("listings.attributes");
+  const label = (key: string, spec?: AttributeSpec) =>
+    t.has(`labels.${key}` as never) ? t(`labels.${key}` as never) : spec?.label || words(key);
+  const valueLabel = (key: string, v: string) =>
+    t.has(`values.${key}.${v}` as never) ? t(`values.${key}.${v}` as never) : t.has(`values.common.${v}` as never) ? t(`values.common.${v}` as never) : words(v);
+  /** A saved value as text; null when there is nothing to show. */
+  const value = (key: string, v: unknown, locale: AppLocale): string | null => {
+    if (v == null || v === "") return null;
+    if (typeof v === "boolean") return v ? t("yes") : t("no");
+    if (typeof v === "number") return formatNumber(v, { locale });
+    if (typeof v === "string") return valueLabel(key, v);
+    return null; // objects/arrays aren't in any market schema
+  };
+  return { label, valueLabel, value };
+}
+
+/** Read-only market details: schema order first, then saved keys the schema doesn't name. */
+export function AttributeFacts({ attributes, schema, locale }: { attributes: Record<string, unknown>; schema?: ListingSchema | null; locale: AppLocale }) {
+  const text = useAttributeText();
+  const fields = schema?.fields ?? {};
+  const keys = [...Object.keys(fields).filter((k) => k in attributes), ...Object.keys(attributes).filter((k) => !(k in fields))];
+  const rows = keys.map((k) => [k, text.label(k, fields[k]), text.value(k, attributes[k], locale)] as const).filter(([, , v]) => v !== null);
+  if (rows.length === 0) return null;
+  return (
+    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+      {rows.map(([k, label, v]) => (
+        <div key={k}>
+          <dt className="text-muted">{label}</dt>
+          <dd className="text-default">
+            <bdi>{v}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function ListingAttributes({ form, market }: { form: Form; market: MarketConfig & { isPending?: boolean } }) {
   const t = useTranslations("listings.attributes");
+  const { label, valueLabel } = useAttributeText();
   const values = useWatch({ control: form.control, name: "attributes" }) ?? {};
 
   if (!market.live) {
@@ -45,11 +85,6 @@ export function ListingAttributes({ form, market }: { form: Form; market: Market
   const unknown = Object.keys(values).filter((k) => !(market.schema?.fields ?? {})[k] && values[k] != null && values[k] !== "");
   const licenceProfiles = market.licence?.required_for_publish ? market.licence.fields.filter((f) => !f.field.startsWith("attributes.")) : [];
   if (fields.length === 0 && unknown.length === 0) return null;
-
-  const label = (key: string, spec?: AttributeSpec) =>
-    t.has(`labels.${key}` as never) ? t(`labels.${key}` as never) : spec?.label || words(key);
-  const valueLabel = (key: string, v: string) =>
-    t.has(`values.${key}.${v}` as never) ? t(`values.${key}.${v}` as never) : t.has(`values.common.${v}` as never) ? t(`values.common.${v}` as never) : words(v);
 
   return (
     <fieldset className="space-y-4 rounded-card border border-default p-4">

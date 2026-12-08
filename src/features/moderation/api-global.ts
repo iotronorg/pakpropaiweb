@@ -12,11 +12,10 @@
  *   GET  moderation/threads/{id}/attachments/{a}/   an image; every view is logged
  *   POST moderation/threads/{id}/decision/   {decision: dismiss|close, note ≤ 500 (internal)}
  *
- * The duplicate endpoints have no response schema (generated as `void`, FBG-097), so their types are
- * written here.
+ * The duplicate answers are typed in the schema since backend s48 (FBG-097): `Cluster`, `ClusterPage`.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adaptPageNumber, type Page, type PageNumberBody } from "@/lib/api/pagination";
+import { adaptPageNumber, type Page } from "@/lib/api/pagination";
 import {
   moderationDuplicatesAction,
   moderationDuplicatesList,
@@ -26,6 +25,9 @@ import {
   moderationThreadsList,
   moderationThreadsRetrieve,
 } from "@/lib/api/generated/endpoints/moderation/moderation";
+import type { Cluster } from "@/lib/api/generated/model/cluster";
+import type { _ClusterListing as ClusterListing } from "@/lib/api/generated/model/_clusterListing";
+import type { ModerationDuplicatesListParams } from "@/lib/api/generated/model/moderationDuplicatesListParams";
 import type { ThreadReport as GeneratedThreadReport } from "@/lib/api/generated/model/threadReport";
 import type { ThreadReportDetail } from "@/lib/api/generated/model/threadReportDetail";
 import { moderationKeys } from "./api";
@@ -34,30 +36,8 @@ export type { ThreadReportDetail };
 /** `overdue` is worked out when the page is fetched (the API sends only `due_at`). */
 export type ThreadReport = GeneratedThreadReport & { overdue: boolean };
 
-export type ClusterListing = {
-  id: string;
-  title: string;
-  status: string;
-  price: number | null;
-  currency: string;
-  size_m2: number | null;
-  city: string;
-  location: string;
-  /** `["org", id]`, `["user", id]` or `["platform", null]`. */
-  lister: [string, string | null];
-  organization: string | null;
-  canonical: boolean;
-  created_at: string;
-};
-export type Cluster = {
-  id: string;
-  status: "auto" | "confirmed";
-  canonical: string | null;
-  evidence: { fingerprint?: number; image?: number };
-  listings: ClusterListing[];
-  updated_at: string;
-  distinct_listers: number;
-};
+/** Generated since backend s48 (FBG-097). `lister` is `["org", id]`, `["user", id]` or `["platform", null]`. */
+export type { Cluster, ClusterListing };
 
 export const CLUSTER_STATUSES = ["auto", "confirmed"] as const;
 export const EVIDENCE = ["image", "fingerprint"] as const;
@@ -80,11 +60,14 @@ export function useClusters(f: ClusterFilters) {
   return useQuery<Page<Cluster>>({
     queryKey: globalKeys.clusters(f),
     queryFn: ({ signal }) =>
-      // `page` isn't in the schema's parameters (FBG-097): the query goes through the request options.
-      moderationDuplicatesList(undefined, {
-        signal,
-        params: { ...(f.status ? { status: f.status } : {}), ...(f.evidence ? { evidence: f.evidence } : {}), page: f.page },
-      }).then((d) => adaptPageNumber<Cluster>(d as unknown as PageNumberBody<Cluster>)),
+      moderationDuplicatesList(
+        {
+          ...(f.status ? { status: f.status as ModerationDuplicatesListParams["status"] } : {}),
+          ...(f.evidence ? { evidence: f.evidence as ModerationDuplicatesListParams["evidence"] } : {}),
+          page: f.page,
+        },
+        { signal },
+      ).then((d) => adaptPageNumber<Cluster>(d)),
     placeholderData: keepPreviousData,
   });
 }
@@ -92,7 +75,7 @@ export function useClusters(f: ClusterFilters) {
 export function useCluster(id: string) {
   return useQuery<Cluster>({
     queryKey: globalKeys.cluster(id),
-    queryFn: ({ signal }) => moderationDuplicatesRetrieve(encodeURIComponent(id), { signal }).then((d) => d as unknown as Cluster),
+    queryFn: ({ signal }) => moderationDuplicatesRetrieve(encodeURIComponent(id), { signal }),
     retry: false,
   });
 }
@@ -104,7 +87,7 @@ export function useClusterAction(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ClusterAction) =>
-      moderationDuplicatesAction(encodeURIComponent(id), body).then((d) => (d as unknown as Cluster | null) ?? null),
+      moderationDuplicatesAction(encodeURIComponent(id), body).then((d) => d ?? null),
     onSuccess: (cluster) => {
       if (cluster) qc.setQueryData(globalKeys.cluster(id), cluster);
       else qc.removeQueries({ queryKey: globalKeys.cluster(id) });

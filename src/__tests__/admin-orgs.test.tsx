@@ -96,13 +96,17 @@ describe("organizations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("ops admins suspend after confirming, mark verified, and edit the profile", async () => {
+  it("ops admins suspend with a reason, mark verified, and edit the profile", async () => {
     let current = org();
     let patched: FormData | null = null;
+    let suspendBody: unknown;
     server.use(
       http.get(apiUrl("/organizations/o1/"), () => HttpResponse.json(current)),
       http.get(apiUrl("/organizations/o1/config/"), () => HttpResponse.json({ features: {}, overrides: [], allowed_keys: [], platform_only_keys: [] })),
-      http.post(apiUrl("/organizations/o1/suspend/"), () => HttpResponse.json((current = org({ is_active: false })))),
+      http.post(apiUrl("/organizations/o1/suspend/"), async ({ request }) => {
+        suspendBody = await request.json();
+        return HttpResponse.json((current = org({ is_active: false })));
+      }),
       http.patch(apiUrl("/organizations/o1/"), async ({ request }) => {
         patched = await request.formData();
         current = { ...current, ...Object.fromEntries(patched.entries()), is_verified: patched.get("is_verified") === "true" || current.is_verified };
@@ -114,7 +118,11 @@ describe("organizations", () => {
     const dialog = await screen.findByRole("dialog", { name: "Suspend Acme Realty?" });
     expect(dialog).toHaveTextContent(/campaign links and API keys stop working/);
     fireEvent.click(within(dialog).getByRole("button", { name: "Suspend" }));
+    expect(await within(dialog).findByText("Give a reason.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: "Fraud complaints" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Suspend" }));
     expect(await screen.findByText("This organization is suspended")).toBeInTheDocument();
+    expect(suspendBody).toEqual({ reason: "Fraud complaints" });
     expect(screen.getByRole("button", { name: "Reactivate" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Mark verified" }));

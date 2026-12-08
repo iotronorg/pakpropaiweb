@@ -23,7 +23,7 @@ import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { Pager } from "./Pager";
 import { CreateUserDialog } from "./UserDialogs";
-import { ACCOUNT_TYPES, pageOfUsers, readUserFilters, useCreateUser, userFilterQuery, useUsers, type UserFilters, type UserList } from "./users-api";
+import { ACCOUNT_TYPES, pagesOf, readUserFilters, USERS_PAGE_SIZE, useCreateUser, userFilterQuery, useUsers, type UserFilters, type UserList } from "./users-api";
 
 const ALL = "all";
 
@@ -60,7 +60,7 @@ export function UsersPage() {
   const timeZone = session?.timeZone ?? undefined;
   const canWrite = useCan("admin.users.write");
   const filters = readUserFilters(search);
-  const users = useUsers(filters.q, filters.type);
+  const users = useUsers(filters);
   const create = useCreateUser();
   const [creating, setCreating] = useState(false);
   const [text, setText] = useState(filters.q);
@@ -116,7 +116,9 @@ export function UsersPage() {
     [t, locale, timeZone],
   );
 
-  const result = users.data ? pageOfUsers(users.data.results, filters) : null;
+  const result = users.data
+    ? { rows: users.data.results as UserList[], total: users.data.count, page: filters.page, pages: pagesOf(users.data.count, USERS_PAGE_SIZE) }
+    : null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">

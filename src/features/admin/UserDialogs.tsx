@@ -14,6 +14,7 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Surface";
 import { ownMessage, toApiError } from "@/lib/api/errors";
+import { useCan } from "@/lib/permissions/react";
 import type { AccountType, PlatformRole } from "@/lib/session/types";
 import { ACCOUNT_TYPES, MAX_REASON, PLATFORM_ROLES, toE164, type UserList } from "./users-api";
 
@@ -23,6 +24,7 @@ const KNOWN = [
   "mfa_not_enabled",
   "cannot_change_own_role",
   "platform_role_admin_only",
+  "admin_role_super_only",
   "not_found",
 ] as const;
 
@@ -181,6 +183,8 @@ export function CreateUserDialog({
 }) {
   const t = useTranslations("admin.create");
   const tt = useTranslations("admin.accountType");
+  // Only a super admin creates admin accounts (FBG-107); the others aren't offered the type.
+  const canAdmins = useCan("admin.platform_roles");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -219,7 +223,7 @@ export function CreateUserDialog({
         <Input type="email" dir="ltr" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
       </Field>
       <Field label={t("type")} helper={t(`typeHelp.${role}`)}>
-        <Select value={role} onValueChange={(v) => setRole(v as AccountType)} options={ACCOUNT_TYPES.map((a) => ({ value: a, label: tt(a) }))} />
+        <Select value={role} onValueChange={(v) => setRole(v as AccountType)} options={ACCOUNT_TYPES.filter((a) => a !== "admin" || canAdmins).map((a) => ({ value: a, label: tt(a) }))} />
       </Field>
     </FormDialog>
   );

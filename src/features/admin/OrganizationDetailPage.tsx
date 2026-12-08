@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent, ConfirmDialog } from "@/components/ui/Dialog";
+import { ReasonDialog } from "./UserDialogs";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -190,22 +191,22 @@ export function OrganizationDetailPage({ id }: { id: string }) {
         confirmLabel={o.is_verified ? t("unverify") : t("verify")}
         onConfirm={() => edit.mutateAsync({ is_verified: !o.is_verified }).then(() => setNotice(t("saved")))}
       />
-      <ConfirmDialog
+      <ReasonDialog
         open={open === "suspend"}
         onOpenChange={close}
         title={t("suspendTitle", { name: o.name })}
         description={t("suspendBody")}
-        confirmLabel={t("suspend")}
+        submitLabel={t("suspend")}
         destructive
-        onConfirm={() => setActive.mutateAsync(false).then(() => setNotice(t("suspendedNotice")))}
+        onConfirm={(reason) => setActive.mutateAsync({ active: false, reason }).then(() => setNotice(t("suspendedNotice")))}
       />
-      <ConfirmDialog
+      <ReasonDialog
         open={open === "activate"}
         onOpenChange={close}
         title={t("activateTitle", { name: o.name })}
         description={t("activateBody")}
-        confirmLabel={t("activate")}
-        onConfirm={() => setActive.mutateAsync(true).then(() => setNotice(t("activatedNotice")))}
+        submitLabel={t("activate")}
+        onConfirm={(reason) => setActive.mutateAsync({ active: true, reason }).then(() => setNotice(t("activatedNotice")))}
       />
     </div>
   );

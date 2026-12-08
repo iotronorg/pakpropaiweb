@@ -3680,8 +3680,7 @@
       "back": "Back to the queue",
       "flags": "Automated checks",
       "listing": "The listing",
-      "noPhotos": "Photos and address aren't available to you for a listing that isn't public yet. Decide from the text, or ask a global moderator.",
-      "photoAlt": "Listing photo",
+      "photoAlt": "Photo {n}",
       "zeroPhotos": "No photos.",
       "price": "Price",
       "place": "Place",
@@ -3698,8 +3697,7 @@
         "own": "You can't decide on your own listing or one from your agency.",
         "market": "Only moderators of this listing's market can decide.",
         "state": "This decision doesn't fit the listing's current state. The page now shows it as it is.",
-        "other": "The decision wasn't saved. Try again.",
-        "stuck": "The server refused this decision although the listing hasn't changed. This is a known server problem with some listings; please report the listing's reference number."
+        "other": "The decision wasn't saved. Try again."
       },
       "decide": "Decision",
       "decision": "What to do",
@@ -3710,7 +3708,8 @@
       "note": "Note to the lister (optional)",
       "noteHelp": "Shown to the lister. {count}/{max}",
       "confirm": "Confirm decision",
-      "next": "Next item"
+      "next": "Next item",
+      "marketDetails": "Market details"
     },
     "decision": {
       "approve": "Approve",
@@ -4500,7 +4499,8 @@
       "cannot_change_own_role": "You can't change your own platform role.",
       "platform_role_admin_only": "Platform roles are for admin accounts only.",
       "not_found": "This account no longer exists.",
-      "phoneTaken": "An account with this phone number already exists."
+      "phoneTaken": "An account with this phone number already exists.",
+      "admin_role_super_only": "Only a super admin can create admin accounts or change an account to or from admin."
     },
     "dialog": {
       "cancel": "Cancel",
@@ -4591,7 +4591,9 @@
       "resetMfaTitle": "Reset two-step sign-in for {name}?",
       "resetMfaBody": "Their authenticator app and recovery codes stop working and they're signed out everywhere. Do this only after confirming who is asking.",
       "mfaReset": "Two-step sign-in was reset. They're signed out.",
-      "roleSaved": "Platform role saved."
+      "roleSaved": "Platform role saved.",
+      "reactivateTitle": "Reactivate {name}?",
+      "reactivateBody": "They can sign in again at once. The reason is kept in the audit log."
     },
     "admins": {
       "title": "Platform admins",
@@ -4607,7 +4609,8 @@
       "changeFor": "Change role for {who}",
       "saved": "Role saved for {who}.",
       "rolesTitle": "What each role may do",
-      "rolesBody": "Moderation of listings opens in its own workspace."
+      "rolesBody": "Moderation of listings opens in its own workspace.",
+      "more": "Showing the first {shown} of {count} admin accounts. Find the others under Users."
     },
     "pager": {
       "label": "Pages",
@@ -4960,6 +4963,118 @@
           "high": "High",
           "medium": "Medium",
           "low": "Low"
+        }
+      }
+    },
+    "fraud": {
+      "title": "Fraud",
+      "subtitle": "Warning signs across the platform, the blacklist, and accounts to look at.",
+      "nav": {
+        "label": "Fraud sections",
+        "signals": "Signals",
+        "blacklist": "Blacklist",
+        "users": "Flagged accounts"
+      },
+      "risk": {
+        "high": "High risk",
+        "medium": "Medium risk",
+        "low": "Low risk",
+        "unknown": "Unknown"
+      },
+      "stats": {
+        "label": "Fraud figures",
+        "alerts7d": "Alerts, last 7 days",
+        "alerts7dHint": "Suspicious documents in 7 days and flagged requests in 30",
+        "suspiciousScans": "Suspicious documents",
+        "redFlagScans": "Documents with warnings",
+        "fraudVerifications": "Requests with fraud flags",
+        "highRisk": "High-risk listings",
+        "disputed": "Disputed listings",
+        "blacklist": "Blacklist entries"
+      },
+      "alerts": {
+        "title": "Latest alerts",
+        "empty": "No alerts",
+        "emptyHelp": "Suspicious documents, flagged verification requests and high-risk listings appear here.",
+        "newestOnly": "Showing the newest {count}.",
+        "type": {
+          "document_scan": "Scanned document",
+          "verification": "Verification request",
+          "property": "Listing"
+        }
+      },
+      "check": {
+        "title": "Fraud check",
+        "help": "Paste a listing text, phone number, ID number or society name. Blacklisted words answer at once; anything else is checked by the AI.",
+        "label": "Text to check",
+        "helper": "Up to 500 characters.",
+        "required": "Enter something to check.",
+        "run": "Check",
+        "risk": "Result",
+        "recommendation": "Advice:",
+        "steps": "How to verify",
+        "tooMany": "Too many checks for now. Try again in a few minutes.",
+        "englishNote": "The advice comes from the AI or the blacklist and is in English.",
+        "source": {
+          "blacklist": "On the blacklist",
+          "ai": "AI assessment",
+          "fallback": "The AI isn't available right now"
+        }
+      },
+      "blacklist": {
+        "title": "Blacklist",
+        "count": "{count, plural, =0 {No entries} =1 {1 entry} other {{shown} entries}}",
+        "empty": "The blacklist is empty",
+        "emptyHelp": "Entries you add here make fraud checks answer \"high risk\".",
+        "system": "System",
+        "never": "Never",
+        "expiresOn": "Until {date}",
+        "remove": "Remove",
+        "removeNamed": "Remove {token}",
+        "removeTitle": "Remove {token} from the blacklist?",
+        "removeBody": "Fraud checks stop flagging it at once. You can add it again later.",
+        "removed": "{token} was removed from the blacklist.",
+        "col": {
+          "token": "Entry",
+          "reason": "Reason",
+          "addedBy": "Added by",
+          "expires": "Expires",
+          "added": "Added",
+          "actions": "Actions"
+        },
+        "add": {
+          "title": "Add to the blacklist",
+          "help": "Fraud checks flag any text that contains this entry as a whole word, and report jobs flag listings whose owner has this phone number.",
+          "token": "Word, phone or ID number",
+          "tokenHelp": "One word with no spaces, e.g. ⁦+923001234567⁩. Upper and lower case match alike.",
+          "tokenRequired": "Enter what to blacklist.",
+          "tokenOneWord": "Use a single word with no spaces: checks look at one word at a time.",
+          "expires": "Remove automatically",
+          "never": "Never",
+          "days": "{count, plural, =1 {After 1 day} other {After # days}}",
+          "reason": "Reason",
+          "reasonHelp": "Shown with the entry. Up to 500 characters.",
+          "reasonRequired": "Give a reason.",
+          "submit": "Add to blacklist",
+          "added": "{token} is on the blacklist.",
+          "updated": "{token} was already on the blacklist; its reason and expiry were updated."
+        }
+      },
+      "users": {
+        "title": "Flagged accounts",
+        "help": "Phone numbers behind suspicious documents, and WhatsApp users with very many messages. Riskiest first.",
+        "empty": "No flagged accounts",
+        "first100": "Showing the first 100.",
+        "find": "Find the account for {phone}",
+        "col": {
+          "phone": "Phone",
+          "risk": "Risk",
+          "reason": "Why",
+          "lastSeen": "Last seen"
+        },
+        "reason": {
+          "scan": "Sent a suspicious document",
+          "volume": "{count, plural, =1 {Very many WhatsApp messages (1)} other {Very many WhatsApp messages ({shown})}}"
         }
       }
     }

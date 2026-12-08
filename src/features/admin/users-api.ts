@@ -1,18 +1,19 @@
 /**
  * FE-ADMIN-002 platform user management (SCR-ADM-002…005). Generated client; no organization header.
- * Checked in pakpropai@c045d69 (`apps/users/views.py` UserListView, `apps/users/admin_views.py`):
+ * Checked in pakpropai@c045d69 + backend session 48 (`apps/users/views.py` UserListView, `admin_views.py`):
  *
- *   GET    auth/users/?role&search            every match at once (not paged, FBG-106), newest first
- *   POST   auth/users/ {phone, name, email, role}            201 → the account
+ *   GET    auth/users/?search&role&is_active&page&page_size   paged {count, next, previous, results}
+ *                                             (FBG-106); search = phone, name or e-mail; no CNIC/NTN
+ *   POST   auth/users/ {phone, name, email, role}            super/ops; 201 → the account
  *   GET    auth/users/{id}/                   + platform_role, mfa_enabled, is_phone_verified, memberships
- *   PATCH  auth/users/{id}/ {name, email} or {is_active: true}   (no audit for is_active, FBG-107)
+ *   PATCH  auth/users/{id}/ {name, email}     super/ops; `is_active` → 400 users.use_activation_action
+ *   POST   auth/users/{id}/reactivate/ {reason}    super/ops; audited (FBG-107)
  *   POST   auth/users/{id}/deactivate/ {reason}    super/ops; ends sessions; audited; not yourself
  *   POST   auth/users/{id}/mfa-reset/ {reason}     super/ops; 409 users.mfa_not_enabled
  *   PATCH  auth/users/{id}/platform-role/ {platform_role|null, reason}   super admins; not yourself;
  *          admin accounts only; changing or removing a role ends that person's sessions
  *
- * The backend lets every admin who may read users also create, edit and delete them (FBG-107); the
- * console offers writes to `admin.users.write` only and never offers the hard delete.
+ * Writes are super/ops in the backend too since session 48 (FBG-107); `DELETE` answers 405.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ import {
   authUsersMfaResetCreate,
   authUsersPartialUpdate,
   authUsersPlatformRolePartialUpdate,
+  authUsersReactivateCreate,
   authUsersRetrieve,
 } from "@/lib/api/generated/endpoints/auth/auth";
 import type { UserAdminDetail } from "@/lib/api/generated/model/userAdminDetail";
@@ -29,6 +31,7 @@ import type { UserCreateRequest } from "@/lib/api/generated/model/userCreateRequ
 import type { UserList } from "@/lib/api/generated/model/userList";
 import type { AccountType, PlatformRole } from "@/lib/session/types";
 
+/** `UserList` covers both the list rows (`UserAdminList`, no CNIC/NTN since FBG-106) and write answers. */
 export type { UserAdminDetail, UserList };
 
 export const ACCOUNT_TYPES: readonly AccountType[] = ["client", "agent", "developer", "admin"];
@@ -78,27 +81,32 @@ export function userFilterQuery(f: UserFilters): string {
   return s ? `?${s}` : "";
 }
 
-/** Status filter and paging happen here: the backend has neither (FBG-106). */
-export function pageOfUsers(all: UserList[], f: Pick<UserFilters, "status" | "page">) {
-  const rows = f.status ? all.filter((u) => (f.status === "active") === (u.is_active !== false)) : all;
-  const pages = Math.max(1, Math.ceil(rows.length / USERS_PAGE_SIZE));
-  const page = Math.min(f.page, pages);
-  return { rows: rows.slice((page - 1) * USERS_PAGE_SIZE, page * USERS_PAGE_SIZE), total: rows.length, page, pages };
-}
-
 export const userKeys = {
   all: ["admin", "users"] as const,
-  list: (q: string, type: string) => [...userKeys.all, "list", q, type] as const,
+  list: (f: UserFilters, pageSize: number) => [...userKeys.all, "list", f.q, f.type, f.status, f.page, pageSize] as const,
   detail: (id: string) => [...userKeys.all, "detail", id] as const,
 };
 
-export function useUsers(q: string, type: string) {
+/** One page of accounts, filtered and paged by the backend (FBG-106). */
+export function useUsers(f: UserFilters, pageSize = USERS_PAGE_SIZE) {
   return useQuery({
-    queryKey: userKeys.list(q, type),
-    queryFn: ({ signal }) => authUsersList({ ...(q ? { search: q } : {}), ...(type ? { role: type } : {}) }, { signal }),
+    queryKey: userKeys.list(f, pageSize),
+    queryFn: ({ signal }) =>
+      authUsersList(
+        {
+          page: f.page,
+          page_size: pageSize,
+          ...(f.q ? { search: f.q } : {}),
+          ...(f.type ? { role: f.type } : {}),
+          ...(f.status ? { is_active: f.status === "active" } : {}),
+        },
+        { signal },
+      ),
     placeholderData: keepPreviousData,
   });
 }
+
+export const pagesOf = (count: number, pageSize: number) => Math.max(1, Math.ceil(count / pageSize));
 
 export function useUser(id: string) {
   return useQuery({
@@ -125,7 +133,7 @@ export function useEditUser(id: string) {
 }
 
 export function useReactivate(id: string) {
-  return useUserWrite(id, () => authUsersPartialUpdate(id, { is_active: true }));
+  return useUserWrite(id, (reason: string) => authUsersReactivateCreate(id, { reason }));
 }
 
 export function useDeactivate(id: string) {

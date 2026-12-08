@@ -3,10 +3,15 @@
  */
 import type { AlertChannelEnum } from './alertChannelEnum';
 import type { AlertFrequencyEnum } from './alertFrequencyEnum';
+import type { SavedSearchPlace } from './savedSearchPlace';
 
 export interface SavedSearch {
   readonly id: string;
   readonly name: string;
+  /** What the search looks for, in words (FBG-100) */
+  readonly summary: string;
+  /** Names of criteria.location.location_ids (FBG-100) */
+  readonly places: readonly SavedSearchPlace[];
   readonly criteria: unknown;
   readonly frequency: AlertFrequencyEnum;
   readonly channel: AlertChannelEnum;

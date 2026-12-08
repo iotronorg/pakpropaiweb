@@ -415,3 +415,48 @@ These override older notes above that mention the same gap.
 | FBG‑083 | `GET/POST compliance/consent/` in every market: marketing, analytics, ai_processing take effect at once. 403 `ai.consent_off` from web chat, lead summary and suggested replies |
 | FBG‑084 | `GET compliance/export/` lists your own exports (it no longer creates one: use POST) |
 | FBG‑085 | `my-data/` DELETE clears the cookies; 409 codes `account.owns_organization`, `account.reservation_open`, `account.staff`. Sign-in, refresh and sign-out ignore a dead cookie |
+
+## Contracts shipped in backend session 48 (2026‑12‑08)
+
+**Frontend:** session 40 regenerated the client from this schema and adopted FBG‑106, 107, 108 (suspend/activate reason), 109 (paged queue, `queue/{id}/` GET, `rescore/` answer) and the `InboxRow` type of FBG‑094 in the link resolver; session 41 adopted FBG‑095, 096, 097 (FE‑MOD‑003); the rest are tasks FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014, FE‑FOUND‑023, FE‑ADMIN‑010. These override older notes above that mention the same gap (for example "FBG‑091 (names only)", "no GET, FBG‑101", "schema declares a listing, FBG‑109").
+
+| Gap | Contract |
+|---|---|
+| FBG‑086 | `POST auth/otp/send/ {phone, purpose: "org_registration"}` sends a new sign‑up code while the organization sign‑up waits for it; any other number gets the same 200 and nothing is sent. Verify with `organizations/register/verify-otp/` as before |
+| FBG‑087 | `organizations/register/` → 400 `password: [reasons]` for common, numeric or too‑similar passwords (Django validators, as agent sign‑up) |
+| FBG‑088 | Every 429 from a rate limit has `retry_after` (seconds) in the body; the `Retry-After` header is readable from the app origin |
+| FBG‑089 | `auth/login/` limits: per phone/e‑mail identifier (default 20 an hour) and per IP (default 100 an hour); the OTP limit no longer applies there |
+| FBG‑090 | `billing/usage/` `usage.agents.used` and `usage.inventory.used` are database counts. Seats: active members with role agent/freelance agent or an agent profile. Listings: published, under offer, pending review |
+| FBG‑091 | `GET whatsapp/templates/` → `{results: [{name, language, category, body, value_count, components}]}`: the active organization's Meta‑approved templates, marketing excluded. `POST leads/{id}/send-template/ {template_name, language?, variables}`: `language` optional when the template has one language; 409 `whatsapp.template_language` when several; 400 `whatsapp.template_values` when `variables` doesn't match `value_count` |
+| FBG‑092 | `ws/agent/org/{org_id}/` accepts every organization with an active membership. A refusal opens and then closes with 4003 (tell it from "server down", which never opens) |
+| FBG‑093 | `DELETE me/preferences/{id}/` has no stray `pk` parameter (the `openapi/transform.cjs` drop can go) |
+| FBG‑094 | `GET inbox/whatsapp/{id}/` → `InboxRow`; `GET inbox/` → `InboxPage {results: InboxRow[], next_cursor}` |
+| FBG‑095 | `GET moderation/items/{id}/` (and the decision answer) add `photos: [{url, thumbnail_url, alt_text, width, height}]` and `facts: {city, location, location_path, purpose, category, subtype, size, size_m2, bedrooms, bathrooms, attributes}` for every moderator, market moderators included |
+| FBG‑096 | The `seen` digest reaches `moderation/items/{id}/decision/` unchanged; the "report the reference number" fallback can go |
+| FBG‑097 | `moderation/duplicates/` → paged `{count, next, previous, results: Cluster[]}` with `page`; `{id}/` → `Cluster`; `{id}/action/` → `Cluster` or null |
+| FBG‑098 | `public/listings/{slug_or_id}/` adds `contact: {channel, whatsapp_url, prefilled_text}` or null (`channel` is `organization` or `platform`). The organization's number is used once Meta confirmed it (FBG‑070); otherwise the platform number (`WHATSAPP_PUBLIC_NUMBER`, backend env). Null = hide the button; `NEXT_PUBLIC_WA_DEMO_NUMBER` is no longer needed on this page |
+| FBG‑099 | Same answer adds `attribute_labels: {key: {label, type, choices?: {value: label}}}` (English) |
+| FBG‑100 | `me/saved-searches/` rows add `summary` (e.g. "3+ bed house to buy in Gulberg up to PKR 30,000,000") and `places: [{id, name}]` |
+| FBG‑101 | `GET viewings/{id}/feedback/` → the visitor's own `{side, rating, interested, notes, updated_at}`; 404 when none yet |
+| FBG‑102 | Schema: `DELETE threads/{id}/block/` → 200 `Thread`; `POST threads/{id}/messages/` documents `multipart/form-data` (`body`, `files[]`) and JSON |
+| FBG‑103 | `public/listings/compare/` (and `compare/`) add `amenity_labels: {key: {language: label}}` |
+| FBG‑104 | A deactivated account's token → 401 with `error_info.code: "user_inactive"` (top‑level `code` as before). `auth/token/refresh/` for a deactivated account → 401 `user_inactive` (was `auth.mfa_required`). Other simplejwt refusals now carry their own `error_info.code` (`token_not_valid`, …) instead of `authentication_failed` |
+| FBG‑105 | `GET agents/` declares `status` (`pending`, `approved`, `rejected`) |
+| FBG‑106 | `GET auth/users/?search&role&is_active&page&page_size` → `{count, next, previous, results}`; `search` matches phone, name or e‑mail; rows have no `cnic`, `ntn`, `is_filer` |
+| FBG‑107 | `POST auth/users/` and `PATCH auth/users/{id}/`: super/ops admins only. PATCH `is_active` → 400 `users.use_activation_action` (use `deactivate/` or the new `POST auth/users/{id}/reactivate/ {reason}`). Changing `role` to or from `admin` → super admin only (403 `users.admin_role_super_only`); every role change is audited and ends the person's sessions. `DELETE auth/users/{id}/` → 405 `users.hard_delete_removed` |
+| FBG‑108 | `organizations/`, `organizations/{id}/` GET: super/ops/compliance/billing/support (others 403); PATCH, DELETE, POST create: super/ops, audited. `organizations/{id}/suspend/` and `activate/` need `{reason}` (400 without), audited. New `GET organizations/{id}/members/` (paged; `user_phone` only for super/ops) for the ownership‑transfer picker. `agents/`, `agents/{id}/` GET: super/ops/compliance/support; approve, reject, PATCH, DELETE: super/ops, audited. `agents/verify-companies-house/ {companies_house_number, agent_id?}` checks the given agent (platform super/ops: any; an organization: its own) |
+| FBG‑109 | Listing lifecycle (`transitions/`, `bulk_transition/` incl. suspend/reinstate), `rescore/`, `rescore-all/`: super/ops admins (`rescore/` → `{queued, property_id}`). Verification and fraud endpoints (`verification/queue/{id}/` PATCH, `bulk-reject/`, documents review, fraud): super/ops/compliance; decisions and bulk rejects are audited. `verification/queue/` paged `{count, next, previous, results}` with `page`, `page_size`; new `GET verification/queue/{id}/` (same scope as the queue). Admins with no platform role still pass everywhere (KI‑144) |
+
+## Fraud desk (frontend session 40, FE‑ADMIN‑004)
+
+`admin.fraud` (super, ops, compliance; billing and support get 403 since backend s48). Generated client; no organization header.
+
+| Screen | Call | Notes |
+|---|---|---|
+| SCR‑ADM‑015 | `GET verification/fraud/stats/` | Seven counts. "Alerts, last 7 days" = suspicious scans in 7 days + flagged requests in 30 |
+| SCR‑ADM‑015 | `GET verification/fraud/alerts/?limit=100` | Newest first, no paging; `type` document_scan · verification (id = request) · property (id = listing); `detail` is English prose (KI‑FE‑114) |
+| SCR‑ADM‑015 | `POST verification/fraud-check/ {query ≤ 500}` | `{risk, flags, recommendation, verify_steps, source: blacklist|ai|fallback}` (schema: free object); throttled (429) |
+| SCR‑ADM‑016 | `GET verification/fraud/blacklist/` | Entries in force only; `added_by` = phone or `system` |
+| SCR‑ADM‑016 | `POST verification/fraud/blacklist/ {token, reason?, ttl_days?}` | Token lower‑cased; same token → 200 `created: false` (updates reason/expiry); 201 when new; unaudited (FBG‑110) |
+| SCR‑ADM‑016 | `DELETE verification/fraud/blacklist/{id}/` | 204; 404 when already gone (treated as done) |
+| SCR‑ADM‑017 | `GET verification/fraud/users/` | ≤ 100 `{phone, reason, flags, risk, last_seen}`; reasons "Suspicious document scan", "High message volume (N messages)" translated |

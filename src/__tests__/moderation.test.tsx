@@ -57,7 +57,12 @@ const ITEM = {
   decided_at: null,
   created_at: "2026-12-07T10:00:00Z",
 };
-const DETAIL = { ...ITEM, description: "Corner plot.", price: 25000000, currency: "PKR", appeal_text: "", digest: "d1", reports: [] };
+const FACTS = {
+  city: "Lahore", location: "DHA Phase 5", location_path: null, purpose: "sale", category: "residential", subtype: "house",
+  size: "10 marla", size_m2: 252.9, bedrooms: 3, bathrooms: null, attributes: {},
+};
+const DETAIL = { ...ITEM, description: "Corner plot.", price: 25000000, currency: "PKR", appeal_text: "", digest: "d1", reports: [], photos: [], facts: FACTS };
+const PHOTO = { url: "https://media.example/p1.jpg", thumbnail_url: "https://media.example/p1t.jpg", alt_text: "Front", width: 800, height: 600 };
 
 function page(results: unknown[], count = results.length, next: string | null = null) {
   return { count, next, previous: null, results };
@@ -183,20 +188,15 @@ describe("items", () => {
 });
 
 describe("review", () => {
-  function mockItem(detail: Record<string, unknown> = DETAIL, listing: "ok" | "forbidden" = "forbidden") {
+  function mockItem(detail: Record<string, unknown> = DETAIL) {
     server.use(
       http.get(apiUrl("/moderation/items/item-1/"), () => HttpResponse.json(detail)),
-      http.get(apiUrl("/properties/listing-1/"), () =>
-        listing === "ok"
-          ? HttpResponse.json({ id: "listing-1", city: "Lahore", location: "DHA Phase 5", images: [{ id: "p1", url: "https://media.example/p1.jpg", thumbnail_url: "https://media.example/p1t.jpg", alt_text: "", caption: "Front" }] })
-          : apiError(404, "not_found", "Not found."),
-      ),
       http.get(apiUrl("/moderation/items/"), () => HttpResponse.json(page([ITEM, { ...ITEM, id: "item-2" }]))),
     );
   }
   const shell = (ui: React.ReactNode) => <ModerationShell>{ui}</ModerationShell>;
 
-  it("pending listing: flags explained, no photos for a market moderator, only allowed decisions", async () => {
+  it("pending listing: flags explained, facts shown, only allowed decisions", async () => {
     mockItem();
     mockPath = "/moderation/items/item-1";
     const { container } = renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
@@ -205,18 +205,41 @@ describe("review", () => {
     expect(screen.getByText("mystery_check")).toBeInTheDocument();
     expect(screen.getByText("Reposted after a take-down")).toBeInTheDocument();
     expect(screen.getByText("Listing: Pending review")).toBeInTheDocument();
-    expect(await screen.findByText(/Photos and address aren't available/)).toBeInTheDocument();
+    expect(screen.getByText("No photos.")).toBeInTheDocument();
+    expect(screen.getByText("DHA Phase 5, Lahore")).toBeInTheDocument();
+    expect(screen.getByText("10 marla")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Approve/ })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Return to the lister/ })).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /No action/ })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("global moderator sees photos and place", async () => {
-    mockItem(DETAIL, "ok");
-    renderWithProviders(<ItemReviewPage id="item-1" />, { session: globalMod });
+  it("a market moderator sees the photos, place path and market details from the item (FBG-095)", async () => {
+    mockItem({
+      ...DETAIL,
+      photos: [PHOTO, { ...PHOTO, url: "https://media.example/p2.jpg", thumbnail_url: "https://media.example/p2t.jpg", alt_text: "" }],
+      facts: { ...FACTS, location_path: "pk/punjab/lahore/dha", attributes: { corner: true, possession: "available", unknown_key: "x" } },
+    });
+    const { container } = renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
     expect(await screen.findByRole("img", { name: "Front" })).toHaveAttribute("src", "https://media.example/p1t.jpg");
+    expect(screen.getByRole("img", { name: "Photo 2" })).toBeInTheDocument();
     expect(screen.getByText("DHA Phase 5, Lahore")).toBeInTheDocument();
+    expect(screen.queryByText(/pk\/punjab/)).not.toBeInTheDocument();
+    expect(await screen.findByText("Corner plot")).toBeInTheDocument();
+    expect(screen.getByText("Yes")).toBeInTheDocument();
+    expect(screen.getByText("Possession")).toBeInTheDocument();
+    expect(screen.getByText("Unknown key")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("an answer without photos and facts (backend before s48) still renders", async () => {
+    const { photos: _p, facts: _f, ...old } = DETAIL;
+    void _p;
+    void _f;
+    mockItem(old);
+    renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
+    expect(await screen.findByText("Corner plot.")).toBeInTheDocument();
+    expect(screen.getByText("No photos.")).toBeInTheDocument();
   });
 
   it("reject needs a reason; sends decision, digest, reason and note, then opens the next item", async () => {
@@ -259,15 +282,6 @@ describe("review", () => {
     expect(await screen.findByText(/changed the listing while you were reading/)).toBeInTheDocument();
     await waitFor(() => expect(loads).toBeGreaterThan(1));
     expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("409 changed with an unchanged digest says the server refused it (FBG-096)", async () => {
-    mockItem();
-    server.use(http.post(apiUrl("/moderation/items/item-1/decision/"), () => apiError(409, "moderation.changed", "Listing changed.")));
-    renderWithProviders(shell(<ItemReviewPage id="item-1" />), { session: marketMod });
-    fireEvent.click(await screen.findByRole("radio", { name: /Approve/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
-    expect(await screen.findByText(/known server problem/)).toBeInTheDocument();
   });
 
   it("appeal: shows the lister's text and offers reinstate / keep down; shortcuts pick a decision", async () => {

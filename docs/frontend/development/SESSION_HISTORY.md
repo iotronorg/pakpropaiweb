@@ -1154,3 +1154,55 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑ADMIN‑004 listings and verification complete; isolated stack and `next start` stopped; scratchpad symlink removed; live scripts in the scratchpad only; backend repo clean; session 39 uncommitted.
 
 **Next session starts with:** finish FE‑ADMIN‑004 — fraud (SCR‑ADM‑015) and blacklist (SCR‑ADM‑016), replacing the legacy `/admin/fraud`; then the P2 screens 014 and 017 if capacity allows. Read `apps/verification/views.py` fraud views and services first.
+
+## Session 40 — 2026‑12‑08
+
+**Objective:** continue after session 39 — finish FE‑ADMIN‑004 (fraud, blacklist).
+
+**Starting state:** HEAD `d6f916a` (holds session 39; the owner's message says "session 38"). Uncommitted: backend‑session‑48 doc edits (API map, gap analysis, documentation changelog, known issues) — kept and edited on top. Backend repo: `c045d69` plus uncommitted session 48 (FBG‑086…109 closed). Checked: session 39's code is present and its tests pass; but against the s48 backend four console flows broke (users and verification queue now paged, reactivation and organization suspend need new calls/reasons).
+
+**Tasks completed:** FE‑ADMIN‑004 (SCR‑ADM‑015 fraud signals, SCR‑ADM‑016 blacklist, and SCR‑ADM‑017 flagged accounts (P2) on the way; SCR‑ADM‑014 moved to FE‑ADMIN‑008); new FE‑ADMIN‑009 (s48 admin contracts adopted).
+
+**Tasks added:** FE‑MOD‑003, FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014 (P1), FE‑FOUND‑023, FE‑ADMIN‑010 (P2) — the rest of the s48 adoption.
+
+**Files created:** `src/features/admin/{fraud-api.ts,FraudPages.tsx}`, `src/app/admin/fraud/{blacklist,users}/page.tsx`, `src/__tests__/admin-fraud.test.tsx`, `tests/smoke/admin-fraud.spec.ts`.
+
+**Files modified:** `src/app/admin/fraud/page.tsx` (legacy replaced), `src/features/admin/{index.ts,users-api.ts,UsersPage.tsx,UserDetailPage.tsx,UserDialogs.tsx,AdminsPage.tsx,orgs-api.ts,OrganizationDetailPage.tsx,listings-api.ts,VerificationPages.tsx,api.ts}`, `src/features/links/resolve.ts`, `openapi/openapi.yaml`, `src/lib/api/generated/**` (regenerated), messages en/ur/ar, `eslint.config.mjs`, `package.json` (lint scope), tests `admin-users`, `admin-orgs`, `admin-listings`, smoke `admin-listings`; trackers, screen inventory, API map, gap analysis, documentation changelog.
+
+**Bugs fixed:** console flows broken by backend s48 (users list cut at 20, reactivation refused, suspend refused without reason, verification queue cut at 20 and review lookup failing beyond it). In the new work, found live: Arabic/Urdu helper text showed the example number reversed (bidi) — isolated; phone layout of the figures — two columns.
+
+**Tests executed:** TESTING_STATUS session 40 (Jest 805/805, E2E 163 + 1 legacy skip, tsc, lint:new, full lint 46 old problems, api:check, build, live 27/27 + API probes on an isolated s48 backend).
+
+**Decisions:** FE‑ADR‑056 (adopt breaking contract changes at once, additive ones as tasks; fraud desk as three routes; blacklist form stricter than the API while it is unaudited; legacy fraud check kept).
+
+**Problems encountered:** the first live run stopped at the cookie banner (wrong consent value in the test script, not a product issue) — fixed in the script and re‑run. The schema snapshot now comes from an uncommitted backend tree (recorded in FE‑ADR‑056).
+
+**Blockers:** none. Backend gap FBG‑110 (P2).
+
+**Stopped at:** FE‑ADMIN‑004 and FE‑ADMIN‑009 complete; isolated stack and `next start` stopped; live scripts and seed in the scratchpad only; backend repo untouched (its s48 changes are the backend team's, uncommitted); session 40 uncommitted.
+
+**Next session starts with:** FE‑MOD‑003 — moderation s48 adoption (FBG‑095 photos/facts, FBG‑096 drop the digest fallback, FBG‑097 types). Read `apps/moderation/views.py` and `serializers.py` in the backend tree and `src/features/moderation/` first.
+
+## Session 41 — 2026‑12‑08
+
+**Objective:** continue after session 40 — FE‑MOD‑003 (moderation on the s48 contracts).
+
+**Starting state:** session 40 uncommitted on HEAD `d6f916a`; backend s48 still uncommitted in the backend repo.
+
+**Tasks completed:** FE‑MOD‑003 (KI‑FE‑105 fixed).
+
+**Files modified:** `src/features/moderation/{api.ts,api-global.ts,ItemReviewPage.tsx,DuplicateDetailPage.tsx}`, `src/features/listings/ListingAttributes.tsx`, messages en/ur/ar, `src/__tests__/moderation.test.tsx`, `tests/smoke/moderation.spec.ts`; trackers.
+
+**Bugs fixed:** KI‑FE‑105 (moderators couldn't decide some listings; market moderators saw no photos or address) — by adopting FBG‑095/096.
+
+**Tests executed:** TESTING_STATUS session 41 (Jest 805/805, E2E 163 + 1 skip, tsc, lint:new, api:check, build, live on s48).
+
+**Decisions:** none new (FE‑ADR‑056 applies). The review tolerates answers without `photos`/`facts` so it doesn't break against the committed backend.
+
+**Problems encountered:** live photo blocked by the production CSP for plain‑http local media (by design; checked under `next dev`); a first script assumed an item that had already been decided.
+
+**Blockers:** none.
+
+**Stopped at:** FE‑MOD‑003 complete; stack and servers stopped; sessions 40–41 uncommitted.
+
+**Next session starts with:** FE‑AUTH‑008 (see DEVELOPMENT_STATUS "Exact next action").

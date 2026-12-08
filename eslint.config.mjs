@@ -39,6 +39,7 @@ const MIGRATED = [
   "src/app/admin/properties/page.tsx",
   "src/app/admin/properties/[[]id]/**/*.{ts,tsx}",
   "src/app/admin/verification/**/*.{ts,tsx}",
+  "src/app/admin/fraud/**/*.{ts,tsx}",
   "src/app/suspended/**/*.{ts,tsx}",
 ];
 

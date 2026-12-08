@@ -3,8 +3,7 @@
 /**
  * SCR-ADM-012 Verification queue and SCR-ADM-013 review (FE-ADMIN-004, `admin.verification`).
  *
- * Queue: requests by outcome (waiting by default), newest first, 25 a page (the backend sends the whole
- * queue, FBG-109). Waiting requests can be failed together with one note. Review: the listing, the
+ * Queue: requests by outcome (waiting by default), newest first, 25 a page (paged by the backend). Waiting requests can be failed together with one note. Review: the listing, the
  * scanned documents with what was read from them and their warnings, and the decision: passed (the
  * listing becomes verified and gets a certificate), failed or disputed (a note is required: the lister
  * is told). National ID numbers read from documents are masked.
@@ -33,7 +32,6 @@ import { ReasonDialog } from "./UserDialogs";
 import {
   VERIFICATION_STATUSES,
   maskId,
-  pageOfQueue,
   readVerificationFilters,
   useBulkReject,
   useDecideVerification,
@@ -91,7 +89,7 @@ export function VerificationQueuePage() {
   const timeZone = session?.timeZone ?? undefined;
   const docType = useDocType();
   const filters = readVerificationFilters(search);
-  const queue = useVerificationQueue(filters.status);
+  const queue = useVerificationQueue(filters);
   const [rejecting, setRejecting] = useState<{ rows: Verification[]; clear: () => void } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const reject = useBulkReject();
@@ -145,8 +143,7 @@ export function VerificationQueuePage() {
     [t, docType, locale, timeZone],
   );
 
-  const all = queue.data;
-  const page = all ? pageOfQueue(all, filters.page) : null;
+  const page = queue.data ?? null;
   const pendingOnly = filters.status === "pending";
 
   return (

@@ -2,7 +2,7 @@
 
 /**
  * SCR-MOD-003 Item review: the listing as the moderator judges it (text, price, flags, reports, appeal),
- * photos and address when the backend lets this moderator read the listing (FBG-095), and the decision
+ * its photos and facts as buyers will see them (from the item itself since backend s48, FBG-095), and the decision
  * panel. Only decisions the backend accepts for the listing's status are offered (`rules.ts`). The
  * decision sends back the `digest` that was shown: a listing edited meanwhile is refused (409 changed)
  * and reloaded. Shortcuts: A/R/S/D choose a decision, N opens the next open item.
@@ -23,8 +23,10 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { ownMessage, toApiError } from "@/lib/api/errors";
-import { formatDateTime, formatMoney, formatRelative, type AppLocale } from "@/lib/format";
-import { fetchModerationItem, nextOpenItemId, useDecide, useModerationItem, useModerationListing, type ModerationDetail } from "./api";
+import { formatDateTime, formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
+import { AttributeFacts } from "@/features/listings/ListingAttributes";
+import { useMarket } from "@/lib/market/api";
+import { nextOpenItemId, useDecide, useModerationItem, type ModerationDetail } from "./api";
 import { queueQuery, readFilters } from "./ItemsPage";
 import {
   KNOWN_FLAGS,
@@ -154,27 +156,38 @@ function Flags({ flags }: { flags: unknown }) {
 
 function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
   const t = useTranslations("moderation");
-  const listing = useModerationListing(item.listing);
-  const photos = listing.data?.images?.filter((i) => i.thumbnail_url || i.url) ?? [];
+  const tl = useTranslations("listings");
+  const market = useMarket(item.market);
+  // Backends before session 48 send neither field: show what there is instead of failing.
+  const f: Partial<ModerationDetail["facts"]> = item.facts ?? {};
+  const photos = (item.photos ?? []).filter((p) => p.thumbnail_url || p.url);
+  const words = (v: string) => v.replace(/_/g, " ");
+  const facts: Array<[string, string]> = [];
+  const add = (label: string, value: string | null | undefined) => {
+    if (value) facts.push([label, value]);
+  };
+  add(t("review.price"), item.price != null ? formatMoney(item.price, item.currency, { locale }) : null);
+  // `location_path` is a slug path (pk/punjab/lahore/…), not words: the place is shown as buyers see it.
+  add(t("review.place"), [f.location, f.city].filter(Boolean).join(", "));
+  add(tl("detail.facts.purpose"), f.purpose ? (tl.has(`purpose.${f.purpose}`) ? tl(`purpose.${f.purpose}`) : words(f.purpose)) : null);
+  add(tl("detail.facts.type"), [f.category && (tl.has(`category.${f.category}`) ? tl(`category.${f.category}`) : words(f.category)), f.subtype && words(f.subtype)].filter(Boolean).join(" · "));
+  add(tl("detail.facts.size"), f.size);
+  add(tl("detail.facts.bedrooms"), f.bedrooms != null ? formatNumber(f.bedrooms, { locale }) : null);
+  add(tl("detail.facts.bathrooms"), f.bathrooms != null ? formatNumber(f.bathrooms, { locale }) : null);
+  const attributes = f.attributes && typeof f.attributes === "object" && !Array.isArray(f.attributes) ? (f.attributes as Record<string, unknown>) : {};
+
   return (
     <Card className="space-y-4 p-4">
       <h2 className="text-sm font-semibold text-default">{t("review.listing")}</h2>
-      {listing.isPending ? (
-        <Skeleton className="h-24 w-full" />
-      ) : listing.isError ? (
-        <p className="flex items-start gap-2 text-sm text-muted">
-          <ImageOff aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t("review.noPhotos")}
-        </p>
-      ) : photos.length > 0 ? (
+      {photos.length > 0 ? (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {photos.slice(0, 9).map((p) => (
-            <li key={p.id}>
-              <a href={p.url ?? p.thumbnail_url ?? "#"} target="_blank" rel="noreferrer noopener" className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          {photos.map((p, n) => (
+            <li key={`${p.url}-${n}`}>
+              <a href={p.url || p.thumbnail_url} target="_blank" rel="noreferrer noopener" className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                 {/* eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage) */}
                 <img
-                  src={p.thumbnail_url ?? p.url ?? ""}
-                  alt={p.alt_text || p.caption || t("review.photoAlt")}
+                  src={p.thumbnail_url || p.url}
+                  alt={p.alt_text || t("review.photoAlt", { n: n + 1 })}
                   className="aspect-[4/3] w-full rounded-control border border-default object-cover"
                   loading="lazy"
                 />
@@ -183,26 +196,31 @@ function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">{t("review.zeroPhotos")}</p>
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <ImageOff aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("review.zeroPhotos")}
+        </p>
       )}
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted">{t("review.price")}</dt>
-          <dd className="font-medium tabular-nums text-default">{item.price != null ? formatMoney(item.price, item.currency, { locale }) : "—"}</dd>
-        </div>
-        {listing.data && (
-          <div>
-            <dt className="text-muted">{t("review.place")}</dt>
-            <dd className="text-default">
-              <bdi>{[listing.data.location, listing.data.city].filter(Boolean).join(", ") || "—"}</bdi>
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-medium text-default">
+              <bdi>{value}</bdi>
             </dd>
           </div>
-        )}
+        ))}
       </dl>
+      {Object.keys(attributes).length > 0 && (
+        <div>
+          <h3 className="mb-1 text-sm text-muted">{t("review.marketDetails")}</h3>
+          <AttributeFacts attributes={attributes} schema={market.data?.listing_schema} locale={locale} />
+        </div>
+      )}
       <div>
         <h3 className="text-sm text-muted">{t("review.description")}</h3>
-        <p className="mt-1 whitespace-pre-wrap text-sm text-default">
-          <bdi>{item.description || "—"}</bdi>
+        <p dir="auto" className="mt-1 whitespace-pre-wrap text-sm text-default">
+          {item.description || "—"}
         </p>
       </div>
     </Card>
@@ -318,14 +336,8 @@ function DecisionPanel({ item, filters }: { item: ModerationDetail; filters: { r
         onError: (e) => {
           const err = toApiError(e);
           // The listing changed or someone else decided: show the current state and say why.
-          if (err.code === "moderation.changed") {
-            setRefusal(t("review.refused.changed"));
-            // Same digest on a fresh read = nobody edited it; the server refused the one we sent (FBG-096).
-            const sent = item.digest;
-            void fetchModerationItem(item.id)
-              .then((fresh) => fresh.digest === sent && setRefusal(t("review.refused.stuck")))
-              .catch(() => undefined);
-          } else if (err.code === "moderation.decided") setRefusal(t("review.refused.decided"));
+          if (err.code === "moderation.changed") setRefusal(t("review.refused.changed"));
+          else if (err.code === "moderation.decided") setRefusal(t("review.refused.decided"));
           else if (err.code === "moderation.own_listing") setRefusal(t("review.refused.own"));
           else if (err.code === "moderation.forbidden") setRefusal(t("review.refused.market"));
           else if (err.status === 409) setRefusal(ownMessage(e) ?? t("review.refused.state"));

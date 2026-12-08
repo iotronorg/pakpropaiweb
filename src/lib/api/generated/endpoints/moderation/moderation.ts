@@ -3,6 +3,8 @@
  */
 import type {
   AppealRequest,
+  Cluster,
+  ClusterPage,
   DecisionRequest,
   ModerationDetail,
   ModerationDuplicatesActionBodyOne,
@@ -39,10 +41,13 @@ export const moderationAppealsCreate = (
     },
       options);
     }
-  export const moderationDuplicatesList = (
+  /**
+ * Clusters, largest first
+ */
+export const moderationDuplicatesList = (
     params?: ModerationDuplicatesListParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ClusterPage>>,) => {
+      return apiRequest<ClusterPage>(
       {url: `/api/v1/moderation/duplicates/`, method: 'GET',
         params
     },
@@ -50,8 +55,8 @@ export const moderationAppealsCreate = (
     }
   export const moderationDuplicatesRetrieve = (
     id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<Cluster>>,) => {
+      return apiRequest<Cluster>(
       {url: `/api/v1/moderation/duplicates/${id}/`, method: 'GET'
     },
       options);
@@ -62,8 +67,8 @@ export const moderationAppealsCreate = (
 export const moderationDuplicatesAction = (
     id: string,
     moderationDuplicatesActionBody?: BodyType<ModerationDuplicatesActionBodyOne | ModerationDuplicatesActionBodyTwo | ModerationDuplicatesActionBodyThree>,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<Cluster>>,) => {
+      return apiRequest<Cluster>(
       {url: `/api/v1/moderation/duplicates/${id}/action/`, method: 'POST',
       data: moderationDuplicatesActionBody
     },

@@ -1,0 +1,117 @@
+/**
+ * FE-ADMIN-004 fraud desk (SCR-ADM-015 signals, 016 blacklist, 017 flagged accounts). Generated client;
+ * no organization header. Checked in pakpropai@c045d69 + backend session 48 (`apps/verification/views.py`
+ * FraudStatsView … FlaggedUsersView, `services.py` FraudCheckService):
+ *
+ *   GET    verification/fraud/stats/                 seven platform-wide counts
+ *   GET    verification/fraud/alerts/?limit          newest first, ≤ limit (1–200, default 50); no paging
+ *          {id, type: document_scan|verification|property, severity, phone, detail (English), owner, created_at}
+ *   GET    verification/fraud/blacklist/             entries in force (expired ones left out), newest first
+ *   POST   verification/fraud/blacklist/ {token, reason?, ttl_days?}   token stored lower-case; the same
+ *          token again updates the entry (200, created: false) — 201 when new; ttl_days ≤ 3650, 0 = never
+ *   DELETE verification/fraud/blacklist/{id}/        204; 404 when gone
+ *   GET    verification/fraud/users/                 ≤ 100 phones: suspicious scans, heavy WhatsApp use
+ *   POST   verification/fraud-check/ {query ≤ 500}   {risk, flags, recommendation, verify_steps, source}:
+ *          blacklist words first (no AI cost), else the AI (rate-limited, may cost money)
+ *
+ * The fraud views are super/ops/compliance since session 48 (`admin.fraud`). Blacklist changes are not
+ * audited in the backend (FBG-110). How the blacklist is used: fraud checks split the text into words
+ * and look each one up; report jobs look up the owner's phone. A token with a space never matches.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  verificationFraudAlertsRetrieve,
+  verificationFraudBlacklistCreate,
+  verificationFraudBlacklistDestroy,
+  verificationFraudBlacklistRetrieve,
+  verificationFraudCheckCreate,
+  verificationFraudStatsRetrieve,
+  verificationFraudUsersRetrieve,
+} from "@/lib/api/generated/endpoints/verification/verification";
+import type { FlaggedUser } from "@/lib/api/generated/model/flaggedUser";
+import type { FraudAlert } from "@/lib/api/generated/model/fraudAlert";
+import type { FraudBlacklistEntry } from "@/lib/api/generated/model/fraudBlacklistEntry";
+import type { FraudStats } from "@/lib/api/generated/model/fraudStats";
+
+export type { FlaggedUser, FraudAlert, FraudBlacklistEntry, FraudStats };
+
+export const ALERT_LIMIT = 100;
+export const MAX_TOKEN = 200;
+export const MAX_QUERY = 500;
+/** Offered expiry choices in days; 0 = until removed. */
+export const TTL_CHOICES = [0, 7, 30, 90, 365] as const;
+
+export const fraudKeys = {
+  all: ["admin", "fraud"] as const,
+  stats: () => [...fraudKeys.all, "stats"] as const,
+  alerts: () => [...fraudKeys.all, "alerts"] as const,
+  blacklist: () => [...fraudKeys.all, "blacklist"] as const,
+  users: () => [...fraudKeys.all, "users"] as const,
+};
+
+export function useFraudStats() {
+  return useQuery({ queryKey: fraudKeys.stats(), queryFn: ({ signal }) => verificationFraudStatsRetrieve({ signal }) });
+}
+
+export function useFraudAlerts() {
+  return useQuery({
+    queryKey: fraudKeys.alerts(),
+    queryFn: async ({ signal }) => (await verificationFraudAlertsRetrieve({ limit: ALERT_LIMIT }, { signal })).results,
+  });
+}
+
+export function useBlacklist() {
+  return useQuery({ queryKey: fraudKeys.blacklist(), queryFn: async ({ signal }) => (await verificationFraudBlacklistRetrieve({ signal })).results });
+}
+
+export function useFlaggedUsers() {
+  return useQuery({ queryKey: fraudKeys.users(), queryFn: async ({ signal }) => (await verificationFraudUsersRetrieve({ signal })).results });
+}
+
+/** What the person typed, as the backend will store and match it; null when it can never match. */
+export function normaliseToken(raw: string): string | null {
+  const v = raw.trim().toLowerCase();
+  return v && !/\s/.test(v) && v.length <= MAX_TOKEN ? v : null;
+}
+
+export function useAddToBlacklist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { token: string; reason: string; ttlDays: number }) =>
+      verificationFraudBlacklistCreate({ token: v.token, reason: v.reason, ...(v.ttlDays > 0 ? { ttl_days: v.ttlDays } : {}) }),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: fraudKeys.blacklist() }), qc.invalidateQueries({ queryKey: fraudKeys.stats() })]),
+  });
+}
+
+export function useRemoveFromBlacklist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => verificationFraudBlacklistDestroy(id),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: fraudKeys.blacklist() }), qc.invalidateQueries({ queryKey: fraudKeys.stats() })]),
+  });
+}
+
+export type FraudCheckResult = {
+  risk: "high" | "medium" | "low" | "unknown" | string;
+  flags: string[];
+  recommendation: string;
+  verifySteps: string[];
+  source: "blacklist" | "ai" | "fallback" | string;
+};
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => x != null).map(String).filter(Boolean) : []);
+
+/** The schema types the answer as a free object; read only the documented keys, as text. */
+export function readCheck(raw: Record<string, unknown>): FraudCheckResult {
+  return {
+    risk: String(raw.risk ?? "unknown").toLowerCase(),
+    flags: strings(raw.flags),
+    recommendation: raw.recommendation == null ? "" : String(raw.recommendation),
+    verifySteps: strings(raw.verify_steps),
+    source: String(raw.source ?? ""),
+  };
+}
+
+export function useFraudCheck() {
+  return useMutation({ mutationFn: async (query: string) => readCheck(await verificationFraudCheckCreate({ query })) });
+}

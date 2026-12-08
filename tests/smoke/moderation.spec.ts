@@ -25,7 +25,8 @@ const item = (id: string, title: string) => ({
   decided_at: null,
   created_at: "2026-12-07T10:00:00Z",
 });
-const detail = (id: string, title: string) => ({ ...item(id, title), description: "Corner plot.", price: 25000000, currency: "PKR", appeal_text: "", digest: `d-${id}`, reports: [] });
+const detail = (id: string, title: string) => ({ ...item(id, title), description: "Corner plot.", price: 25000000, currency: "PKR", appeal_text: "", digest: `d-${id}`, reports: [],
+  photos: [], facts: { city: "Lahore", location: "DHA Phase 5", location_path: null, purpose: "sale", category: "residential", subtype: "house", size: "10 marla", size_m2: 252.9, bedrooms: 3, bathrooms: 2, attributes: {} } });
 
 const routes = {
   "moderation/queues/": { review: 2, edited: 0, reported: 0, appeal: 0, overdue: 0, threads: 0, markets: ["PK"] },
@@ -35,7 +36,7 @@ const routes = {
 };
 
 test("a market moderator reviews the queue and approves an item", async ({ page }, info) => {
-  // The listing itself isn't readable by a market moderator while pending (404 → "photos not available").
+  // Photos and facts come with the item since backend s48 (FBG-095).
   const errors = watchErrors(page);
   await signIn(page, { role: null, moderatorMarkets: ["PK"], routes });
   let decision: unknown = null;

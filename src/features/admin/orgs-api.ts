@@ -5,7 +5,7 @@
  *   GET   organizations/?search&is_active&page        20 a page, newest first; name search only
  *   GET   organizations/{id}/                          any admin account (FBG-108)
  *   PATCH organizations/{id}/                          multipart; admins write every field (FBG-108)
- *   POST  organizations/{id}/suspend/ | activate/      super/ops; no reason, no audit entry (FBG-108);
+ *   POST  organizations/{id}/suspend/ | activate/ {reason}   super/ops; 400 without a reason; audited (FBG-108, s48);
  *                                                      400 when already in that state
  *   GET/PATCH organizations/{id}/config/, DELETE …/config/{key}/   super/ops; platform-only keys never on
  *   GET   agents/?status&page                          20 a page; `status` not in the schema (FBG-105)
@@ -103,8 +103,11 @@ function useOrgWrite<V>(id: string, fn: (v: V) => Promise<OrganizationDetail>) {
   });
 }
 
+/** Suspend or reactivate; the backend requires a reason and audits it (FBG-108). */
 export function useSetOrgActive(id: string) {
-  return useOrgWrite(id, (active: boolean) => (active ? organizationsActivateCreate(id) : organizationsSuspendCreate(id)));
+  return useOrgWrite(id, (v: { active: boolean; reason: string }) =>
+    v.active ? organizationsActivateCreate(id, { reason: v.reason }) : organizationsSuspendCreate(id, { reason: v.reason }),
+  );
 }
 
 export type OrgProfileInput = Pick<OrganizationDetail, "name" | "phone" | "email" | "website" | "city" | "address" | "license_number">;

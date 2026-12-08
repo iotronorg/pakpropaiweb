@@ -364,7 +364,7 @@ export const authUsersCreate = (
       options);
     }
   /**
- * ``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform role), update and delete one account.
+ * ``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform role) and update one account.
  */
 export const authUsersRetrieve = (
     id: string,
@@ -375,7 +375,7 @@ export const authUsersRetrieve = (
       options);
     }
   /**
- * ``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform role), update and delete one account.
+ * ``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform role) and update one account.
  */
 export const authUsersPartialUpdate = (
     id: string,
@@ -385,17 +385,6 @@ export const authUsersPartialUpdate = (
       {url: `/api/v1/auth/users/${id}/`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: patchedUserListRequest
-    },
-      options);
-    }
-  /**
- * ``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform role), update and delete one account.
- */
-export const authUsersDestroy = (
-    id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
-      {url: `/api/v1/auth/users/${id}/`, method: 'DELETE'
     },
       options);
     }
@@ -435,6 +424,20 @@ export const authUsersPlatformRolePartialUpdate = (
     },
       options);
     }
+  /**
+ * FBG-107: the way back from ``deactivate/``, with a reason and an audit entry.
+ */
+export const authUsersReactivateCreate = (
+    id: string,
+    userActionReasonRequest: BodyType<UserActionReasonRequest>,
+ options?: SecondParameter<typeof apiRequest<UserAdminDetail>>,) => {
+      return apiRequest<UserAdminDetail>(
+      {url: `/api/v1/auth/users/${id}/reactivate/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: userActionReasonRequest
+    },
+      options);
+    }
   export type AuthCsrfRetrieveResult = NonNullable<Awaited<ReturnType<typeof authCsrfRetrieve>>>
 export type AuthLinkTokenExchangeCreateResult = NonNullable<Awaited<ReturnType<typeof authLinkTokenExchangeCreate>>>
 export type AuthLoginCreateResult = NonNullable<Awaited<ReturnType<typeof authLoginCreate>>>
@@ -463,7 +466,7 @@ export type AuthUsersListResult = NonNullable<Awaited<ReturnType<typeof authUser
 export type AuthUsersCreateResult = NonNullable<Awaited<ReturnType<typeof authUsersCreate>>>
 export type AuthUsersRetrieveResult = NonNullable<Awaited<ReturnType<typeof authUsersRetrieve>>>
 export type AuthUsersPartialUpdateResult = NonNullable<Awaited<ReturnType<typeof authUsersPartialUpdate>>>
-export type AuthUsersDestroyResult = NonNullable<Awaited<ReturnType<typeof authUsersDestroy>>>
 export type AuthUsersDeactivateCreateResult = NonNullable<Awaited<ReturnType<typeof authUsersDeactivateCreate>>>
 export type AuthUsersMfaResetCreateResult = NonNullable<Awaited<ReturnType<typeof authUsersMfaResetCreate>>>
 export type AuthUsersPlatformRolePartialUpdateResult = NonNullable<Awaited<ReturnType<typeof authUsersPlatformRolePartialUpdate>>>
+export type AuthUsersReactivateCreateResult = NonNullable<Awaited<ReturnType<typeof authUsersReactivateCreate>>>

@@ -3,5 +3,8 @@
  */
 
 export type VerificationQueueRetrieveParams = {
+  page?: number;
+  /** 1–100, default 20 */
+  page_size?: number;
   status?: string;
 };

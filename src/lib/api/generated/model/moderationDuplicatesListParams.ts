@@ -6,5 +6,6 @@ import type { ModerationDuplicatesListStatus } from './moderationDuplicatesListS
 
 export type ModerationDuplicatesListParams = {
   evidence?: ModerationDuplicatesListEvidence;
+  page?: number;
   status?: ModerationDuplicatesListStatus;
 };

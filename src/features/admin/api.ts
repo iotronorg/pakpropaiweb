@@ -5,8 +5,8 @@
  *
  *   organizations/?is_active=true        count                         any admin (admin.orgs.read)
  *   agents/?status=pending                count of applications         any admin (`status` isn't in the schema)
- *   verification/queue/?status=pending    count (unpaged)               any admin (admin.verification)
- *   verification/fraud/stats/             alerts_last_7_days, …         any admin (admin.fraud)
+ *   verification/queue/?status=pending    count (paged, FBG-109)        super/ops/compliance (admin.verification)
+ *   verification/fraud/stats/             alerts_last_7_days, …         super/ops/compliance (admin.fraud)
  *   moderation/queues/                    open per reason, overdue      global moderators
  *   sla/status/                           circuits: service → state     PlatformSystem
  *   ai/kill-switches/                     stops in force                IsAIAdmin | IsOpsAdmin (exact roles)

@@ -13,7 +13,7 @@ Last updated: 2026‑12‑03 (session 13). Backend session 46 closed the blockin
 | 3 | 2 Property platform (listing v2) | M‑FE‑2 | P0 | Phase 1 shell | FBG‑004 | **Completed** (8/8) — FE‑PROP‑004 done s12 on `markets/{code}/` |
 | 4 | 3 CRM & WhatsApp ops | M‑FE‑3 | P0/P1 | Phase 2 | FBG‑002, 015, 007 (blocking); 016, 005, 017, 041, 045, 055, 059, 060, 061 | **In Progress** (14/17; s23: FE‑CRM‑012 done; s9: FE‑CRM‑007, FE‑CRM‑009 done; s10: FE‑CRM‑010 inbox + conversation state, FE‑CRM‑008 bulk assign done; FE‑CRM‑005/011, FE‑WA‑003 Pending; FE‑CRM‑012 new lead Blocked on FBG‑065) |
 | 5 | 4 Moderation & link pages | M‑FE‑4 | P1 | Phase 3 | FBG‑001 (moderator flag), FBG‑041 | Pending |
-| 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | Pending |
+| 5′ | 7a Admin minimum | M‑FE‑5 | P1 | Phase 1 (parallel if a 3rd engineer) | FBG‑021, FBG‑039 | In progress (5 of 8: FE‑ADMIN‑001…004, 009) |
 | 6 | 8 QA & production readiness | M‑FE‑MVP | P0 | all MVP phases | FBG‑028 | Pending |
 | post | 5 AI · 6 Analytics/global · 7b Admin complete | — | P2 | MVP | FBG‑009, 042, 040, 010 | Deferred |
 
@@ -86,6 +86,8 @@ Dark mode (P2), command menu `⌘K` (FBG‑020), web push, public SEO search, co
 | 2026‑12‑03 (s29) | FE‑FOUND‑013, ‑016, ‑017 done. FE‑FOUND‑012 needs a new dev dependency (`orval`): asked the owner instead of starting it. Next: FE‑FOUND‑020 | Phase 0 tasks without new packages first |
 | 2026‑12‑07 (s32) | FE‑MOD‑001 and FE‑MOD‑002 done (moderation workspace complete, verified live). Backend gaps FBG‑095, FBG‑096 (P1: some listings can't be decided), FBG‑097. Next: FE‑PUB‑002 | FE‑FOUND‑022 left: admin guards (with FE‑ADMIN‑001), `/suspended` |
 | 2026‑12‑07 (s33) | FE‑PUB‑002 done (public listing page, server‑rendered, manager banner; verified live). Gaps FBG‑098 (no contact channel), FBG‑099 (attribute labels). Next: FE‑PUB‑003 | — |
+| 2026‑12‑08 (s41) | FE‑MOD‑003 done (moderation on s48: photos and facts for every moderator, digest fallback gone, duplicates typed; KI‑FE‑105 fixed; verified live). Next: FE‑AUTH‑008 | Backend s48 |
+| 2026‑12‑08 (s40) | FE‑ADMIN‑004 done (fraud signals, blacklist, flagged accounts; legacy `/admin/fraud` replaced) and new FE‑ADMIN‑009 done (backend session 48 changed four contracts the console used — adopted; client regenerated from the s48 schema). Added FE‑MOD‑003, FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014 (P1) and FE‑FOUND‑023, FE‑ADMIN‑010 (P2) to adopt the rest of s48; SCR‑ADM‑014 moved to FE‑ADMIN‑008. Gap FBG‑110. Next: FE‑MOD‑003 (closes the High KI‑FE‑105), then FE‑ADMIN‑005 | Backend s48 |
 | 2026‑12‑08 (s39) | FE‑ADMIN‑004 half done (listings, listing page, verification queue and review; legacy `/admin/properties` and `/admin/verification` replaced; verified live). Gap FBG‑109 (P1: listing moves and verification decisions open to every admin account; decisions unaudited). Next: fraud and blacklist | — |
 | 2026‑12‑08 (s38) | FE‑ADMIN‑003 done (organizations, organization page with feature switches, agent approval queue and page; legacy pages replaced; verified live). Gap FBG‑108 (P1: organization and agent writes open to every admin account; key actions unaudited). Next: FE‑ADMIN‑004 | — |
 | 2026‑12‑07 (s37) | FE‑ADMIN‑002 done (users, account page, create, platform admins; legacy pages replaced; verified live). Gaps FBG‑106, FBG‑107 (P1: read‑only admin roles can write users through the API). Next: FE‑ADMIN‑003 | — |

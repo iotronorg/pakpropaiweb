@@ -209,7 +209,18 @@ export const verificationIdVerifyCreate = (
       options);
     }
   /**
- * Admin-only: approve or reject a verification and update property legal_status.
+ * GET: one queue entry (FBG-109). PATCH (verification desk): decide it and update the listing's legal_status.
+ */
+export const verificationQueueItem = (
+    id: string,
+ options?: SecondParameter<typeof apiRequest<Verification>>,) => {
+      return apiRequest<Verification>(
+      {url: `/api/v1/verification/queue/${id}/`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * GET: one queue entry (FBG-109). PATCH (verification desk): decide it and update the listing's legal_status.
  */
 export const verificationQueuePartialUpdate = (
     id: string,
@@ -237,4 +248,5 @@ export type VerificationFraudStatsRetrieveResult = NonNullable<Awaited<ReturnTyp
 export type VerificationFraudUsersRetrieveResult = NonNullable<Awaited<ReturnType<typeof verificationFraudUsersRetrieve>>>
 export type VerificationIdVerifyCreateResult = NonNullable<Awaited<ReturnType<typeof verificationIdVerifyCreate>>>
 export type VerificationQueueRetrieveResult = NonNullable<Awaited<ReturnType<typeof verificationQueueRetrieve>>>
+export type VerificationQueueItemResult = NonNullable<Awaited<ReturnType<typeof verificationQueueItem>>>
 export type VerificationQueuePartialUpdateResult = NonNullable<Awaited<ReturnType<typeof verificationQueuePartialUpdate>>>

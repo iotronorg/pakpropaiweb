@@ -4,6 +4,7 @@
 import type { Lister } from './lister';
 import type { Nearby } from './nearby';
 import type { PublicAmenity } from './publicAmenity';
+import type { PublicContact } from './publicContact';
 import type { PublicImage } from './publicImage';
 
 export interface PublicListing {
@@ -59,6 +60,8 @@ export interface PublicListing {
   service_charge: number | null;
   amenities: PublicAmenity[];
   attributes: unknown;
+  /** {key: {label, type, choices?: {value: label}}} (FBG-099) */
+  attribute_labels: unknown;
   images: PublicImage[];
   /** @nullable */
   latitude: number | null;
@@ -72,4 +75,6 @@ export interface PublicListing {
   updated_at: string;
   /** Nearest OSM points within 3 km (T-4080) */
   nearby: Nearby | null;
+  /** "Ask on WhatsApp" (FBG-098); null = no button */
+  contact: PublicContact | null;
 }

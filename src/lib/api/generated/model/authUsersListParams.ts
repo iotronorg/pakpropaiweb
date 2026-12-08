@@ -3,7 +3,11 @@
  */
 
 export type AuthUsersListParams = {
+  is_active?: boolean;
+  page?: number;
+  /** 1–100, default 20 */
+  page_size?: number;
   role?: string;
-  /** Phone or name */
+  /** Phone, name or e-mail */
   search?: string;
 };

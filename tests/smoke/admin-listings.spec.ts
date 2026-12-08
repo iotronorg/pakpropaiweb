@@ -64,7 +64,11 @@ test("a compliance admin passes a waiting verification", async ({ page: p }, inf
   await signIn(p, {
     role: null,
     platformRole: "compliance_admin",
-    routes: { "verification/queue/": { count: 1, results: [verification] }, "verification/documents/": { count: 1, results: [scan] } },
+    routes: {
+      "verification/queue/": page([verification]),
+      [`verification/queue/${VID}/`]: verification,
+      "verification/documents/": { count: 1, results: [scan] },
+    },
   });
   await p.goto("/admin/verification");
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "admin.verification.title") })).toBeVisible();

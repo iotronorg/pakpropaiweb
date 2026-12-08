@@ -19,6 +19,15 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - approved
+          - pending
+          - rejected
+        description: Registration status
       tags:
       - agents
       security:
@@ -2116,6 +2125,19 @@ paths:
         no ``pk`` and failed with a 500.'
       parameters:
       - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 1–100, default 20
+      - in: query
         name: role
         schema:
           type: string
@@ -2123,7 +2145,7 @@ paths:
         name: search
         schema:
           type: string
-        description: Phone or name
+        description: Phone, name or e-mail
       tags:
       - auth
       security:
@@ -2174,7 +2196,7 @@ paths:
     get:
       operationId: auth_users_retrieve
       description: '``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform
-        role), update and delete one account.'
+        role) and update one account.'
       parameters:
       - in: path
         name: id
@@ -2201,7 +2223,7 @@ paths:
     patch:
       operationId: auth_users_partial_update
       description: '``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform
-        role), update and delete one account.'
+        role) and update one account.'
       parameters:
       - in: path
         name: id
@@ -2232,31 +2254,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserList'
           description: ''
-        '400':
-          description: Refused; `error`/`detail` and `error_info` (ADR-017)
-        '403':
-          description: Refused; `error`/`detail` and `error_info` (ADR-017)
-        '404':
-          description: Refused; `error`/`detail` and `error_info` (ADR-017)
-    delete:
-      operationId: auth_users_destroy
-      description: '``/auth/users/<pk>/``: read (FBG-039: memberships, MFA, platform
-        role), update and delete one account.'
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - auth
-      security:
-      - jwtBearer: []
-        jwtCookie: []
-      responses:
-        '204':
-          description: No response body
         '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
         '403':
@@ -2377,6 +2374,46 @@ paths:
         '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
         '403':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
+  /api/v1/auth/users/{id}/reactivate/:
+    post:
+      operationId: auth_users_reactivate_create
+      description: 'FBG-107: the way back from ``deactivate/``, with a reason and
+        an audit entry.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserActionReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserActionReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserActionReasonRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAdminDetail'
+          description: ''
+        '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
@@ -4529,7 +4566,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: '{results: [...], next_cursor}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxPage'
+          description: ''
   /api/v1/inbox/whatsapp/{id}/:
     get:
       operationId: inbox_whatsapp_retrieve
@@ -4547,7 +4588,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: One row, as in `inbox/` (FBG-064)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxRow'
+          description: ''
         '404':
           description: Unknown, or not yours to see
   /api/v1/inbox/whatsapp/{id}/presence/:
@@ -5567,8 +5612,11 @@ paths:
       responses:
         '201':
           description: '{message_id, status: queued}'
+        '400':
+          description: whatsapp.template_values (wrong number of values)
         '409':
-          description: whatsapp.template_not_approved / whatsapp.opted_out
+          description: whatsapp.template_not_approved / whatsapp.template_language
+            / whatsapp.opted_out
         '429':
           description: whatsapp.rate_limited
   /api/v1/leads/{id}/suggest-agents/:
@@ -8017,12 +8065,6 @@ paths:
           type: string
           format: uuid
         required: true
-      - in: path
-        name: pk
-        schema:
-          type: string
-          format: uuid
-        required: true
       tags:
       - me
       security:
@@ -8237,6 +8279,7 @@ paths:
   /api/v1/moderation/duplicates/:
     get:
       operationId: moderation_duplicates_list
+      description: Clusters, largest first
       parameters:
       - in: query
         name: evidence
@@ -8245,6 +8288,10 @@ paths:
           enum:
           - fingerprint
           - image
+      - in: query
+        name: page
+        schema:
+          type: integer
       - in: query
         name: status
         schema:
@@ -8259,7 +8306,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Clusters, largest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClusterPage'
+          description: ''
   /api/v1/moderation/duplicates/{id}/:
     get:
       operationId: moderation_duplicates_retrieve
@@ -8277,7 +8328,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: One cluster
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cluster'
+          description: ''
   /api/v1/moderation/duplicates/{id}/action/:
     post:
       operationId: moderation_duplicates_action
@@ -8311,7 +8366,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: The cluster (null when it dissolved)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cluster'
+          description: ''
         '400':
           description: Invalid action
   /api/v1/moderation/items/:
@@ -8876,6 +8935,18 @@ paths:
         required: true
       tags:
       - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -8998,6 +9069,38 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/organizations/{id}/members/:
+    get:
+      operationId: organizations_members_retrieve
+      description: |-
+        GET /organizations/{id}/members/ — platform admins read another organization's members, so the
+        console can pick a ``membership_id`` for ``{id}/ownership/transfer/`` (FBG-108). Phone numbers
+        only for super/ops admins.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      tags:
+      - organizations
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrgMemberPage'
+          description: ''
+        '404':
+          description: Unknown organization
   /api/v1/organizations/{id}/ownership/transfer/:
     post:
       operationId: organizations_ownership_transfer_create
@@ -9051,6 +9154,18 @@ paths:
         required: true
       tags:
       - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrgActionReasonRequest'
+        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -10497,18 +10612,6 @@ paths:
         required: true
       tags:
       - properties
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -10517,7 +10620,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PropertyDetail'
+                $ref: '#/components/schemas/RescoreQueued'
           description: ''
   /api/v1/properties/{id}/similar/:
     get:
@@ -10805,18 +10908,6 @@ paths:
       operationId: properties_rescore_all_create
       tags:
       - properties
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PropertyDetailRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -10825,7 +10916,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PropertyDetail'
+                $ref: '#/components/schemas/RescoreAllQueued'
           description: ''
   /api/v1/properties/taxonomy/:
     get:
@@ -12034,8 +12125,12 @@ paths:
       - jwtBearer: []
         jwtCookie: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+          description: ''
   /api/v1/threads/{id}/close/:
     post:
       operationId: threads_close_create
@@ -12113,13 +12208,10 @@ paths:
       - threads
       requestBody:
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PostMessageRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PostMessageRequest'
           multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+          application/json:
             schema:
               $ref: '#/components/schemas/PostMessageRequest'
       security:
@@ -12600,6 +12692,15 @@ paths:
       operationId: verification_queue_retrieve
       parameters:
       - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 1–100, default 20
+      - in: query
         name: status
         schema:
           type: string
@@ -12618,10 +12719,37 @@ paths:
         '403':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
   /api/v1/verification/queue/{id}/:
+    get:
+      operationId: verification_queue_item
+      description: 'GET: one queue entry (FBG-109). PATCH (verification desk): decide
+        it and update the listing''s legal_status.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - verification
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+          description: ''
+        '403':
+          description: Not yours
+        '404':
+          description: Unknown
     patch:
       operationId: verification_queue_partial_update
-      description: 'Admin-only: approve or reject a verification and update property
-        legal_status.'
+      description: 'GET: one queue entry (FBG-109). PATCH (verification desk): decide
+        it and update the listing''s legal_status.'
       parameters:
       - in: path
         name: id
@@ -12818,9 +12946,35 @@ paths:
         '409':
           description: Past or closed
   /api/v1/viewings/{id}/feedback/:
+    get:
+      operationId: viewings_feedback_retrieve
+      description: The visitor's own feedback; sending it again replaces it. GET reads
+        it back (FBG-101).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - viewings
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+          description: ''
+        '404':
+          description: No feedback yet
     post:
       operationId: viewings_feedback_create
-      description: The visitor's own feedback; sending it again replaces it.
+      description: The visitor's own feedback; sending it again replaces it. GET reads
+        it back (FBG-101).
       parameters:
       - in: path
         name: id
@@ -13328,8 +13482,9 @@ paths:
   /api/v1/whatsapp/templates/:
     get:
       operationId: whatsapp_templates_retrieve
-      description: GET /whatsapp/templates/ — Meta-approved templates team members
-        may send from a lead (FBG-017).
+      description: |-
+        GET /whatsapp/templates/ — templates team members may send from a lead (FBG-017, FBG-091):
+        the active organization's Meta-approved templates without the marketing category.
       tags:
       - whatsapp
       security:
@@ -13337,7 +13492,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: '{results: [{name}]}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTemplateList'
+          description: ''
   /health/:
     get:
       operationId: health_retrieve
@@ -13492,6 +13651,68 @@ components:
           format: uuid
       required:
       - listing_id
+    AdminOrgMember:
+      type: object
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        user_phone:
+          type:
+          - string
+          - 'null'
+        user_name:
+          type:
+          - string
+          - 'null'
+        role:
+          type: string
+        employment_type:
+          type: string
+        is_active:
+          type: boolean
+        joined_at:
+          type: string
+          format: date-time
+        agent_id:
+          type:
+          - string
+          - 'null'
+      required:
+      - agent_id
+      - employment_type
+      - id
+      - is_active
+      - joined_at
+      - role
+      - user_id
+      - user_name
+      - user_phone
+    AdminOrgMemberPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrgMember'
+      required:
+      - count
+      - next
+      - previous
+      - results
     Agent:
       type: object
       properties:
@@ -14561,6 +14782,41 @@ components:
       required:
       - count
       - period
+    AgentTemplate:
+      type: object
+      properties:
+        name:
+          type: string
+        language:
+          type: string
+        category:
+          type: string
+        body:
+          type: string
+        value_count:
+          type: integer
+          description: How many {{n}} values the template needs
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - body
+      - category
+      - components
+      - language
+      - name
+      - value_count
+    AgentTemplateList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentTemplate'
+      required:
+      - results
     AgentTypeEnum:
       enum:
       - individual
@@ -15883,6 +16139,70 @@ components:
       - deal_id
       - gateway
       - message
+    Cluster:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/ClusterStatusEnum'
+        canonical:
+          type:
+          - string
+          - 'null'
+        evidence:
+          type: object
+          additionalProperties:
+            type: integer
+        listings:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ClusterListing'
+        updated_at:
+          type: string
+          format: date-time
+        distinct_listers:
+          type: integer
+      required:
+      - canonical
+      - distinct_listers
+      - evidence
+      - id
+      - listings
+      - status
+      - updated_at
+    ClusterPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cluster'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    ClusterStatusEnum:
+      enum:
+      - auto
+      - confirmed
+      type: string
+      description: |-
+        * `auto` - auto
+        * `confirmed` - confirmed
     CommissionLedgerEntry:
       type: object
       properties:
@@ -15997,6 +16317,9 @@ components:
         companies_house_number:
           type: string
           minLength: 1
+        agent_id:
+          type: integer
+          description: 'Check this agent (FBG-108); default: your own profile'
       required:
       - companies_house_number
     CompaniesHouseVerifyResult:
@@ -16156,6 +16479,13 @@ components:
           type: array
           items:
             type: string
+        amenity_labels:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+          description: 'Amenity key → {language: label} (FBG-103)'
         best:
           type: object
           additionalProperties:
@@ -16172,6 +16502,7 @@ components:
           - {}
           - type: 'null'
       required:
+      - amenity_labels
       - best
       - criteria_echo
       - currency
@@ -17649,6 +17980,102 @@ components:
           minLength: 1
       required:
       - images
+    InboxPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - next_cursor
+      - results
+    InboxRow:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/InboxRowKindEnum'
+        id:
+          type: string
+        lead_id:
+          type:
+          - string
+          - 'null'
+        subject:
+          type: string
+          description: Threads only
+        status:
+          type: string
+          description: Threads only
+        contact:
+          $ref: '#/components/schemas/_Person'
+        assigned_agent:
+          oneOf:
+          - $ref: '#/components/schemas/_Ref'
+          - type: 'null'
+        controller:
+          type: string
+        controlled_by:
+          oneOf:
+          - $ref: '#/components/schemas/_Ref'
+          - type: 'null'
+        needs_reply:
+          type: boolean
+        handoff_requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_message:
+          oneOf:
+          - $ref: '#/components/schemas/_LastMessage'
+          - type: 'null'
+        unread_count:
+          type: integer
+        window_expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        window_open:
+          type:
+          - boolean
+          - 'null'
+        opted_out:
+          type: boolean
+        sort_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: List rows only
+      required:
+      - assigned_agent
+      - contact
+      - controlled_by
+      - controller
+      - handoff_requested_at
+      - id
+      - kind
+      - last_message
+      - lead_id
+      - needs_reply
+      - opted_out
+      - unread_count
+      - window_expires_at
+      - window_open
+    InboxRowKindEnum:
+      enum:
+      - whatsapp
+      - thread
+      type: string
+      description: |-
+        * `whatsapp` - whatsapp
+        * `thread` - thread
     InitiateDealLockRequest:
       type: object
       properties:
@@ -19268,6 +19695,8 @@ components:
       - required
     ModerationDetail:
       type: object
+      description: 'FBG-095: the listing as buyers will see it (photos, place, size,
+        type), for every moderator.'
       properties:
         id:
           type: string
@@ -19358,6 +19787,15 @@ components:
           items:
             $ref: '#/components/schemas/ReportSummary'
           readOnly: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationPhoto'
+          readOnly: true
+        facts:
+          allOf:
+          - $ref: '#/components/schemas/ModerationFacts'
+          readOnly: true
       required:
       - appeal_text
       - created_at
@@ -19366,6 +19804,7 @@ components:
       - description
       - digest
       - due_at
+      - facts
       - flags
       - id
       - listing
@@ -19374,6 +19813,7 @@ components:
       - note
       - overdue
       - owner_type
+      - photos
       - price
       - priority
       - reason
@@ -19383,6 +19823,64 @@ components:
       - reports
       - status
       - title
+    ModerationFacts:
+      type: object
+      properties:
+        city:
+          type:
+          - string
+          - 'null'
+        location:
+          type:
+          - string
+          - 'null'
+        location_path:
+          type:
+          - string
+          - 'null'
+        purpose:
+          type:
+          - string
+          - 'null'
+        category:
+          type:
+          - string
+          - 'null'
+        subtype:
+          type:
+          - string
+          - 'null'
+        size:
+          type:
+          - string
+          - 'null'
+          description: As buyers see it, in the market unit
+        size_m2:
+          type:
+          - number
+          - 'null'
+          format: double
+        bedrooms:
+          type:
+          - integer
+          - 'null'
+        bathrooms:
+          type:
+          - integer
+          - 'null'
+        attributes: {}
+      required:
+      - attributes
+      - bathrooms
+      - bedrooms
+      - category
+      - city
+      - location
+      - location_path
+      - purpose
+      - size
+      - size_m2
+      - subtype
     ModerationItem:
       type: object
       properties:
@@ -19471,6 +19969,29 @@ components:
       - report_count
       - status
       - title
+    ModerationPhoto:
+      type: object
+      properties:
+        url:
+          type: string
+        thumbnail_url:
+          type: string
+        alt_text:
+          type: string
+        width:
+          type:
+          - integer
+          - 'null'
+        height:
+          type:
+          - integer
+          - 'null'
+      required:
+      - alt_text
+      - height
+      - thumbnail_url
+      - url
+      - width
     ModerationReasonEnum:
       enum:
       - review
@@ -19870,6 +20391,14 @@ components:
         * `rejected` - Rejected
         * `withdrawn` - Withdrawn
         * `expired` - Expired
+    OrgActionReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+      required:
+      - reason
     OrgBillingState:
       type: object
       description: Schema of ``GET billing/admin/organizations/{id}/`` (FBG-040).
@@ -24732,6 +25261,28 @@ components:
       - subtype
       - title
       - verified
+    PublicContact:
+      type: object
+      properties:
+        channel:
+          $ref: '#/components/schemas/PublicContactChannelEnum'
+        whatsapp_url:
+          type: string
+          description: wa.me link with the reference prefilled
+        prefilled_text:
+          type: string
+      required:
+      - channel
+      - prefilled_text
+      - whatsapp_url
+    PublicContactChannelEnum:
+      enum:
+      - organization
+      - platform
+      type: string
+      description: |-
+        * `organization` - organization
+        * `platform` - platform
     PublicHit:
       type: object
       properties:
@@ -24896,6 +25447,8 @@ components:
           items:
             $ref: '#/components/schemas/PublicAmenity'
         attributes: {}
+        attribute_labels:
+          description: '{key: {label, type, choices?: {value: label}}} (FBG-099)'
         images:
           type: array
           items:
@@ -24929,14 +25482,21 @@ components:
           - $ref: '#/components/schemas/Nearby'
           - type: 'null'
           description: Nearest OSM points within 3 km (T-4080)
+        contact:
+          oneOf:
+          - $ref: '#/components/schemas/PublicContact'
+          - type: 'null'
+          description: '"Ask on WhatsApp" (FBG-098); null = no button'
       required:
       - amenities
+      - attribute_labels
       - attributes
       - bathrooms
       - bedrooms
       - category
       - city
       - completion
+      - contact
       - country
       - currency
       - deposit
@@ -25310,6 +25870,23 @@ components:
       required:
       - city
       - intent
+    RescoreAllQueued:
+      type: object
+      properties:
+        queued:
+          type: boolean
+      required:
+      - queued
+    RescoreQueued:
+      type: object
+      properties:
+        queued:
+          type: boolean
+        property_id:
+          type: string
+      required:
+      - property_id
+      - queued
     ResolutionEnum:
       enum:
       - pending
@@ -25685,6 +26262,16 @@ components:
         name:
           type: string
           readOnly: true
+        summary:
+          type: string
+          readOnly: true
+          description: What the search looks for, in words (FBG-100)
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedSearchPlace'
+          readOnly: true
+          description: Names of criteria.location.location_ids (FBG-100)
         criteria:
           readOnly: true
         frequency:
@@ -25721,6 +26308,18 @@ components:
       - last_alert_at
       - name
       - paused_reason
+      - places
+      - summary
+    SavedSearchPlace:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     SavedSearchWriteRequest:
       type: object
       properties:
@@ -27353,6 +27952,72 @@ components:
       - mfa_enabled
       - phone
       - platform_role
+    UserAdminList:
+      type: object
+      description: 'FBG-106: list rows without national ID or tax fields (the detail
+        has them, one account at a time).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        name:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/UserRoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        last_active:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        platform_role:
+          readOnly: true
+          description: |-
+            Platform-level sub-role. Only set for role=admin users.
+
+            * `super_admin` - Super Admin
+            * `ops_admin` - Operations Admin
+            * `ai_admin` - AI Admin
+            * `compliance_admin` - Compliance Admin
+            * `billing_admin` - Billing Admin
+            * `support_admin` - Support Admin
+          oneOf:
+          - $ref: '#/components/schemas/PlatformRoleEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+      required:
+      - date_joined
+      - email
+      - id
+      - is_active
+      - last_active
+      - mfa_enabled
+      - name
+      - phone
+      - platform_role
+      - role
     UserCreateRequest:
       type: object
       properties:
@@ -27447,12 +28112,24 @@ components:
       properties:
         count:
           type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
         results:
           type: array
           items:
-            $ref: '#/components/schemas/UserList'
+            $ref: '#/components/schemas/UserAdminList'
       required:
       - count
+      - next
+      - previous
       - results
     UserRoleEnum:
       enum:
@@ -27540,14 +28217,26 @@ components:
     VerificationPage:
       type: object
       properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
         results:
           type: array
           items:
             $ref: '#/components/schemas/Verification'
-        count:
-          type: integer
       required:
       - count
+      - next
+      - previous
       - results
     VerificationReviewRequestStatusEnum:
       enum:
@@ -27988,6 +28677,65 @@ components:
       required:
       - code
       - mfa_token
+    _ClusterListing:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        price:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+        size_m2:
+          type:
+          - number
+          - 'null'
+          format: double
+        city:
+          type:
+          - string
+          - 'null'
+        location:
+          type:
+          - string
+          - 'null'
+        lister:
+          type: array
+          items:
+            type:
+            - string
+            - 'null'
+          description: '[type, id]'
+        organization:
+          type:
+          - string
+          - 'null'
+        canonical:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - canonical
+      - city
+      - created_at
+      - currency
+      - id
+      - lister
+      - location
+      - organization
+      - price
+      - size_m2
+      - status
+      - title
     _CodeRequest:
       type: object
       properties:
@@ -27997,6 +28745,28 @@ components:
           maxLength: 20
       required:
       - code
+    _LastMessage:
+      type: object
+      properties:
+        direction:
+          $ref: '#/components/schemas/_LastMessageDirectionEnum'
+        preview:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - direction
+      - preview
+    _LastMessageDirectionEnum:
+      enum:
+      - in
+      - out
+      type: string
+      description: |-
+        * `in` - in
+        * `out` - out
     _OptionalChallengeRequest:
       type: object
       properties:
@@ -28008,6 +28778,35 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+    _Person:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        contact_withheld:
+          type: boolean
+      required:
+      - contact_withheld
+      - name
+      - phone
+    _Ref:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - name
     _SubscriptionState:
       type: object
       properties:

@@ -21,7 +21,7 @@ import { formatDate, formatDateTime, formatPhone, type AppLocale } from "@/lib/f
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import type { PlatformRole } from "@/lib/session/types";
-import { EditUserDialog, PlatformRoleDialog, ReasonDialog, useUserError } from "./UserDialogs";
+import { EditUserDialog, PlatformRoleDialog, ReasonDialog } from "./UserDialogs";
 import { UserBadges } from "./UsersPage";
 import {
   membershipsOf,
@@ -34,7 +34,7 @@ import {
   useUser,
 } from "./users-api";
 
-type Open = null | "edit" | "deactivate" | "mfa" | "role";
+type Open = null | "edit" | "deactivate" | "reactivate" | "mfa" | "role";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -60,7 +60,6 @@ export function UserDetailPage({ id }: { id: string }) {
   const reactivate = useReactivate(id);
   const resetMfa = useResetMfa(id);
   const setRole = useSetPlatformRole(id);
-  const userError = useUserError();
   const [open, setOpen] = useState<Open>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -130,11 +129,7 @@ export function UserDetailPage({ id }: { id: string }) {
                 {t("deactivate")}
               </Button>
             ) : (
-              <Button
-                variant="secondary"
-                loading={reactivate.isPending}
-                onClick={() => reactivate.mutate(undefined, { onSuccess: done(t("reactivated")), onError: (e) => setNotice(userError(e)) })}
-              >
+              <Button variant="secondary" onClick={() => setOpen("reactivate")}>
                 {t("reactivate")}
               </Button>
             )}
@@ -223,6 +218,14 @@ export function UserDetailPage({ id }: { id: string }) {
         submitLabel={t("deactivate")}
         destructive
         onConfirm={(reason) => deactivate.mutateAsync(reason).then(done(t("deactivated")))}
+      />
+      <ReasonDialog
+        open={open === "reactivate"}
+        onOpenChange={(o) => !o && setOpen(null)}
+        title={t("reactivateTitle", { name })}
+        description={t("reactivateBody")}
+        submitLabel={t("reactivate")}
+        onConfirm={(reason) => reactivate.mutateAsync(reason).then(done(t("reactivated")))}
       />
       <ReasonDialog
         open={open === "mfa"}

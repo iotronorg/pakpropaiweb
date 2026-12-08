@@ -71,7 +71,18 @@ export const viewingsCalendarIcsRetrieve = (
       options);
     }
   /**
- * The visitor's own feedback; sending it again replaces it.
+ * The visitor's own feedback; sending it again replaces it. GET reads it back (FBG-101).
+ */
+export const viewingsFeedbackRetrieve = (
+    id: string,
+ options?: SecondParameter<typeof apiRequest<Feedback>>,) => {
+      return apiRequest<Feedback>(
+      {url: `/api/v1/viewings/${id}/feedback/`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * The visitor's own feedback; sending it again replaces it. GET reads it back (FBG-101).
  */
 export const viewingsFeedbackCreate = (
     id: string,
@@ -103,5 +114,6 @@ export type ViewingsCreateResult = NonNullable<Awaited<ReturnType<typeof viewing
 export type ViewingsRetrieveResult = NonNullable<Awaited<ReturnType<typeof viewingsRetrieve>>>
 export type ViewingsCalendarIcsRetrieveResult = NonNullable<Awaited<ReturnType<typeof viewingsCalendarIcsRetrieve>>>
 export type ViewingsCancelCreateResult = NonNullable<Awaited<ReturnType<typeof viewingsCancelCreate>>>
+export type ViewingsFeedbackRetrieveResult = NonNullable<Awaited<ReturnType<typeof viewingsFeedbackRetrieve>>>
 export type ViewingsFeedbackCreateResult = NonNullable<Awaited<ReturnType<typeof viewingsFeedbackCreate>>>
 export type ViewingsRescheduleCreateResult = NonNullable<Awaited<ReturnType<typeof viewingsRescheduleCreate>>>

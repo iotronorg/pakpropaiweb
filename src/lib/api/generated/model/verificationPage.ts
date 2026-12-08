@@ -4,6 +4,10 @@
 import type { Verification } from './verification';
 
 export interface VerificationPage {
-  results: Verification[];
   count: number;
+  /** @nullable */
+  next: string | null;
+  /** @nullable */
+  previous: string | null;
+  results: Verification[];
 }

@@ -5,4 +5,6 @@
 export interface CompaniesHouseVerifyRequestRequest {
   /** @minLength 1 */
   companies_house_number: string;
+  /** Check this agent (FBG-108); default: your own profile */
+  agent_id?: number;
 }

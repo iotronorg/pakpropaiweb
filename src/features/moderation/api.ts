@@ -1,15 +1,16 @@
 /**
- * FE-MOD-001 moderation data (WS-MOD, backend `apps/moderation`, pakpropai@c045d69). Generated client
+ * FE-MOD-001 moderation data (WS-MOD, backend `apps/moderation`, pakpropai@c045d69 + session 48). Generated client
  * (FE-FOUND-012). No organization header: the backend scopes items to the moderator's markets
  * (`scope_items`); global moderators (admin + super/ops/compliance) see every market.
  *
  *   GET  moderation/queues/                 open items per reason, overdue, open thread reports (global), markets
  *   GET  moderation/items/?status&reason&market&page   page-number, 20; highest priority, then nearest deadline
- *   GET  moderation/items/{id}/             + description, price, appeal text, `digest`, reports
+ *   GET  moderation/items/{id}/             + description, price, appeal text, `digest`, reports, and for
+ *                                           every moderator `photos` (re-encoded only) and `facts` (place,
+ *                                           type, size, rooms, market attributes) — FBG-095 (s48)
  *   POST moderation/items/{id}/decision/    {decision, seen: digest, reason_code, note}; 403 own listing /
- *                                           other market, 409 decided / changed / wrong state
- *   GET  properties/{listing}/              photos and address — staff (global moderators) only while the
- *                                           listing isn't public (FBG-095)
+ *                                           other market, 409 decided / changed / wrong state. `seen` reaches
+ *                                           the view unmasked since s48 (FBG-096), so 409 changed = a real edit
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adaptPageNumber, type Page } from "@/lib/api/pagination";
@@ -19,13 +20,11 @@ import {
   moderationItemsRetrieve,
   moderationQueuesRetrieve,
 } from "@/lib/api/generated/endpoints/moderation/moderation";
-import { propertiesRetrieve } from "@/lib/api/generated/endpoints/properties/properties";
 import type { DecisionRequest } from "@/lib/api/generated/model/decisionRequest";
 import type { ModerationDetail } from "@/lib/api/generated/model/moderationDetail";
 import type { ModerationItem } from "@/lib/api/generated/model/moderationItem";
-import type { PropertyDetail } from "@/lib/api/generated/model/propertyDetail";
 
-export type { ModerationDetail, ModerationItem, PropertyDetail };
+export type { ModerationDetail, ModerationItem };
 export const MODERATION_PAGE_SIZE = 20;
 
 export const REASONS = ["review", "edited", "reported", "appeal"] as const;
@@ -42,7 +41,6 @@ export const moderationKeys = {
   queues: () => [...moderationKeys.all, "queues"] as const,
   items: (f: ItemFilters) => [...moderationKeys.all, "items", f] as const,
   item: (id: string) => [...moderationKeys.all, "item", id] as const,
-  listing: (id: string) => [...moderationKeys.all, "listing", id] as const,
 };
 
 function toSummary(raw: Record<string, unknown>): QueueSummary {
@@ -78,22 +76,6 @@ export function useModerationItem(id: string) {
     queryKey: moderationKeys.item(id),
     queryFn: ({ signal }) => moderationItemsRetrieve(encodeURIComponent(id), { signal }),
     retry: false,
-  });
-}
-
-/** A fresh read, bypassing the cache (to tell a real edit from a refused digest, FBG-096). */
-export function fetchModerationItem(id: string): Promise<ModerationDetail> {
-  return moderationItemsRetrieve(encodeURIComponent(id));
-}
-
-/** Photos and address; staff only for listings that aren't public (FBG-095). 403/404 → not shown. */
-export function useModerationListing(listingId: string | null | undefined) {
-  return useQuery({
-    queryKey: moderationKeys.listing(listingId ?? ""),
-    queryFn: ({ signal }) => propertiesRetrieve(encodeURIComponent(listingId!), { signal }),
-    enabled: !!listingId,
-    retry: false,
-    staleTime: 60_000,
   });
 }
 

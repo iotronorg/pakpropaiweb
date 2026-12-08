@@ -65,8 +65,8 @@ export const threadsBlockCreate = (
  */
 export const threadsBlockDestroy = (
     id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<Thread>>,) => {
+      return apiRequest<Thread>(
       {url: `/api/v1/threads/${id}/block/`, method: 'DELETE'
     },
       options);
@@ -101,11 +101,21 @@ export const threadsMessagesList = (
 export const threadsMessagesCreate = (
     id: string,
     postMessageRequest?: BodyType<PostMessageRequest>,
- options?: SecondParameter<typeof apiRequest<ThreadMessage>>,) => {
+ options?: SecondParameter<typeof apiRequest<ThreadMessage>>,) => {const formData = postMessageRequest === undefined ? undefined : (() => {
+const formData = new FormData();
+if(postMessageRequest?.body !== undefined) {
+ formData.append(`body`, postMessageRequest.body);
+ }
+if(postMessageRequest?.files !== undefined) {
+ postMessageRequest?.files.forEach(value => formData.append(`files`, value));
+ }
+return formData;
+})();
+
       return apiRequest<ThreadMessage>(
       {url: `/api/v1/threads/${id}/messages/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: postMessageRequest
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData
     },
       options);
     }

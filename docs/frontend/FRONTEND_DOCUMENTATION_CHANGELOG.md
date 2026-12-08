@@ -9,6 +9,26 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-08 — Frontend session 41: FE‑MOD‑003
+
+- API map s48 section: FBG‑095, 096, 097 adopted. Known issues: KI‑FE‑105 fixed. Trackers updated.
+
+## 2026-12-08 — Frontend session 40: FE‑ADMIN‑004 finished (fraud), FE‑ADMIN‑009 (s48 admin contracts)
+
+- Screen inventory: SCR‑ADM‑015…017 built (`/admin/fraud`, `/blacklist`, `/users`); SCR‑ADM‑012 paged by the backend.
+- API map: the s48 section says what is adopted; new "Fraud desk" section.
+- Gap analysis v1.10: FBG‑110 (blacklist changes unaudited; reason optional; tokens with spaces never match).
+- Known issues: KI‑FE‑110…113 updated, KI‑FE‑114 new.
+- Trackers: FE‑ADMIN‑004 and FE‑ADMIN‑009 completed; s48 adoption tasks added (FE‑MOD‑003, FE‑AUTH‑008, FE‑PUB‑006, FE‑CRM‑014, FE‑FOUND‑023, FE‑ADMIN‑010); FE‑ADR‑056.
+
+## 2026-12-08 — Backend session 48: FBG‑086…109 closed
+
+- Gap analysis v1.9: FBG‑086…109 closed in the backend (Class column says what changed and what the frontend can remove). Only the Future items (003, 019, 029, 031–033) are left.
+- Owner decisions (2026‑12‑08): FBG‑091 agents get the organization's own approved templates, marketing excluded, the platform list only narrows; FBG‑098 "Ask on WhatsApp" uses the organization's confirmed number, else the platform number; FBG‑107 no hard delete of accounts; FBG‑090 listings that count against the plan are published, under offer and pending review.
+- API map: new section "Contracts shipped in backend session 48" (overrides older notes on the same gaps).
+- Known issues: KI‑FE‑098, 099, 101, 105–108, 111–113 marked "backend fixed (s48), FE to adopt".
+- Changed answers to watch when adopting: `auth/users/` is now paged (`next`, `previous`); `verification/queue/` is paged; `error_info.code` for simplejwt refusals is the specific code (`user_inactive`, `token_not_valid`); organization suspend/activate need a `reason`; WebSocket refusals open, then close with 4003.
+
 ## 2026-12-08 — Frontend session 39: FE‑ADMIN‑004 (listings and verification)
 
 - Screen inventory: SCR‑ADM‑010…013 built (listings and listing at the existing `/admin/properties` paths, verification queue and review). API map: listing list, lifecycle, rescore and verification rows.

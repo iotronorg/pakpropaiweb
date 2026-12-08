@@ -32,6 +32,8 @@ import type {
   PropertyDetail,
   PropertyDetailRequest,
   PropertyImage,
+  RescoreAllQueued,
+  RescoreQueued,
   TransitionRequestRequest
 } from '../../model';
 
@@ -199,12 +201,9 @@ export const propertiesPriceHistoryList = (
     }
   export const propertiesRescoreCreate = (
     id: string,
-    propertyDetailRequest: BodyType<PropertyDetailRequest>,
- options?: SecondParameter<typeof apiRequest<PropertyDetail>>,) => {
-      return apiRequest<PropertyDetail>(
-      {url: `/api/v1/properties/${id}/rescore/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: propertyDetailRequest
+ options?: SecondParameter<typeof apiRequest<RescoreQueued>>,) => {
+      return apiRequest<RescoreQueued>(
+      {url: `/api/v1/properties/${id}/rescore/`, method: 'POST'
     },
       options);
     }
@@ -340,12 +339,10 @@ export const propertiesRecommendedRetrieve = (
       options);
     }
   export const propertiesRescoreAllCreate = (
-    propertyDetailRequest: BodyType<PropertyDetailRequest>,
- options?: SecondParameter<typeof apiRequest<PropertyDetail>>,) => {
-      return apiRequest<PropertyDetail>(
-      {url: `/api/v1/properties/rescore-all/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: propertyDetailRequest
+
+ options?: SecondParameter<typeof apiRequest<RescoreAllQueued>>,) => {
+      return apiRequest<RescoreAllQueued>(
+      {url: `/api/v1/properties/rescore-all/`, method: 'POST'
     },
       options);
     }

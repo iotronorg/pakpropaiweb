@@ -12,7 +12,6 @@ import { ListingAdminDetailPage, ListingsAdminPage, VerificationQueuePage, Verif
 import {
   listingFilterQuery,
   maskId,
-  pageOfQueue,
   readListingFilters,
   readVerificationFilters,
   verificationFilterQuery,
@@ -88,9 +87,6 @@ describe("helpers", () => {
     expect(readVerificationFilters(new URLSearchParams(""))).toEqual({ status: "pending", page: 1 });
     expect(readVerificationFilters(new URLSearchParams("status=all&page=3"))).toEqual({ status: "all", page: 3 });
     expect(verificationFilterQuery({ status: "pending", page: 2 })).toBe("?page=2");
-    const rows = Array.from({ length: 30 }, (_, i) => verification({ id: String(i) }));
-    expect(pageOfQueue(rows, 2)).toMatchObject({ page: 2, pages: 2, total: 30 });
-    expect(pageOfQueue(rows, 9).rows).toHaveLength(5);
     expect(maskId("35202-1234567-1")).toBe("•••••-••••567-1");
     expect(maskId("35202-1234567-1")).not.toContain("1234");
     expect(maskId("")).toBe("");
@@ -224,7 +220,7 @@ describe("verification", () => {
     expect(screen.getAllByText("Sale deed").length).toBeGreaterThan(0);
     expect(screen.getAllByText("2 warnings").length).toBeGreaterThan(0);
     expect(screen.getAllByText("No documents").length).toBeGreaterThan(0);
-    expect(seen).toEqual(["?status=pending"]);
+    expect(seen).toEqual(["?page=1&page_size=25&status=pending"]);
     expect(await axe(container)).toHaveNoViolations();
 
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select all rows" })[0]);
@@ -236,19 +232,27 @@ describe("verification", () => {
     expect(body).toEqual({ verification_ids: [VID, "v2"], notes: "Documents unreadable" });
   });
 
-  it("decided requests can't be selected; the status filter goes to the URL", async () => {
-    server.use(http.get(apiUrl("/verification/queue/"), () => HttpResponse.json({ count: 1, results: [verification({ status: "passed" })] })));
-    mockSearch = "status=passed";
+  it("decided requests can't be selected; the backend pages the queue", async () => {
+    const seen: string[] = [];
+    server.use(
+      http.get(apiUrl("/verification/queue/"), ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json({ count: 30, next: null, previous: null, results: [verification({ status: "passed" })] });
+      }),
+    );
+    mockSearch = "status=passed&page=2";
     renderWithProviders(<VerificationQueuePage />, { session: staff("ops_admin") });
-    expect((await screen.findAllByText("Passed")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /10 marla house/ }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(seen).toEqual(["?page=2&page_size=25&status=passed"]);
   });
 
   it("review: documents with the ID number masked, warnings, pass after confirming, fail needs a note", async () => {
     const bodies: unknown[] = [];
     let current = verification();
     server.use(
-      http.get(apiUrl("/verification/queue/"), () => HttpResponse.json({ count: 1, results: [current] })),
+      http.get(apiUrl(`/verification/queue/${VID}/`), () => HttpResponse.json(current)),
       http.get(apiUrl("/verification/documents/"), ({ request }) => {
         expect(new URL(request.url).searchParams.get("verification")).toBe(VID);
         return HttpResponse.json({ count: 1, results: [scan] });
@@ -284,9 +288,9 @@ describe("verification", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Pass" })).not.toBeInTheDocument());
   });
 
-  it("a request not in the queue says so", async () => {
+  it("an unknown request says so", async () => {
     server.use(
-      http.get(apiUrl("/verification/queue/"), () => HttpResponse.json({ count: 0, results: [] })),
+      http.get(apiUrl(`/verification/queue/${VID}/`), () => apiError(404, "verification.not_found", "Not found.")),
       http.get(apiUrl("/verification/documents/"), () => HttpResponse.json({ count: 0, results: [] })),
     );
     renderWithProviders(<VerificationReviewPage id={VID} />, { session: staff("ops_admin") });

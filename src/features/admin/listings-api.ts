@@ -1,21 +1,23 @@
 /**
  * FE-ADMIN-004 listings lifecycle and verification (SCR-ADM-010…013). Generated client; no organization
- * header. Checked in pakpropai@c045d69 (`apps/properties/views.py`, `lifecycle.py`, `apps/verification/views.py`):
+ * header. Checked in pakpropai@c045d69 + backend session 48 (`apps/properties/views.py`, `lifecycle.py`,
+ * `apps/verification/views.py`):
  *
  *   GET  properties/?status=a,b&search&page           admins see listings in the statuses named (none named:
  *                                                     public ones only); 20 a page
  *   GET  properties/{id}/ · GET transitions/          {status, allowed, history}; admins are "staff"
  *   POST properties/{id}/transitions/ {to, reason}    403 / 409 / 400 (publish problems by field)
  *   POST properties/bulk-transition/ {ids, to, reason}  each listing on its own: {results, succeeded, failed}
- *   POST properties/{id}/rescore/                     queues a new AI score ({queued}); schema says otherwise (FBG-109)
- *   GET  verification/queue/?status                   every match at once (no paging, FBG-109)
+ *   POST properties/{id}/rescore/                     queues a new AI score → {queued, property_id}
+ *   GET  verification/queue/?status&page&page_size    paged {count, next, previous, results}, newest first (FBG-109)
+ *   GET  verification/queue/{id}/                     one request (404 verification.not_found)
  *   PATCH verification/queue/{id}/ {status, notes}    passed | failed | disputed → mirrors legal_status,
- *                                                     notifies, makes the certificate; no GET for one item
- *   POST verification/bulk-reject/ {verification_ids, notes}  pending ones only → {rejected}
+ *                                                     notifies, makes the certificate; audited
+ *   POST verification/bulk-reject/ {verification_ids, notes}  pending ones only → {rejected}; audited
  *   GET  verification/documents/?verification={id}    the scans of one request (unpaged)
  *
- * Every one of these accepts any admin account (`role == 'admin'` / `IsAdmin`, FBG-109): the console
- * offers them by capability (`admin.listings.lifecycle`, `admin.verification`).
+ * Since backend session 48 these check platform roles as the matrix does (FBG-109): listings super/ops
+ * (`admin.listings.lifecycle`), verification super/ops/compliance (`admin.verification`).
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -30,6 +32,7 @@ import {
 import {
   verificationBulkRejectCreate,
   verificationDocumentsList,
+  verificationQueueItem,
   verificationQueuePartialUpdate,
   verificationQueueRetrieve,
 } from "@/lib/api/generated/endpoints/verification/verification";
@@ -38,6 +41,7 @@ import type { ListingStatusEnum } from "@/lib/api/generated/model/listingStatusE
 import type { PropertyList } from "@/lib/api/generated/model/propertyList";
 import type { Verification } from "@/lib/api/generated/model/verification";
 import type { ListingDetail, ListingLifecycle } from "@/features/listings/api";
+import { toApiError } from "@/lib/api/errors";
 
 export type { DocumentScan, PropertyList, Verification };
 
@@ -117,13 +121,12 @@ export function useAdminTransition(id: string) {
 }
 
 export function useRescore(id: string) {
-  // The schema declares a listing body and answer; the view takes nothing and answers {queued} (FBG-109).
-  return useMutation({ mutationFn: () => propertiesRescoreCreate(id, {} as never) });
+  return useMutation({ mutationFn: () => propertiesRescoreCreate(id) });
 }
 
 /** Queues a new AI score for every listing (rate-limited by the backend). */
 export function useRescoreAll() {
-  return useMutation({ mutationFn: () => propertiesRescoreAllCreate({} as never) });
+  return useMutation({ mutationFn: () => propertiesRescoreAllCreate() });
 }
 
 export type BulkAction = "suspend" | "reinstate" | "publish" | "archive";
@@ -153,33 +156,35 @@ export const verificationFilterQuery = (f: VerificationFilters) => query({ statu
 
 export const verificationKeys = {
   all: ["admin", "verification"] as const,
-  queue: (status: string) => [...verificationKeys.all, "queue", status] as const,
+  queue: (f: VerificationFilters) => [...verificationKeys.all, "queue", f.status, f.page] as const,
+  item: (id: string) => [...verificationKeys.all, "item", id] as const,
   documents: (id: string) => [...verificationKeys.all, "documents", id] as const,
 };
 
-/** The whole queue for a status (the backend doesn't page it, FBG-109); newest first, paged here. */
-export function useVerificationQueue(status: VerificationFilters["status"]) {
+/** One page of the queue for an outcome, newest first; paged by the backend (FBG-109). */
+export function useVerificationQueue(f: VerificationFilters) {
   return useQuery({
-    queryKey: verificationKeys.queue(status),
+    queryKey: verificationKeys.queue(f),
     queryFn: async ({ signal }) => {
-      const page = await verificationQueueRetrieve(status === "all" ? undefined : { status }, { signal });
-      return [...page.results].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const r = await verificationQueueRetrieve(
+        { page: f.page, page_size: VERIFICATION_PAGE_SIZE, ...(f.status === "all" ? {} : { status: f.status }) },
+        { signal },
+      );
+      return { rows: r.results, total: r.count, page: f.page, pages: Math.max(1, Math.ceil(r.count / VERIFICATION_PAGE_SIZE)) };
     },
     placeholderData: keepPreviousData,
   });
 }
 
-export function pageOfQueue(rows: Verification[], page: number) {
-  const pages = Math.max(1, Math.ceil(rows.length / VERIFICATION_PAGE_SIZE));
-  const p = Math.min(page, pages);
-  return { rows: rows.slice((p - 1) * VERIFICATION_PAGE_SIZE, p * VERIFICATION_PAGE_SIZE), page: p, pages, total: rows.length };
-}
-
-/** One request: there is no GET for a single item, so it is found in the full queue (any status). */
+/** One request (`queue/{id}/`, FBG-109); null when it doesn't exist. */
 export function useVerification(id: string) {
   return useQuery({
-    queryKey: [...verificationKeys.queue("all"), "item", id],
-    queryFn: async ({ signal }) => (await verificationQueueRetrieve(undefined, { signal })).results.find((v) => v.id === id) ?? null,
+    queryKey: verificationKeys.item(id),
+    queryFn: ({ signal }) =>
+      verificationQueueItem(id, { signal }).catch((e: unknown) => {
+        if (toApiError(e).status === 404) return null;
+        throw e;
+      }),
   });
 }
 

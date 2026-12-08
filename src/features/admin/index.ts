@@ -11,3 +11,4 @@ export { AgentDetailPage } from "./AgentDetailPage";
 export { ListingsAdminPage } from "./ListingsAdminPage";
 export { ListingAdminDetailPage } from "./ListingAdminDetailPage";
 export { VerificationQueuePage, VerificationReviewPage } from "./VerificationPages";
+export { FraudPage, BlacklistPage, FlaggedUsersPage } from "./FraudPages";

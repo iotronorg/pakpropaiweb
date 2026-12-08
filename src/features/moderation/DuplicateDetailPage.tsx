@@ -128,7 +128,7 @@ function ClusterView({ cluster }: { cluster: Cluster }) {
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                 <dt className="text-muted">{t("review.price")}</dt>
-                <dd className="tabular-nums text-default">{l.price != null ? formatMoney(l.price, l.currency, { locale }) : "—"}</dd>
+                <dd className="tabular-nums text-default">{l.price != null ? formatMoney(l.price, l.currency ?? "", { locale }) : "—"}</dd>
                 <dt className="text-muted">{t("dup.size")}</dt>
                 <dd className="tabular-nums text-default">{l.size_m2 != null ? t("dup.sqm", { value: formatNumber(l.size_m2, { locale }) }) : "—"}</dd>
                 <dt className="text-muted">{t("review.place")}</dt>

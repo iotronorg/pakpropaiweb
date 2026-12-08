@@ -52,7 +52,8 @@ export function AdminsPage() {
   const ta = useTranslations("admin");
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
-  const admins = useUsers("", "admin");
+  // Admin accounts are few: one page of the most the backend sends (100) covers them; more is said below.
+  const admins = useUsers({ q: "", type: "admin", status: "", page: 1 }, 100);
   const [notice, setNotice] = useState<string | null>(null);
   const rows = [...(admins.data?.results ?? [])].sort((a, b) => Number(roleOf(a) !== null) - Number(roleOf(b) !== null));
   const withoutRole = rows.filter((u) => roleOf(u) === null && u.is_active !== false).length;
@@ -67,6 +68,9 @@ export function AdminsPage() {
         <p role="status" className="rounded-card border border-default bg-surface px-4 py-3 text-sm text-default">
           {notice}
         </p>
+      )}
+      {admins.data && admins.data.count > admins.data.results.length && (
+        <Alert tone="info" title={t("more", { shown: admins.data.results.length, count: admins.data.count })} />
       )}
       {withoutRole > 0 && (
         <Alert tone="warning" title={t("withoutRole", { count: withoutRole })}>
