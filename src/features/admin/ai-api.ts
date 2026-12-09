@@ -28,6 +28,9 @@ import {
   aiKillSwitchesCreate,
   aiKillSwitchesList,
   aiKillSwitchesReleaseCreate,
+  aiOpsEvalsCreate,
+  aiOpsEvalsList,
+  aiOpsEvalsRetrieve,
   aiOpsModelPricesCreate,
   aiOpsModelPricesRetrieve,
   aiOpsModelsRetrieve,
@@ -425,4 +428,94 @@ export function callOutcomes(calls: Record<string, number> | null | undefined): 
   return Object.entries(calls ?? {})
     .filter(([, n]) => typeof n === "number" && n > 0)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/* ── FE-ADMIN-015 evals (SCR-ADM-025) ─────────────────────────────────────────
+ * ai/ops/evals/?limit&offset  newest first, default 20, max 100, {count, results} (limit/offset are not in the
+ *                             schema: sent as plain query params — FBG-128)
+ * ai/ops/evals/{id}/          the full run; per-suite detail is untyped in the schema (read defensively)
+ * POST ai/ops/evals/          {suites?} runs the offline suites synchronously → 201 full run; AI admins only;
+ *                             400 `suites` (unknown name), 400 `live` (live runs only from the command line)
+ */
+
+export const EVAL_PAGE = 20;
+/** The offline suites, in the backend's order (`apps/ai/evals/offline.py` SUITES; no endpoint lists them). */
+export const EVAL_SUITES = ["safety", "grounding", "fairness", "indirect", "listing_copy", "dataset"] as const;
+
+export const evalKeys = {
+  all: [...aiKeys.all, "evals"] as const,
+  list: (page: number) => [...aiKeys.all, "evals", "list", page] as const,
+  run: (id: string) => [...aiKeys.all, "evals", "run", id] as const,
+};
+
+export function useEvalRuns(page: number) {
+  return useQuery({
+    queryKey: evalKeys.list(page),
+    queryFn: ({ signal }) => aiOpsEvalsList({ params: { limit: EVAL_PAGE, offset: (page - 1) * EVAL_PAGE }, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEvalRun(id: string) {
+  return useQuery({
+    queryKey: evalKeys.run(id),
+    queryFn: ({ signal }) =>
+      aiOpsEvalsRetrieve(id, { signal }).catch((e: unknown) => {
+        if (toApiError(e).status === 404) return null;
+        throw e;
+      }),
+  });
+}
+
+export type EvalFailure = { id: string; lang: string | null; expected: unknown; got: unknown };
+export type EvalSuiteDetail = {
+  suite: string;
+  total: number;
+  passed: number;
+  byLanguage: Array<{ lang: string; passed: number; total: number }>;
+  failures: EvalFailure[];
+};
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+/** One suite of a full run: `{suite, total, passed, by_language, failures}` (untyped in the schema). */
+export function readSuite(raw: unknown): EvalSuiteDetail {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const langs = o.by_language && typeof o.by_language === "object" ? (o.by_language as Record<string, unknown>) : {};
+  return {
+    suite: typeof o.suite === "string" ? o.suite : "",
+    total: num(o.total),
+    passed: num(o.passed),
+    byLanguage: Object.entries(langs).map(([lang, v]) => {
+      const x = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+      return { lang, passed: num(x.passed), total: num(x.total) };
+    }),
+    failures: (Array.isArray(o.failures) ? o.failures : []).map((f) => {
+      const x = f && typeof f === "object" ? (f as Record<string, unknown>) : {};
+      return { id: String(x.id ?? ""), lang: typeof x.lang === "string" ? x.lang : null, expected: x.expected, got: x.got };
+    }),
+  };
+}
+
+/** An expected or found value: text as it is, anything else as compact JSON. */
+export function evalValue(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (v == null) return "—";
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return String(v);
+  }
+}
+
+/** Start an offline run; every suite unless some are chosen. Runs synchronously on the server. */
+export function useRunEvals() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (suites: string[]) => aiOpsEvalsCreate(suites.length > 0 && suites.length < EVAL_SUITES.length ? { suites } : {}),
+    onSuccess: (run) => {
+      qc.setQueryData(evalKeys.run(run.id), run);
+      return qc.invalidateQueries({ queryKey: [...evalKeys.all, "list"] });
+    },
+  });
 }

@@ -910,3 +910,22 @@ Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack 
 | Live: tools | `/admin/ai/tools` | ✔ `GET ai/ops/tools/` 200 (22 tools; contact‑sharing tools marked) |
 | Live: ops admin | `/admin/ai/models` as ops admin | ✔ console refusal page (matrix §5.2; the API would answer — KI‑FE‑116) |
 | Not covered | — | versions in use and tool outcomes with real traffic (no AI turns on the stack; unit‑tested); 403 on adding a price (only reachable by ops admins, whom the console refuses first); role suites not re‑run (no capability change: new nav items use `admin.ai.ops`, covered by `admin-console`) |
+
+### Session 48 (continued) — FE‑ADMIN‑015
+
+Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6; torn down afterwards), Playwright script on `next dev`, AI admin `+923005550116`; error shapes checked with DRF's test client inside the container.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit — new suite | `npx jest src/__tests__/admin-ai-evals.test.tsx` | ✔ 4/4 (suite reader and values; runs list with `limit`/`offset`, started by, axe; run dialog — none chosen, 400 `suites` under the dialog, some → `{suites}`, all → `{}`, opens the run; run detail with languages, failures, axe, 404) |
+| Unit — full | `npx jest` | ✔ 77 suites, **897/897** |
+| Type check / lint / schema / build | `npx tsc --noEmit -p .`; `npm run lint`; `npm run api:check`; `npm run build` | ✔ / ✔ 0 / ✔ (920 files) / ✔ (routes `/admin/ai/evals`, `/admin/ai/evals/[id]`) |
+| Smoke + a11y sweep, new routes | `npx playwright test tests/smoke/admin-ai-evals.spec.ts tests/a11y -g "ai/evals|runs two suites"` | ✔ 18/18 first run |
+| E2E default (mocks), production server | `npm run build && E2E_SERVER=start npx playwright test --workers=4` | ✔ **934 passed**, 1 legacy skip, exit 0 |
+| Live: list | `/admin/ai/evals` | ✔ `GET ai/ops/evals/?limit=20&offset=0` 200 |
+| Live: run two suites | Run evals → only Safety and Fairness | ✔ `POST ai/ops/evals/` **201** (~0.2–0.7 s) → run page: 2 suites, "0 failed of 161", started by "You", app version `dev`; back to the list → the run is listed as yours |
+| Live: run all suites | Run evals → all six | ✔ 201 → 6 suites, "0 failed of 362" (no failure tables: all cases pass on this commit) |
+| Live: unknown run | `/admin/ai/evals/00000000-…` | ✔ `GET` 404 → "Eval run not found" |
+| Live: refusals (API) | test client: `{live: true}` as AI admin; `{}` as ops admin | ✔ 400 `fields.live` (message string — normalised by `toApiError`); 403 "Only AI admins change this." (the console never shows ops admins this page) |
+| Script errors (not the app) | — | two strict‑mode locator mistakes in the temporary script (`header`, "AI evals" also the nav link) fixed and rerun |
+| Not covered | — | failure tables with real failures (none on this commit; unit and smoke tested); a run longer than a few seconds |

@@ -8,40 +8,7 @@
  * FE-ADMIN-002…007. Retired pages (screen inventory §6: clients, appointments, developers) stay
  * reachable to super admins only and aren't listed.
  */
-import {
-  Activity,
-  ScrollText,
-  ShieldEllipsis,
-  Ban,
-  BadgeCheck,
-  BarChart3,
-  Bell,
-  Bot,
-  Building,
-  Building2,
-  ClipboardCheck,
-  Coins,
-  Cpu,
-  FileBarChart,
-  FileCode,
-  FileScan,
-  FileSearch,
-  FileText,
-  Gauge,
-  Home,
-  LayoutDashboard,
-  ListTree,
-  OctagonPause,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  TrendingUp,
-  UserCog,
-  Users,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, BadgeCheck, Ban, BarChart3, Bell, Bot, Building, Building2, ClipboardCheck, Coins, Cpu, FileBarChart, FileCode, FileScan, FileSearch, FileText, FlaskConical, Gauge, Home, LayoutDashboard, ListTree, OctagonPause, Scale, ScrollText, ShieldAlert, ShieldCheck, ShieldEllipsis, SlidersHorizontal, TrendingUp, type LucideIcon, UserCog, Users, Wrench } from "lucide-react";
 import type { Capability } from "@/lib/permissions/matrix";
 
 /** Path prefix → capability. Longest match wins; a prefix matches itself and its sub-paths (`/admin`: itself only). */
@@ -113,6 +80,7 @@ export type AdminNavKey =
   | "aiPrompts"
   | "aiModels"
   | "aiTools"
+  | "aiEvals"
   | "aiCosts"
   | "aiKillSwitches"
   | "screenings"
@@ -191,6 +159,7 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
       { key: "aiPrompts", href: "/admin/ai/prompts", icon: FileCode, need: "admin.ai.ops" },
       { key: "aiModels", href: "/admin/ai/models", icon: Cpu, need: "admin.ai.ops" },
       { key: "aiTools", href: "/admin/ai/tools", icon: Wrench, need: "admin.ai.ops" },
+      { key: "aiEvals", href: "/admin/ai/evals", icon: FlaskConical, need: "admin.ai.ops" },
       { key: "aiCosts", href: "/admin/ai/costs", icon: Coins, need: "admin.ai.costs" },
       { key: "aiKillSwitches", href: "/admin/ai/kill-switches", icon: OctagonPause, need: "admin.ai.kill_switch" },
     ],

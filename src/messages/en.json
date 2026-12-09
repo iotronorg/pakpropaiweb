@@ -4442,6 +4442,7 @@
         "aiPrompts": "AI prompts",
         "aiModels": "Models & prices",
         "aiTools": "AI tools",
+        "aiEvals": "AI evals",
         "aiKillSwitches": "Kill switches",
         "sanctions": "Sanctions list",
         "auditTrail": "Audit trail",
@@ -5535,6 +5536,67 @@
           "contact_share": "Shares contact details",
           "booking": "Books a time",
           "financial": "Money"
+        }
+      },
+      "evals": {
+        "title": "AI evals",
+        "subtitle": "Checks the assistant must keep passing: safety, grounding, fairness and more. Each run tests fixed cases without calling paid models.",
+        "caption": "Eval runs",
+        "empty": "No runs yet",
+        "emptyHelp": "Start one with “Run evals”. Runs from the command line show here too.",
+        "col": {
+          "when": "Run",
+          "result": "Result",
+          "cases": "Cases",
+          "suites": "Suites",
+          "by": "Started by",
+          "duration": "Took"
+        },
+        "casesValue": "{failed} failed of {total}",
+        "passed": "Passed",
+        "failed": "Failed",
+        "by": {
+          "you": "You",
+          "admin": "Another admin",
+          "command": "Command line"
+        },
+        "back": "AI evals",
+        "notFound": "Eval run not found",
+        "runTitle": "Eval run, {when}",
+        "appVersion": "App version",
+        "noVersion": "Not recorded",
+        "suitesTitle": "Suites",
+        "noSuites": "This run has no suites.",
+        "passedOf": "{passed} of {total} passed",
+        "byLanguage": "By language:",
+        "failuresFor": "Failed cases in {suite}",
+        "failure": {
+          "case": "Case",
+          "lang": "Language",
+          "expected": "Expected",
+          "got": "Found"
+        },
+        "moreFailures": "Showing the first {shown} of {total} failed cases.",
+        "suite": {
+          "safety": "Safety",
+          "grounding": "Grounding",
+          "fairness": "Fairness",
+          "indirect": "Indirect requests",
+          "listing_copy": "Listing copy",
+          "dataset": "Dataset"
+        },
+        "run": {
+          "label": "Run evals",
+          "title": "Run evals",
+          "body": "Runs the chosen suites now against fixed cases. No paid models are called; live runs are only possible from the command line. Recorded in the audit log.",
+          "suites": "Suites to run",
+          "cancel": "Cancel",
+          "submit": "Run",
+          "busy": "Running… this can take a minute. The run opens when it finishes.",
+          "error": {
+            "none": "Choose at least one suite.",
+            "forbidden": "Only AI admins can run evals."
+          }
         }
       },
       "costs": {

@@ -23,7 +23,7 @@ const DETAIL: Array<[string, Who]> = [
   ["/account/privacy/exports/9", OWNER],
   ["/moderation/items/1", MODERATOR], ["/moderation/duplicates/1", MODERATOR], ["/moderation/threads/1", MODERATOR],
   ["/admin/users/5", SUPER], ["/admin/agents/7", SUPER], ["/admin/organizations/11111111-2222-4333-8444-555555555555", SUPER],
-  ["/admin/properties/7", SUPER], ["/admin/verification/7", SUPER], ["/admin/verification/documents/7", SUPER], ["/admin/ai/prompts/property.score", SUPER], ["/admin/ai/traces/7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d", SUPER],
+  ["/admin/properties/7", SUPER], ["/admin/verification/7", SUPER], ["/admin/verification/documents/7", SUPER], ["/admin/ai/prompts/property.score", SUPER], ["/admin/ai/evals/6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", SUPER], ["/admin/ai/traces/7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d", SUPER],
   ["/admin/compliance/screenings/5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d", SUPER],
 ];
 

@@ -15,6 +15,7 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 - Screen inventory: SCR‑ADM‑014 built (FE‑ADMIN‑013); SCR‑ADM‑013 now links documents, runs the fraud check and shows the certificate.
 - Phase 7b (FE‑ADMIN‑008) split into FE‑ADMIN‑013…020 in the development task tracker (no specification change).
 - Screen inventory: SCR‑ADM‑022 prompts, 023 models & prices, 024 tools built (FE‑ADMIN‑014). No new gap: the ops catalogue reads are fully typed in the schema.
+- Screen inventory: SCR‑ADM‑025 evals built (FE‑ADMIN‑015). Gap analysis v1.18: FBG‑128 (eval paging params and suite detail untyped; no list of suites).
 
 ## 2026-12-09 — Frontend session 45: role suites against the real backend
 
