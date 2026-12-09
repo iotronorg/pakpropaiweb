@@ -613,17 +613,6 @@ export const takeControl = (sessionId: string): Promise<import("@/types").TakeCo
 export const releaseControl = (sessionId: string): Promise<{ conversation_mode: import("@/types").ConversationMode }> =>
   api.post(`/whatsapp/sessions/${sessionId}/release-control/`).then((r) => r.data);
 
-// ── Observability ──────────────────────────────────────────────────────────
-
-export const getOpsMetrics = (): Promise<import("@/types").OpsMetrics> =>
-  api.get("/observability/metrics/").then((r) => r.data);
-
-export const getTraceStats = (
-  route: string,
-  hours?: number
-): Promise<import("@/types").TraceStats> =>
-  api.get("/observability/traces/", { params: { route, hours } }).then((r) => r.data);
-
 // ── Privacy compliance ─────────────────────────────────────────────────────
 
 export const getPrivacyAuditLog = (params?: {

@@ -929,3 +929,36 @@ Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack 
 | Live: refusals (API) | test client: `{live: true}` as AI admin; `{}` as ops admin | ✔ 400 `fields.live` (message string — normalised by `toApiError`); 403 "Only AI admins change this." (the console never shows ops admins this page) |
 | Script errors (not the app) | — | two strict‑mode locator mistakes in the temporary script (`header`, "AI evals" also the nav link) fixed and rerun |
 | Not covered | — | failure tables with real failures (none on this commit; unit and smoke tested); a run longer than a few seconds |
+
+### Session 48 (continued) — FE‑ADMIN‑016
+
+Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6; torn down afterwards), Playwright script on `next dev`, ops admin `+923005550115`, AI admin `+923005550116`.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit — new suite | `npx jest src/__tests__/admin-observability.test.tsx` | First run: axe `landmark-unique` (section and its scroll region had the same name) — fixed (sections unlabelled, as in s48 FE‑ADMIN‑013). Then ✔ 3/3 (error keys and tones; every section with route from the address, axe; quiet platform and retry on a failed read) |
+| Unit — full | `npx jest` | ✔ 78 suites, **900/900** |
+| Type check / lint / schema / build | `npx tsc --noEmit -p .`; `npm run lint`; `npm run api:check`; `npm run build` | ✔ / ✔ 0 / ✔ (920 files) / ✔ (`/admin/observability`) |
+| Smoke + a11y sweep | `npx playwright test tests/smoke/admin-observability.spec.ts tests/a11y -g "observability|platform figures"` | ✔ 12/12 |
+| E2E default (mocks), production server | `npm run build && E2E_SERVER=start npx playwright test --workers=4` | ✔ **947 passed**, 1 legacy skip, exit 0 |
+| Live: page as ops admin | `/admin/observability` | ✔ `GET observability/metrics/` 200, `health/` 200, `traces/?route=whatsapp.webhook` 200 — exporter "Not reachable" (no collector on the stack; address empty → "—", spans "Unknown"), connections Redis 16 / database 13, waiting tasks 0 "No backlog", "No errors recorded today", 5 routes all "No samples" |
+| Live: choose a route | route `celery.sync_platform` | ✔ address `?route=celery.sync_platform`, `GET traces/?route=celery.sync_platform` 200 |
+| Live: AI admin | `/admin/observability` as AI admin | ✔ console refusal page, no observability request made |
+| Not covered | — | figures with real traffic (no requests recorded on the stack; unit and smoke tested); exporter reachable (no collector) |
+
+### Session 48 (continued) — FE‑ADMIN‑017
+
+Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6; torn down afterwards), Playwright script on `next dev`: ops admin `+923005550115`, billing admin `+923005550118`, AI admin `+923005550116`; seeded organization `e2e00000-…0001`.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit — new suite | `npx jest src/__tests__/admin-analytics-reports.test.tsx` | First runs: two tables both named "By status" (leads and deals — also ambiguous for screen readers; captions made specific) and a test text match. Then ✔ 5/5 (helpers; every report with the period sent and no revenue for ops, axe; revenue for billing and the funnel for `?org=`; one failed report with its own retry; generating — local check, 404 under the field, 202 notice and reset — and the list with the PDF link, axe) |
+| Unit — full | `npx jest` | ✔ 79 suites, **905/905** |
+| Type check / lint / schema / build | `npx tsc --noEmit -p .`; `npm run lint`; `npm run api:check`; `npm run build` | ✔ / ✔ 0 / ✔ (920 files) / ✔ (`/admin/analytics`, `/admin/reports`) |
+| Smoke + a11y sweep | `npx playwright test tests/smoke/admin-analytics-reports.spec.ts tests/a11y -g "admin/analytics|admin/reports|generates a report"` | ✔ 21/21 first run |
+| E2E default (mocks), production server | `npm run build && E2E_SERVER=start npx playwright test --workers=4` | ✔ **970 passed**, 1 legacy skip, exit 0 |
+| Live: analytics as ops admin | `/admin/analytics?period=monthly&org=…0001` | ✔ `GET reports/leads/?period=monthly`, `properties/?period=monthly`, `agents/`, `deals/`, `bot/?period=monthly`, `funnel/?org=…0001` all 200 — 4 leads, 1 hot (average 47.5), 3 active agents, 3 active listings, 0 deal locks, 0 messages; funnel shown; no revenue section and no revenue request |
+| Live: analytics as billing admin | `/admin/analytics` | ✔ `GET reports/revenue/?period=weekly` 200, revenue section shown |
+| Live: reports | `/admin/reports` as ops admin | ✔ `GET reports/mine/` 200 (empty); unknown listing id → `POST reports/generate/` **404** → message under the field; seeded listing → **202** → notice, the report listed — "Failed" at once (the stack runs tasks immediately and has no PDF storage or AI provider; the failed state displays as designed) |
+| Live: AI admin | `/admin/analytics` | ✔ console refusal page, no report request |
+| Not covered | — | a ready report's PDF link with a real file (unit and smoke tested); 429 throttling; revenue with real deals |

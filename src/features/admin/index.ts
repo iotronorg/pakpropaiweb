@@ -16,5 +16,8 @@ export { FraudPage, BlacklistPage, FlaggedUsersPage } from "./FraudPages";
 export { AiOverviewPage, AiTracesPage, AiTraceDetailPage, AiCostsPage, AiKillSwitchesPage } from "./AiPages";
 export { AiPromptsPage, AiPromptDetailPage, AiModelsPage, AiToolsPage } from "./AiCatalogPages";
 export { AiEvalsPage, AiEvalDetailPage } from "./AiEvalPages";
+export { ObservabilityPage } from "./ObservabilityPage";
+export { AnalyticsPage } from "./AnalyticsPage";
+export { ReportsPage } from "./ReportsPage";
 export { ScreeningsPage, ScreeningDetailPage, SanctionsPage, PrivacyPage } from "./CompliancePages";
 export { ConfigPage, SlaPage, SecurityEventsPage, AuditEventsPage } from "./SystemPages";

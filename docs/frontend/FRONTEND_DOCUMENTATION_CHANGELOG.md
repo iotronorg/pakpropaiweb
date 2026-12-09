@@ -16,6 +16,8 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 - Phase 7b (FE‑ADMIN‑008) split into FE‑ADMIN‑013…020 in the development task tracker (no specification change).
 - Screen inventory: SCR‑ADM‑022 prompts, 023 models & prices, 024 tools built (FE‑ADMIN‑014). No new gap: the ops catalogue reads are fully typed in the schema.
 - Screen inventory: SCR‑ADM‑025 evals built (FE‑ADMIN‑015). Gap analysis v1.18: FBG‑128 (eval paging params and suite detail untyped; no list of suites).
+- Screen inventory: SCR‑ADM‑037 observability built at `/admin/observability` (FE‑ADMIN‑016; the inventory's `/admin/system/observability` was never used — the console nav already pointed at `/admin/observability`). Gap analysis v1.19: FBG‑129 (latency percentiles in arrival order, `hours` ignored, "DLQ depth" is reserved tasks).
+- Screen inventory: SCR‑ADM‑042 analytics and SCR‑ADM‑043 reports built (FE‑ADMIN‑017). Gap analysis v1.20: FBG‑130 (revenue summed across currencies; loan inputs untyped in the generate request).
 
 ## 2026-12-09 — Frontend session 45: role suites against the real backend
 

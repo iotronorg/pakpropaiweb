@@ -756,27 +756,6 @@ export interface AgentLeaderboardEntry {
   rating: number;
 }
 
-export interface OpsMetrics {
-  error_distribution: Record<string, number>;
-  dlq_depth: number;
-  p99_latencies: Record<string, number>;
-  active_connections: {
-    websocket: number;
-    celery_workers: number;
-    redis: number;
-    postgres: number;
-  };
-  as_of: string;
-}
-
-export interface TraceStats {
-  route: string;
-  p50_ms: number;
-  p95_ms: number;
-  p99_ms: number;
-  sample_count: number;
-}
-
 export interface PrivacyAuditLogEntry {
   id: string;
   action: 'pii_detected' | 'erasure_initiated' | 'erasure_completed' | 'consent_change' | 'export_generated' | 'data_transfer_checked';

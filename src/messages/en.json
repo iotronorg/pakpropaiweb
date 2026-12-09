@@ -5697,6 +5697,309 @@
         }
       }
     },
+    "observability": {
+      "title": "Observability",
+      "subtitle": "How the platform is running right now: errors today, waiting work, request times and open connections.",
+      "asOf": "As of {time}",
+      "refresh": "Refresh",
+      "ms": "{n} ms",
+      "noSamples": "No samples",
+      "health": {
+        "title": "Trace exporter",
+        "help": "Where request traces are sent for monitoring.",
+        "exporter": "Exporter",
+        "reachable": "Reachable",
+        "unreachable": "Not reachable",
+        "url": "Address",
+        "queue": "Spans waiting to send",
+        "unknown": "Unknown"
+      },
+      "connections": {
+        "title": "Open connections",
+        "websocket": "Live updates (WebSocket)",
+        "celery_workers": "Tasks running",
+        "redis": "Redis clients",
+        "postgres": "Database connections"
+      },
+      "backlog": {
+        "title": "Waiting tasks",
+        "help": "Tasks workers have taken but not started yet. The backend reports this as the dead-letter queue depth.",
+        "success": "No backlog",
+        "warning": "Backlog",
+        "danger": "Critical"
+      },
+      "errors": {
+        "title": "Errors today",
+        "help": "Counted since midnight on the server, by kind and status code.",
+        "empty": "No errors recorded today",
+        "type": "Kind",
+        "status": "Status",
+        "count": "Count",
+        "share": "Share of errors"
+      },
+      "latency": {
+        "title": "Slowest request times",
+        "help": "The slowest 1% of requests per route, against the {slo} ms objective.",
+        "empty": "No routes are tracked.",
+        "route": "Route",
+        "p99": "Slowest 1%",
+        "against": "Objective",
+        "tone": {
+          "success": "Well within",
+          "warning": "Close",
+          "danger": "Over"
+        }
+      },
+      "route": {
+        "title": "One route",
+        "help": "Typical, slow and slowest request times for one route. These are read in arrival order, not sorted by time, so treat them as rough until the backend is fixed.",
+        "pick": "Route",
+        "p50_ms": "Typical (p50)",
+        "p95_ms": "Slow (p95)",
+        "p99_ms": "Slowest (p99)",
+        "samples": "{count, plural, =0 {No samples} =1 {1 sample} other {{shown} samples}} kept"
+      }
+    },
+    "analytics": {
+      "title": "Platform analytics",
+      "subtitle": "Leads, listings, deals, the WhatsApp assistant and agents across the whole platform.",
+      "period": "Trends by",
+      "periods": {
+        "weekly": "Week",
+        "monthly": "Month"
+      },
+      "span": {
+        "weekly": "last 8 weeks",
+        "monthly": "last 6 months"
+      },
+      "trendCaption": "{what}, {span}",
+      "weekOf": "Week of {day}",
+      "none": "Nothing to show yet.",
+      "noTrend": "Nothing in this period.",
+      "pct": "{n}%",
+      "hours": "{n} h",
+      "toReports": "Generate and download reports",
+      "kpi": {
+        "leads": "Leads",
+        "hot": "Hot leads",
+        "avgScore": "Average score {score}",
+        "agents": "Active agents",
+        "listings": "Active listings",
+        "deals": "Deal locks",
+        "messages": "Assistant messages",
+        "active7": "{count, plural, =1 {1 person} other {# people}} active this week"
+      },
+      "leads": {
+        "title": "Leads",
+        "help": "Every lead on the platform. Hot leads score 70 or more.",
+        "byStatus": "Leads by status",
+        "new": "New leads",
+        "byIntent": "Leads by intent",
+        "bySource": "Leads by source"
+      },
+      "listings": {
+        "title": "Listings",
+        "help": "Active listings only.",
+        "installments": "{count, plural, =0 {No listings offer} =1 {1 listing offers} other {{shown} listings offer}} installments.",
+        "new": "New listings",
+        "byType": "Listings by type",
+        "byLegal": "Listings by legal status",
+        "byRisk": "Listings by risk level",
+        "byCity": "Listings by city"
+      },
+      "deals": {
+        "title": "Deals",
+        "help": "Token deal locks on every listing.",
+        "completed": "Completed",
+        "expired": "Expired",
+        "disputed": "Disputed",
+        "confirmHours": "Average time to confirm payment",
+        "byStatus": "Deals by status",
+        "byGateway": "Deals by payment method"
+      },
+      "revenue": {
+        "title": "Revenue",
+        "help": "Token amounts and completed payments. Amounts in different currencies are added together without conversion, so read them as a rough total.",
+        "tokenTotal": "Tokens locked or released",
+        "tokenAvg": "Average token",
+        "payments": "Completed payments",
+        "cancelled": "Cancelled deals",
+        "lockedReleased": "{locked} locked · {released} released",
+        "dealTrend": "Deals locked",
+        "paymentTrend": "Payments completed",
+        "byChannel": "Deals by channel",
+        "paymentsByGateway": "Payments by method"
+      },
+      "bot": {
+        "title": "WhatsApp assistant",
+        "help": "Messages in assistant conversations.",
+        "inbound": "Received",
+        "outbound": "Sent",
+        "sessions": "Conversations",
+        "active7": "People active, 7 days",
+        "active30": "People active, 30 days",
+        "daily": "Messages per day, last 14 days",
+        "messages": "Messages",
+        "byType": "Messages by type"
+      },
+      "agents": {
+        "title": "Agent performance",
+        "help": "Active agents, most leads first. Qualified means qualified by the assistant.",
+        "empty": "No active agents yet",
+        "col": {
+          "agent": "Agent",
+          "city": "City",
+          "status": "Status",
+          "leads": "Leads",
+          "qualified": "Qualified",
+          "deals": "Deals",
+          "rating": "Rating",
+          "rate": "Qualified rate"
+        },
+        "verified": "Verified",
+        "unverified": "Not verified",
+        "more": "Showing the first {shown} of {total} agents.",
+        "pct": "{n}%"
+      },
+      "funnel": {
+        "title": "One organization's funnel",
+        "help": "How an organization's leads move from first contact to a locked deal.",
+        "org": "Organization",
+        "badOrg": "Enter an organization id (UUID).",
+        "pick": "Choose an organization to see its funnel.",
+        "empty": "This organization has no leads yet",
+        "caption": "Sales funnel",
+        "col": {
+          "stage": "Stage",
+          "count": "Leads",
+          "conversion": "Of all leads",
+          "bar": "Share of all leads"
+        },
+        "stage": {
+          "Discover": "Discover",
+          "Qualify": "Qualify",
+          "Verify": "Verify",
+          "Connect": "Connect",
+          "Negotiate": "Negotiate",
+          "Transact": "Transact"
+        },
+        "stageHelp": {
+          "Discover": "Every lead",
+          "Qualify": "Warm or qualified",
+          "Verify": "Left the assistant's queue",
+          "Connect": "An agent was assigned",
+          "Negotiate": "Qualified",
+          "Transact": "A deal was locked or released"
+        },
+        "overall": "Overall conversion: {rate}",
+        "pct": "{n}%"
+      },
+      "value": {
+        "unset": "Not set",
+        "leadStatus": {
+          "new": "New",
+          "warm": "Warm",
+          "qualified": "Qualified",
+          "cold": "Cold",
+          "blocked_malicious": "Blocked (malicious)"
+        },
+        "intent": {
+          "buy": "Buying",
+          "sell": "Selling",
+          "rent": "Renting",
+          "invest": "Investing",
+          "loan": "Loan",
+          "tax": "Tax"
+        },
+        "source": {
+          "whatsapp": "WhatsApp",
+          "referral": "Referral",
+          "referral_viral": "Shared referral",
+          "web": "Website",
+          "manual": "Entered by hand"
+        },
+        "legal": {
+          "unverified": "Not verified",
+          "verified": "Verified",
+          "disputed": "Disputed",
+          "pending": "Being verified"
+        },
+        "risk": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        },
+        "dealStatus": {
+          "initiated": "Started",
+          "locked": "Locked",
+          "released": "Released",
+          "cancelled": "Cancelled",
+          "disputed": "Disputed",
+          "expired": "Expired"
+        }
+      }
+    },
+    "reports": {
+      "title": "Reports",
+      "subtitle": "Generate a report as a PDF and download the ones you made.",
+      "toAnalytics": "See the platform figures in Platform analytics",
+      "listTitle": "Your reports",
+      "listHelp": "Your last 50 reports. Reports take a little while to make; this list refreshes on its own until they are ready.",
+      "empty": "No reports yet",
+      "emptyHelp": "Generate one above.",
+      "col": {
+        "type": "Report",
+        "state": "State",
+        "created": "Requested",
+        "file": "File"
+      },
+      "state": {
+        "pending": "Waiting",
+        "generating": "Being made",
+        "ready": "Ready",
+        "failed": "Failed"
+      },
+      "download": "Download PDF",
+      "downloadOf": "({type})",
+      "type": {
+        "property_analysis": {
+          "name": "Property analysis",
+          "help": "An AI review of one listing."
+        },
+        "tax_advisory": {
+          "name": "Tax advisory",
+          "help": "An estimate of the taxes due."
+        },
+        "loan_eligibility": {
+          "name": "Loan eligibility",
+          "help": "Whether bank financing is likely."
+        },
+        "fraud_check": {
+          "name": "Fraud check",
+          "help": "Risk and fraud signs for a listing."
+        }
+      },
+      "generate": {
+        "title": "Generate a report",
+        "help": "The report is made in the background and appears in the list below when it is ready.",
+        "type": "Report",
+        "property": "Listing id",
+        "propertyHelp": "The listing's id (UUID). Required.",
+        "propertyOptional": "The listing's id (UUID). Optional.",
+        "income": "Monthly income",
+        "value": "Property value",
+        "amountHelp": "In the market's currency.",
+        "submit": "Generate",
+        "queued": "{type} requested. It will appear in the list when ready.",
+        "error": {
+          "required": "Required.",
+          "uuid": "Enter a listing id (UUID).",
+          "amount": "Enter an amount above 0.",
+          "notFound": "No listing with this id, or you can't report on it.",
+          "throttled": "Too many reports requested. Try again in a little while."
+        }
+      }
+    },
     "orgPicker": {
       "idHelp": "Organization ID (UUID).",
       "placeholder": "Search organizations",
