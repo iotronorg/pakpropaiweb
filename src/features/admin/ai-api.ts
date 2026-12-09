@@ -233,13 +233,13 @@ export function useKillSwitches(active: boolean, page: number) {
   });
 }
 
-export type MarketOption = { code: string; name: string };
+export type MarketOption = { code: string; name: string; currency: string; areaUnit: string };
 
-/** Public market list (`markets/`, typed since FBG-112): code and name only. */
+/** Public market list (`markets/`, typed since FBG-112): code, name, default currency and area unit. */
 export function useMarketOptions() {
   return useQuery({
     queryKey: aiKeys.markets(),
-    queryFn: async ({ signal }) => (await marketsList({ signal })).results.map((m): MarketOption => ({ code: m.code, name: m.name || m.code })),
+    queryFn: async ({ signal }) => (await marketsList({ signal })).results.map((m): MarketOption => ({ code: m.code, name: m.name || m.code, currency: m.default_currency, areaUnit: m.default_area_unit })),
     staleTime: 60 * 60_000,
   });
 }

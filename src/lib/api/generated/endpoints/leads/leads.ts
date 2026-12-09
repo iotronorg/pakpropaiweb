@@ -594,7 +594,7 @@ export const leadsBulkAssignCreate = (
       options);
     }
   /**
- * Platform admins only: leads whose phone numbers normalize to the same value.
+ * Platform admins who may read organizations (super, ops, compliance, billing, support): leads whose phone numbers normalize to the same value.
  */
 export const leadsDuplicatesRetrieve = (
 
@@ -605,7 +605,7 @@ export const leadsDuplicatesRetrieve = (
       options);
     }
   /**
- * Platform admins only. Moves messages, enquiries and appointments, then deletes the secondary.
+ * Super and ops admins (FBG-134). Both leads must belong to the same organization. Moves messages, enquiries and appointments, then deletes the secondary; audited as `lead.merged`.
  */
 export const leadsMergeCreate = (
     mergeLeadsRequestRequest: BodyType<MergeLeadsRequestRequest>,

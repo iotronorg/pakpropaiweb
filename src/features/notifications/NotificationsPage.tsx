@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * SCR-ORG-004 Notifications (FE-CRM-007): the signed-in person's notifications, grouped by
- * day, All / Unread, mark one or all read, load more. A row whose `path` maps to a /w screen
- * (links.ts) opens it and is marked read; rows of another organization are labelled with it.
+ * SCR-ORG-004 Notifications (FE-CRM-007) and SCR-ADM-047 (FE-ADMIN-019): the signed-in person's
+ * notifications, grouped by day, All / Unread, mark one or all read, load more. Where a row
+ * opens comes from a resolver (`LinkFor`): in a workspace a `path` mapping to a /w screen
+ * (links.ts) opens it and rows of another organization are labelled with it; the console has
+ * its own resolver. Opening a row marks it read. Message text loses its WhatsApp marks.
  */
 import { Bell, CheckCheck } from "lucide-react";
 import Link from "next/link";
@@ -17,14 +19,47 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/compone
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage } from "@/lib/api/errors";
 import { dayKey, formatDateTime, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
+import { moderationScope } from "@/lib/permissions/capabilities";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { useMarkRead, useNotificationList, type Notification } from "./api";
-import { notificationHref } from "./links";
+import { consoleNotificationHref, notificationHref, plainMessage } from "./links";
+
+/** Where a row opens (null: not a link) and, when it isn't the place being shown, where it's from. */
+export type NotificationLink = { href: string | null; place?: string };
+export type LinkFor = (n: Notification) => NotificationLink;
+
+/** In `/w/{orgId}`: the notification's workspace when the person belongs to it, labelled when it isn't this one. */
+export function useWorkspaceLinks(orgId: string): LinkFor {
+  const memberships = useSession().data?.memberships;
+  const ids = memberships?.map((m) => m.organization.id) ?? [];
+  return (n) => ({
+    href: notificationHref(n, orgId, ids),
+    place: n.organization_id && n.organization_id !== orgId ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined,
+  });
+}
+
+/** In the console: moderation for moderators, the person's own workspaces, labelled with the organization. */
+export function useConsoleLinks(): LinkFor {
+  const session = useSession().data;
+  const memberships = session?.memberships;
+  const scope = session ? moderationScope(session) : [];
+  const canModerate = scope === "*" || scope.length > 0;
+  const ids = memberships?.map((m) => m.organization.id) ?? [];
+  return (n) => ({
+    href: consoleNotificationHref(n, ids, canModerate),
+    place: n.organization_id ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined,
+  });
+}
 
 const TABS = ["all", "unread"] as const;
 
 export function NotificationsPage({ orgId }: { orgId: string }) {
+  return <NotificationCenter linkFor={useWorkspaceLinks(orgId)} />;
+}
+
+/** `console`: the platform console's wording (what admins are sent differs from a workspace's). */
+export function NotificationCenter({ linkFor, variant = "workspace" }: { linkFor: LinkFor; variant?: "workspace" | "console" }) {
   const t = useTranslations("notificationCenter");
   const [tab, setTab] = useTabParam(TABS);
   const all = useNotificationList(false);
@@ -36,7 +71,7 @@ export function NotificationsPage({ orgId }: { orgId: string }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
-          <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+          <p className="mt-1 text-sm text-muted">{variant === "console" ? t("console.subtitle") : t("subtitle")}</p>
         </div>
         <Button
           variant="secondary"
@@ -59,17 +94,17 @@ export function NotificationsPage({ orgId }: { orgId: string }) {
           <TabsTrigger value="unread">{unread > 0 ? t("tabs.unreadCount", { count: unread }) : t("tabs.unread")}</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
-          <List orgId={orgId} unreadOnly={false} />
+          <List linkFor={linkFor} variant={variant} unreadOnly={false} />
         </TabsContent>
         <TabsContent value="unread">
-          <List orgId={orgId} unreadOnly />
+          <List linkFor={linkFor} variant={variant} unreadOnly />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function List({ orgId, unreadOnly }: { orgId: string; unreadOnly: boolean }) {
+function List({ linkFor, variant, unreadOnly }: { linkFor: LinkFor; variant: "workspace" | "console"; unreadOnly: boolean }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
@@ -78,7 +113,7 @@ function List({ orgId, unreadOnly }: { orgId: string; unreadOnly: boolean }) {
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const rows = q.data.pages.flatMap((p) => p.items);
   if (rows.length === 0)
-    return <EmptyState icon={<Bell />} title={unreadOnly ? t("emptyUnread.title") : t("empty.title")} description={unreadOnly ? t("emptyUnread.body") : t("empty.body")} />;
+    return <EmptyState icon={<Bell />} title={unreadOnly ? t("emptyUnread.title") : t("empty.title")} description={unreadOnly ? t("emptyUnread.body") : variant === "console" ? t("console.emptyBody") : t("empty.body")} />;
 
   // Day groups in the viewer's time zone (rows arrive newest first).
   const groups: Array<{ key: string; rows: Notification[] }> = [];
@@ -97,7 +132,7 @@ function List({ orgId, unreadOnly }: { orgId: string; unreadOnly: boolean }) {
           <Card>
             <ul className="divide-y divide-default">
               {g.rows.map((n) => (
-                <NotificationRow key={n.id} n={n} orgId={orgId} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
+                <NotificationRow key={n.id} n={n} link={linkFor(n)} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
               ))}
             </ul>
           </Card>
@@ -116,15 +151,14 @@ function List({ orgId, unreadOnly }: { orgId: string; unreadOnly: boolean }) {
 
 export function NotificationRow({
   n,
-  orgId,
+  link,
   time,
   full,
   compact = false,
   onOpen,
 }: {
   n: Notification;
-  /** The workspace being shown. */
-  orgId: string;
+  link: NotificationLink;
   time: string;
   full: string;
   compact?: boolean;
@@ -133,13 +167,13 @@ export function NotificationRow({
 }) {
   const t = useTranslations("notificationCenter");
   const markRead = useMarkRead();
-  const memberships = useSession().data?.memberships;
-  const href = notificationHref(n, orgId, memberships?.map((m) => m.organization.id) ?? []);
-  const otherOrg = n.organization_id && n.organization_id !== orgId ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined;
+  const { href, place: otherOrg } = link;
+  // Some backend alerts are written without a title (compliance, budget alerts).
+  const heading = plainMessage(n.title ?? "").trim() || t("untitled");
   const title = (
     <>
       {!n.is_read && <span className="sr-only">{t("unreadPrefix")} </span>}
-      {n.title}
+      {heading}
     </>
   );
   return (
@@ -165,7 +199,7 @@ export function NotificationRow({
         </p>
         {n.message && (
           <p className={cn("mt-0.5 whitespace-pre-line break-words text-sm text-muted", compact && "line-clamp-2")} dir="auto">
-            {n.message}
+            {plainMessage(n.message)}
           </p>
         )}
         <p className="mt-1 text-xs text-muted">
@@ -181,7 +215,7 @@ export function NotificationRow({
         </p>
       </div>
       {!n.is_read && (
-        <Button variant="ghost" size="sm" className="relative" onClick={() => markRead.mutate([n.id])} aria-label={t("markOneFor", { title: n.title })}>
+        <Button variant="ghost" size="sm" className="relative" onClick={() => markRead.mutate([n.id])} aria-label={t("markOneFor", { title: heading })}>
           {t("markOne")}
         </Button>
       )}

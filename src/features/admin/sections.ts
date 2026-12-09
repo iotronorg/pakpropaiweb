@@ -8,7 +8,7 @@
  * FE-ADMIN-002…007. Retired pages (screen inventory §6: clients, appointments, developers) stay
  * reachable to super admins only and aren't listed.
  */
-import { Activity, BadgeCheck, Ban, BarChart3, Bell, Bot, Building, Building2, ClipboardCheck, Coins, Cpu, FileBarChart, FileCode, FileScan, FileSearch, FileText, FlaskConical, Gauge, Home, LayoutDashboard, ListTree, OctagonPause, Scale, ScrollText, ShieldAlert, ShieldCheck, ShieldEllipsis, SlidersHorizontal, TrendingUp, type LucideIcon, UserCog, Users, Wrench } from "lucide-react";
+import { Activity, BadgeCheck, Ban, BarChart3, Bell, Bot, Building, Building2, ClipboardCheck, Coins, Contact, Cpu, FileBarChart, FileCode, FileScan, FileSearch, FileText, FlaskConical, Gauge, Home, LayoutDashboard, ListTree, OctagonPause, Scale, ScrollText, ShieldAlert, ShieldCheck, ShieldEllipsis, SlidersHorizontal, TrendingUp, type LucideIcon, UserCog, Users, Wrench } from "lucide-react";
 import type { Capability } from "@/lib/permissions/matrix";
 
 /** Path prefix → capability. Longest match wins; a prefix matches itself and its sub-paths (`/admin`: itself only). */
@@ -19,7 +19,7 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/users", "admin.users.read"],
   ["/admin/agents", "admin.users.read"], // People group: SA, OPS; CMP and SUP read (§5.2)
   ["/admin/organizations", "admin.orgs.read"],
-  ["/admin/leads", "admin.orgs.read"], // SCR-ADM-018 support lookups (P3, not in the nav)
+  ["/admin/leads", "admin.orgs.read"], // SCR-ADM-018 support lookups and duplicates (FE-ADMIN-020)
   ["/admin/admins", "admin.platform_roles"],
   ["/admin/platform-roles", "admin.platform_roles"], // redirects to /admin/admins (FE-ADMIN-002)
   ["/admin/properties", "admin.listings.lifecycle"],
@@ -98,7 +98,8 @@ export type AdminNavKey =
   | "benchmarks"
   | "propertyAudits"
   | "adminAccounts"
-  | "notifications";
+  | "notifications"
+  | "leads";
 
 export type AdminNavGroup =
   | "overview"
@@ -139,6 +140,7 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
       { key: "users", href: "/admin/users", icon: Users, need: "admin.users.read" },
       { key: "organizations", href: "/admin/organizations", icon: Building, need: "admin.orgs.read" },
       { key: "agents", href: "/admin/agents", icon: Building2, need: "admin.users.read" },
+      { key: "leads", href: "/admin/leads", icon: Contact, need: "admin.orgs.read" },
     ],
   },
   {

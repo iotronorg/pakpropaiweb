@@ -8,4 +8,9 @@ export interface DuplicateLead {
   status: string;
   intent: string;
   created_at: string;
+  /**
+     * null: no organization (FBG-134)
+     * @nullable
+     */
+  organization_id: string | null;
 }

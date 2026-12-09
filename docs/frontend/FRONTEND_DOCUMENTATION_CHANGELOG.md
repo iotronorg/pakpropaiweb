@@ -9,6 +9,17 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-09 — Frontend session 50: P3 console screens (FE‑ADMIN‑020)
+
+- Screen inventory: SCR‑ADM‑018 (leads lookup + duplicates, s50), SCR‑ADM‑040, 044, 045, 046 (s49) built. Role matrix §5.2: Leads in People (footnote ²: `admin.orgs.read`; merge `admin.orgs.write`, same organization).
+- Gap analysis v1.22: **FBG‑132** (P3) market trends mix sale and rent, no currency; **FBG‑133** (P3) audit PDF unreachable from the app, benchmark values unchecked; **FBG‑134** (P2, security) lead merge by any admin, across organizations, unaudited — confirmed live. Frontend notes KI‑FE‑142…144.
+- Gap analysis v1.23: **FBG‑134 fixed in the backend working tree** (owner‑approved, uncommitted); `openapi/openapi.yaml` regenerated from it (`DuplicateLead.organization_id`, merge 409 `lead.merge_other_org`). Owner decisions s50: Phase 6 before 5 (split into FE‑ANL‑002…007), FE‑ADMIN‑018 blocked on invoice APIs (FBG‑040).
+
+## 2026-12-09 — Frontend session 49: console notifications
+
+- Screen inventory: SCR‑ADM‑047 built (FE‑ADMIN‑019) with a bell in the console header. Gap analysis v1.21: **FBG‑131** (P3): admin alerts have no `path`/`event` and English WhatsApp‑formatted text; the erasure‑failed alert is never written (`severity=` is not a `Notification` field). Frontend note KI‑FE‑140.
+- Backend baseline seen: `pakpropai` @ `fdd14d2` (sessions 95–96: own‑number WhatsApp only; campaign send answers 409 `whatsapp.not_configured`) — KI‑FE‑141, no specification change.
+
 ## 2026-12-09 — Frontend session 48: Phase 7b split; documents read by OCR
 
 - Gap analysis v1.17: new **FBG‑127** (P3, Enhancement): `GET verification/documents/` is unpaged; `registration_number` and `issue_date` are correctable but not in the scan answer; the `review_status` filter is missing from the schema. Frontend workaround KI‑FE‑136.

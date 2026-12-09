@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑09 (session 48; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑09 (session 49; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -962,3 +962,54 @@ Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack 
 | Live: reports | `/admin/reports` as ops admin | ✔ `GET reports/mine/` 200 (empty); unknown listing id → `POST reports/generate/` **404** → message under the field; seeded listing → **202** → notice, the report listed — "Failed" at once (the stack runs tasks immediately and has no PDF storage or AI provider; the failed state displays as designed) |
 | Live: AI admin | `/admin/analytics` | ✔ console refusal page, no report request |
 | Not covered | — | a ready report's PDF link with a real file (unit and smoke tested); 429 throttling; revenue with real deals |
+
+### Session 49 — FE‑ADMIN‑019
+
+Backend `pakpropai` @ `fdd14d2`. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6, but published on **127.0.0.1:8001** because the owner's own stack holds 8000; `next dev` with `NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1`; read‑only mount; seeded role accounts plus a scratchpad seed that ran the backend's real `alert_security_violation`, a `notify_user` "Moderation overdue" with path `/moderation` and an untitled row; torn down afterwards). Chromium via a Playwright script, ops admin `+923005550115`, AI admin `+923005550116`.
+
+| Check | Command / page | Result |
+|---|---|---|
+| Unit/component | `npx jest` | ✔ 80 suites, 910/910 (new `admin-notifications` 5: console resolver, `plainMessage`, page with links/untitled/axe, non‑moderator/empty/error, console bell; existing `notifications` and `admin-console` suites unchanged and passing after the refactor) |
+| Type check / lint / drift | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 920 files |
+| Build | `npm run build` | ✔ |
+| Smoke, three projects | `E2E_SERVER=start npx playwright test tests/smoke/admin-notifications.spec.ts` | ✔ 3/3 (desktop, 375 px, RTL; axe after each) |
+| E2E default (mocks), production server | `E2E_SERVER=start npx playwright test` | ✔ 983 passed, 1 legacy skip (5.7 min); `/admin/notifications` added to the a11y/keyboard sweep |
+| Live: list | `/admin/notifications` as ops admin | ✔ `GET notifications/?limit=30&offset=0` 200 → 3 rows; security alert text shown without `*`/backticks; untitled row headed "Notification" |
+| Live: links | same | ✔ only "Moderation overdue" is a link (`/moderation`); clicking opens `/moderation` and marks it read (Unread (2)) |
+| Live: bell | console header | ✔ `GET notifications/?limit=6` 200 → "Notifications, 3 unread"; after "Mark all as read" (`POST mark-read/` 200, toast) → "Notifications" |
+| Live: unread tab | `?tab=unread` | ✔ `GET …&unread=true` 200 |
+| Live: phone | 375 px | ✔ no horizontal scroll |
+| Live: non‑moderator, Arabic | AI admin, `realtron_locale=ar` | ✔ RTL, Arabic chrome, no links (cannot moderate); backend texts stay English (FBG‑131) |
+| Not covered | — | role suites not re‑run (no capability change: page stays on `admin.overview`; the bell shows for every console role, unit‑tested); realtime push of `notification.created` in the console (no org socket there; 30 s polling, as designed) |
+
+### Session 50 — FE‑ADMIN‑020 (platform leads lookup, SCR‑ADM‑018)
+
+Backend `pakpropai` @ `fdd14d2`. At the start: `npx tsc` ✔ and the four s49 suites (`admin-audit`, `admin-market-trends`, `admin-system-log`, `admin-notifications`) ✔ 21/21 — the uncommitted s49 work holds. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6, published on **127.0.0.1:8001**; read‑only mount; role accounts plus a scratchpad seed: one person with two leads in E2E Realty and one in Other Estates, one lead without organization, a throw‑away cross‑organization pair; torn down afterwards). Chromium via a Playwright script.
+
+| Check | Command / page | Result |
+|---|---|---|
+| Unit/component | `npx jest` | ✔ 84 suites, 937/937 (new `admin-leads` 11: filters ↔ params, merge rule, list without message content + links + facts dialog + axe, billing admin without agent links, address filters, empty/error; duplicates: ops merge with toast + axe, different organizations and same lead refused, 404 kept open, support admin read‑only + details by id, empty/error. `admin-console` nav expectations gained "leads") |
+| Type check / lint / drift | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 920 files |
+| Build | `npm run build` | ✔ (rebuilt after the last change) |
+| E2E default (mocks), production server | `E2E_SERVER=start npx playwright test` | ✔ **1055 passed**, 1 legacy skip (6.3 min); `/admin/leads` and `/admin/leads/duplicates` added to the a11y/keyboard sweep |
+| Leads specs after the final rebuild | `E2E_SERVER=start npx playwright test tests/smoke/admin-leads.spec.ts tests/a11y -g "admin/leads…"` | ✔ 21/21 (desktop, 375 px, RTL) |
+| Live: lookup | `/admin/leads` as ops admin (via the new nav item) | ✔ all 9 leads; no team note anywhere; routing "AI queue" → `routing_state=ai_queue` → 9 (it is the backend's default state, organizations' leads included); phone prefix `+92300555990` → `q=%2B92300555990` → 5; details dialog shows facts and Lead ID, no note |
+| Live: duplicates and merge | `/admin/leads/duplicates` | ✔ the person's group shows 3 leads; leads 1+2 (same organization) → merge enabled; lead 3 (other organization) → "Different organizations", button disabled; merge → `POST leads/merge/` 200, toast, group 2 leads; DB: the kept "warm" lead in E2E Realty and the Other Estates lead remain |
+| Live: other roles | support admin; AI admin | ✔ support: lookup and duplicates open, "View only", no merge button; AI admin: no Leads item, page refused in place. No page errors |
+| Live: backend permission (FBG‑134) | `curl` as support admin, `POST leads/merge/` with leads of two organizations | ✘ backend: 200 — Other Estates' lead merged into E2E Realty's and deleted; no `core.AuditLog` row (recorded, not fixed) |
+| Not covered | — | role suites not re‑run (no capability change; nav and page access unit‑tested per role); a merge that moves real WhatsApp messages (seed had none, `messages_transferred` 0 live; the count is unit‑tested); 375 px and Arabic checked by the E2E projects, not live |
+
+### Session 50 (continued) — FBG‑134 backend fix, client regenerated, Phase 6 split
+
+Owner approved a backend patch for FBG‑134. Backend `pakpropai` @ `fdd14d2` + this patch (uncommitted) + someone else's uncommitted work (`apps/ai`, `apps/whatsapp`, `apps/leads/utils.py`, untouched). Isolated container, repo read‑only.
+
+| Check | Command | Result |
+|---|---|---|
+| New backend tests | `manage.py test tests.test_lead_merge tests.test_enquiries` | ✔ 47/47 (7 new: ops merges within one org + `lead.merged` audit; super and legacy admins allowed; support/billing/compliance/AI admins and developers 403, nothing deleted or audited; different organizations 409 `lead.merge_other_org`; no‑organization pair allowed; bad ids 404/400; duplicates carry `organization_id`, AI admin 403. The existing merge test still passes) |
+| Schema / leads / admin orgs | `manage.py test tests.test_openapi_schema apps.leads tests.test_admin_org_management` | ✔ 37/37 |
+| Full backend suite | `manage.py test` (serial; `--parallel` crashes pickling a traceback) | 3245 run, **19 failed/errored — none from this patch**: rerun on a copy of the same tree with the patch removed, the same areas fail (pending actions, release check, WhatsApp webhook/inbound retries, document uploads, LLM templates, sandbox contacts, SLO metric, inventory retry), and the set varies run to run; `test_rbac_membership` cannot import `pytest` (not in the image). Only `test_lead_merge`, `test_enquiries`, `test_openapi_schema` touch merge/duplicates — all pass. Reported to the owner, not investigated further (outside this change) |
+| Schema → client | `manage.py spectacular`, `npm run api:schema`, `npm run api:generate`, `npm run api:check` | ✔ schema diff = this patch only (`DuplicateLead.organization_id`, merge 409, descriptions); 920 files in step |
+| Unit/component | `npx jest` | ✔ 84 suites, 939/939 (`admin-leads` 13: + older backend without `organization_id`, + backend 409 explained) |
+| Lint / build | `npm run lint`, `npm run build` | ✔ 0 problems / ✔ |
+| Leads E2E | `E2E_SERVER=start npx playwright test tests/smoke/admin-leads.spec.ts tests/a11y -g …` | ✔ 21/21 |
+| Not covered | — | full default E2E not rerun after this follow‑up (the change is limited to the duplicates page; its smoke and sweep rerun); live UI against the patched backend (unit‑tested; the API was exercised by the backend tests) |

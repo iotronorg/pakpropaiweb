@@ -6678,8 +6678,8 @@ paths:
   /api/v1/leads/duplicates/:
     get:
       operationId: leads_duplicates_retrieve
-      description: 'Platform admins only: leads whose phone numbers normalize to the
-        same value.'
+      description: 'Platform admins who may read organizations (super, ops, compliance,
+        billing, support): leads whose phone numbers normalize to the same value.'
       tags:
       - leads
       security:
@@ -6697,8 +6697,9 @@ paths:
   /api/v1/leads/merge/:
     post:
       operationId: leads_merge_create
-      description: Platform admins only. Moves messages, enquiries and appointments,
-        then deletes the secondary.
+      description: Super and ops admins (FBG-134). Both leads must belong to the same
+        organization. Moves messages, enquiries and appointments, then deletes the
+        secondary; audited as `lead.merged`.
       tags:
       - leads
       requestBody:
@@ -6729,6 +6730,8 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: '`lead.merge_other_org`: the leads belong to different organizations'
   /api/v1/leads/offers/:
     get:
       operationId: leads_offers_list
@@ -18209,10 +18212,17 @@ components:
         created_at:
           type: string
           format: date-time
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'null: no organization (FBG-134)'
       required:
       - created_at
       - id
       - intent
+      - organization_id
       - phone
       - status
     DuplicateLeadGroup:

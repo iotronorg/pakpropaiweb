@@ -90,17 +90,11 @@ export const getLeadConversations = (id: string) =>
 export const sendLeadMessage = (id: string, body: string) =>
   api.post(`/leads/${id}/send-message/`, { body });
 
-export const getDuplicateLeads = () =>
-  api.get("/leads/duplicates/");
-
 export const summarizeLead = (id: string) =>
   api.post(`/leads/${id}/summarize/`);
 
 export const suggestReplies = (id: string) =>
   api.post(`/leads/${id}/suggest-replies/`);
-
-export const mergeLeads = (primary_id: string, secondary_id: string) =>
-  api.post("/leads/merge/", { primary_id, secondary_id });
 
 // ── Appointments ──────────────────────────────────────────────────────────────
 export const getAppointments = (params?: Record<string, unknown>) =>
@@ -422,9 +416,6 @@ export const getMarketTrends = (params?: { city?: string; period?: "monthly" | "
   api.get("/properties/market-trends/", { params });
 
 // ── Bulk Operations ────────────────────────────────────────────────────────────
-export const bulkAssignLeads = (lead_ids: string[], agent_id: number) =>
-  api.post("/leads/bulk-assign/", { lead_ids, agent_id });
-
 export const bulkRejectVerifications = (verification_ids: string[], notes?: string) =>
   api.post("/verification/bulk-reject/", { verification_ids, notes });
 

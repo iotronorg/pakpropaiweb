@@ -193,7 +193,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | Group / item | SA | OPS | AIA | CMP | BIL | SUP |
 |---|---|---|---|---|---|---|
 | Overview | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| **People** — Users, Organizations, Agents | ✔ | ✔ | — | read | read (orgs) | read |
+| **People** — Users, Organizations, Agents, Leads ² | ✔ | ✔ | — | read | read (orgs, leads) | read |
 | **Marketplace** — Listings, Verification, Fraud, Moderation ↗ | ✔ | ✔ | — | ✔ | — | — |
 | **AI** — Overview, Traces, Prompts, Models, Tools, Evals, Costs, Kill switches | ✔ | Kill switches, Costs | ✔ | — | Costs | — |
 | **Compliance** — Screenings, Sanctions, PII, Privacy requests, Exports | ✔ | — | — | ✔ | — | — |
@@ -204,6 +204,8 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | **Platform admins** | ✔ | — | — | — | — | — |
 
 ¹ Corrected s36 (FE‑ADMIN‑001): the three pages read the same report data, which billing admins may read (`PlatformReports`); benchmarks and property audits stay `admin.system`. Every console page's capability is in `src/features/admin/sections.ts`.
+
+² Added s50 (FE‑ADMIN‑020, SCR‑ADM‑018): the platform leads lookup and its duplicates page follow `admin.orgs.read`; merging two leads needs `admin.orgs.write` (SA, OPS) and two leads of the same organization. The backend lets any admin account merge, across organizations, unaudited (FBG‑134).
 
 ## 6. Known enforcement mismatches (backend uses `User.role`)
 

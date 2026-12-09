@@ -19,6 +19,9 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditEventsRetrieve, auditEventsVerifyRetrieve } from "@/lib/api/generated/endpoints/audit-events/audit-events";
+import { auditLogList } from "@/lib/api/generated/endpoints/audit-log/audit-log";
+import type { AuditLogEntry } from "@/lib/api/generated/model/auditLogEntry";
+import type { AuditLogListParams } from "@/lib/api/generated/model/auditLogListParams";
 import { configPartialUpdate, configRetrieve } from "@/lib/api/generated/endpoints/config/config";
 import { securityChainVerifyRetrieve, securityEventsList } from "@/lib/api/generated/endpoints/security/security";
 import { slaCircuitsResetCreate, slaStatusRetrieve } from "@/lib/api/generated/endpoints/sla/sla";
@@ -47,6 +50,7 @@ export const systemKeys = {
   sla: () => [...systemKeys.all, "sla"] as const,
   security: (f: SecurityFilters) => [...systemKeys.all, "security", f] as const,
   audit: (f: AuditFilters) => [...systemKeys.all, "audit", f] as const,
+  log: (f: LogFilters) => [...systemKeys.all, "log", f] as const,
 };
 
 /* ── Configuration ────────────────────────────────────────────────────────── */
@@ -354,4 +358,46 @@ export function show(v: unknown): string {
   if (typeof v === "string") return v;
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   return JSON.stringify(v);
+}
+
+/* ── System log (SCR-ADM-040, FE-ADMIN-020) ───────────────────────────────── */
+
+/**
+ * `GET audit-log/` (`apps/core/views.AuditLogView` @ fdd14d2, `PlatformAudit` = super, ops, compliance):
+ * the older admin log (`core.AuditLog`), mirrored into the audit trail as it is written (`apps/core/audit.py`).
+ * Filters: `actor` = phone contains, `action` exact, `target_model` case-insensitive exact, `target_id` exact;
+ * `limit` ≤ 200 (default 50), `offset`; newest first; `{count, limit, offset, results}`.
+ */
+export type { AuditLogEntry };
+export const LOG_ACTIONS = ["create", "update", "delete", "login", "logout", "approve", "reject", "ban", "config"] as const;
+export const LOG_PAGE = 50;
+export type LogFilters = { action: string; actor: string; model: string; targetId: string; page: number };
+
+export function readLogFilters(q: URLSearchParams): LogFilters {
+  const action = q.get("action") ?? "";
+  const clip = (k: string) => (q.get(k) ?? "").trim().slice(0, 100);
+  return {
+    action: (LOG_ACTIONS as readonly string[]).includes(action) ? action : "",
+    actor: clip("actor"),
+    model: clip("model"),
+    targetId: clip("target_id"),
+    page: pageOf(q.get("page")),
+  };
+}
+
+export function logQuery(f: LogFilters): AuditLogListParams {
+  const p: AuditLogListParams = { limit: LOG_PAGE, offset: (f.page - 1) * LOG_PAGE };
+  if (f.action) p.action = f.action;
+  if (f.actor) p.actor = f.actor;
+  if (f.model) p.target_model = f.model;
+  if (f.targetId) p.target_id = f.targetId;
+  return p;
+}
+
+export function useSystemLog(f: LogFilters) {
+  return useQuery({
+    queryKey: systemKeys.log(f),
+    queryFn: ({ signal }) => auditLogList(logQuery(f), { signal }),
+    placeholderData: keepPreviousData,
+  });
 }

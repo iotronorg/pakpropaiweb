@@ -71,6 +71,11 @@ export type DataTableProps<T> = {
   rowLabel?: (row: T) => string;
   /** Mobile (< md) card for a row; without it the table scrolls horizontally. */
   renderCard?: (row: T) => ReactNode;
+  /**
+   * Rows with nothing focusable (no links or buttons): make the scroll area a labelled Tab stop so keyboard
+   * users can scroll a wide table (axe `scrollable-region-focusable`).
+   */
+  focusableScroll?: boolean;
   /** Text overrides (defaults from the `ui.table` messages). */
   labels?: Partial<{ selectAll: string; selectRow: string; selected: (n: number) => string; clear: string; columns: string }>;
   className?: string;
@@ -94,6 +99,7 @@ export function DataTable<T>({
   initialColumnVisibility,
   rowLabel,
   renderCard,
+  focusableScroll = false,
   labels,
   className,
 }: DataTableProps<T>) {
@@ -206,7 +212,11 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className={cn("overflow-x-auto", renderCard && "hidden md:block")} aria-busy={loading || undefined}>
+      <div
+        className={cn("overflow-x-auto", renderCard && "hidden md:block", focusableScroll && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")}
+        aria-busy={loading || undefined}
+        {...(focusableScroll ? { tabIndex: 0, role: "region", "aria-label": caption } : {})}
+      >
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 z-[1] bg-subtle">

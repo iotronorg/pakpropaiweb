@@ -28,7 +28,7 @@ export const ROUTES: Array<[string, Who]> = [
     "/admin/verification/documents",
     "/admin/fraud", "/admin/fraud/blacklist", "/admin/fraud/users", "/admin/ai", "/admin/ai/traces", "/admin/ai/prompts", "/admin/ai/models", "/admin/ai/tools", "/admin/ai/evals", "/admin/ai/costs", "/admin/ai/kill-switches",
     "/admin/compliance", "/admin/compliance/sanctions", "/admin/compliance/privacy", "/admin/system/config", "/admin/system/sla",
-    "/admin/system/security", "/admin/audit-events", "/admin/observability", "/admin/analytics", "/admin/reports",
+    "/admin/system/security", "/admin/audit-events", "/admin/observability", "/admin/analytics", "/admin/reports", "/admin/notifications", "/admin/market-trends", "/admin/audit", "/admin/audit/benchmarks", "/admin/audit-log", "/admin/leads", "/admin/leads/duplicates",
   ].map((p): [string, Who] => [p, SUPER]),
 ];
 

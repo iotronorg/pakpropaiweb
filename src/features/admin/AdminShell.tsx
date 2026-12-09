@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, IconButton } from "@/components/ui/Surface";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
+import { ConsoleNotificationBell } from "@/features/notifications";
 import { AccessDenied } from "@/features/workspace";
 import { capabilitiesFor, moderationScope, platformColumn } from "@/lib/permissions/capabilities";
 import { CapabilityProvider } from "@/lib/permissions/react";
@@ -161,6 +162,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   {roleLabel}
                 </span>
                 <div className="flex-1" />
+                <ConsoleNotificationBell />
                 {other && (
                   <Link
                     href={other.path}

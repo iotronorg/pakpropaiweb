@@ -1422,3 +1422,45 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Continued — FE‑ADMIN‑017** (owner: "continue"): platform analytics (SCR‑ADM‑042) and reports (SCR‑ADM‑043) — completed, verified live. New `AnalyticsPage.tsx`, `ReportsPage.tsx`, `reports-api.ts` replace both legacy pages (everything kept; revenue only for billing as the backend allows; organization funnel added; en/ar/ur; per‑section errors). Gap FBG‑130 (revenue across currencies; loan inputs untyped) and KI‑FE‑139 recorded. Checks: TESTING_STATUS session 48 (FE‑ADMIN‑017) — Jest 905/905, tsc, lint 0, api:check, build, full E2E on `next start` 970 + 1 skip, live 8/8. Stack removed, dev server stopped, temporary script removed, `.last-run.json` restored.
 
 **Next session starts with:** FE‑ADMIN‑018 — billing & revenue, scope to settle first (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 49 — 2026‑12‑09 — FE‑ADMIN‑019 console notifications
+
+- **Objective:** resume from the committed state and take the next ready task. FE‑ADMIN‑018 (billing) still needs the owner's scope, so FE‑ADMIN‑019 (named as the alternative in s48's handoff) was taken.
+- **Starting state:** branch `development` @ `da2c08f`, clean; everything through tracker session 48 committed by the owner (their commit labels "session 49–51" ≠ tracker numbering). Backend moved `9432c15` → `fdd14d2` (sessions 95–96: own‑number WhatsApp only, campaign send 409 `whatsapp.not_configured`); no API change for the screens in scope (`api:check` green, client unchanged).
+- **Verified before starting:** the s48 tracker claims match the code (admin analytics/reports/observability pages and tests present; full Jest green at the start of the work).
+- **Completed:** FE‑ADMIN‑019 — `/admin/notifications` now uses the shared notification centre with a console link resolver; console header bell; WhatsApp marks removed from notification text everywhere; untitled rows get "Notification". Verified live on an isolated stack.
+- **Files created:** `src/features/admin/NotificationsAdminPage.tsx`, `src/__tests__/admin-notifications.test.tsx`, `tests/smoke/admin-notifications.spec.ts`.
+- **Files modified:** `src/features/notifications/{NotificationsPage.tsx,NotificationBell.tsx,links.ts,index.ts}`, `src/features/admin/{AdminShell.tsx,index.ts}`, `src/app/admin/notifications/page.tsx`, `src/messages/{en,ar,ur}.json`, `src/test/server.ts`, `tests/support/routes.ts`; docs: this tracker set, gap analysis v1.21, screen inventory, changelog.
+- **Bugs fixed:** legacy console notifications page showed the WhatsApp delivery status as if it were the in‑app state, English only, and literal backticks; `/w` notifications showed `*`/backticks from WhatsApp‑formatted text; rows without a title rendered an empty heading/link.
+- **Found (backend, recorded only):** FBG‑131 / KI‑FE‑140 — admin alerts have no path and English text; the erasure‑failed alert is never written (`Notification.objects.create(severity=…)`). KI‑FE‑141 — campaign send now refuses without an own number (legacy page only).
+- **Tests:** see TESTING_STATUS session 49 — Jest 910/910 (80 suites), tsc, lint 0, api:check, build, full E2E on `next start` 983 passed + 1 skip, live 6/6.
+- **Problems:** the owner's own backend stack was running on port 8000; the isolated stack was published on 8001 and `next dev` pointed at it (owner's containers untouched). Stack removed, dev server stopped, scratchpad symlink removed.
+- **Blockers:** none for Claude; FE‑ADMIN‑018 needs the owner's scope.
+- **Stopped at:** FE‑ADMIN‑019 complete and documented; nothing in progress. Uncommitted: FE‑ADMIN‑019.
+
+**Next session starts with:** FE‑ADMIN‑020 — P3 console screens (see DEVELOPMENT_STATUS "Exact next action"), or FE‑ADMIN‑018 if the owner has set its scope.
+
+**Continued — FE‑ADMIN‑020** (owner: "continue"): 4 of 5 P3 console screens built — market trends, property audits, audit benchmarks, system log — verified live on the isolated stack (port 8001; trends list + city empty state; audits list, no download; benchmarks list 43 seeded rows, add 201, duplicate 409 under area, edit PATCH only `liq_months`, delete 204; system log list, action filter, entry dialog). Checks: Jest 926/926 (83 suites), tsc, lint 0, api:check, build, full E2E on `next start` 1029 passed + 1 skip with 3 timeouts on untouched routes (`a11y when data fails` /w/:org/leads/42, /admin/users/5, /admin/ai/kill-switches) → rerun alone 9/9 ✔. Stack and dev server removed. **Stopped because the usage limit was reached.** Not done: SCR‑ADM‑018 platform leads; gap analysis entries FBG‑132/133 and KI rows; DEVELOPMENT_STATUS/ROADMAP/IMPLEMENTATION_LOG/TESTING_STATUS/screen inventory not yet updated for this part (this paragraph and the FE‑ADMIN‑020 task row are the record).
+
+**Next session starts with:** finish FE‑ADMIN‑020 — record FBG‑132/133 (+ KI rows, screen inventory SCR‑ADM‑040/044/045/046 built), update STATUS/ROADMAP/IMPLEMENTATION_LOG/TESTING_STATUS, then build SCR‑ADM‑018 platform leads (read `apps/leads` admin list + `leads/duplicates/` permissions first).
+
+## Session 50 — 2026‑12‑09 — FE‑ADMIN‑020 finished (platform leads lookup)
+
+- **Objective:** resume from s49's interrupted handoff: record what it left unrecorded and build the last FE‑ADMIN‑020 screen (SCR‑ADM‑018).
+- **Starting state:** branch `development` @ `da2c08f`, uncommitted s49 work (FE‑ADMIN‑019; FE‑ADMIN‑020 four screens). Backend `fdd14d2` (working tree: `.env.example`/README edits only).
+- **Verified before starting:** tsc ✔; the four s49 suites ✔ 21/21; the s49 files named in the task row exist.
+- **Completed:** FE‑ADMIN‑020 — `/admin/leads` and `/admin/leads/duplicates` replace the legacy pages (see IMPLEMENTATION_LOG); records s49 skipped: FBG‑132/133, KI‑FE‑142/143, screen inventory SCR‑ADM‑040/044/045/046, IMPLEMENTATION_LOG, STATUS, ROADMAP.
+- **Files created:** `src/features/admin/{LeadsAdminPage.tsx,leads-api.ts}`, `src/__tests__/admin-leads.test.tsx`, `tests/smoke/admin-leads.spec.ts`.
+- **Files modified:** `src/app/admin/leads/{page.tsx,duplicates/page.tsx}` (legacy pages replaced), `src/features/admin/{index.ts,sections.ts}`, `src/lib/api.ts` (unused `getDuplicateLeads`, `mergeLeads`, `bulkAssignLeads` removed), `src/messages/{en,ar,ur}.json`, `src/__tests__/admin-console.test.tsx`, `tests/support/routes.ts`; docs: ROLE_AND_PERMISSION_MATRIX §5.2, gap analysis v1.22, screen inventory, changelog, this tracker set.
+- **Removed on purpose:** the legacy console leads page's WhatsApp conversation panel and assign/auto‑assign/bulk‑assign (SCR‑ADM‑018: no message content; open and merge only) — owner to say if assignment from the console is wanted.
+- **Found (backend, recorded only):** FBG‑134 / KI‑FE‑144 — any admin can merge leads across organizations, unaudited (confirmed live); duplicates carry no organization. Also: `ai_queue` is the default routing state for every new lead (not only leads without an organization).
+- **Tests:** TESTING_STATUS session 50 — Jest 937/937 (84 suites), tsc, lint 0, api:check, build, full E2E on `next start` 1055 passed + 1 skip, leads specs 21/21 after the final rebuild, live 16/16.
+- **Problems:** live‑script selectors (cookie consent is a plain string `"essential"`; the password tab panel matches "Password" labels) — noted in STATUS for next time. Owner's stack on 8000 untouched; isolated stack on 8001 removed, dev server stopped, scratchpad symlink removed, `test-results/.last-run.json` restored.
+- **Blockers:** none for Claude in Phase 7b; FE‑ADMIN‑018 needs the owner's scope.
+- **Stopped at:** FE‑ADMIN‑020 complete and documented; nothing in progress. Uncommitted: FE‑ADMIN‑019 and FE‑ADMIN‑020.
+
+**Next session starts with:** FE‑ADMIN‑018 if the owner has set its scope; otherwise split Phases 5/6 (see DEVELOPMENT_STATUS "Exact next action").
+
+**Continued — owner answers and FBG‑134** (owner: "continue and ask me what you need"): asked four questions; decisions — Phase 6 before Phase 5; FE‑ADMIN‑018 full billing incl. invoices → Blocked on FBG‑040; Claude patches the backend for FBG‑134; console leads stay without chat and assignment. Done: FBG‑134 fixed in `pakpropai` working tree (`apps/leads/admin_views.py`, `apps/leads/openapi.py`, new `tests/test_lead_merge.py`; **uncommitted**, owner to review/commit, separate from other uncommitted backend work); frontend schema/client regenerated, duplicates page uses `organization_id` (falls back to reading leads on an older backend), backend 409 explained, merge warning no longer says "not audited"; bug found by the tests and fixed (a full lead carries both `organization` and `organization_id`; the check now prefers `organization`). Phase 6 split into FE‑ANL‑002…007; FE‑ADMIN‑018 Blocked. Checks: TESTING_STATUS session 50 (continued) — backend 47/47 + 37/37, full backend suite 19 pre‑existing failures shown not to come from the patch, Jest 939/939, lint 0, build, api:check, leads E2E 21/21. Stacks removed.
+
+**Next session starts with:** FE‑ANL‑002 Performance (see DEVELOPMENT_STATUS "Exact next action").

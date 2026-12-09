@@ -2031,7 +2031,12 @@
       "body": "No unread notifications."
     },
     "more": "Show older",
-    "inOrg": "In {org}"
+    "inOrg": "In {org}",
+    "untitled": "Notification",
+    "console": {
+      "subtitle": "Alerts and updates sent to you as a platform admin. Select one to open what it's about.",
+      "emptyBody": "Operations alerts, security alerts and overdue moderation will show up here."
+    }
   },
   "leadList": {
     "title": "Leads",
@@ -4446,7 +4451,8 @@
         "aiKillSwitches": "Kill switches",
         "sanctions": "Sanctions list",
         "auditTrail": "Audit trail",
-        "securityEvents": "Security events"
+        "securityEvents": "Security events",
+        "leads": "Leads"
       }
     },
     "role": {
@@ -6520,6 +6526,356 @@
           "head": "Latest event: {seq}",
           "broken": "Broken at event {seq}"
         }
+      }
+    },
+    "marketTrends": {
+      "title": "Market trends",
+      "subtitle": "New active listings and their average asking price, by city, month or week.",
+      "label": {
+        "title": "Platform listings only",
+        "body": "Figures cover active listings with a price on RealTron, counted in the period they were listed — not sold prices or the whole market. Sale and rent prices are averaged together and each city's average is in its own currency, as listed."
+      },
+      "city": "City",
+      "cityHelp": "Part of a city name is enough.",
+      "period": "Period",
+      "periods": {
+        "monthly": "By month",
+        "weekly": "By week"
+      },
+      "type": "Property type",
+      "allTypes": "All types",
+      "empty": {
+        "title": "No listings to show",
+        "body": "No active listing with a price yet.",
+        "city": "No active listing with a price in a city matching “{city}”."
+      },
+      "summary": "{cities, plural, =1 {1 city} other {# cities}} · {listings, plural, =1 {1 listing} other {# listings}}",
+      "caption": "Listings and average asking price in {city}",
+      "listings": "{count, plural, =1 {1 listing} other {# listings}}",
+      "col": {
+        "period": "Period",
+        "listings": "New listings",
+        "avg": "Average asking price",
+        "bar": "New listings, compared"
+      },
+      "weekOf": "Week of {day}",
+      "recentShown": "Latest {shown} of {count} periods",
+      "allShown": "All {count} periods",
+      "showAll": "Show all",
+      "showRecent": "Show latest only",
+      "showAllFor": "Show all periods for {city}",
+      "showRecentFor": "Show only the latest periods for {city}"
+    },
+    "audits": {
+      "title": "Property audits",
+      "subtitle": "AI property audits people asked for on WhatsApp: risk, investment grade, liquidity and the PDF report.",
+      "benchmarks": "Audit benchmarks",
+      "caption": "Property audits, newest first",
+      "pdfNote": "PDF reports can't be downloaded from the console yet: the backend refuses the download for signed-in admins (FBG‑133). The person who asked receives theirs on WhatsApp.",
+      "col": {
+        "property": "Property",
+        "phone": "Asked from",
+        "value": "Estimated value",
+        "risk": "Risk",
+        "grade": "Investment grade",
+        "liquidity": "Liquidity",
+        "created": "Created",
+        "pdf": "PDF report"
+      },
+      "outOf10": "{n} / 10",
+      "riskOutOf10": "Risk {n} / 10",
+      "grade": {
+        "A": "A · Excellent",
+        "B": "B · Good",
+        "C": "C · Fair",
+        "D": "D · Poor"
+      },
+      "pdf": {
+        "made": "PDF made",
+        "none": "No PDF"
+      },
+      "empty": {
+        "title": "No property audits yet",
+        "body": "Audits appear here when someone asks for one on WhatsApp."
+      },
+      "limit": "Showing the {n} newest audits (the most the backend answers)."
+    },
+    "benchmarks": {
+      "title": "Audit benchmarks",
+      "subtitle": "Price ranges, yields and time to sell that property audits compare a listing with.",
+      "back": "Property audits",
+      "add": "Add a benchmark",
+      "how": {
+        "title": "How an audit picks a benchmark",
+        "body": "For a property in a city, the audit uses an active benchmark of that country and city whose area appears in the property's location; else the city's \"whole city\" benchmark; else the country's \"any city\" one. Pakistan falls back to built‑in figures; other countries get no benchmark."
+      },
+      "filter": {
+        "country": "Country",
+        "allCountries": "All countries",
+        "city": "City"
+      },
+      "caption": "Audit benchmarks",
+      "emptyFiltered": "No benchmark matches these filters.",
+      "empty": {
+        "title": "No benchmarks yet",
+        "body": "Add one so audits compare listings with figures you set."
+      },
+      "col": {
+        "place": "City and area",
+        "price": "Price per unit",
+        "yield": "Rental yield",
+        "appr": "Appreciation",
+        "months": "Months to sell",
+        "actions": "Actions",
+        "status": "Status"
+      },
+      "anyCity": "Any city",
+      "wholeCity": "Whole city",
+      "placeName": "{city} · {area} ({country})",
+      "priceRange": "{currency} {min}–{max} per {unit}",
+      "pct": "{n}%",
+      "cardFigures": "Yield {yield}% · appreciation {appr}% · {months} months to sell",
+      "approved": {
+        "unknown": "Unknown",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "active": "In use",
+      "inactive": "Not in use",
+      "unit": {
+        "marla": "marla",
+        "kanal": "kanal",
+        "sqft": "sq ft",
+        "sqm": "m²",
+        "acre": "acre"
+      },
+      "editFor": "Edit {name}",
+      "deleteFor": "Delete {name}",
+      "delete": {
+        "title": "Delete this benchmark?",
+        "body": "{place} will no longer be used by property audits. Audits already made keep their figures.",
+        "confirm": "Delete benchmark",
+        "done": "Benchmark deleted: {place}"
+      },
+      "form": {
+        "addTitle": "Add a benchmark",
+        "addBody": "Figures are per unit of area, in the currency you set.",
+        "editTitle": "Edit benchmark",
+        "editBody": "{place}",
+        "fixed": "City, area and country can't change. To use another place, add a new benchmark.",
+        "country": "Country",
+        "city": "City",
+        "cityHelp": "As people write it, e.g. lahore. \"default\" means any city in this country.",
+        "area": "Area",
+        "areaHelp": "A word found in the property's location, e.g. dha. \"default\" means the whole city.",
+        "unit": "Area unit",
+        "currency": "Currency",
+        "currencyHelp": "3‑letter code, e.g. PKR.",
+        "min": "Lowest price per unit",
+        "max": "Highest price per unit",
+        "perUnitHelp": "Whole number, in the currency above.",
+        "yield": "Rental yield (%)",
+        "appr": "Yearly appreciation (%)",
+        "pctHelp": "e.g. 4.5",
+        "months": "Months to sell",
+        "monthsHelp": "Average, whole months.",
+        "approved": "Area approved by the authority",
+        "approvedHelp": "Leave Unknown if you don't know.",
+        "activeLabel": "In use",
+        "activeHelp": "Audits only use benchmarks that are in use.",
+        "cancel": "Cancel",
+        "submitAdd": "Add benchmark",
+        "submitSave": "Save changes",
+        "added": "Benchmark added: {place}",
+        "saved": "Benchmark saved: {place}",
+        "error": {
+          "required": "Enter a value.",
+          "number": "Enter a number.",
+          "whole": "Enter a whole number, 0 or more.",
+          "minMax": "Must be at least the lowest price.",
+          "currency": "Enter a 3‑letter currency code.",
+          "percent": "Enter a percentage between −100 and 100.",
+          "exists": "This country, city and area already has a benchmark. Edit that one instead.",
+          "gone": "This benchmark was deleted by someone else. Close and refresh.",
+          "forbidden": "You can't change audit benchmarks."
+        }
+      },
+      "approvedShort": {
+        "unknown": "Approval unknown",
+        "yes": "Area approved",
+        "no": "Area not approved"
+      },
+      "updatedOn": "Updated {date}"
+    },
+    "systemLog": {
+      "title": "System log",
+      "subtitle": "The older record of admin actions: approvals, suspensions, setting changes and more.",
+      "older": {
+        "title": "Older log",
+        "body": "Everything written here is also copied to the <trail>audit trail</trail>, which is tamper‑evident and covers more. Use this page for entries from before the trail."
+      },
+      "count": "{count, plural, =1 {1 entry} other {{shown} entries}}",
+      "empty": "No entries match.",
+      "system": "System",
+      "open": "Details",
+      "openNamed": "Details of entry {id}",
+      "col": {
+        "when": "When",
+        "action": "Action",
+        "target": "Record",
+        "actor": "By",
+        "detail": "Summary",
+        "open": "Details"
+      },
+      "filter": {
+        "action": "Action",
+        "all": "All actions",
+        "actor": "By (phone)",
+        "actorHelp": "Part of the phone number.",
+        "model": "Record type",
+        "modelHelp": "e.g. EscrowDeal, ManualInvoice",
+        "targetId": "Record ID",
+        "apply": "Apply filters",
+        "clear": "Clear filters"
+      },
+      "dialogTitle": "Entry {id}",
+      "ip": "IP address",
+      "before": "Before",
+      "after": "After",
+      "noChanges": "No before or after values were recorded.",
+      "action": {
+        "create": "Created",
+        "update": "Updated",
+        "delete": "Deleted",
+        "login": "Signed in",
+        "logout": "Signed out",
+        "approve": "Approved",
+        "reject": "Rejected",
+        "ban": "Suspended",
+        "config": "Setting changed"
+      }
+    },
+    "leads": {
+      "title": "Leads",
+      "subtitle": "Find any lead on the platform for support. Messages and notes aren't shown here.",
+      "duplicatesLink": "Possible duplicates",
+      "count": "{count, plural, =1 {1 lead} other {{shown} leads}}",
+      "empty": "No leads yet",
+      "emptyFiltered": "No leads match these filters",
+      "details": "Details",
+      "detailsNamed": "Details of {name}",
+      "noName": "No name",
+      "withheld": "Stopped sharing their number",
+      "noOrg": "No organization (AI queue)",
+      "openOrg": "Open organization {id}",
+      "unassigned": "Not assigned",
+      "agentNumber": "Agent {id}",
+      "col": {
+        "person": "Person",
+        "org": "Organization",
+        "agent": "Agent",
+        "status": "Status",
+        "routing": "Routing",
+        "intent": "Looking to",
+        "score": "Score",
+        "created": "Created",
+        "open": "Open"
+      },
+      "filter": {
+        "label": "Find leads",
+        "q": "Name or phone",
+        "qHelp": "A phone number matches from its start, with or without +.",
+        "status": "Status",
+        "routing": "Routing",
+        "intent": "Looking to",
+        "source": "Source",
+        "agent": "Agent",
+        "anyAgent": "Any",
+        "ordering": "Order",
+        "all": "All",
+        "apply": "Search",
+        "clear": "Clear filters"
+      },
+      "ordering": {
+        "desc_created_at": "Newest first",
+        "created_at": "Oldest first",
+        "desc_score": "Highest score",
+        "desc_last_activity_at": "Recent activity"
+      },
+      "status": {
+        "new": "New",
+        "warm": "Warm",
+        "qualified": "Qualified",
+        "cold": "Cold",
+        "blocked_malicious": "Blocked (malicious)"
+      },
+      "intent": {
+        "buy": "Buy",
+        "sell": "Sell",
+        "rent": "Rent",
+        "invest": "Invest",
+        "loan": "Loan",
+        "tax": "Tax advice"
+      },
+      "source": {
+        "whatsapp": "WhatsApp",
+        "referral": "Referral",
+        "referral_viral": "Shared referral",
+        "web": "Website",
+        "manual": "Added by hand"
+      },
+      "routing": {
+        "ai_queue": "AI queue",
+        "org_queue": "Waiting in organization",
+        "agent_assigned": "With an agent",
+        "closed": "Closed"
+      },
+      "stage": "Stage",
+      "place": "Area of interest",
+      "budget": "Budget",
+      "lastActivity": "Last activity",
+      "lastContacted": "Last contacted",
+      "needsReply": "Needs a reply",
+      "yes": "Yes",
+      "no": "No",
+      "leadId": "Lead ID",
+      "noContent": "Messages and notes stay with the organization and aren't shown in the console.",
+      "loadingLead": "Loading lead",
+      "dup": {
+        "title": "Possible duplicates",
+        "subtitle": "People with more than one lead, oldest lead first.",
+        "back": "All leads",
+        "mergeWarnTitle": "Merging can't be undone",
+        "mergeWarn": "Merging moves the messages, enquiries and visits to the lead you keep and deletes the other one. Leads of different organizations can't be merged.",
+        "readOnlyTitle": "View only",
+        "readOnly": "Super and operations admins can merge leads. You can look them up.",
+        "loading": "Loading duplicates",
+        "empty": "No duplicates",
+        "emptyBody": "Nobody has more than one lead right now.",
+        "count": "{count, plural, =1 {1 person} other {{shown} people}}",
+        "leads": "{count, plural, =1 {1 lead} other {# leads}}",
+        "merge": "Merge…",
+        "mergeNamed": "Merge leads of {phone}",
+        "leadN": "Lead {n}",
+        "details": "Details",
+        "detailsN": "Details of lead {n} of {phone}",
+        "option": "Lead {n} · {status} · {when}",
+        "done": "{moved, plural, =0 {Leads merged} =1 {Leads merged · 1 message moved} other {Leads merged · # messages moved}}",
+        "gone": "One of these leads no longer exists. Close and refresh the list.",
+        "forbidden": "Your account can't merge leads.",
+        "dialogTitle": "Merge two leads",
+        "dialogBody": "Choose the lead to keep and the one to merge into it.",
+        "confirm": "Merge and delete",
+        "keep": "Keep",
+        "drop": "Merge into it and delete",
+        "dropHelp": "Its messages, enquiries and visits move to the lead you keep.",
+        "sameTitle": "Choose two different leads",
+        "same": "The lead to keep and the lead to delete are the same.",
+        "otherOrgTitle": "Different organizations",
+        "otherOrg": "These leads belong to different organizations. Merging would give one organization the other's conversation, so it isn't offered.",
+        "keepSide": "Lead you keep",
+        "dropSide": "Lead that will be deleted",
+        "failed": "Not merged"
       }
     }
   },

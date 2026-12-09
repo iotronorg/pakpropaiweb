@@ -18,12 +18,14 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
 
 export const apiUrl = (path: string) => `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 
-/** Answered by default: public market config (FE-FOUND-011, every listing form) and the caller's invites. */
+/** Answered by default: public market config (FE-FOUND-011, every listing form), the caller's invites and notifications. */
 const defaultHandlers = [
   // Signed out: the backend refuses the refresh.
   http.post(apiUrl("/auth/token/refresh/"), () => apiError(401, "auth.refresh_missing", "No refresh token cookie.")),
   // The shells show an invitations banner (FE-ACC-002): no open invites unless a test says otherwise.
   http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])),
+  // The console header has a bell (FE-ADMIN-019): nothing to show unless a test says otherwise.
+  http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 0, results: [] })),
   http.get(apiUrl("/markets/:code/"), ({ params }) => {
     const m = MARKETS[String(params.code).toUpperCase()];
     return m

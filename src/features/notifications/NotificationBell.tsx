@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Header bell for /w (SCR-ORG-000): unread count, the newest few, mark all read, link to the
- * full page. Opening does not mark anything read (the legacy bell did, which hid what was new).
+ * Header bell for /w (SCR-ORG-000) and the console (FE-ADMIN-019): unread count, the newest few,
+ * mark all read, link to the full page. Opening does not mark anything read (the legacy bell did,
+ * which hid what was new).
  */
 import { Bell } from "lucide-react";
 import Link from "next/link";
@@ -13,10 +14,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover
 import { formatDateTime, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
-import { NotificationRow } from "./NotificationsPage";
+import { NotificationRow, useConsoleLinks, useWorkspaceLinks, type LinkFor } from "./NotificationsPage";
 import { useBell, useMarkRead } from "./api";
 
 export function NotificationBell({ orgId }: { orgId: string }) {
+  return <BellView linkFor={useWorkspaceLinks(orgId)} allHref={`/w/${orgId}/notifications`} />;
+}
+
+export function ConsoleNotificationBell() {
+  return <BellView linkFor={useConsoleLinks()} allHref="/admin/notifications" />;
+}
+
+function BellView({ linkFor, allHref }: { linkFor: LinkFor; allHref: string }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
@@ -61,7 +70,7 @@ export function NotificationBell({ orgId }: { orgId: string }) {
               <NotificationRow
                 key={n.id}
                 n={n}
-                orgId={orgId}
+                link={linkFor(n)}
                 compact
                 onOpen={() => setOpen(false)}
                 time={formatRelative(n.created_at, { locale, timeZone })}
@@ -71,7 +80,7 @@ export function NotificationBell({ orgId }: { orgId: string }) {
           </ul>
         )}
         <div className="border-t border-default px-3 py-2 text-center">
-          <Link href={`/w/${orgId}/notifications`} onClick={() => setOpen(false)} className="text-sm font-medium text-brand-fg hover:underline">
+          <Link href={allHref} onClick={() => setOpen(false)} className="text-sm font-medium text-brand-fg hover:underline">
             {t("seeAll")}
           </Link>
         </div>
