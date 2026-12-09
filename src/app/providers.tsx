@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { isRTL } from "@/i18n/config";
 import { SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
+import { readCookie } from "@/lib/api/interceptors";
 import { config as zodConfig } from "zod/v4/core";
 
 // KI-FE-133: Zod's one-time `new Function` probe is refused by the script policy (no 'unsafe-eval') and the
@@ -32,7 +33,9 @@ export function Providers({
       localStorage.removeItem("realtron-auth");
       localStorage.removeItem("pakprop-auth");
     } catch { /* storage blocked: nothing saved either */ }
-    api.get("/auth/csrf/").catch(() => {});
+    // The cookie lasts a year: ask only when it's missing. `auth/csrf/` is unauthenticated, so every call counts
+    // against the backend's per-network anonymous limit (KI-FE-135); a write refused for CSRF fetches it again.
+    if (!readCookie("csrftoken")) api.get("/auth/csrf/").catch(() => {});
   }, []);
 
   return (

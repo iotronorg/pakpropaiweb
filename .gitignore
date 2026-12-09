@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright output (FE-QA-002 saves signed-in cookies under test-results/.roles-auth)
+/test-results/
+/playwright-report/

@@ -9,6 +9,9 @@
  *      `user_inactive`: the account was deactivated → `/suspended`, SCR-AUTH-010).
  *      Concurrent refreshes would race the backend's refresh-token rotation, so
  *      they must be single-flight.
+ *   5. 403 "CSRF Failed" on a write → fetch a CSRF cookie once and replay (KI-FE-135: `auth/csrf/` is
+ *      unauthenticated, so the backend's per-network anonymous limit can leave a page without the cookie;
+ *      Django refuses such a request before the view runs, so the replay can't write twice).
  *
  * Rejections stay AxiosErrors so existing screens keep working; new code calls
  * `toApiError(err)` (lib/api/errors) to read them.
@@ -33,7 +36,7 @@ const NO_REFRESH_PATHS = [
   "/auth/password/reset/",
 ];
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _csrfRetry?: boolean };
 
 export function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -67,6 +70,13 @@ function defaultAccountInactive(): void {
   window.location.assign("/suspended");
 }
 
+/** Django's CSRF refusal (`{"detail": "CSRF Failed: …", "error_info": {"code": "permission_denied"}}`). */
+function isCsrfFailure(error: AxiosError): boolean {
+  if (error.response?.status !== 403) return false;
+  const data = error.response.data as { detail?: unknown } | undefined;
+  return typeof data?.detail === "string" && data.detail.startsWith("CSRF Failed");
+}
+
 function isNoRefreshPath(url: string | undefined): boolean {
   if (!url) return false;
   return NO_REFRESH_PATHS.some((p) => url.includes(p));
@@ -80,6 +90,8 @@ export type InterceptorOptions = {
   onAccountInactive?: () => void;
   /** Injected for tests. */
   refresh?: () => Promise<unknown>;
+  /** Injected for tests: sets the `csrftoken` cookie (`GET auth/csrf/`). */
+  fetchCsrf?: () => Promise<unknown>;
 };
 
 function defaultSessionExpired(): void | Promise<void> {
@@ -102,8 +114,11 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
     (() => axios.post(`${options.baseUrl}/auth/token/refresh/`, {}, { withCredentials: true }));
   const onSessionExpired = options.onSessionExpired ?? defaultSessionExpired;
   const onAccountInactive = options.onAccountInactive ?? defaultAccountInactive;
+  const fetchCsrf =
+    options.fetchCsrf ?? (() => axios.get(`${options.baseUrl}/auth/csrf/`, { withCredentials: true }));
 
   let refreshInFlight: Promise<unknown> | null = null;
+  let csrfInFlight: Promise<unknown> | null = null;
 
   instance.interceptors.request.use((config) => {
     const headers = config.headers;
@@ -123,6 +138,24 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
     (res) => res,
     async (error: AxiosError) => {
       const original = error.config as RetriableConfig | undefined;
+      if (original && !original._csrfRetry && isCsrfFailure(error)) {
+        original._csrfRetry = true;
+        if (!csrfInFlight) {
+          csrfInFlight = fetchCsrf().finally(() => {
+            csrfInFlight = null;
+          });
+        }
+        try {
+          await csrfInFlight;
+        } catch {
+          return Promise.reject(error);
+        }
+        const token = readCookie("csrftoken");
+        if (!token) return Promise.reject(error);
+        original.headers.set("X-CSRFToken", token);
+        original.headers.delete("X-Request-ID");
+        return instance(original);
+      }
       if (error.response?.status === 401 && isInactive(error)) {
         onAccountInactive();
         return Promise.reject(error);

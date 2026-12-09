@@ -1,0 +1,127 @@
+/**
+ * FE-QA-002: the 18 roles of ROLE_AND_PERMISSION_MATRIX §2 as seeded by `tests/roles/seed_roles.py`, and what
+ * each should see according to the matrix (§3 workspaces, §4.1/§5.1 org capabilities and navigation, §4.2
+ * moderation, §4.3 console capabilities).
+ * Expectations are written from the matrix, not from `src/lib/permissions`, so the suite checks the code and the
+ * real backend against the document.
+ */
+import en from "../../src/messages/en.json";
+
+export const PASSWORD = "Role-E2E-pass-91!";
+export const ORG_ID = "e2e00000-0000-4000-8000-000000000001";
+export const OTHER_ORG_ID = "e2e00000-0000-4000-8000-000000000002";
+export const W = `/w/${ORG_ID}`;
+
+/** Seeded people (lead names and listing titles) the journeys look for. */
+export const SEED = {
+  agentLead: "Consumer Zara",
+  freelanceLead: "Seller Bilal",
+  unassignedLead: "Walkin Waleed",
+  agentListing: "E2E 10 Marla House, DHA Phase 6",
+  freelanceListing: "E2E Shop, Gulberg III",
+};
+
+/** Ready WS-ORG items (nav.ts `ready: true`); unbuilt Analytics, AI assistant and Billing aren't checked. */
+export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "team" | "routing" | "settings";
+const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "team", "routing", "settings"];
+
+/** Org pages and the refusal each shows (its `noAccess.title`) to someone without the capability. */
+export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: string; refusal: string }> = {
+  inbox: { path: `${W}/inbox`, refusal: en.inbox.noAccess.title },
+  leads: { path: `${W}/leads`, refusal: en.leadList.noAccess.title },
+  pipeline: { path: `${W}/pipeline`, refusal: en.pipeline.noAccess.title },
+  tasks: { path: `${W}/tasks`, refusal: en.tasks.noAccess.title },
+  calendar: { path: `${W}/calendar`, refusal: en.calendar.noAccess.title },
+  team: { path: `${W}/team`, refusal: en.teamPage.noAccess.title },
+  routing: { path: `${W}/routing`, refusal: en.routing.noAccess.title },
+  settings: { path: `${W}/settings`, refusal: en.settingsHub.noAccess.title },
+};
+
+/** Console pages checked per platform role (§5.2). */
+export type AdminPage =
+  | "users" | "organizations" | "agents" | "admins" | "properties" | "verification" | "fraud"
+  | "ai" | "aiCosts" | "aiKillSwitches" | "compliance" | "config" | "auditEvents";
+export const ADMIN_PAGES: Record<AdminPage, string> = {
+  users: "/admin/users",
+  organizations: "/admin/organizations",
+  agents: "/admin/agents",
+  admins: "/admin/admins",
+  properties: "/admin/properties",
+  verification: "/admin/verification",
+  fraud: "/admin/fraud",
+  ai: "/admin/ai",
+  aiCosts: "/admin/ai/costs",
+  aiKillSwitches: "/admin/ai/kill-switches",
+  compliance: "/admin/compliance",
+  config: "/admin/system/config",
+  auditEvents: "/admin/audit-events",
+};
+const ADMIN_ALL = Object.keys(ADMIN_PAGES) as AdminPage[];
+
+export const TEXT = {
+  noWorkspace: en.workspace.noAccessTitle,
+  noConsole: en.workspace.consoleTitle,
+  sectionDenied: en.admin.denied.title,
+  moderationGlobalOnly: en.moderation.global.title,
+  primaryNav: en.workspace.shell.primaryNav,
+  orgNav: en.workspace.nav as Record<OrgNav, string>,
+};
+
+export type Role = {
+  code: string;
+  label: string;
+  phone: string;
+  /** Where sign-in lands (pathname). */
+  landing: string;
+  /** WS-ORG: nav items shown; the other ready items must be absent and their pages refused. */
+  orgNav?: OrgNav[];
+  /** Leads the role sees on the Leads list, and those it must not see. */
+  leads?: { sees: string[]; hidden: string[] };
+  /** Platform console: pages the role opens; the other checked pages show the section refusal. */
+  admin?: AdminPage[];
+  /** Moderation: "global" (all queues), "market" (listing queue only), or none (refused). */
+  moderation?: "global" | "market";
+};
+
+const phone = (n: number) => `+9230055501${String(n).padStart(2, "0")}`;
+const STAFF_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "team", "routing"];
+const AGENT_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings"];
+const ALL_LEADS = { sees: [SEED.agentLead, SEED.freelanceLead, SEED.unassignedLead], hidden: [] };
+
+export const ROLES: Role[] = [
+  { code: "R-CON", label: "consumer", phone: phone(11), landing: "/client" },
+  { code: "R-PSL", label: "private seller", phone: phone(12), landing: "/client" },
+  { code: "R-OWN", label: "owner", phone: phone(1), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
+  { code: "R-OAD", label: "org admin", phone: phone(3), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
+  { code: "R-TMG", label: "team manager", phone: phone(4), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
+  { code: "R-SMG", label: "sales manager", phone: phone(5), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
+  { code: "R-CRM", label: "CRM operator", phone: phone(6), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
+  {
+    code: "R-AGT", label: "agent", phone: phone(7), landing: W, orgNav: AGENT_NAV,
+    leads: { sees: [SEED.agentLead], hidden: [SEED.freelanceLead, SEED.unassignedLead] },
+  },
+  {
+    code: "R-FRL", label: "freelance agent", phone: phone(8), landing: W, orgNav: AGENT_NAV,
+    leads: { sees: [SEED.freelanceLead], hidden: [SEED.agentLead, SEED.unassignedLead] },
+  },
+  { code: "R-VWR", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings"] },
+  // `/w/me` isn't built: a solo agent still lands on the legacy agent dashboard (workspaces.ts BUILT).
+  { code: "R-SOLO", label: "solo agent", phone: phone(10), landing: "/agent" },
+  { code: "R-MOD", label: "market moderator", phone: phone(13), landing: "/moderation", moderation: "market" },
+  { code: "R-SA", label: "super admin", phone: phone(14), landing: "/admin", admin: ADMIN_ALL, moderation: "global" },
+  {
+    code: "R-OPS", label: "operations admin", phone: phone(15), landing: "/admin", moderation: "global",
+    admin: ["users", "organizations", "agents", "properties", "verification", "fraud", "aiCosts", "aiKillSwitches", "config", "auditEvents"],
+  },
+  { code: "R-AIA", label: "AI admin", phone: phone(16), landing: "/admin", admin: ["ai", "aiCosts", "aiKillSwitches"] },
+  {
+    code: "R-CMP", label: "compliance admin", phone: phone(17), landing: "/admin", moderation: "global",
+    admin: ["users", "organizations", "agents", "verification", "fraud", "compliance", "auditEvents"],
+  },
+  { code: "R-BIL", label: "billing admin", phone: phone(18), landing: "/admin", admin: ["organizations", "aiCosts"] },
+  { code: "R-SUP", label: "support admin", phone: phone(19), landing: "/admin", admin: ["users", "organizations", "agents"] },
+];
+
+export const ADMIN_PAGE_LIST = ADMIN_ALL;
+export const ORG_NAV_LIST = ORG_NAV_ALL;
+export const authFile = (role: Role) => `test-results/.roles-auth/${role.code}.json`;

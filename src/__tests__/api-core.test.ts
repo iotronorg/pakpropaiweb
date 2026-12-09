@@ -218,6 +218,63 @@ describe("interceptor pipeline", () => {
     expect(worksSignedOut("/w/org/leads", "")).toBe(false);
   });
 
+  describe("CSRF refusal (KI-FE-135)", () => {
+    const CSRF_403 = { status: 403, data: { detail: "CSRF Failed: CSRF cookie not set.", error_info: { status: 403, code: "permission_denied", message: "x" } } };
+
+    function csrfClient(respond: (n: number) => { status: number; data?: unknown }, fetchCsrf: jest.Mock) {
+      const seen: Seen[] = [];
+      let n = 0;
+      const adapter: AxiosAdapter = async (cfg) => {
+        seen.push({ url: cfg.url, headers: AxiosHeaders.from(cfg.headers).toJSON() });
+        const r = respond(n++);
+        const response = { status: r.status, statusText: "", data: r.data ?? {}, headers: {}, config: cfg };
+        if (r.status >= 400) throw new AxiosError("fail", "ERR_BAD_RESPONSE", cfg, {}, response);
+        return response;
+      };
+      const client = axios.create({ adapter });
+      installInterceptors(client, { baseUrl: "http://api", refresh: jest.fn(), onSessionExpired: jest.fn(), fetchCsrf });
+      return { client, seen };
+    }
+
+    it("fetches the cookie once and replays the write with the new token", async () => {
+      const fetchCsrf = jest.fn().mockImplementation(async () => {
+        document.cookie = "csrftoken=fresh456";
+      });
+      const { client, seen } = csrfClient((n) => (n === 0 ? CSRF_403 : { status: 200 }), fetchCsrf);
+      const res = await client.patch("/organizations/me/", { name: "x" });
+      expect(res.status).toBe(200);
+      expect(fetchCsrf).toHaveBeenCalledTimes(1);
+      expect(seen).toHaveLength(2);
+      expect(seen[0]!.headers["X-CSRFToken"]).toBeUndefined();
+      expect(seen[1]!.headers["X-CSRFToken"]).toBe("fresh456");
+      expect(seen[1]!.headers["X-Request-ID"]).not.toBe(seen[0]!.headers["X-Request-ID"]);
+    });
+
+    it("replays only once, and not when no cookie could be set", async () => {
+      const always = jest.fn().mockImplementation(async () => {
+        document.cookie = "csrftoken=still-bad";
+      });
+      const a = csrfClient(() => CSRF_403, always);
+      await expect(a.client.post("/leads/", {})).rejects.toBeInstanceOf(AxiosError);
+      expect(always).toHaveBeenCalledTimes(1);
+      expect(a.seen).toHaveLength(2);
+
+      document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      const throttled = jest.fn().mockRejectedValue(new AxiosError("429"));
+      const b = csrfClient(() => CSRF_403, throttled);
+      await expect(b.client.post("/leads/", {})).rejects.toBeInstanceOf(AxiosError);
+      expect(b.seen).toHaveLength(1);
+    });
+
+    it("other 403s are answers, not retried", async () => {
+      const fetchCsrf = jest.fn();
+      const { client, seen } = csrfClient(() => ({ status: 403, data: { detail: "You do not have permission to perform this action." } }), fetchCsrf);
+      await expect(client.post("/leads/", {})).rejects.toBeInstanceOf(AxiosError);
+      expect(fetchCsrf).not.toHaveBeenCalled();
+      expect(seen).toHaveLength(1);
+    });
+  });
+
   it("creates UUID idempotency keys", () => {
     expect(newIdempotencyKey()).toMatch(/^[0-9a-f-]{36}$/);
   });

@@ -10,12 +10,19 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Specs mock the API in the browser (`tests/support/api.ts`), and server-side
  * reads go to `tests/support/public-api.mjs`, so no backend is needed. A reused
- * `next dev` must have been started with API_INTERNAL_URL for the listing spec. Signed-in specs against a real backend belong to FE-QA-002.
+ * `next dev` must have been started with API_INTERNAL_URL for the listing spec.
+ *
+ * FE-QA-002 role suites (`tests/roles`) run only with E2E_ROLES=1, against a real backend seeded by
+ * `tests/roles/seed_roles.py` (recipe: TESTING_STATUS session 45). They replace the mock projects:
+ *   E2E_ROLES=1 npx playwright test           (a reused `next dev` must point at that backend)
  */
 const PORT = 3000;
 const BASE_URL = `http://localhost:${PORT}`;
 const production = process.env.E2E_SERVER === "start";
 const PUBLIC_API_PORT = 3999;
+const roles = process.env.E2E_ROLES === "1";
+/** The real backend for the role suites; the browser reaches it through NEXT_PUBLIC_API_URL. */
+const ROLES_API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
 
 /** Cookies and storage every project starts with: cookie banner already answered. */
 function startState(locale?: string) {
@@ -40,9 +47,18 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
   },
-  projects: [
+  projects: roles ? [
+    { name: "roles-setup", testMatch: "**/roles/auth.setup.ts", use: { ...devices["Desktop Chrome"], storageState: startState() } },
+    {
+      name: "roles",
+      testMatch: "**/roles/**/*.spec.ts",
+      dependencies: ["roles-setup"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ] : [
     {
       name: "desktop",
+      testIgnore: "**/roles/**",
       use: { ...devices["Desktop Chrome"], storageState: startState() },
     },
     {
@@ -63,7 +79,15 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], locale: "ar", storageState: startState("ar") },
     },
   ],
-  webServer: [
+  webServer: roles ? [
+    {
+      command: production ? `npm run start -- -p ${PORT}` : "npm run dev",
+      url: BASE_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { API_INTERNAL_URL: ROLES_API.replace("localhost", "127.0.0.1") },
+    },
+  ] : [
     // Server-rendered public pages read the API on the server: they get this mock (FE-PUB-002).
     {
       command: `node tests/support/public-api.mjs`,

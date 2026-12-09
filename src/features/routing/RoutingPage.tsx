@@ -52,7 +52,7 @@ export function RoutingPage({ orgId }: { orgId: string }) {
   if (!caps.has("routing.view")) {
     return (
       <div className="mx-auto max-w-4xl p-4 md:p-6">
-        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} headingLevel={1} />
       </div>
     );
   }

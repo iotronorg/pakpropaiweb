@@ -62,7 +62,7 @@ export function LeadsPage({ orgId }: { orgId: string }) {
   if (!caps.has("leads.view_all") && !caps.has("leads.view_assigned")) {
     return (
       <div className="mx-auto max-w-5xl p-4 md:p-6">
-        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} headingLevel={1} />
       </div>
     );
   }

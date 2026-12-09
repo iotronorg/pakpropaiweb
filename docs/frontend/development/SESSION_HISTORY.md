@@ -1294,3 +1294,31 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑QA‑004 complete and verified; no servers left running; session 44 uncommitted (owner commits).
 
 **Next session starts with:** FE‑QA‑002 (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 45 — 2026‑12‑09
+
+**Objective:** resume after session 44; next P0 task FE‑QA‑002 (role E2E suites against the real backend).
+
+**Starting state:** HEAD `9835a86` ("session 44 completed" — all of session 44 committed), clean tree. DEVELOPMENT_STATUS still said session 44 and backend s49 were uncommitted (corrected). Backend `pakpropai` @ `a38dc00`: s49 committed as `719f23d`; `977ca0e`/`a38dc00` changed README, `.env.example`, the seed command and a dependency pin — no API change, `openapi.yaml` still current. Docker Desktop was stopped (started for the isolated stack).
+
+**Tasks worked on / completed:** FE‑QA‑002 — completed.
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `tests/roles/{roles.ts,auth.setup.ts,roles.spec.ts,seed_roles.py,e2e_settings.py}`.
+
+**Files modified:** `playwright.config.ts` (opt‑in `roles-setup`/`roles` projects; default projects ignore `tests/roles`), `.gitignore` (`test-results/`, `playwright-report/`), `src/app/providers.tsx`, `src/lib/api/interceptors.ts`, `src/__tests__/api-core.test.ts`, 12 pages' refusal states (`src/features/{inbox/InboxPage,leads/LeadsPage,leads/LeadDetailPage,pipeline/PipelinePage,tasks/TasksPage,calendar/CalendarPage,listings/ListingsPage,team/TeamPage,routing/RoutingPage,settings/SettingsPage,settings/WhatsAppSettingsPage,onboarding/SetupGuidePage}.tsx`); docs: DEVELOPMENT_STATUS, DEVELOPMENT_ROADMAP, DEVELOPMENT_TASKS, IMPLEMENTATION_LOG, TESTING_STATUS, KNOWN_ISSUES, ARCHITECTURE_DECISIONS (FE‑ADR‑062), SESSION_HISTORY, `FRONTEND_BACKEND_GAP_ANALYSIS.md` (v1.16, FBG‑126), `FRONTEND_DOCUMENTATION_CHANGELOG.md`.
+
+**Bugs fixed:** KI‑FE‑134 refused pages had no `<h1>` (Low, a11y); KI‑FE‑135 the CSRF cookie could be lost to the backend's anonymous limit and the next write refused with no recovery (Medium) — start‑up asks only when the cookie is missing, CSRF‑refused writes fetch it once and replay.
+
+**Tests executed:** TESTING_STATUS session 45 — role suites 265/265 on `next start` (final, stock anonymous limit) and on `next dev`; mutation checks fail as expected; Jest 860/860; tsc; lint 0; api:check; build; default E2E 851 + 1 skip with 3 a11y timeouts that passed rerun alone.
+
+**Decisions:** FE‑ADR‑062 (role suites: real seeded backend, opt‑in, expectations written from the matrix, backend refusals with positive controls). No owner decision needed; backend gap FBG‑126 recorded only (standing rule).
+
+**Problems encountered:** the backend's real limits shaped the harness — sign‑in 100/h per network (hit after five runs), per‑user 120/min (the owner's pages on `next start`), refresh‑token rotation after the 15‑min access cookie expired (each test restarts from the saved cookies) → test‑only settings overlay `e2e_settings.py`; `networkidle` never arrives on live pages (inbox) → best‑effort; refusal titles weren't headings (that was KI‑FE‑134); the CSRF flake turned out to be FBG‑126. Daphne in the image can't be stopped with `pkill`/`kill` (use Python `os.kill`).
+
+**Blockers:** none.
+
+**Stopped at:** FE‑QA‑002 complete and verified; `fecheck` stack removed; no servers left running; backend repo untouched; session 45 uncommitted (owner commits). `test-results/.last-run.json` restored to its committed content.
+
+**Next session starts with:** FE‑FOUND‑023 (P2), then FE‑ADMIN‑010, FE‑PUB‑005 (see DEVELOPMENT_STATUS "Exact next action"). FE‑QA‑005/006 need the owner.

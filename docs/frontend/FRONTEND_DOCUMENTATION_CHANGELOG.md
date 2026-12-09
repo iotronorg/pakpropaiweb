@@ -9,6 +9,11 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-09 — Frontend session 45: role suites against the real backend
+
+- Gap analysis v1.16: new **FBG‑126** (P2, Enhancement): `GET auth/csrf/` is unauthenticated, so the 30/min anonymous limit per network address applies to it; when exhausted, pages get no CSRF cookie and the next write is refused. Frontend mitigation KI‑FE‑135 (ask only when missing; fetch and replay once after a CSRF refusal). Backend baseline updated to `a38dc00` (session 49 committed as `719f23d`; later commits changed no API).
+- No specification change: FE‑QA‑002's role suites check the code and the backend against ROLE_AND_PERMISSION_MATRIX as written, and found them in agreement for all 18 roles.
+
 ## 2026-12-08 — Frontend session 43: backend session 49 adopted
 
 - Gap analysis v1.14: FBG‑110…124 adopted in the frontend (FE‑ADMIN‑011, FE‑ADMIN‑012, FE‑FOUND‑024; client regenerated from the session‑49 schema). New **FBG‑125** (P3, schema only): the AI overview's four breakdowns are missing from the exported schema because one field instance is shared by five keys.

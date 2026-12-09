@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑08 (session 44; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑09 (session 45; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -813,3 +813,27 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 | Build | `npm run build` | ✔ (after the last change) |
 | E2E full, production server | `E2E_SERVER=start npx playwright test` | ✔ 854 passed, 1 legacy skip (4.8 min; run before the last change, which touched Sentry options only — Sentry is off without a DSN; security sweep rerun after it, 61/61) |
 | Not covered | — | Cookies were reviewed in the backend code (`apps/users/views.py`: HttpOnly, Secure when not DEBUG, SameSite=Lax), not observed on a deployed https host (FE‑QA‑005). CSP violation reporting endpoint (none configured). Session Replay URL scrubbing (KI‑FE‑130, open). Legacy pages other than the deals checkout were grepped for sinks only |
+
+
+### Session 45 — FE‑QA‑002 role suites against the real backend
+
+**Recipe (repeatable):** backend `pakpropai` @ `a38dc00`, repo mounted **read‑only**; test data only; torn down afterwards.
+1. `docker network create fecheck`; `fecheck-db` = `pakpropai-test-db:geo` (POSTGRES_DB/USER/PASSWORD `realtron`; wait for "init process complete"); `fecheck-redis` = `redis:7-alpine`.
+2. Env file in the scratchpad: `DJANGO_SETTINGS_MODULE=config.settings.dev`, a throw‑away `SECRET_KEY`, `DEBUG=True`, `ALLOWED_HOSTS=*`, `DATABASE_URL=postgres://realtron:realtron@fecheck-db:5432/realtron`, `REDIS_URL=redis://fecheck-redis:6379/0`, `PYTHONPATH=/app`, dead proxy `HTTP(S)_PROXY=http://127.0.0.1:9` with `NO_PROXY=fecheck-db,fecheck-redis,localhost,127.0.0.1`.
+3. `docker run -d --name fecheck-web --network fecheck --env-file <env> -v <pakpropai>:/app:ro -v <pakpropaiweb>/tests/roles:/seed:ro --tmpfs /app/media -p 127.0.0.1:8000:8000 -w /app pakpropai-test:dev sleep infinity`; `docker exec fecheck-web python manage.py migrate --noinput`; seed: `docker exec fecheck-web python manage.py shell -c "exec(open('/seed/seed_roles.py').read())"` ("roles seeded: 20 accounts").
+4. Server with the test overlay: `docker exec -d -e PYTHONPATH=/app:/seed -e DJANGO_SETTINGS_MODULE=e2e_settings fecheck-web sh -c "daphne -b 0.0.0.0 -p 8000 config.asgi:application > /tmp/daphne.log 2>&1"` (check: the `access_token` cookie from `auth/login/` has `Max-Age=10800`). The image has no `pkill`/`kill`: stop daphne with `python -c "import os,signal; os.kill(<pid>, signal.SIGTERM)"`.
+5. Frontend: `.env` `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`; `E2E_ROLES=1 npx playwright test` (dev) or `npm run build && E2E_ROLES=1 E2E_SERVER=start npx playwright test --workers=4` (no server already on :3000).
+6. Teardown: `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`.
+
+| Check | Command | Result |
+|---|---|---|
+| Sign‑in, 18 roles | `E2E_ROLES=1 npx playwright test --project=roles-setup` | ✔ 18/18 sign in through `/login` with a password and land per matrix §3 (org roles `/w/<org>`, consumer and private seller `/client`, solo agent legacy `/agent`, market moderator `/moderation`, six platform admins `/admin`) |
+| Role suite, `next dev` | `E2E_ROLES=1 npx playwright test --workers=4` | First run 247/265: 17 refusals failed because a refused page had no heading (**KI‑FE‑134**, fixed) and one owner write hit a CSRF race in the test helper. Then ✔ 265/265 (5.4 min) with stock backend limits |
+| Mutation checks | expectations changed on purpose (viewer given Leads; agent expected to see the unassigned lead) | ✔ the nav, leads‑page and lead‑scope tests failed as they should; expectations restored |
+| Backend checks, repeated | `--grep "backend\|console is refused" --repeat-each=3` | ✔ 102/102 |
+| Role suite, `next start` | `E2E_ROLES=1 E2E_SERVER=start npx playwright test --workers=4` | Stock limits: 243/265 — the sign‑in limit (100/h per network) after several runs, the per‑user 120/min limit (owner pages answered 429) and refresh‑token rotation after the 15‑min access cookie expired (later tests on "Sign in") → `tests/roles/e2e_settings.py` overlay. Then intermittent "CSRF Failed: CSRF cookie not set" (2–3 per run): **`auth/csrf/` answered 429 628 times of ~2,260** — the anonymous 30/min limit (**FBG‑126**, **KI‑FE‑135**, app fixed). Final, after the fix and rebuild, anonymous limit **not** raised: ✔ **265/265** (3.8 min); `auth/csrf/` called 36 times, 0 refused |
+| Unit/component tests | `npx jest` | ✔ 73 suites, 860/860 (857 before: three `api-core` CSRF replay tests — replay once with the fresh token, no second replay, no replay without a cookie, other 403s not retried) |
+| Type check / lint / drift | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 916 files |
+| Build | `npm run build` | ✔ (after the last change) |
+| E2E default (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | 851 passed, 1 legacy skip, 3 timeouts in `tests/a11y` (mobile not‑found `/admin/verification/7`, RTL data‑fails `/admin/ai/costs`, desktop skip link `/w/:org/routing`) → rerun alone ✔ 9/9 (the 4‑worker flakiness noted in session 43) |
+| Not covered | — | Role‑specific writes beyond organization settings (pipeline moves, assignment, console actions); `/w/me` (not built); mobile and RTL for role suites (desktop only); CI (needs a backend, FE‑QA‑005); the overlay's raised request/sign‑in limits and token lifetime (the real limits are tested by the backend and FE‑QA‑004) |

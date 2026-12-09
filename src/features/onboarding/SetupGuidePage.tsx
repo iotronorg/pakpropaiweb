@@ -26,7 +26,7 @@ export function SetupGuidePage({ orgId }: { orgId: string }) {
   if (!caps.has("org.settings")) {
     return (
       <div className="mx-auto max-w-3xl p-4 md:p-6">
-        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} />
+        <EmptyState icon={<Lock />} title={t("noAccess.title")} description={t("noAccess.body")} headingLevel={1} />
       </div>
     );
   }
