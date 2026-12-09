@@ -21,7 +21,10 @@ import {
   Building2,
   ClipboardCheck,
   Coins,
+  Cpu,
   FileBarChart,
+  FileCode,
+  FileScan,
   FileSearch,
   FileText,
   Gauge,
@@ -36,6 +39,7 @@ import {
   TrendingUp,
   UserCog,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { Capability } from "@/lib/permissions/matrix";
@@ -101,10 +105,14 @@ export type AdminNavKey =
   | "agents"
   | "listings"
   | "verification"
+  | "documents"
   | "fraud"
   | "moderation"
   | "aiOverview"
   | "aiTraces"
+  | "aiPrompts"
+  | "aiModels"
+  | "aiTools"
   | "aiCosts"
   | "aiKillSwitches"
   | "screenings"
@@ -143,6 +151,8 @@ export type AdminNavItem = {
   need: Capability | "moderation";
   /** Only this exact path is "current" (a deeper page has its own item). */
   exact?: boolean;
+  /** A deeper path with its own item: not "current" here. */
+  except?: string;
   /** Opens another workspace. */
   external?: boolean;
 };
@@ -167,7 +177,8 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
     group: "marketplace",
     items: [
       { key: "listings", href: "/admin/properties", icon: Home, need: "admin.listings.lifecycle" },
-      { key: "verification", href: "/admin/verification", icon: BadgeCheck, need: "admin.verification" },
+      { key: "verification", href: "/admin/verification", icon: BadgeCheck, need: "admin.verification", except: "/admin/verification/documents" },
+      { key: "documents", href: "/admin/verification/documents", icon: FileScan, need: "admin.verification" },
       { key: "fraud", href: "/admin/fraud", icon: ShieldAlert, need: "admin.fraud" },
       { key: "moderation", href: "/moderation", icon: ShieldCheck, need: "moderation", external: true },
     ],
@@ -177,6 +188,9 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
     items: [
       { key: "aiOverview", href: "/admin/ai", icon: Bot, need: "admin.ai.ops", exact: true },
       { key: "aiTraces", href: "/admin/ai/traces", icon: ListTree, need: "admin.ai.ops" },
+      { key: "aiPrompts", href: "/admin/ai/prompts", icon: FileCode, need: "admin.ai.ops" },
+      { key: "aiModels", href: "/admin/ai/models", icon: Cpu, need: "admin.ai.ops" },
+      { key: "aiTools", href: "/admin/ai/tools", icon: Wrench, need: "admin.ai.ops" },
       { key: "aiCosts", href: "/admin/ai/costs", icon: Coins, need: "admin.ai.costs" },
       { key: "aiKillSwitches", href: "/admin/ai/kill-switches", icon: OctagonPause, need: "admin.ai.kill_switch" },
     ],
@@ -229,5 +243,6 @@ export function visibleAdminNav(can: (need: AdminNavItem["need"]) => boolean) {
 }
 
 export function isCurrent(pathname: string, item: AdminNavItem): boolean {
+  if (item.except && matches(pathname, item.except)) return false;
   return item.exact ? pathname === item.href : matches(pathname, item.href);
 }

@@ -194,7 +194,8 @@ function Alerts() {
   const hrefOf = (a: FraudAlert): string | null => {
     if (a.type === "verification" && canVerification) return `/admin/verification/${encodeURIComponent(a.id)}`;
     if (a.type === "property" && canListings) return `/admin/properties/${encodeURIComponent(a.id)}`;
-    return null; // document scans: no console page yet (SCR-ADM-014)
+    if (a.type === "document_scan" && canVerification && /^\d+$/.test(a.id)) return `/admin/verification/documents/${a.id}`;
+    return null;
   };
 
   if (alerts.isPending) return <Skeleton className="h-48 w-full" />;
@@ -244,11 +245,12 @@ function Alerts() {
   );
 }
 
-function FraudCheck() {
+/** Also on the verification review (FE-ADMIN-013), started with what the request says. */
+export function FraudCheck({ initial = "" }: { initial?: string }) {
   const t = useTranslations("admin.fraud.check");
   const tu = useTranslations("ui");
   const check = useFraudCheck();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial.slice(0, MAX_QUERY));
   const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<FraudCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);

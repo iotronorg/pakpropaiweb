@@ -1,7 +1,8 @@
 /**
  * Smoke: the public listing page (FE-PUB-002), server-rendered from `tests/support/public-api.mjs`.
  * Visitors see the listing, other addresses redirect to the slug, unknown listings are 404, and a
- * signed-in manager opening a non-public listing by id sees its status.
+ * signed-in manager opening a non-public listing by id sees its status. FE-PUB-005: a signed-in visitor
+ * messages the lister and lands in the conversation.
  */
 import { expect, test } from "@playwright/test";
 import { expectDirection, expectNoHorizontalScroll, mockApi, msg, signIn, watchErrors } from "../support/api";
@@ -66,5 +67,27 @@ test("a signed-in manager opening a non-public listing by id sees its status and
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link")).toHaveAttribute("href", `/w/${ORG_ID}/listings/${PRIVATE_ID}`);
   await expectNoHorizontalScroll(page);
+  errors.expectClean();
+});
+
+test("a signed-in visitor messages the lister and lands in the conversation (FE-PUB-005)", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await signIn(page, { role: null });
+  let sent: Record<string, unknown> | null = null;
+  await page.route("**/api/v1/enquiries/", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 201, json: { id: "thread-1", side: "user", kind: "organization", status: "open", listing: ID, subject: "Corner house", requirement: {}, preferred_channel: "in_app", counterpart: { name: null, phone: null }, unread: false, sharing: true, contacts_shared: false, blocked: false, created_at: "2026-12-09T10:00:00Z", last_message_at: "2026-12-09T10:00:00Z", organization_id: null } });
+  });
+  await page.goto(`/listings/${SLUG}`);
+  await page.getByRole("button", { name: msg(info, "publicListing.contact.button") }).click();
+  const dialog = page.getByRole("dialog", { name: msg(info, "publicListing.contact.title") });
+  await expect(dialog.getByRole("button", { name: msg(info, "publicListing.contact.send") })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: msg(info, "publicListing.contact.send") }).click();
+  await expect(page).toHaveURL(/\/threads\/thread-1$/);
+  expect(sent).toMatchObject({ listing_id: ID, contact_consent: true, preferred_channel: "in_app" });
   errors.expectClean();
 });

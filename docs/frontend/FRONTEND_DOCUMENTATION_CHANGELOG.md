@@ -9,6 +9,13 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-09 — Frontend session 48: Phase 7b split; documents read by OCR
+
+- Gap analysis v1.17: new **FBG‑127** (P3, Enhancement): `GET verification/documents/` is unpaged; `registration_number` and `issue_date` are correctable but not in the scan answer; the `review_status` filter is missing from the schema. Frontend workaround KI‑FE‑136.
+- Screen inventory: SCR‑ADM‑014 built (FE‑ADMIN‑013); SCR‑ADM‑013 now links documents, runs the fraud check and shows the certificate.
+- Phase 7b (FE‑ADMIN‑008) split into FE‑ADMIN‑013…020 in the development task tracker (no specification change).
+- Screen inventory: SCR‑ADM‑022 prompts, 023 models & prices, 024 tools built (FE‑ADMIN‑014). No new gap: the ops catalogue reads are fully typed in the schema.
+
 ## 2026-12-09 — Frontend session 45: role suites against the real backend
 
 - Gap analysis v1.16: new **FBG‑126** (P2, Enhancement): `GET auth/csrf/` is unauthenticated, so the 30/min anonymous limit per network address applies to it; when exhausted, pages get no CSRF cookie and the next write is refused. Frontend mitigation KI‑FE‑135 (ask only when missing; fetch and replay once after a CSRF refusal). Backend baseline updated to `a38dc00` (session 49 committed as `719f23d`; later commits changed no API).

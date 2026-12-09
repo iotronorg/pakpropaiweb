@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑09 (session 45; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑09 (session 48; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -852,3 +852,61 @@ Backend `pakpropai` @ `9432c15` (s94: graphify output only; no API change beyond
 | Console smoke, production server | `E2E_SERVER=start npx playwright test tests/smoke/admin-orgs.spec.ts tests/smoke/admin-ai.spec.ts` | ✔ 12/12 (desktop, mobile‑375, RTL; members card, "Make owner: Ayesha Admin", Companies House field for a GB agent; axe after each) |
 | E2E default (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **854 passed**, 1 legacy skip (the 3 a11y timeouts of session 45 did not recur) |
 | Not covered | — | FE‑ADMIN‑010 against the live backend (members, transfer, Companies House were checked with mocks; contracts read in the backend code — the registry call needs network to Companies House, which the stack blocks); the realtime manager's confirm path in Safari/Firefox (Chromium only); role suites in RTL/mobile |
+
+### Session 47 — FE‑PUB‑005
+
+Backend `pakpropai` @ `9432c15`. Live check on the isolated `fecheck` stack (recipe session 45 steps 1–4, 6; read‑only mount, test data only, torn down afterwards), Chromium via a Playwright script on `next dev`, the seed's only public listing (a private seller's, `…000000003`).
+
+| Check | Command | Result |
+|---|---|---|
+| Live: consumer (`+923005550111`) messages the lister | sign in, `/listings/{id}` → "Message the lister" → consent → send | ✔ `POST enquiries/` **201** with an Idempotency‑Key → `/threads/{id}` (the conversation page shows the listing title). Sent again: **200**, same conversation |
+| Live: private seller (`+923005550112`) on their own listing | same | ✔ **409** `error_info.code = "enquiry.own_listing"` → "This is your listing. Messages from buyers reach you in your inbox."; no form left |
+| Unit/component | `npx jest` | ✔ 74 suites, **878/878** (+10 `contact-lister`: no request until opened, inline sign‑in without an h1, validation and consent, body + key, same key on retry / new key on a changed body, six refusals, field error; axe) |
+| Type check / lint / drift | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 920 files |
+| Build | `npm run build` | ✔ (after the last change) |
+| Listing smoke, production server | `E2E_SERVER=start npx playwright test tests/smoke/listing.spec.ts` | ✔ 15/15 (new: signed‑in visitor sends and lands on `/threads/thread-1`, desktop / 375 px / RTL, axe on the open dialog and after) |
+| E2E default (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **857 passed**, 1 legacy skip |
+| Not covered | — | the signed‑out path live (the WhatsApp code can't be received on the stack; unit‑tested with mocks); refusals other than `own_listing` live (unit‑tested from the backend's codes); role suites not re‑run (no permission or navigation change) |
+
+### Session 48 — FE‑ADMIN‑013
+
+Backend `pakpropai` @ `9432c15`. Start of session: session 47's work re‑checked (`tsc` clean, `contact-lister` 10/10). Live check on the isolated `fecheck` stack (recipe session 45 steps 1–4, 6; backend mounted read‑only, test data only — three scans and one waiting request from a scratchpad seed — torn down afterwards), Chromium via a Playwright script on `next dev`, signed in as the compliance admin (`+923005550117`).
+
+| Check | Command | Result |
+|---|---|---|
+| Unit — new suite | `npx jest src/__tests__/admin-documents.test.tsx` | ✔ 9/9 (helpers; list filters/paging/axe; detail confidence, masked ID, confirm with only the corrected field, reject note, own‑document and already‑reviewed refusals, link to a request, 404; review: link an unlinked document, fraud check prefill and run, certificate ready/being made) |
+| Unit — affected | `npx jest src/__tests__/admin-` | ✔ 101/101 (`admin-console` nav lists "documents"; `admin-fraud` scanned documents now link) |
+| Unit — full | `npx jest` | ✔ 75 suites, **887/887** |
+| Type check / lint / schema | `npx tsc --noEmit -p .`; `npm run lint`; `npm run api:check` | ✔ / ✔ 0 problems / ✔ client matches `openapi.yaml` (920 files) |
+| Build | `npm run build` | ✔ (routes `/admin/verification/documents`, `/admin/verification/documents/[id]`) |
+| Smoke | `npx playwright test tests/smoke/admin-documents.spec.ts tests/smoke/admin-listings.spec.ts` | ✔ 9/9 (desktop, 375 px, RTL). First run: 6 failures — the confirmation was lost when the review form unmounted before `mutate`'s callback (fixed: `mutateAsync`), and the listings smoke's `getByText("Ali Khan")` also matched the new fraud‑check box (made exact) |
+| a11y sweep, new routes | `npx playwright test tests/a11y -g documents` | ✔ 15/15 (empty, failing, not found, skip link × 3 projects). Before that the unit axe check found a duplicate landmark name (fixed) |
+| E2E default (mocks), dev server | `npx playwright test` | ✘ 24 failures, all `tests/a11y/keyboard.spec.ts` (+1 listing smoke that passed rerun): the Tab walk reaches Next's dev‑tools button (`<nextjs-portal>`), which exists only under `next dev`. Not a product defect — earlier sessions ran the suite on `next start`. (This session's first reading "851 passed" was wrong: the exit code was `tail`'s; caught from `.last-run.json`) |
+| E2E default (mocks), production server | `npm run build && E2E_SERVER=start npx playwright test --workers=4` | ✔ **876 passed**, 1 legacy skip, exit 0 |
+| Live: list | `/admin/verification/documents` | ✔ `GET documents/?review_status=pending` 200 → "3 documents"; no ID number shown |
+| Live: confirm with a correction | `/admin/verification/documents/1`, owner name changed → "Confirm with corrections" | ✔ `POST …/1/review/` **200** → "Reading confirmed with 1 correction.", "Corrected" badge; database: `confirmed`, owner name corrected, `corrected = ['owner_name']`, one audit row |
+| Live: own document | scan 3 (sent by the compliance admin), reject | ✔ blocked without a note; with one `POST …/3/review/` **403** → "You can't review a document you sent yourself." |
+| Live: link | scan 2 → "Link to a request" → the waiting request | ✔ `POST documents/2/link/{vid}/` **200** → notice, "Open the request" → review lists it |
+| Live: link from the review | "Link a document" | ✔ lists exactly the 2 unlinked scans; `POST documents/3/link/{vid}/` **200**; both documents listed |
+| Live: fraud check | review page | ✔ prefilled "+923005550101 Sara Ahmed"; `POST fraud-check/` **200** → result shown (AI unreachable on the stack: fallback answer) |
+| Live: certificate | pass the request | ✔ `PATCH queue/{vid}/` 200; `GET {property}/certificate/` **202** → "Being created. This page checks again in a moment." (no certificate worker on the stack: ready state unit‑tested only) |
+| Not covered | — | the certificate's ready state live; 409 already‑reviewed live (unit‑tested); role suites not re‑run (no capability change: the new nav item uses `admin.verification`, per‑role nav covered by `admin-console`) |
+| CSP sweep, new route | part of the `next start` run above | ✔ `csp /admin/verification/documents` (nonce policy, no violation) |
+
+### Session 48 (continued) — FE‑ADMIN‑014
+
+Backend `pakpropai` @ `9432c15`. Live check on a fresh isolated `fecheck` stack (recipe session 45 steps 1–4, 6; read‑only mount, seeded role accounts only, torn down afterwards), Playwright script on `next dev`, AI admin `+923005550116`, ops admin `+923005550115`.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit — new suite | `npx jest src/__tests__/admin-ai-catalog.test.tsx` | ✔ 6/6 (price check and outcomes; prompts list with traces link and axe; prompt detail, versions, 404; providers, prices, axe; add a price — local check, 409 and field error under their fields, success; tools) |
+| Unit — full | `npx jest` | ✔ 76 suites, **893/893** (`admin-console` nav lists the three new items for super and AI admins) |
+| Type check / lint / schema / build | `npx tsc --noEmit -p .`; `npm run lint`; `npm run api:check`; `npm run build` | ✔ / ✔ 0 / ✔ (920 files) / ✔ (routes `/admin/ai/{prompts,prompts/[name],models,tools}`) |
+| Smoke + a11y sweep, new routes | `npx playwright test tests/smoke/admin-ai-catalog.spec.ts tests/a11y -g "ai/prompts|ai/models|ai/tools|reads a prompt"` | First run: 3 failures — axe `scrollable-region-focusable` on the prompt's versions table at 375 px (fixed: focusable region) and the test's "Input price" label also matching "Cached input price" (made exact). Then smoke ✔ 3/3; sweep ✔ 33/33 |
+| E2E default (mocks), production server | `npm run build && E2E_SERVER=start npx playwright test --workers=4` | ✔ **915 passed**, 1 legacy skip, exit 0 |
+| Live: prompts | `/admin/ai/prompts`, `/admin/ai/prompts/property.score` | ✔ `GET ai/ops/prompts/?from&to` 200 (22 prompts); detail 200, template shown (1,341 characters), "Not used yet" on the fresh stack |
+| Live: models | `/admin/ai/models` | ✔ `GET ai/ops/models/` 200 — one provider (`local`, `qwen2.5:7b`, ready, no price) |
+| Live: add a price | "Add a price" → `live-check-model`, 2026‑12‑20, 0.25 / 1.5 | ✔ `POST ai/ops/model-prices/` **201** → notice; history shows the row as "Upcoming". Same model and day again → **409** → "This model already has a price from that day…" under the date |
+| Live: tools | `/admin/ai/tools` | ✔ `GET ai/ops/tools/` 200 (22 tools; contact‑sharing tools marked) |
+| Live: ops admin | `/admin/ai/models` as ops admin | ✔ console refusal page (matrix §5.2; the API would answer — KI‑FE‑116) |
+| Not covered | — | versions in use and tool outcomes with real traffic (no AI turns on the stack; unit‑tested); 403 on adding a price (only reachable by ops admins, whom the console refuses first); role suites not re‑run (no capability change: new nav items use `admin.ai.ops`, covered by `admin-console`) |

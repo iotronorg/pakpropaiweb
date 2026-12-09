@@ -5,7 +5,8 @@
  * viewing) when there is no session, or only a one-page session for another page. The person gets a
  * code on WhatsApp and stays on the page: the session is read again and the page shows itself. A
  * password sign-in (`/login?next=`) stays one link away for team accounts. Two-step accounts continue
- * at `/login/mfa` and come back here (`next`).
+ * at `/login/mfa` and come back here (`next`). `inline` (FE-PUB-005): inside a dialog that carries the
+ * title — no card and no page heading.
  *
  *   auth/otp/send/ {phone, purpose: otp_login} · auth/otp/verify/ {phone, code} (shared 3/hour limit)
  */
@@ -31,7 +32,7 @@ import { localeToApply } from "@/lib/session/post-sign-in";
 import type { Session } from "@/lib/session/types";
 import { fetchSession, SESSION_QUERY_KEY } from "@/lib/session/use-session";
 
-export function LinkSignIn({ reason }: { reason: "signed_out" | "link_scope" }) {
+export function LinkSignIn({ reason, inline = false }: { reason: "signed_out" | "link_scope"; inline?: boolean }) {
   const t = useTranslations("consumer.signInSheet");
   const ta = useTranslations("auth");
   const router = useRouter();
@@ -96,9 +97,11 @@ export function LinkSignIn({ reason }: { reason: "signed_out" | "link_scope" }) 
     }
   }
 
-  return (
-    <Card className="p-5">
-      <div className="space-y-4">
+  const content = (
+    <div className="space-y-4">
+      {inline ? (
+        <p className="text-sm text-muted">{t("body")}</p>
+      ) : (
         <div className="flex items-start gap-3">
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-brand-fg">
             <MessageCircle className="size-5" />
@@ -108,68 +111,69 @@ export function LinkSignIn({ reason }: { reason: "signed_out" | "link_scope" }) 
             <p className="text-sm text-muted">{t("body")}</p>
           </div>
         </div>
-        {!sent ? (
-          <form
-            noValidate
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
-            }}
-          >
-            <Field label={ta("phone.label")} helper={ta("phone.help")} error={phoneError} required>
-              <PhoneInput
-                size="lg"
-                countryLabel={ta("phone.country")}
-                value={phone}
-                onChange={(v) => {
-                  setPhone(v);
-                  setPhoneError(undefined);
-                }}
-              />
-            </Field>
-            <FormError>{error}</FormError>
-            <Button type="submit" size="lg" className="w-full" loading={busy}>
-              {ta("code.send")}
+      )}
+      {!sent ? (
+        <form
+          noValidate
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <Field label={ta("phone.label")} helper={ta("phone.help")} error={phoneError} required>
+            <PhoneInput
+              size="lg"
+              countryLabel={ta("phone.country")}
+              value={phone}
+              onChange={(v) => {
+                setPhone(v);
+                setPhoneError(undefined);
+              }}
+            />
+          </Field>
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" className="w-full" loading={busy}>
+            {ta("code.send")}
+          </Button>
+        </form>
+      ) : (
+        <form
+          noValidate
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void verify();
+          }}
+        >
+          <Alert tone="info" title={ta("code.sentTitle")}>
+            {ta.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
+          </Alert>
+          <CodeField value={code} onChange={setCode} />
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>
+            {t("continue")}
+          </Button>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <ResendButton onResend={() => sendOtp(phone)} onError={(e) => setError(common(e) ?? ta("code.sendFailed"))} />
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => {
+                setSent(false);
+                setCode("");
+                setError(null);
+              }}
+            >
+              {ta("code.otherNumber")}
             </Button>
-          </form>
-        ) : (
-          <form
-            noValidate
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void verify();
-            }}
-          >
-            <Alert tone="info" title={ta("code.sentTitle")}>
-              {ta.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
-            </Alert>
-            <CodeField value={code} onChange={setCode} />
-            <FormError>{error}</FormError>
-            <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>
-              {t("continue")}
-            </Button>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <ResendButton onResend={() => sendOtp(phone)} onError={(e) => setError(common(e) ?? ta("code.sendFailed"))} />
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => {
-                  setSent(false);
-                  setCode("");
-                  setError(null);
-                }}
-              >
-                {ta("code.otherNumber")}
-              </Button>
-            </div>
-          </form>
-        )}
-        <p className="border-t border-default pt-4 text-sm text-muted">
-          {t.rich("password", { link: (c) => <Link className={linkClass} href={`/login?next=${encodeURIComponent(here)}`}>{c}</Link> })}
-        </p>
-      </div>
-    </Card>
+          </div>
+        </form>
+      )}
+      <p className="border-t border-default pt-4 text-sm text-muted">
+        {t.rich("password", { link: (c) => <Link className={linkClass} href={`/login?next=${encodeURIComponent(here)}`}>{c}</Link> })}
+      </p>
+    </div>
   );
+  return inline ? content : <Card className="p-5">{content}</Card>;
 }

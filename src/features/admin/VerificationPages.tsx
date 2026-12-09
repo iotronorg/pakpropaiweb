@@ -27,6 +27,8 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { formatDateTime, formatNumber, formatPhone, formatRelative, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
+import { CertificateCard, LinkDocumentButton, ReviewBadge, documentHref } from "./DocumentsPages";
+import { FraudCheck } from "./FraudPages";
 import { Pager } from "./Pager";
 import { ReasonDialog } from "./UserDialogs";
 import {
@@ -73,6 +75,12 @@ export function flagText(flags: unknown): string[] {
     })
     .map((s) => s.replace(/_/g, " ").trim())
     .filter(Boolean);
+}
+
+/** What the fraud check starts with: the requester's phone and the owner names read from the documents (editable). */
+export function fraudQuery(v: Pick<Verification, "requester_phone">, docs: Pick<DocumentScan, "owner_name">[]): string {
+  const names = [...new Set(docs.map((d) => d.owner_name?.trim()).filter((n): n is string => Boolean(n)))];
+  return [v.requester_phone ?? "", ...names].filter(Boolean).join(" ").slice(0, 500);
 }
 
 const reviewHref = (v: Pick<Verification, "id">) => `/admin/verification/${encodeURIComponent(v.id)}`;
@@ -235,6 +243,7 @@ export function VerificationReviewPage({ id }: { id: string }) {
   const item = useVerification(id);
   const docs = useVerificationDocuments(id);
   const canListings = useCan("admin.listings.lifecycle");
+  const canFraud = useCan("admin.fraud");
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
@@ -333,8 +342,13 @@ export function VerificationReviewPage({ id }: { id: string }) {
         )}
       </Card>
 
+      {v.status === "passed" && <CertificateCard propertyId={v.property_id} />}
+
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-default">{t("review.documents", { count: v.document_count })}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-default">{t("review.documents", { count: v.document_count })}</h2>
+          <LinkDocumentButton verificationId={v.id} onDone={setNotice} />
+        </div>
         {docs.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : docs.isError ? (
@@ -347,6 +361,15 @@ export function VerificationReviewPage({ id }: { id: string }) {
           docs.data.map((d) => <DocumentCard key={d.id} d={d} />)
         )}
       </section>
+
+      {canFraud && !docs.isPending && (
+        <section className="space-y-3" aria-labelledby="fraud-check-heading">
+          <h2 id="fraud-check-heading" className="text-lg font-semibold text-default">
+            {t("review.fraudCheck")}
+          </h2>
+          <FraudCheck key={v.id} initial={fraudQuery(v, docs.data ?? [])} />
+        </section>
+      )}
     </div>
   );
 }
@@ -416,8 +439,13 @@ function DocumentCard({ d }: { d: DocumentScan }) {
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium text-default">{docType(d.document_type)}</h3>
+        <h3 className="font-medium text-default">
+          <Link href={documentHref(d.id)} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            {docType(d.document_type)}
+          </Link>
+        </h3>
         <span className="flex flex-wrap items-center gap-2">
+          <ReviewBadge status={d.review_status} />
           {d.status && <StatusBadge tone={tone} label={t.has(`status.${d.status}`) ? t(`status.${d.status}` as "status.clean") : d.status} />}
           <time dateTime={d.created_at} className="text-xs text-muted">
             {formatDateTime(d.created_at, { locale })}

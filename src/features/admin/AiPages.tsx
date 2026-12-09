@@ -68,7 +68,7 @@ import { Pager } from "./Pager";
 
 /* ── Shared ───────────────────────────────────────────────────────────────── */
 
-function Header({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+export function Header({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
@@ -80,7 +80,7 @@ function Header({ title, subtitle, children }: { title: string; subtitle: string
   );
 }
 
-function Notice({ children }: { children: ReactNode }) {
+export function Notice({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="rounded-card border border-default bg-surface px-4 py-3 text-sm text-default">
       {children}
@@ -89,7 +89,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 /** Period choice kept in `?days=`. */
-function PeriodSelect({ value, choices, onChange }: { value: number; choices: readonly number[]; onChange: (days: number) => void }) {
+export function PeriodSelect({ value, choices, onChange }: { value: number; choices: readonly number[]; onChange: (days: number) => void }) {
   const t = useTranslations("admin.ai.period");
   return (
     <div className="w-48">
@@ -108,7 +108,7 @@ function PeriodSelect({ value, choices, onChange }: { value: number; choices: re
 }
 
 /** Replace some address parameters, dropping empty ones. */
-function useSetParams() {
+export function useSetParams() {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
@@ -124,7 +124,7 @@ function useSetParams() {
 }
 
 /** Milliseconds as "850 ms" or "1.2 s". */
-function useDuration() {
+export function useDuration() {
   const t = useTranslations("admin.ai.unit");
   const locale = useLocale() as AppLocale;
   return (ms: number | null | undefined) =>
@@ -167,7 +167,7 @@ function GroundingBadge({ result }: { result: string }) {
 }
 
 /** An identifier from the backend (model, prompt, error code), kept left-to-right. */
-function Code({ children }: { children: ReactNode }) {
+export function Code({ children }: { children: ReactNode }) {
   return (
     <span dir="ltr" className="break-all font-mono text-xs">
       {children}

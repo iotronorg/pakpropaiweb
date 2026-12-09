@@ -4007,7 +4007,37 @@
     "failedBody": "Please try again in a moment.",
     "marketDetails": "Market details",
     "contactOrganization": "Opens a WhatsApp chat with the lister's team.",
-    "contactPlatform": "Our assistant answers on WhatsApp and passes your question to the lister."
+    "contactPlatform": "Our assistant answers on WhatsApp and passes your question to the lister.",
+    "contact": {
+      "button": "Message the lister",
+      "title": "Message the lister",
+      "description": "Sent to {lister}. Replies arrive in your conversations here.",
+      "defaultMessage": "Hello, I'm interested in “{title}”. Is it still available?",
+      "message": "Your message",
+      "messageHelp": "Up to {max} characters. Never share bank details or codes.",
+      "messageRequired": "Write a message.",
+      "messageTooLong": "Keep it to {max} characters.",
+      "channel": "How would you like to hear back?",
+      "channelHelp": "The lister sees your choice; replies are always in your conversation too.",
+      "channels": {
+        "in_app": "Here, in my conversations",
+        "whatsapp": "WhatsApp",
+        "email": "Email"
+      },
+      "consentLabel": "Sharing your contact details",
+      "consent": "Your name, phone number and message will be shared with the lister so they can answer you. You can stop sharing at any time.",
+      "consentRequired": "Tick the box to send: the lister needs a way to answer you.",
+      "send": "Send message",
+      "refused": {
+        "own_listing": "This is your listing. Messages from buyers reach you in your inbox.",
+        "blocked_by_you": "You blocked this lister. Unblock them in your conversation with them to write again.",
+        "lister_unavailable": "This lister isn't taking messages right now.",
+        "blocked": "Your account can't send messages to listers. Contact support if you think this is wrong.",
+        "not_found": "This listing is no longer available.",
+        "limit": "You've reached today's limit for messages to listers. Try again tomorrow.",
+        "rate": "You've sent a lot of messages in a short time. Try again in a few minutes."
+      }
+    }
   },
   "consumer": {
     "loading": "Loading…",
@@ -4391,6 +4421,7 @@
         "agents": "Agents",
         "listings": "Listings",
         "verification": "Verification",
+        "documents": "Documents",
         "fraud": "Fraud",
         "moderation": "Moderation",
         "aiCosts": "AI costs",
@@ -4408,6 +4439,9 @@
         "adminAccounts": "Admin accounts",
         "aiOverview": "AI overview",
         "aiTraces": "AI traces",
+        "aiPrompts": "AI prompts",
+        "aiModels": "Models & prices",
+        "aiTools": "AI tools",
         "aiKillSwitches": "Kill switches",
         "sanctions": "Sanctions list",
         "auditTrail": "Audit trail",
@@ -4959,7 +4993,8 @@
         "warnings": "Fraud warnings",
         "notes": "Notes",
         "documents": "{count, plural, =0 {Documents} =1 {1 document} other {# documents}}",
-        "noDocumentsHelp": "The lister hasn't uploaded any documents for this request."
+        "noDocumentsHelp": "The lister hasn't uploaded any documents for this request.",
+        "fraudCheck": "Fraud check"
       },
       "decide": {
         "passed": {
@@ -5001,6 +5036,129 @@
           "medium": "Medium",
           "low": "Low"
         }
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "subtitle": "Documents sent on WhatsApp and read by AI. The AI reads; a person checks the reading before anyone relies on it.",
+      "back": "Documents",
+      "notFound": "Document not found",
+      "detailSubtitle": "Check what was read against the document, correct anything wrong, then confirm or reject the reading.",
+      "review": {
+        "pending": "Waiting for review",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected"
+      },
+      "reading": {
+        "clean": "No problems",
+        "suspicious": "Suspicious",
+        "unreadable": "Unreadable"
+      },
+      "filter": {
+        "review": "Review",
+        "reading": "Reading result",
+        "type": "Document type",
+        "all": "All documents",
+        "anyReading": "Any result",
+        "anyType": "Any type"
+      },
+      "count": "{count, plural, =0 {No documents} =1 {1 document} other {{shown} documents}}",
+      "caption": "Documents read by AI",
+      "empty": "No documents match.",
+      "emptyPending": "No readings are waiting for review.",
+      "emptyHelp": "Documents people send on WhatsApp appear here once the AI has read them.",
+      "col": {
+        "document": "Document",
+        "sender": "Sent by",
+        "reading": "Reading",
+        "flags": "Warnings",
+        "review": "Review",
+        "request": "Request",
+        "received": "Received",
+        "field": "Field",
+        "read": "Read by AI",
+        "confidence": "Confidence",
+        "confirmed": "Confirmed value"
+      },
+      "flags": "{count, plural, =1 {1 warning} other {# warnings}}",
+      "linked": "Linked",
+      "notLinked": "Not linked",
+      "openRequest": "Open the request",
+      "fact": {
+        "sender": "Sent by",
+        "received": "Received",
+        "confidence": "Overall confidence",
+        "request": "Verification request",
+        "reviewed": "Reviewed",
+        "note": "Review note"
+      },
+      "readTitle": "What was read",
+      "notSent": "Not shown here",
+      "corrected": "Corrected",
+      "summary": "Summary sent to the sender on WhatsApp",
+      "percent": "{value}%",
+      "field": {
+        "owner_name": "Owner name",
+        "cnic_number": "ID number",
+        "property_address": "Property address",
+        "area": "Area",
+        "registration_number": "Registration number",
+        "issue_date": "Issue date",
+        "authority": "Issued by"
+      },
+      "error": {
+        "alreadyReviewed": "Someone has already reviewed this reading. The page now shows their decision.",
+        "ownDocument": "You can't review a document you sent yourself.",
+        "gone": "This document no longer exists."
+      },
+      "form": {
+        "title": "Review the reading",
+        "help": "Change any field the AI got wrong. Confirming saves the values below; rejecting means the reading can't be relied on.",
+        "idHelp": "Read as {masked}. Type the full number only to correct it.",
+        "emptyHelp": "Nothing was read. Type it only if the document shows it.",
+        "notSentHelp": "The AI's reading isn't shown here. Type it only to correct it.",
+        "note": "Note",
+        "noteHelp": "Kept with the review and in the audit log. Required to reject.",
+        "noteRequired": "Say why the reading is rejected.",
+        "changes": "{count, plural, =0 {No corrections} =1 {1 field corrected} other {# fields corrected}}",
+        "confirm": "Confirm reading",
+        "confirmCorrected": "Confirm with corrections",
+        "reject": "Reject reading",
+        "confirmed": "{count, plural, =0 {Reading confirmed.} =1 {Reading confirmed with 1 correction.} other {Reading confirmed with # corrections.}}",
+        "rejected": "Reading rejected."
+      },
+      "link": {
+        "label": "Link to a request",
+        "change": "Link to another request",
+        "body": "Choose the waiting verification request this document belongs to. The request's document signal score is worked out again.",
+        "legend": "Waiting requests",
+        "none": "No verification requests are waiting.",
+        "choose": "Choose a request.",
+        "cancel": "Cancel",
+        "submit": "Link",
+        "done": "Linked to “{listing}”."
+      },
+      "attach": {
+        "label": "Link a document",
+        "body": "Choose a document that isn't linked to any request yet. The signal score is worked out again.",
+        "legend": "Documents not linked yet",
+        "none": "Every document is already linked to a request.",
+        "choose": "Choose a document.",
+        "cancel": "Cancel",
+        "submit": "Link",
+        "done": "Document linked. The signal score has been worked out again."
+      },
+      "certificate": {
+        "title": "Trust certificate",
+        "loading": "Checking…",
+        "error": "The certificate couldn't be checked.",
+        "ready": "Issued for the verification of {date}.",
+        "readyNoDate": "Issued.",
+        "generating": "Being created. This page checks again in a moment.",
+        "none": "No certificate yet.",
+        "open": "Open the certificate",
+        "newTab": "(opens in a new tab)",
+        "retry": "Try again"
       }
     },
     "fraud": {
@@ -5252,6 +5410,132 @@
         "sideEffect": "Effect",
         "time": "Time",
         "noArguments": "Arguments aren't stored."
+      },
+      "prompts": {
+        "title": "AI prompts",
+        "subtitle": "The instructions the assistant runs on, their version, and how often each was used.",
+        "caption": "AI prompts",
+        "empty": "No prompts are registered.",
+        "col": {
+          "name": "Prompt",
+          "version": "Version",
+          "variables": "Variables",
+          "calls": "Calls",
+          "lastUsed": "Last used"
+        },
+        "version": "v{v}",
+        "callsLink": "{count, plural, =1 {1 call} other {# calls}} with {name}: open the traces",
+        "callsCount": "{count, plural, =0 {No calls} =1 {1 call} other {{shown} calls}}",
+        "notUsed": "Not used",
+        "back": "AI prompts",
+        "notFound": "Prompt not found",
+        "openTraces": "Open the turns that used this prompt",
+        "digest": "Digest",
+        "variablesTitle": "Variables",
+        "noVariables": "None",
+        "template": "Template",
+        "templateHelp": "Words in braces are filled in for each turn. Changing a prompt is a code change: it can't be edited here.",
+        "versionsTitle": "Versions seen in use",
+        "noVersions": "Not used yet",
+        "noVersionsHelp": "Versions appear here once the assistant has run this prompt.",
+        "firstUsed": "First used",
+        "unknownVersion": "Unknown version",
+        "current": "Current"
+      },
+      "models": {
+        "title": "Models & prices",
+        "subtitle": "The AI providers in the order they are tried, today's price for each model, and the price history used to count costs.",
+        "providersTitle": "Providers",
+        "providersHelp": "When a provider fails or its circuit is open, the next one answers.",
+        "noProviders": "No providers are set up.",
+        "order": "#{n} in order",
+        "noModel": "No model set",
+        "state": {
+          "ready": "Ready",
+          "notConfigured": "Not configured",
+          "breakerOpen": "Circuit open"
+        },
+        "price": "Today's price",
+        "inOut": "{in} in · {out} out, per million tokens",
+        "cached": "Cached input {price}",
+        "since": "From {date}",
+        "noPrice": "No price: costs not counted",
+        "turns": "Turns",
+        "turnsLink": "{count, plural, =1 {1 turn} other {# turns}} on {model}: open the traces",
+        "tokens": "Tokens",
+        "tokensValue": "{in} in · {out} out",
+        "errors": "Errors",
+        "historyTitle": "Price history",
+        "historyHelp": "Each row applies from its day until the next row for that model. Rows are never changed: a new price is a new row.",
+        "filterModel": "Model",
+        "allModels": "All models",
+        "upcoming": "Upcoming",
+        "noPrices": "No prices",
+        "noPricesHelp": "Without a price, turns on that model show as unpriced in the costs.",
+        "col": {
+          "model": "Model",
+          "from": "From",
+          "input": "Input / M tokens",
+          "cached": "Cached / M tokens",
+          "output": "Output / M tokens"
+        },
+        "add": {
+          "label": "Add a price",
+          "title": "Add a price",
+          "body": "The new price applies from the day you choose. Earlier turns keep the price they had. Recorded in the audit log.",
+          "model": "Model",
+          "modelHelp": "Exactly as the provider names it, e.g. the name shown on the provider card.",
+          "from": "From (UTC day)",
+          "fromHelp": "One price per model per day.",
+          "currency": "Currency",
+          "input": "Input price",
+          "output": "Output price",
+          "cached": "Cached input price",
+          "cachedHelp": "Optional. Per million tokens.",
+          "perMHelp": "Per million tokens.",
+          "cancel": "Cancel",
+          "submit": "Add price",
+          "done": "Price added for {model} from {date}.",
+          "error": {
+            "required": "Required.",
+            "tooLong": "At most 80 characters.",
+            "date": "Choose a day.",
+            "currency": "Three letters, e.g. USD.",
+            "number": "A number from 0 to 1,000,000.",
+            "exists": "This model already has a price from that day. Choose another day.",
+            "forbidden": "Only AI admins can add prices."
+          }
+        }
+      },
+      "tools": {
+        "title": "AI tools",
+        "subtitle": "What the assistant can do for people, which switch turns each action on, and how its calls ended.",
+        "caption": "AI tools",
+        "empty": "No tools are registered.",
+        "col": {
+          "name": "Tool",
+          "effect": "Effect",
+          "switch": "Switch",
+          "markets": "Markets",
+          "timeout": "Time limit",
+          "calls": "Calls by outcome"
+        },
+        "params": "Takes:",
+        "confirms": "Asks first",
+        "on": "On",
+        "off": "Off",
+        "always": "always available",
+        "allMarkets": "All markets",
+        "seconds": "{n} s",
+        "noCalls": "No calls",
+        "effect": {
+          "none": "Reads only",
+          "session": "Remembers for the chat",
+          "low": "Saves a record",
+          "contact_share": "Shares contact details",
+          "booking": "Books a time",
+          "financial": "Money"
+        }
       },
       "costs": {
         "title": "AI costs",

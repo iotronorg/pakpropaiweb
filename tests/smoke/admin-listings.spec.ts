@@ -79,7 +79,7 @@ test("a compliance admin passes a waiting verification", async ({ page: p }, inf
   await expectNoHorizontalScroll(p);
   await p.getByRole("link", { name: /10 marla house/ }).filter({ visible: true }).first().click();
   await expect(p).toHaveURL(new RegExp(`/admin/verification/${VID}$`));
-  await expect(p.getByText("Ali Khan")).toBeVisible();
+  await expect(p.getByText("Ali Khan", { exact: true })).toBeVisible();
   await expect(p.getByText("35202-1234567-1")).toHaveCount(0);
   await expectNoHorizontalScroll(p);
   await p.getByRole("button", { name: msg(info, "admin.verification.decide.passed.label"), exact: true }).click();

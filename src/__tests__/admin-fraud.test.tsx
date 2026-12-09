@@ -78,8 +78,8 @@ describe("signals", () => {
     expect(screen.getByText("7")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "10 marla house" })).toHaveAttribute("href", `/admin/verification/${VID}`);
     expect(screen.getByRole("link", { name: "Plot in DHA" })).toHaveAttribute("href", `/admin/properties/${PID}`);
-    // Scanned documents have no console page yet.
-    expect(screen.queryByRole("link", { name: "Ali Khan" })).not.toBeInTheDocument();
+    // Scanned documents open their review (SCR-ADM-014, FE-ADMIN-013).
+    expect(screen.getByRole("link", { name: "Ali Khan" })).toHaveAttribute("href", "/admin/verification/documents/12");
     expect(screen.getByRole("link", { name: "Signals" })).toHaveAttribute("aria-current", "page");
     expect(await axe(container)).toHaveNoViolations();
   });

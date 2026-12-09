@@ -28,7 +28,13 @@ import {
   aiKillSwitchesCreate,
   aiKillSwitchesList,
   aiKillSwitchesReleaseCreate,
+  aiOpsModelPricesCreate,
+  aiOpsModelPricesRetrieve,
+  aiOpsModelsRetrieve,
   aiOpsOverviewRetrieve,
+  aiOpsPromptsList,
+  aiOpsPromptsRetrieve,
+  aiOpsToolsRetrieve,
   aiOpsTracesList,
   aiOpsTracesRetrieve,
 } from "@/lib/api/generated/endpoints/ai/ai";
@@ -40,6 +46,7 @@ import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
 import type { AIOpsTraceList } from "@/lib/api/generated/model/aIOpsTraceList";
 import type { KillSwitch } from "@/lib/api/generated/model/killSwitch";
 import type { ScopeEnum } from "@/lib/api/generated/model/scopeEnum";
+import { toApiError } from "@/lib/api/errors";
 
 export type { AICostReport, KillSwitch, ScopeEnum };
 
@@ -297,4 +304,125 @@ export function costDays(report: AICostReport, currency: string): Array<{ date: 
     out.push({ date, ...(byDate.get(date) ?? { turns: 0, cost: null }) });
   }
   return out;
+}
+
+/* ── FE-ADMIN-014 prompts, models & prices, tools (SCR-ADM-022…024) ────────────────────
+ * Checked in `pakpropai@9432c15` (`apps/ai/ops_views.py`, `ops.py`, `tool_registry.py`):
+ *   GET  ai/ops/prompts/?from&to      every registered prompt (name, version, digest, variables) with its
+ *        calls in the period (default the last 30 days)
+ *   GET  ai/ops/prompts/{name}/       the template and the versions seen in use; 404 unknown
+ *   GET  ai/ops/models/?from&to       providers in failover order: configured, breaker open, model, today's
+ *        price, usage in the period
+ *   GET  ai/ops/model-prices/?model   price rows, newest first per model (≤ 500)
+ *   POST ai/ops/model-prices/ {model ≤ 80, effective_from YYYY-MM-DD, currency ISO (default USD),
+ *        input_per_mtok, cached_per_mtok?, output_per_mtok}  numbers 0–1,000,000 → 201; 400 by field;
+ *        409 `price.exists` for the same model and day. Rows are never edited: a change is a new row. Audited.
+ *        Writes: AI admins only (`IsAIAdmin` = super/AI = `admin.ai.ops`).
+ *   GET  ai/ops/tools/?from&to        every tool: side effect, confirmation, feature flag and whether it is
+ *        on, markets (empty = all), timeout, parameter names, calls in the period by outcome
+ * Reads also answer ops admins (`IsAIAdmin | IsOpsAdmin`); the console keeps them to the matrix (KI-FE-116).
+ */
+
+export const PROMPT_DAYS = [7, 30, 90] as const;
+export const MAX_MODEL = 80;
+export const SIDE_EFFECTS = ["none", "session", "low", "contact_share", "booking", "financial"] as const;
+
+export const catalogKeys = {
+  prompts: (days: number) => [...aiKeys.all, "prompts", days] as const,
+  prompt: (name: string) => [...aiKeys.all, "prompt", name] as const,
+  models: (days: number) => [...aiKeys.all, "models", days] as const,
+  prices: (model: string) => [...aiKeys.all, "prices", model] as const,
+  tools: (days: number) => [...aiKeys.all, "tools", days] as const,
+};
+
+export function usePrompts(days: number) {
+  return useQuery({
+    queryKey: catalogKeys.prompts(days),
+    queryFn: ({ signal }) => aiOpsPromptsList(periodOf(days), { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** One prompt; null when the backend doesn't know it. */
+export function usePrompt(name: string) {
+  return useQuery({
+    queryKey: catalogKeys.prompt(name),
+    queryFn: ({ signal }) =>
+      aiOpsPromptsRetrieve(encodeURIComponent(name), { signal }).catch((e: unknown) => {
+        if (toApiError(e).status === 404) return null;
+        throw e;
+      }),
+  });
+}
+
+export function useModels(days: number) {
+  return useQuery({
+    queryKey: catalogKeys.models(days),
+    queryFn: ({ signal }) => aiOpsModelsRetrieve(periodOf(days), { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePrices(model: string) {
+  return useQuery({
+    queryKey: catalogKeys.prices(model),
+    queryFn: async ({ signal }) => (await aiOpsModelPricesRetrieve(model ? { model } : undefined, { signal })).results,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useTools(days: number) {
+  return useQuery({
+    queryKey: catalogKeys.tools(days),
+    queryFn: ({ signal }) => aiOpsToolsRetrieve(periodOf(days), { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type PriceInput = { model: string; effective_from: string; currency: string; input_per_mtok: string; cached_per_mtok: string; output_per_mtok: string };
+export type PriceField = keyof PriceInput;
+export const PRICE_FIELDS: readonly PriceField[] = ["model", "effective_from", "currency", "input_per_mtok", "cached_per_mtok", "output_per_mtok"];
+
+/** The backend's rules, checked before sending; field → message key. */
+export function checkPrice(v: PriceInput): Partial<Record<PriceField, "required" | "tooLong" | "date" | "currency" | "number">> {
+  const out: Partial<Record<PriceField, "required" | "tooLong" | "date" | "currency" | "number">> = {};
+  const model = v.model.trim();
+  if (!model) out.model = "required";
+  else if (model.length > MAX_MODEL) out.model = "tooLong";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.effective_from) || Number.isNaN(Date.parse(`${v.effective_from}T00:00:00Z`))) out.effective_from = "date";
+  if (!/^[A-Za-z]{3}$/.test(v.currency.trim())) out.currency = "currency";
+  for (const k of ["input_per_mtok", "cached_per_mtok", "output_per_mtok"] as const) {
+    const raw = v[k].trim();
+    if (!raw) {
+      if (k !== "cached_per_mtok") out[k] = "required";
+      continue;
+    }
+    const n = Number(raw);
+    if (!/^\d+(\.\d+)?$/.test(raw) || !Number.isFinite(n) || n > 1_000_000) out[k] = "number";
+  }
+  return out;
+}
+
+export function useAddPrice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: PriceInput) =>
+      aiOpsModelPricesCreate({
+        model: v.model.trim(),
+        effective_from: v.effective_from,
+        currency: v.currency.trim().toUpperCase(),
+        input_per_mtok: v.input_per_mtok.trim(),
+        ...(v.cached_per_mtok.trim() ? { cached_per_mtok: v.cached_per_mtok.trim() } : {}),
+        output_per_mtok: v.output_per_mtok.trim(),
+      }),
+    // Prices change today's price on the models page and the costs.
+    onSuccess: () => qc.invalidateQueries({ queryKey: aiKeys.all }),
+  });
+}
+
+/** Tool calls by outcome, most first. */
+export function callOutcomes(calls: Record<string, number> | null | undefined): Array<[string, number]> {
+  return Object.entries(calls ?? {})
+    .filter(([, n]) => typeof n === "number" && n > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }

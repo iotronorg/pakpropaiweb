@@ -1,16 +1,14 @@
 /**
  * SCR-PUB-011 public listing page (FE-PUB-002), rendered on the server from the public endpoint:
  * photos, price, key facts, market details, description, amenities, the approximate place with nearby
- * places (OSM, with attribution), the lister (and licence numbers where a market requires them), share and
- * "Ask on WhatsApp", similar listings. The manager of the listing also sees its status (ManageBanner).
+ * places (OSM, with attribution), the lister (and licence numbers where a market requires them), share,
+ * "Ask on WhatsApp" and "Message the lister" (FE-PUB-005, `ContactLister`), similar listings. The manager of the listing also sees its status (ManageBanner).
  *
  * Backend s48 (FE-PUB-006): "Ask on WhatsApp" opens the answer's `contact.whatsapp_url` — the organization's
  * own number once Meta confirmed it, else the platform's; no button when `contact` is null (FBG-098).
  * Market details are labelled from `attribute_labels` (English) unless we have a translation (FBG-099).
  *
- * Not here: a map (no map library in the app; the public point is approximate anyway), contacting the
- * lister directly (`POST enquiries/`, FE-PUB-005; the thread it opens is FE-PUB-004's `/threads/{id}`)
- * and reporting the listing.
+ * Not here: a map (no map library in the app; the public point is approximate anyway) and reporting the listing.
  */
 import { BadgeCheck, MapPin, MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +17,7 @@ import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { ContactLister } from "./ContactLister";
 import { getSimilarListings, listingPath, type PublicCard, type PublicListing } from "./data";
 import { Gallery } from "./Gallery";
 import { ManageBanner } from "./ManageBanner";
@@ -97,6 +96,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
     : [];
   const path = listingPath(l.slug);
   const market = attributeRows(l.attributes, l.attribute_labels, t, locale);
+  const listerName = l.lister.name || label(t, `publicListing.listerType.${l.lister.type}`, t("publicListing.listerType.client"));
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -255,6 +255,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                     {t("publicListing.askWhatsapp")}
                   </a>
                 )}
+                <ContactLister listingId={l.id} title={l.title} lister={listerName} primary={!l.contact} />
                 <ShareButton title={l.title} path={path} />
               </div>
               {l.contact && (
@@ -267,7 +268,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
             <Card className="space-y-2 p-4">
               <h2 className="text-sm font-semibold text-default">{t("publicListing.listedBy")}</h2>
               <p className="text-default">
-                <bdi>{l.lister.name || label(t, `publicListing.listerType.${l.lister.type}`, t("publicListing.listerType.client"))}</bdi>
+                <bdi>{listerName}</bdi>
               </p>
               {licences.length > 0 && (
                 <dl className="space-y-1 text-sm">

@@ -1350,3 +1350,63 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** all three items complete and verified; `fecheck` stack removed, dev server stopped, scratchpad `node_modules` link removed; backend repo untouched; `test-results/.last-run.json` restored. Session 46 uncommitted (owner commits).
 
 **Next session starts with:** FE‑PUB‑005 (P2) — contact the lister from the public listing page (see DEVELOPMENT_STATUS "Exact next action"). FE‑QA‑005/006 need the owner.
+
+## Session 47 — 2026‑12‑09
+
+**Objective:** continue after session 46 ("continue"); next task FE‑PUB‑005.
+
+**Starting state:** session 46 uncommitted at first; during this session the owner committed it as `7bdac8c` ("session 48 completed" — the owner's labels run ahead of these trackers). Backend `9432c15`.
+
+**Tasks worked on / completed:** FE‑PUB‑005 — completed (verified live). Tracker correction: the Phase 8 summary row said 9 tasks / 3 done; the table has 6 / 4 done → MVP figure 89 of 91 (was 88 of 94).
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `src/features/public-listing/ContactLister.tsx`, `src/__tests__/contact-lister.test.tsx`.
+
+**Files modified:** `src/features/public-listing/ListingPage.tsx`, `src/features/consumer/LinkSignIn.tsx` (`inline` option), `src/messages/{en,ar,ur}.json`, `tests/smoke/listing.spec.ts`; docs: DEVELOPMENT_STATUS, DEVELOPMENT_ROADMAP, DEVELOPMENT_TASKS, IMPLEMENTATION_LOG, TESTING_STATUS, KNOWN_ISSUES, SESSION_HISTORY.
+
+**Bugs fixed:** none (new feature).
+
+**Tests executed:** TESTING_STATUS session 47 — Jest 878/878; tsc; lint 0; api:check; build; listing smoke 15/15; default E2E 857 + 1 skip; live 201 / 200 / 409 own listing.
+
+**Decisions:** none needing the owner. The dialog title stays "Message the lister" (the recipient — e.g. "Private owner" — goes in the description: "Message Private owner" read badly).
+
+**Problems encountered:** `npx prettier --write` reformatted `LinkSignIn.tsx` to Prettier's defaults (the repo has no Prettier config) — reverted and the change reapplied by hand; don't run Prettier here. jsdom has no `crypto.randomUUID` → used the existing `newIdempotencyKey`. The Playwright mock layer answers non‑GET calls with an empty 204, so the smoke test routes `enquiries/` itself; the component also refuses to navigate without an id.
+
+**Blockers:** none for Claude. FE‑QA‑005/006 need the owner.
+
+**Stopped at:** FE‑PUB‑005 complete and verified; stack removed, dev server stopped, scratchpad link removed, `test-results/.last-run.json` restored; backend untouched. Session 47 uncommitted.
+
+**Next session starts with:** the owner's choice of Post‑MVP phase to split into tasks (default 7b, FE‑ADMIN‑008) — see DEVELOPMENT_STATUS "Exact next action".
+
+## Session 48 — 2026‑12‑09
+
+**Objective:** resume after session 47; all MVP work Claude can do was done, so split a Post‑MVP phase into tasks (owner gave no order — default Phase 7b, FE‑ADMIN‑008) and build the first ready task.
+
+**Starting state:** HEAD `7bdac8c`; session 47 (FE‑PUB‑005) uncommitted and kept untouched. Verified at start: `tsc` clean, `contact-lister` 10/10. Backend `pakpropai` @ `9432c15`, unchanged. Found stale: DEVELOPMENT_ROADMAP phase table still showed Phases 0, 1, 3, 4 in progress/pending and Phase 8 as "4 of 9" (corrected against the task rows).
+
+**Tasks worked on / completed:** FE‑ADMIN‑008 split into FE‑ADMIN‑013…020 (FE‑ADMIN‑008 now In Progress, 1 of 8). FE‑ADMIN‑013 — completed (verified live).
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `src/features/admin/{documents-api.ts,DocumentsPages.tsx}`, `src/app/admin/verification/documents/{page.tsx,[id]/page.tsx}`, `src/__tests__/admin-documents.test.tsx`, `tests/smoke/admin-documents.spec.ts`.
+
+**Files modified:** `src/features/admin/{VerificationPages.tsx,FraudPages.tsx,sections.ts,index.ts}`, `src/messages/{en,ar,ur}.json`, `src/__tests__/{admin-console,admin-fraud}.test.tsx`, `tests/smoke/admin-listings.spec.ts`, `tests/support/routes.ts`, `tests/a11y/routes.spec.ts`; docs: DEVELOPMENT_STATUS, DEVELOPMENT_ROADMAP, DEVELOPMENT_TASKS, IMPLEMENTATION_LOG, TESTING_STATUS, KNOWN_ISSUES (KI‑FE‑136), SESSION_HISTORY, `FRONTEND_BACKEND_GAP_ANALYSIS.md` (v1.17, FBG‑127), `FRONTEND_SCREEN_INVENTORY.md` (SCR‑ADM‑013/014), `FRONTEND_DOCUMENTATION_CHANGELOG.md`.
+
+**Bugs fixed:** found during the work and fixed before release — the review confirmation was lost because the form unmounted before `mutate`'s per‑call callback (now `mutateAsync`); duplicate landmark name on the document page (axe); the listings smoke's text match also hit the new fraud‑check box.
+
+**Tests executed:** TESTING_STATUS session 48 — Jest 887/887; tsc; lint 0; api:check; build; smoke 9/9; a11y new routes 15/15; full E2E on `next start` 876 + 1 skip; live 15/15 on the isolated stack (200 review, 403 own document, 200 links, 200 fraud check, 202 certificate).
+
+**Decisions:** none needing the owner. Phase 7b chosen by s47's documented default (no owner answer). The ID number is never prefilled in the correction form (masked current value shown in its help) — consistent with the masking used elsewhere in the console. New backend gap FBG‑127 recorded only (standing rule: backend issues = gaps).
+
+**Problems encountered:** the first full E2E run was misread as passing — the background command piped through `tail`, so its exit code was `tail`'s; `.last-run.json` showed the failures. Those failures were the keyboard sweep reaching Next's dev‑tools button under `next dev`; the documented way is `E2E_SERVER=start` (876 passed). Don't pipe Playwright through `tail` when the exit code matters.
+
+**Blockers:** none for Claude. FE‑QA‑005/006 still need the owner.
+
+**Stopped at:** FE‑ADMIN‑013 complete and verified; `fecheck` stack removed, dev server stopped, temporary script removed, `test-results/.last-run.json` restored; backend untouched. Sessions 47 and 48 uncommitted (owner commits).
+
+**Next session starts with:** FE‑ADMIN‑014 — AI prompts, models & prices, tools (see DEVELOPMENT_STATUS "Exact next action").
+
+**Continued — FE‑ADMIN‑014** (owner: "continue"): AI prompts, models & prices, tools (SCR‑ADM‑022…024) — completed, verified live. New `AiCatalogPages.tsx`; data layer in `ai-api.ts` (typed reads, `checkPrice`, `useAddPrice`, `callOutcomes`); routes `/admin/ai/{prompts,prompts/[name],models,tools}`; nav items; messages en/ar/ur; tests `admin-ai-catalog` (6), smoke `admin-ai-catalog.spec.ts`. Found and fixed before release: versions table not keyboard‑scrollable on phones (axe). No new gap; KI‑FE‑116 note extended (ops admins can read these in the API, not in the console). Checks: TESTING_STATUS session 48 (continued) — Jest 893/893, tsc, lint 0, api:check, build, full E2E on `next start` 915 + 1 skip, live 10/10 (201 price, 409 same day). Stack removed, dev server stopped, temporary script removed, `.last-run.json` restored.
+
+**Next session starts with:** FE‑ADMIN‑015 — AI evals (see DEVELOPMENT_STATUS "Exact next action").
