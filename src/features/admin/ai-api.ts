@@ -17,8 +17,8 @@
  *        organization only for scope organization (400 otherwise); 409 when that target is already stopped.
  *   POST ai/kill-switches/{id}/release/    409 when already released. Both audited (AuditLog CONFIG).
  *
- * The ops reads are typed in the schema since backend session 49 (FBG-112); money is a JSON number. The
- * overview's breakdowns are still missing from it (FBG-125) and the trace's free-form lists are read field by field.
+ * The ops reads are typed in the schema since backend session 49 (FBG-112, the overview's breakdowns since
+ * FBG-125); money is a JSON number. The trace's free-form lists are read field by field.
  * The frontend matrix is stricter than the backend: ops admins don't get `admin.ai.ops` (§5.2), and
  * only SA/OPS/AIA/BIL get `admin.ai.costs` although any platform admin may read the report.
  */
@@ -49,26 +49,14 @@ export const MAX_KILL_REASON = 300;
 
 /* ── Answers (FBG-112: typed in the schema since backend session 49) ─────────────────── */
 
+/** Value → number of turns (top 20): `by_route`, `by_model`, `by_prompt`, `grounding`, `errors`. */
 export type Breakdown = Record<string, number>;
 export type ActiveStop = AIOpsKillSwitch;
-
-/**
- * The overview's four breakdowns are sent (apps/ai/ops.py) but missing from the schema: `ops_schema.py`
- * shares one field instance across five keys, so only `errors` is exported (FBG-125). Read them here.
- */
-export const BREAKDOWNS = ["by_route", "by_model", "by_prompt", "grounding"] as const;
-export type OpsOverview = AIOpsOverview & Record<(typeof BREAKDOWNS)[number], Breakdown>;
+export type OpsOverview = AIOpsOverview;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const record = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {});
-const counts = (v: unknown): Breakdown => Object.fromEntries(Object.entries(record(v)).filter((e): e is [string, number] => typeof e[1] === "number"));
 const text = (v: unknown) => (typeof v === "string" ? v : undefined);
 const whole = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-
-export function readOverview(raw: AIOpsOverview): OpsOverview {
-  const sent = raw as AIOpsOverview & Partial<Record<(typeof BREAKDOWNS)[number], unknown>>;
-  return { ...raw, errors: counts(raw.errors), by_route: counts(sent.by_route), by_model: counts(sent.by_model), by_prompt: counts(sent.by_prompt), grounding: counts(sent.grounding) };
-}
 
 /** A tool call or guard hit as `ops.py` writes it; the schema declares the items as free objects. */
 export type ToolCall = { name?: string; step?: number; status?: string; reason?: string; side_effect?: string; ms?: number; pending_action?: unknown };
@@ -137,7 +125,7 @@ export const aiKeys = {
 export function useOpsOverview(days: number) {
   return useQuery({
     queryKey: aiKeys.overview(days),
-    queryFn: async ({ signal }): Promise<OpsOverview> => readOverview(await aiOpsOverviewRetrieve(periodOf(days), { signal })),
+    queryFn: ({ signal }): Promise<OpsOverview> => aiOpsOverviewRetrieve(periodOf(days), { signal }),
     placeholderData: keepPreviousData,
   });
 }

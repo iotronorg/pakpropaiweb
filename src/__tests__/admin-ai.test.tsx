@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { AdminShell, AiCostsPage, AiKillSwitchesPage, AiOverviewPage, AiTraceDetailPage, AiTracesPage } from "@/features/admin";
-import { costDays, formatCost, readDays, readOverview, readTrace, readTraceFilters, traceFilterQuery, type AiTrace } from "@/features/admin/ai-api";
+import { costDays, formatCost, readDays, readTrace, readTraceFilters, traceFilterQuery, type AiTrace } from "@/features/admin/ai-api";
 import type { AIOpsOverview } from "@/lib/api/generated/model/aIOpsOverview";
 import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
 import type { AICostReport } from "@/lib/api/generated/model/aICostReport";
@@ -49,7 +49,7 @@ const trace = (over: Partial<AiTrace> = {}): AiTrace => ({
   guard_results: [], grounding_result: "passed", grounding_codes: [], citations: [LISTING], fallback_used: false, error: "", ...over,
 });
 
-const overview = {
+const overview: AIOpsOverview = {
   from: "2026-12-02", to: "2026-12-08", turns: 200, model_turns: 150, tokens_in: 90000, tokens_out: 10000, fallback_turns: 4,
   failed_turns: 10, unpriced_turns: 3, by_route: { llm: 150, direct: 40, stopped: 10 }, by_model: { "gpt-x-mini": 150, "": 50 },
   by_prompt: { faq: 120, "": 80 }, grounding: { passed: 140, fallback: 10, "": 50 }, errors: { "": 190, provider_timeout: 10 },
@@ -69,12 +69,7 @@ const report = (over: Partial<AICostReport> = {}): AICostReport => ({
 });
 
 describe("helpers", () => {
-  it("reads the overview's breakdowns the schema leaves out (FBG-125) and the trace's free-form lists", () => {
-    const raw = { ...overview, by_route: { llm: 5, odd: "x" }, errors: { timeout: 2 } } as unknown as AIOpsOverview;
-    const o = readOverview(raw);
-    expect(o.by_route).toEqual({ llm: 5 });
-    expect(o.errors).toEqual({ timeout: 2 });
-    expect(readOverview({ ...raw, by_model: undefined } as unknown as AIOpsOverview).by_model).toEqual({});
+  it("reads the trace's free-form lists field by field", () => {
     const t = readTrace({ ...trace(), tool_calls: [{ name: "search", step: 1, ms: "fast" }, "junk"], guard_results: [{ stage: "input", reason: "pii" }, null], citations: ["L1", 7, { id: 1 }] } as unknown as AIOpsTrace);
     expect(t.tool_calls).toEqual([
       { name: "search", step: 1, status: undefined, reason: undefined, side_effect: undefined, ms: undefined, pending_action: undefined },

@@ -34,9 +34,15 @@ class FakeSocket {
     this.readyState = 3;
   }
   // server side
-  open() {
+  /** The transport opens; the backend has not said anything yet (a refused room looks like this too). */
+  openOnly() {
     this.readyState = 1;
     this.onopen?.({});
+  }
+  /** The backend admits the person: accept, then `connected` (apps/whatsapp/consumers.py). */
+  open() {
+    this.openOnly();
+    this.emit({ type: "connected", active_sessions: [] });
   }
   emit(obj: unknown) {
     this.onmessage?.({ data: typeof obj === "string" ? obj : JSON.stringify(obj) });
@@ -108,7 +114,7 @@ describe("RealtimeManager", () => {
     last().emit({ no: "type" });
     expect(typed).toHaveBeenCalledTimes(1);
     expect(typed.mock.calls[0][0].data).toEqual({ lead_id: "L1" });
-    expect(all).toHaveBeenCalledTimes(1);
+    expect(all.mock.calls.map((c) => c[0].type)).toEqual(["connected", "lead.created"]);
     m.stop();
   });
 
@@ -117,11 +123,12 @@ describe("RealtimeManager", () => {
     m.start();
     const first = last();
     first.open();
+    expect(first.sent).toEqual([JSON.stringify({ type: "ping" })]); // on open, so a silent accept still confirms
     jest.advanceTimersByTime(25_000);
-    expect(first.sent).toEqual([JSON.stringify({ type: "ping" })]);
+    expect(first.sent).toEqual([JSON.stringify({ type: "ping" }), JSON.stringify({ type: "ping" })]);
     first.emit({ type: "pong" }); // heard: still alive
     jest.advanceTimersByTime(25_000);
-    expect(first.sent).toHaveLength(2);
+    expect(first.sent).toHaveLength(3);
     // silence from here
     jest.advanceTimersByTime(50_000);
     expect(first.readyState).toBe(3);
@@ -158,13 +165,65 @@ describe("RealtimeManager", () => {
     m.stop();
   });
 
-  it("stops for good when the server refuses the organization (4003)", () => {
-    const { m } = makeManager();
+  it("stops for good when the server refuses the organization: accepted, then closed with 4003 (FBG-092)", () => {
+    const { m, statuses } = makeManager();
+    const reconnected = jest.fn();
+    m.onReconnect(reconnected);
     m.start();
+    last().openOnly();
+    expect(m.status).toBe("connecting"); // not "open": the backend accepts refusals too
+    expect(m.send({ type: "send_message" })).toBe(false);
     last().drop(4003);
     expect(m.status).toBe("unavailable");
+    expect(statuses).not.toContain("open");
     jest.advanceTimersByTime(120_000);
     expect(FakeSocket.all).toHaveLength(1);
+    expect(reconnected).not.toHaveBeenCalled();
+    m.stop();
+  });
+
+  it("stops when a room that was live is refused later (membership ended), without refetching", () => {
+    const { m } = makeManager();
+    const reconnected = jest.fn();
+    m.onReconnect(reconnected);
+    m.start();
+    last().open();
+    expect(m.status).toBe("open");
+    last().drop();
+    jest.advanceTimersByTime(750);
+    last().openOnly();
+    last().drop(4003);
+    expect(m.status).toBe("unavailable");
+    expect(reconnected).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(120_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    m.stop();
+  });
+
+  it("confirms on any first message — a pong will do — and only then sends", () => {
+    const { m } = makeManager();
+    m.start();
+    last().openOnly();
+    expect(m.send({ type: "presence" })).toBe(false);
+    last().emit({ type: "pong" });
+    expect(m.status).toBe("open");
+    expect(m.send({ type: "presence" })).toBe(true);
+    m.stop();
+  });
+
+  it("counts a socket that opens and drops silently as a failed handshake, not a live connection", () => {
+    const { m, statuses } = makeManager();
+    m.start();
+    for (let i = 0; i < 3; i++) {
+      last().openOnly();
+      last().drop();
+      jest.advanceTimersByTime(30_000);
+    }
+    last().openOnly();
+    last().drop();
+    expect(FakeSocket.all).toHaveLength(4);
+    expect(statuses).not.toContain("reconnecting");
+    expect(m.status).toBe("unavailable");
     m.stop();
   });
 
@@ -232,6 +291,7 @@ describe("RealtimeManager", () => {
     m.stop();
     expect(m.status).toBe("idle");
     expect(s.closedWith).toBe(1000);
+    all.mockClear(); // `connected`
     s.emit({ type: "lead.created" });
     jest.advanceTimersByTime(120_000);
     expect(all).not.toHaveBeenCalled();
@@ -316,7 +376,7 @@ describe("RealtimeProvider + indicator", () => {
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual(liveKeys(ORG));
   });
 
-  it("stays off in personal mode, where the room would be refused, when switched off, and closes on unmount", () => {
+  it("stays off in personal mode (no organization room), when disabled or switched off, and closes on unmount", () => {
     renderWithProviders(<RealtimeProvider orgId="me">{null}</RealtimeProvider>);
     expect(FakeSocket.all).toHaveLength(0);
     renderWithProviders(<RealtimeProvider orgId={ORG} enabled={false}>{null}</RealtimeProvider>);

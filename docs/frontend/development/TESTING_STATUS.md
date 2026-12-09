@@ -837,3 +837,18 @@ Fresh isolated `fecheck` stack on `b25ddb2` (recipe session 7, dead proxy as ses
 | Build | `npm run build` | ✔ (after the last change) |
 | E2E default (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | 851 passed, 1 legacy skip, 3 timeouts in `tests/a11y` (mobile not‑found `/admin/verification/7`, RTL data‑fails `/admin/ai/costs`, desktop skip link `/w/:org/routing`) → rerun alone ✔ 9/9 (the 4‑worker flakiness noted in session 43) |
 | Not covered | — | Role‑specific writes beyond organization settings (pipeline moves, assignment, console actions); `/w/me` (not built); mobile and RTL for role suites (desktop only); CI (needs a backend, FE‑QA‑005); the overlay's raised request/sign‑in limits and token lifetime (the real limits are tested by the backend and FE‑QA‑004) |
+
+### Session 46 — FE‑FOUND‑023, KI‑FE‑117, FE‑ADMIN‑010
+
+Backend `pakpropai` @ `9432c15` (s94: graphify output only; no API change beyond the FBG‑125 schema fix already in the code). Live check on the isolated `fecheck` stack (recipe session 45, steps 1–4, 6; backend mounted read‑only, test data only, torn down afterwards). For the check only, the owner (`+923005550101`, primary org `…0001`) was also made org admin of `…0002` with a scratchpad seed; that membership was deleted again before the owner role tests were re‑run.
+
+| Check | Command | Result |
+|---|---|---|
+| Realtime, live (Chromium via Playwright script on `next dev`) | sign in as the owner, open `/w/e2e…0002/inbox` (non‑primary org); raw sockets from the page to a foreign org and to `…0002` | ✔ the workspace opened `ws/agent/org/e2e…0002/`, first frame `{"type": "connected", …}`, socket kept open, no Reconnecting/Offline indicator. Foreign org: `onopen` fired, then close **4003** (the accept‑then‑close case FE‑ADR‑063 handles). `…0002` raw: opened, `connected`, closed 1000 by the script |
+| Role suites (regression, `next dev`) | `E2E_ROLES=1 npx playwright test --workers=4` | 263/265 with the extra membership: the two failures were "R‑OWN another organization's workspace is refused" / "…tenant header" — expected, the owner *was* a member of that org for the check. Membership removed → `-g "R-OWN owner"` ✔ 35/35 (incl. 18 sign‑ins) |
+| Unit/component | `npx jest` | ✔ 73 suites, **868/868** (860 + realtime 3, workspace‑guard 1, admin‑orgs 4; admin‑ai test reworded, `readOverview` cases removed) |
+| Type check / lint / drift | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 920 files (schema re‑exported from `9432c15`: only the AI overview keys changed) |
+| Build | `npm run build` | ✔ (after the last change) |
+| Console smoke, production server | `E2E_SERVER=start npx playwright test tests/smoke/admin-orgs.spec.ts tests/smoke/admin-ai.spec.ts` | ✔ 12/12 (desktop, mobile‑375, RTL; members card, "Make owner: Ayesha Admin", Companies House field for a GB agent; axe after each) |
+| E2E default (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **854 passed**, 1 legacy skip (the 3 a11y timeouts of session 45 did not recur) |
+| Not covered | — | FE‑ADMIN‑010 against the live backend (members, transfer, Companies House were checked with mocks; contracts read in the backend code — the registry call needs network to Companies House, which the stack blocks); the realtime manager's confirm path in Safari/Firefox (Chromium only); role suites in RTL/mobile |

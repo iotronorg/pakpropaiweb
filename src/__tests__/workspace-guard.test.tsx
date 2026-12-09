@@ -129,3 +129,53 @@ describe("OrgWorkspaceGuard", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
+
+describe("OrgWorkspaceGuard live updates (FE-FOUND-023, FBG-092)", () => {
+  const realWs = globalThis.WebSocket;
+  const urls: string[] = [];
+  class RecordingSocket {
+    readyState = 0;
+    onopen = null;
+    onclose = null;
+    onerror = null;
+    onmessage = null;
+    constructor(url: string) {
+      urls.push(url);
+    }
+    send() {}
+    close() {
+      this.readyState = 3;
+    }
+  }
+  beforeEach(() => {
+    urls.length = 0;
+    process.env.NEXT_PUBLIC_REALTIME = "on";
+    (globalThis as { WebSocket: unknown }).WebSocket = RecordingSocket;
+  });
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_REALTIME = "off";
+    globalThis.WebSocket = realWs;
+  });
+
+  it("opens the room of a second, non-primary organization too", async () => {
+    server.use(
+      http.get(apiUrl("/auth/me/"), () =>
+        HttpResponse.json({
+          ...developerMe,
+          memberships: [
+            developerMe.memberships[0],
+            { id: 2, organization_id: OTHER_ORG_ID, organization_name: "Second Realty", market: "AE", role: "org_admin", is_primary: false },
+          ],
+        }),
+      ),
+      http.get(apiUrl("/agents/me/"), () => apiError(404, "not_found", "Not found.")),
+    );
+    renderWithProviders(
+      <OrgWorkspaceGuard orgId={OTHER_ORG_ID}>
+        <span>child-rendered</span>
+      </OrgWorkspaceGuard>,
+    );
+    expect(await screen.findByText("child-rendered")).toBeInTheDocument();
+    await waitFor(() => expect(urls).toEqual([expect.stringMatching(new RegExp(`/ws/agent/org/${OTHER_ORG_ID}/$`))]));
+  });
+});

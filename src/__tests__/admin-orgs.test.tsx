@@ -2,6 +2,7 @@
  * FE-ADMIN-003 organizations and agent approval (SCR-ADM-006…009): filters in the URL and server pages,
  * writes only for `admin.orgs.write` / `admin.agents.approve`, suspend and verify confirmed, feature
  * switches on the organization's config, approve/reject with the reason sent, no national ID shown.
+ * FE-ADMIN-010: members, ownership transfer to an org admin, Companies House check for GB agents.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -27,6 +28,11 @@ jest.mock("next/navigation", () => ({
 beforeEach(() => {
   mockReplace.mockReset();
   mockSearch = "";
+  // Defaults for the members list and the agent's organization; tests override them.
+  server.use(
+    http.get(apiUrl("/organizations/:id/members/"), () => HttpResponse.json(page([]))),
+    http.get(apiUrl("/organizations/o1/"), () => HttpResponse.json(org())),
+  );
 });
 
 const staff = (role: PlatformRole) => makeSession({ account: "admin", platformRole: role });
@@ -37,6 +43,11 @@ const org = (over: Record<string, unknown> = {}) => ({
   phone: "+923001110000", email: "hi@acme.test", website: "", is_active: true, is_verified: false, admin_phone: "+923001110001",
   admin_user: "u1", admin_name: "Owner One", address: "", license_number: "", agent_count: 4, lead_count: 30, property_count: 12,
   created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z", ...over,
+});
+
+const member = (over: Record<string, unknown> = {}) => ({
+  id: "11", user_id: "u1", user_phone: "+923001110001", user_name: "Owner One", role: "owner", employment_type: "internal",
+  is_active: true, joined_at: "2026-11-01T10:00:00Z", agent_id: null, ...over,
 });
 
 const agent = (over: Record<string, unknown> = {}) => ({
@@ -254,5 +265,112 @@ describe("agents", () => {
     expect(await screen.findByText("Reason given: Licence expired")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve Sara Agent" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject Sara Agent" })).not.toBeInTheDocument();
+  });
+});
+
+describe("members and ownership (FE-ADMIN-010)", () => {
+  const members = [
+    member(),
+    member({ id: "12", user_id: "u2", user_name: "Ayesha Admin", role: "org_admin", user_phone: null }),
+    member({ id: "13", user_id: "u3", user_name: "Bilal Agent", role: "agent", employment_type: "freelance", agent_id: "7" }),
+    member({ id: "14", user_id: "u4", user_name: "Old Admin", role: "org_admin", is_active: false }),
+  ];
+
+  it("support admins see the members without a transfer action", async () => {
+    server.use(http.get(apiUrl("/organizations/o1/members/"), () => HttpResponse.json(page(members))));
+    const { container } = renderWithProviders(<OrganizationDetailPage id="o1" />, { session: staff("support_admin") });
+    expect(await screen.findByRole("heading", { name: "Members" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Ayesha Admin" })).toHaveAttribute("href", "/admin/users/u2");
+    expect(screen.getByText("Agent · Freelancer · joined 1 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Make owner:/ })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("ops admins make an active org admin the owner after confirming; refusals stay in the dialog", async () => {
+    let body: unknown;
+    let refuse = true;
+    let owner = "Owner One";
+    server.use(
+      http.get(apiUrl("/organizations/o1/"), () => HttpResponse.json(org({ admin_name: owner }))),
+      http.get(apiUrl("/organizations/o1/config/"), () => HttpResponse.json({ features: {}, overrides: [], allowed_keys: [], platform_only_keys: [] })),
+      http.get(apiUrl("/organizations/o1/members/"), () => HttpResponse.json(page(members))),
+      http.post(apiUrl("/organizations/o1/ownership/transfer/"), async ({ request }) => {
+        body = await request.json();
+        if (refuse) return apiError(400, "invalid", "The target account must be an organization (developer) account to own an organization.");
+        owner = "Ayesha Admin";
+        return HttpResponse.json({ organization_id: "o1", owner: { id: 12, role: "owner" } });
+      }),
+    );
+    renderWithProviders(<OrganizationDetailPage id="o1" />, { session: staff("ops_admin") });
+    // only the active org admin can receive ownership
+    const buttons = await screen.findAllByRole("button", { name: /^Make owner:/ });
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Make owner: Ayesha Admin"]);
+
+    fireEvent.click(buttons[0]);
+    const dialog = await screen.findByRole("dialog", { name: "Make Ayesha Admin the owner of Acme Realty?" });
+    expect(dialog).toHaveTextContent(/current owner stays as an admin/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Make owner" }));
+    expect(await within(dialog).findByText(/must be an organization \(developer\) account/)).toBeInTheDocument();
+    expect(body).toEqual({ membership_id: 12 });
+
+    refuse = false;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Make owner" }));
+    expect(await screen.findByText("Ayesha Admin is now the owner.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // the owner row is read again from the organization
+    await waitFor(() => expect(screen.getAllByRole("link", { name: /^Ayesha Admin/ }).map((a) => a.getAttribute("href"))).toContain("/admin/users/u1"));
+  });
+});
+
+describe("Companies House check (FE-ADMIN-010)", () => {
+  it("is offered for agents of GB organizations; sends the agent; shows each answer", async () => {
+    const bodies: unknown[] = [];
+    let answer: () => Response = () => HttpResponse.json({ companies_house_number: "SC123456", company_name: "Acme UK Ltd", is_active: true, verified: true, detail: "Verified" });
+    server.use(
+      http.get(apiUrl("/organizations/o1/"), () => HttpResponse.json(org({ country: "GB" }))),
+      http.get(apiUrl("/agents/7/"), () => HttpResponse.json(agent())),
+      http.post(apiUrl("/agents/verify-companies-house/"), async ({ request }) => {
+        bodies.push(await request.json());
+        return answer();
+      }),
+    );
+    const { container } = renderWithProviders(<AgentDetailPage id={7} />, { session: staff("ops_admin") });
+    const input = await screen.findByLabelText("Company number");
+    fireEvent.change(input, { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/6 to 10 letters and digits/)).toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+
+    fireEvent.change(input, { target: { value: " sc123456 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("Acme UK Ltd is an active UK company")).toBeInTheDocument();
+    expect(bodies[0]).toEqual({ companies_house_number: "SC123456", agent_id: 7 });
+
+    answer = () => HttpResponse.json({ companies_house_number: "SC123456", company_name: "Acme UK Ltd", is_active: false, verified: false, detail: "Not verified: company status is 'dissolved'." });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/company status is 'dissolved'/)).toBeInTheDocument();
+
+    answer = () => apiError(502, "bad_gateway", "Companies House lookup failed. Try again later.");
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/couldn't be reached/)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("is not offered outside GB, nor to admins who can't decide applications", async () => {
+    let orgAsked = 0;
+    server.use(
+      http.get(apiUrl("/agents/7/"), () => HttpResponse.json(agent())),
+      http.get(apiUrl("/organizations/o1/"), () => ((orgAsked += 1), HttpResponse.json(org({ country: "PK" })))),
+    );
+    const { unmount } = renderWithProviders(<AgentDetailPage id={7} />, { session: staff("ops_admin") });
+    expect(await screen.findByRole("heading", { name: "Sara Agent" })).toBeInTheDocument();
+    await waitFor(() => expect(orgAsked).toBe(1));
+    expect(screen.queryByLabelText("Company number")).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<AgentDetailPage id={7} />, { session: staff("support_admin") });
+    expect(await screen.findByRole("heading", { name: "Sara Agent" })).toBeInTheDocument();
+    expect(orgAsked).toBe(1);
+    expect(screen.queryByRole("heading", { name: "Companies House" })).not.toBeInTheDocument();
   });
 });

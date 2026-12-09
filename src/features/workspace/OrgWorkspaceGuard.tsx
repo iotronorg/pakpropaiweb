@@ -92,8 +92,8 @@ export function OrgWorkspaceGuard({ orgId, children }: { orgId: string; children
     <CapabilityProvider session={session} orgId={orgId}>
       <TooltipProvider>
         <ToastProvider>
-          {/* The backend's org room admits only the person's primary organization (FBG-092). */}
-          <RealtimeProvider orgId={orgId} enabled={membership?.isPrimary === true}>
+          {/* Every organization the person is an active member of has a room (FBG-092, backend s48). */}
+          <RealtimeProvider orgId={orgId}>
             {children}
           </RealtimeProvider>
         </ToastProvider>

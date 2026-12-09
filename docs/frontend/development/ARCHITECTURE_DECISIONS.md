@@ -442,3 +442,12 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** mocks per role (already covered by unit parity tests; doesn't test the backend); deriving expectations from `capabilitiesFor` (would agree with the code by construction); running in CI (needs a backend service and seed — later, with FE‑QA‑005).
 - **Consequences:** a manual, local run (≈ 4–10 min on `next dev`); saved cookies live under the git‑ignored `test-results/`. New roles or pages need a row in `roles.ts`.
 - **Modules:** `tests/roles/*`, `playwright.config.ts`.
+
+## FE‑ADR‑063 · A realtime socket counts as connected only when the server first speaks
+
+- **Date:** 2026‑12‑09 (session 46, FE‑FOUND‑023)
+- **Context:** backend s48 (FBG‑092) admits every organization the person is an active member of and, to tell "refused" from "server down", *accepts* a refused room and then closes it with 4003. The browser therefore fires `onopen` before the 4003 close (confirmed live in Chromium). `RealtimeManager` treated `onopen` as connected: a refusal briefly reported `open`, set "was open" (so a later non‑4003 drop would retry forever as `reconnecting`), could fire the reconnect refetch, and `send()` would write into a room about to be refused.
+- **Decision:** `onopen` starts the heartbeat and sends one ping, but status stays `connecting`/`reconnecting`; the first message on that socket (the backend's `connected`, or the pong) confirms it — status `open`, attempt counter reset, reconnect listeners fired. `send()` requires a confirmed socket. A socket that opens and closes without a message counts as a failed handshake (towards `giveUpAfter`). 4003 still stops for good.
+- **Alternatives:** keep `onopen` and special‑case 4003 only (refusals still flash `open` and count as "was open"); wait specifically for `{type:"connected"}` (couples the manager to one backend message; the pong fallback covers a backend that stops sending it); a short timer after `onopen` (guesswork, slower).
+- **Consequences:** status `open` is one round trip later than before (not visible: the indicator is silent while connecting). `"*"` subscribers now also receive the backend's `connected` frame (routing maps it to nothing). Unit tests distinguish `openOnly()` (transport) from `open()` (accepted).
+- **Modules:** `src/lib/realtime/manager.ts`, `src/lib/realtime/react.tsx`, `src/features/workspace/OrgWorkspaceGuard.tsx`, `src/__tests__/realtime.test.tsx`

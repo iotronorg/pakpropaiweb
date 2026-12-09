@@ -604,3 +604,22 @@ Meaningful implementation changes, newest last.
 - **API integration:** none new.
 - **Files:** `tests/roles/{roles.ts,auth.setup.ts,roles.spec.ts,seed_roles.py,e2e_settings.py}` (new), `playwright.config.ts`, `.gitignore`, `src/app/providers.tsx`, `src/lib/api/interceptors.ts`, `src/__tests__/api-core.test.ts`, `src/features/{inbox/InboxPage,leads/LeadsPage,leads/LeadDetailPage,pipeline/PipelinePage,tasks/TasksPage,calendar/CalendarPage,listings/ListingsPage,team/TeamPage,routing/RoutingPage,settings/SettingsPage,settings/WhatsAppSettingsPage,onboarding/SetupGuidePage}.tsx`.
 - **Verification:** TESTING_STATUS session 45.
+
+### 2026‑12‑09 · Realtime · FE‑FOUND‑023 live updates in every organization (session 46)
+- **Details:** `OrgWorkspaceGuard` no longer limits the room to the primary organization (`enabled={membership?.isPrimary}` removed): every workspace the guard admits opens `ws/agent/org/{id}/`. `RealtimeManager` confirms a socket on the first server message instead of `onopen` (FE‑ADR‑063), sends a ping on open, and only `send()`s on a confirmed socket; refusals (accepted then closed 4003) never show `open`, never trigger the reconnect refetch, and stop for good. Comments that described the primary‑only limit updated. Closes KI‑FE‑101.
+- **Architectural changes:** FE‑ADR‑063.
+- **API integration:** `ws/agent/org/{org_id}/` per backend s48 (FBG‑092) — read in `apps/whatsapp/consumers.py` / `middleware.py` @ `9432c15`.
+- **Files:** `src/lib/realtime/{manager.ts,react.tsx,routes.ts}`, `src/features/workspace/OrgWorkspaceGuard.tsx`, `src/__tests__/{realtime.test.tsx,workspace-guard.test.tsx}`.
+- **Verification:** TESTING_STATUS session 46 (incl. live check on the isolated stack).
+
+### 2026‑12‑09 · Admin · KI‑FE‑117 AI overview typed from the schema (session 46)
+- **Details:** `openapi/openapi.yaml` re‑exported from backend `9432c15` (`manage.py spectacular`, repo mounted read‑only, no database). The only difference from the s49 export: the AI overview's `by_route`, `by_model`, `by_prompt`, `grounding` (and `errors`) are each their own field (FBG‑125). `npm run api:generate` added `AIOpsOverviewBy{Route,Model,Prompt}`/`AIOpsOverviewGrounding`; `ai-api.ts` drops `readOverview`, `BREAKDOWNS`, the `counts`/`record` helpers and reads the generated `AIOpsOverview`. The test fixture is now typed as `AIOpsOverview`.
+- **Files:** `openapi/openapi.yaml`, `src/lib/api/generated/model/*` (4 new, 2 changed), `src/features/admin/ai-api.ts`, `src/__tests__/admin-ai.test.tsx`.
+- **Verification:** TESTING_STATUS session 46.
+
+### 2026‑12‑09 · Admin · FE‑ADMIN‑010 members, ownership transfer, Companies House (session 46)
+- **Details:** organization page gains a **Members** card (`GET organizations/{id}/members/?page`, active first; phone only when the backend sends it) with **Make owner** for active org admins (`POST organizations/{id}/ownership/transfer/ {membership_id}`; confirmed; refusals in the dialog; refreshes the owner, members and list). Agent page gains a **Companies House** card for agents of GB organizations (`POST agents/verify-companies-house/ {companies_house_number, agent_id}`; verified / not verified / skipped / 502). Agents queue passes `status` through the generated params (FBG‑105 workaround removed). Button names follow the console pattern ("Make owner: {name}", label in name).
+- **Architectural changes:** none. Permission: transfer offered for `admin.orgs.write` (SA/OPS) although the backend allows any admin account (matrix §5 row `admin.orgs.write … ownership`); the Companies House check for `admin.agents.approve` (SA/OPS, the backend's `ops_admin` gate).
+- **API integration:** the three calls above via the generated client.
+- **Files:** `src/features/admin/{orgs-api.ts,OrganizationDetailPage.tsx,AgentDetailPage.tsx}`, `src/messages/{en,ar,ur}.json`, `src/__tests__/admin-orgs.test.tsx`, `tests/smoke/admin-orgs.spec.ts`.
+- **Verification:** TESTING_STATUS session 46 (mocks; not run against the live backend).

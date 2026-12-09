@@ -2,8 +2,8 @@
 
 /**
  * Realtime in the organization workspace (FE-FOUND-017). Mounted by OrgWorkspaceGuard for the route
- * organization; personal mode (`/w/me`) has no organization room. `enabled` is false where the backend
- * would refuse the room: today it admits only the person's primary organization (FBG-092). Turn off
+ * organization — any organization the person is an active member of (FBG-092); personal mode (`/w/me`)
+ * has no organization room. A refused room closes with 4003 and the manager stops quietly. Turn off
  * everywhere with NEXT_PUBLIC_REALTIME=off (deployments where `/ws/` is not routed yet; Jest).
  */
 import { useQueryClient } from "@tanstack/react-query";

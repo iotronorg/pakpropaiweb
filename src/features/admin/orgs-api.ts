@@ -1,6 +1,7 @@
 /**
- * FE-ADMIN-003 organizations and agent approval (SCR-ADM-006…009). Generated client; no organization header.
- * Checked in pakpropai@c045d69 (`apps/organizations/views.py`, `apps/agents/views.py`):
+ * FE-ADMIN-003 organizations and agent approval (SCR-ADM-006…009); FE-ADMIN-010 members, ownership transfer
+ * and the Companies House check (backend s48, FBG-108). Generated client; no organization header.
+ * Checked in pakpropai@c045d69 and @9432c15 (`apps/organizations/views.py`, `apps/agents/views.py`):
  *
  *   GET   organizations/?search&is_active&page        20 a page, newest first; name search only
  *   GET   organizations/{id}/                          any admin account (FBG-108)
@@ -8,13 +9,22 @@
  *   POST  organizations/{id}/suspend/ | activate/ {reason}   super/ops; 400 without a reason; audited (FBG-108, s48);
  *                                                      400 when already in that state
  *   GET/PATCH organizations/{id}/config/, DELETE …/config/{key}/   super/ops; platform-only keys never on
- *   GET   agents/?status&page                          20 a page; `status` not in the schema (FBG-105)
+ *   GET   organizations/{id}/members/?page             platform org readers; active first, then by join date;
+ *                                                      phone numbers only for super/ops admins (null otherwise)
+ *   POST  organizations/{id}/ownership/transfer/ {membership_id}   any admin account; the target must be an
+ *                                                      active org_admin with an organization (developer) account
+ *                                                      (400 otherwise, 409 already owner); the old owner stays org_admin
+ *   GET   agents/?status&page                          20 a page (`status` typed since s48, FBG-105)
  *   GET   agents/{id}/  · GET agents/{id}/stats/       any admin account
  *   POST  agents/{id}/approve/ · reject/ {rejection_reason}   any admin account (FBG-108); the reason is
  *                                                      sent to the applicant; rejecting deactivates their account
+ *   POST  agents/verify-companies-house/ {companies_house_number, agent_id}   super/ops for another agent;
+ *                                                      `skipped` outside GB organizations; an active company marks
+ *                                                      the agent verified; 502 when the registry can't be reached
  *
  * Writes are offered by capability (`admin.orgs.write`, `admin.agents.approve`: super/ops); delete, plan
- * changes and the national ID / tax numbers the agent answer carries are never shown.
+ * changes and the national ID / tax numbers the agent answer carries are never shown. The frontend is
+ * stricter than the backend on transfer (any admin account there): only `admin.orgs.write`, matrix §5.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,6 +33,7 @@ import {
   agentsRejectCreate,
   agentsRetrieve,
   agentsStatsRetrieve,
+  agentsVerifyCompaniesHouseCreate,
 } from "@/lib/api/generated/endpoints/agents/agents";
 import {
   organizationsActivateCreate,
@@ -30,16 +41,20 @@ import {
   organizationsConfigPartialUpdate,
   organizationsConfigRetrieve,
   organizationsList,
+  organizationsMembersRetrieve,
+  organizationsOwnershipTransferCreate,
   organizationsPartialUpdate,
   organizationsRetrieve,
   organizationsSuspendCreate,
 } from "@/lib/api/generated/endpoints/organizations/organizations";
+import type { AdminOrgMember } from "@/lib/api/generated/model/adminOrgMember";
 import type { AgentAdmin } from "@/lib/api/generated/model/agentAdmin";
+import type { CompaniesHouseVerifyResult } from "@/lib/api/generated/model/companiesHouseVerifyResult";
 import type { OrganizationDetail } from "@/lib/api/generated/model/organizationDetail";
 import type { OrganizationList } from "@/lib/api/generated/model/organizationList";
 import { normaliseFeatures, type FeatureChangeInput } from "@/features/settings/org-api";
 
-export type { AgentAdmin, OrganizationDetail, OrganizationList };
+export type { AdminOrgMember, AgentAdmin, CompaniesHouseVerifyResult, OrganizationDetail, OrganizationList };
 
 export const ADMIN_PAGE_SIZE = 20;
 export const AGENT_STATUSES = ["pending", "approved", "rejected"] as const;
@@ -74,6 +89,7 @@ export const orgKeys = {
   list: (f: OrgFilters) => [...orgKeys.all, "list", f.q, f.status, f.page] as const,
   detail: (id: string) => [...orgKeys.all, "detail", id] as const,
   config: (id: string) => [...orgKeys.all, "config", id] as const,
+  members: (id: string, page?: number) => (page == null ? ([...orgKeys.all, "members", id] as const) : ([...orgKeys.all, "members", id, page] as const)),
 };
 
 export function useOrganizations(f: OrgFilters) {
@@ -88,8 +104,34 @@ export function useOrganizations(f: OrgFilters) {
   });
 }
 
-export function useOrganization(id: string) {
-  return useQuery({ queryKey: orgKeys.detail(id), queryFn: ({ signal }) => organizationsRetrieve(id, { signal }) });
+export function useOrganization(id: string, enabled = true) {
+  return useQuery({ queryKey: orgKeys.detail(id), queryFn: ({ signal }) => organizationsRetrieve(id, { signal }), enabled });
+}
+
+/** The organization's members, active first (FBG-108). */
+export function useOrgMembers(id: string, page: number) {
+  return useQuery({
+    queryKey: orgKeys.members(id, page),
+    queryFn: ({ signal }) => organizationsMembersRetrieve(id, { page }, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Members who can be made owner: active org admins (the backend also requires an organization account). */
+export const canReceiveOwnership = (m: AdminOrgMember) => m.is_active && m.role === "org_admin";
+
+/** Make an org admin the owner; the previous owner stays as org admin (ADR-021). Refreshes the owner and the members. */
+export function useTransferOwnership(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (membershipId: number) => organizationsOwnershipTransferCreate(id, { membership_id: membershipId }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: orgKeys.detail(id) }),
+        qc.invalidateQueries({ queryKey: orgKeys.members(id) }),
+        qc.invalidateQueries({ queryKey: [...orgKeys.all, "list"] }),
+      ]),
+  });
 }
 
 function useOrgWrite<V>(id: string, fn: (v: V) => Promise<OrganizationDetail>) {
@@ -165,8 +207,7 @@ export const agentKeys = {
 export function useAgents(f: AgentFilters) {
   return useQuery({
     queryKey: agentKeys.list(f),
-    // `status` works in the backend but the schema leaves it out (FBG-105): pass it as request params.
-    queryFn: ({ signal }) => agentsList({ page: f.page }, { params: { page: f.page, ...(f.status === "all" ? {} : { status: f.status }) }, signal }),
+    queryFn: ({ signal }) => agentsList({ page: f.page, ...(f.status === "all" ? {} : { status: f.status }) }, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -187,6 +228,15 @@ export function useDecideAgent() {
       v.approve ? agentsApproveCreate(v.id) : agentsRejectCreate(v.id, { rejection_reason: v.reason }),
     onSuccess: () =>
       Promise.all([qc.invalidateQueries({ queryKey: agentKeys.all }), qc.invalidateQueries({ queryKey: ["admin", "overview"] })]),
+  });
+}
+
+/** Companies House check of an agent in a GB organization (FBG-108); an active company marks the agent verified. */
+export function useCompaniesHouseCheck(agentId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (number: string) => agentsVerifyCompaniesHouseCreate({ companies_house_number: number, agent_id: agentId }),
+    onSuccess: (r) => (r.verified ? qc.invalidateQueries({ queryKey: agentKeys.all }) : undefined),
   });
 }
 

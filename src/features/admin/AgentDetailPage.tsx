@@ -2,23 +2,26 @@
 
 /**
  * SCR-ADM-009 Agent (FE-ADMIN-003): the application or profile — contact, organization, licence, areas,
- * status with the rejection reason — and lead figures (`agents/{id}/stats/`). Approve / reject for
- * `admin.agents.approve`. Not offered: editing the profile and the Companies House check (the backend
- * check works only on the caller's own organization — FBG-108). National ID and tax numbers are left out.
+ * status with the rejection reason — and lead figures (`agents/{id}/stats/`). Approve / reject and, for
+ * agents of a GB organization, the Companies House check (FE-ADMIN-010, FBG-108) for `admin.agents.approve`.
+ * Not offered: editing the profile. National ID and tax numbers are left out.
  */
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
-import { toApiError } from "@/lib/api/errors";
+import { ownMessage, toApiError } from "@/lib/api/errors";
 import { formatDate, formatNumber, formatPhone, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { AgentDecision, AgentStatusBadge } from "./AgentsPage";
-import { useAgent, useAgentStats } from "./orgs-api";
+import { useAgent, useAgentStats, useCompaniesHouseCheck, useOrganization, type AgentAdmin, type CompaniesHouseVerifyResult } from "./orgs-api";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -133,6 +136,8 @@ export function AgentDetailPage({ id }: { id: number }) {
         </dl>
       </Card>
 
+      {canDecide && a.organization && <CompaniesHouse agent={a} orgId={a.organization} />}
+
       {approved && (
         <Card>
           <CardHeader title={t("leads")} level={2} />
@@ -165,5 +170,65 @@ export function AgentDetailPage({ id }: { id: number }) {
         </Card>
       )}
     </div>
+  );
+}
+
+/** UK registry check, offered only for agents of a GB organization (the backend skips the rest). */
+function CompaniesHouse({ agent, orgId }: { agent: AgentAdmin; orgId: string }) {
+  const t = useTranslations("admin.agent.ch");
+  const tu = useTranslations("ui");
+  const org = useOrganization(orgId);
+  const check = useCompaniesHouseCheck(agent.id);
+  const [number, setNumber] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [result, setResult] = useState<CompaniesHouseVerifyResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if ((org.data?.country ?? "").toUpperCase() !== "GB") return null;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const value = number.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6,10}$/.test(value)) return setFieldError(t("invalid"));
+    setFieldError(null);
+    setError(null);
+    setResult(null);
+    try {
+      setResult(await check.mutateAsync(value));
+    } catch (err) {
+      const api = toApiError(err);
+      setError(api.status === 502 ? t("unreachable") : (ownMessage(err) ?? tu(`error.message.${api.kind}`)));
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title={t("title")} description={agent.is_verified ? t("bodyVerified") : t("body")} level={2} />
+      <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3 px-4 pb-4">
+        <div className="min-w-48 flex-1">
+          <Field label={t("number")} helper={t("numberHint")} error={fieldError ?? undefined}>
+            <Input value={number} dir="ltr" autoComplete="off" maxLength={10} onChange={(e) => setNumber(e.target.value)} />
+          </Field>
+        </div>
+        <Button type="submit" variant="secondary" loading={check.isPending}>
+          {t("check")}
+        </Button>
+      </form>
+      <div className="px-4 pb-4 empty:hidden">
+        {result &&
+          (result.skipped ? (
+            <Alert tone="info" title={t("skipped")} />
+          ) : result.verified ? (
+            <Alert tone="success" title={t("verified", { company: result.company_name ?? result.companies_house_number ?? "" })}>
+              {t("verifiedBody")}
+            </Alert>
+          ) : (
+            <Alert tone="warning" title={t("notVerified")}>
+              {result.detail}
+            </Alert>
+          ))}
+        {error && <Alert tone="danger" title={error} />}
+      </div>
+    </Card>
   );
 }

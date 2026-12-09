@@ -4707,6 +4707,19 @@
         "city": "City",
         "address": "Address",
         "license_number": "Licence number"
+      },
+      "members": {
+        "title": "Members",
+        "body": "Everyone in this organization, active members first.",
+        "bodyWrite": "Everyone in this organization, active members first. Only an admin with an organization account can be made owner.",
+        "empty": "No members yet.",
+        "line": "{role} · {employment} · joined {joined}",
+        "inactive": "Inactive",
+        "makeOwner": "Make owner",
+        "makeOwnerFor": "Make owner: {name}",
+        "transferTitle": "Make {name} the owner of {org}?",
+        "transferBody": "They take over the organization: billing, members and settings. The current owner stays as an admin. The change is recorded in the audit log.",
+        "transferred": "{name} is now the owner."
       }
     },
     "agents": {
@@ -4781,6 +4794,20 @@
         "closed": "Leads closed",
         "conversion": "Conversion",
         "response": "Average first reply"
+      },
+      "ch": {
+        "title": "Companies House",
+        "body": "Check the agent's UK company registration. An active company marks the agent as verified.",
+        "bodyVerified": "This agent is verified. You can check a company registration again.",
+        "number": "Company number",
+        "numberHint": "8 characters, for example 01234567 or SC123456.",
+        "invalid": "Enter a company number of 6 to 10 letters and digits.",
+        "check": "Check",
+        "skipped": "Companies House checks are only available for organizations in the United Kingdom.",
+        "verified": "{company} is an active UK company",
+        "verifiedBody": "The agent is now marked as verified.",
+        "notVerified": "Not verified",
+        "unreachable": "Companies House couldn't be reached. Try again in a few minutes."
       }
     },
     "listings": {

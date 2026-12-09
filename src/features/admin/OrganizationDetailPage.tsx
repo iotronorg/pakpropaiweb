@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * SCR-ADM-007 Organization (FE-ADMIN-003): profile, owner, size, and — for `admin.orgs.write` — edit the
- * profile, mark verified, suspend or reactivate, and its feature switches (same rules as the owner's
- * Features page: platform-only features can be switched off or reset, never on). Plan changes, delete
- * and ownership transfer are not offered (billing; irreversible; no admin members list — FBG-108).
- * Suspending takes effect at once and is not recorded with a reason in the backend (FBG-108).
+ * SCR-ADM-007 Organization (FE-ADMIN-003): profile, owner, size, members (FE-ADMIN-010) and — for
+ * `admin.orgs.write` — edit the profile, mark verified, suspend or reactivate with a reason (audited),
+ * make an org admin the owner (FE-ADMIN-010, FBG-108; the previous owner stays as an admin), and its
+ * feature switches (same rules as the owner's Features page: platform-only features can be switched
+ * off or reset, never on). Plan changes and delete are not offered (billing; irreversible).
  */
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -18,6 +18,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { FeatureList } from "@/features/settings/FeaturesPage";
 import { ownMessage, toApiError } from "@/lib/api/errors";
@@ -25,12 +26,18 @@ import { formatDate, formatNumber, formatPhone, type AppLocale } from "@/lib/for
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { OrgStatus, useOrgWords } from "./OrganizationsPage";
+import { Pager } from "./Pager";
 import {
+  ADMIN_PAGE_SIZE,
+  canReceiveOwnership,
   useEditOrganization,
   useOrgFeatureChange,
   useOrgFeaturesAdmin,
+  useOrgMembers,
   useOrganization,
   useSetOrgActive,
+  useTransferOwnership,
+  type AdminOrgMember,
   type OrgProfileInput,
   type OrganizationDetail,
 } from "./orgs-api";
@@ -180,6 +187,8 @@ export function OrganizationDetailPage({ id }: { id: string }) {
         </dl>
       </Card>
 
+      <Members org={o} canTransfer={canWrite} onNotice={setNotice} />
+
       {canWrite && <Features id={id} />}
 
       {open === "edit" && <EditOrgDialog org={o} onOpenChange={close} save={(v) => edit.mutateAsync(v).then(() => setNotice(t("saved")))} />}
@@ -209,6 +218,85 @@ export function OrganizationDetailPage({ id }: { id: string }) {
         onConfirm={(reason) => setActive.mutateAsync({ active: true, reason }).then(() => setNotice(t("activatedNotice")))}
       />
     </div>
+  );
+}
+
+/** Members, active first; org admins can be made owner by `admin.orgs.write` (FE-ADMIN-010). */
+function Members({ org, canTransfer, onNotice }: { org: OrganizationDetail; canTransfer: boolean; onNotice: (text: string) => void }) {
+  const t = useTranslations("admin.org");
+  const tr = useTranslations("workspace.orgRole");
+  const te = useTranslations("admin.agent.employment");
+  const locale = useLocale() as AppLocale;
+  const { data: session } = useSession();
+  const timeZone = session?.timeZone ?? undefined;
+  const id = String(org.id);
+  const [page, setPage] = useState(1);
+  const members = useOrgMembers(id, page);
+  const transfer = useTransferOwnership(id);
+  const [target, setTarget] = useState<AdminOrgMember | null>(null);
+  const name = (m: AdminOrgMember) => m.user_name || t("noName");
+  const role = (r: string) => (tr.has(r) ? tr(r) : r);
+  const employment = (e: string) => (te.has(e) ? te(e) : e);
+
+  let body: ReactNode;
+  if (members.isPending) body = <SkeletonRows rows={3} />;
+  else if (members.isError) body = <ErrorState error={members.error} onRetry={() => void members.refetch()} />;
+  else if (members.data.results.length === 0) body = <p className="px-4 py-6 text-sm text-muted">{t("members.empty")}</p>;
+  else
+    body = (
+      <ul className="divide-y divide-default">
+        {members.data.results.map((m) => (
+          <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-default">
+                <Link href={`/admin/users/${encodeURIComponent(m.user_id)}`} className="hover:underline">
+                  <bdi>{name(m)}</bdi>
+                </Link>
+                {m.user_phone && (
+                  <span className="ms-2 font-normal text-muted" dir="ltr">
+                    {formatPhone(m.user_phone)}
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 text-xs text-muted">
+                {t("members.line", { role: role(m.role), employment: employment(m.employment_type), joined: formatDate(m.joined_at, { locale, timeZone }) })}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {m.role === "owner" && m.is_active && <StatusBadge tone="brand" label={tr("owner")} />}
+              {!m.is_active && <StatusBadge tone="neutral" label={t("members.inactive")} />}
+              {canTransfer && canReceiveOwnership(m) && (
+                <Button variant="secondary" size="sm" onClick={() => setTarget(m)} aria-label={t("members.makeOwnerFor", { name: name(m) })}>
+                  {t("members.makeOwner")}
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+
+  const pages = members.data ? Math.max(1, Math.ceil(members.data.count / ADMIN_PAGE_SIZE)) : 1;
+  return (
+    <Card>
+      <CardHeader title={t("members.title")} description={canTransfer ? t("members.bodyWrite") : t("members.body")} level={2} />
+      {body}
+      {members.data && (
+        <div className="border-t border-default px-4 py-3 empty:hidden">
+          <Pager page={page} pages={pages} onPage={setPage} />
+        </div>
+      )}
+      <ConfirmDialog
+        open={target !== null}
+        onOpenChange={(next) => !next && setTarget(null)}
+        title={target ? t("members.transferTitle", { name: name(target), org: org.name }) : ""}
+        description={t("members.transferBody")}
+        confirmLabel={t("members.makeOwner")}
+        onConfirm={() =>
+          target && transfer.mutateAsync(Number(target.id)).then(() => onNotice(t("members.transferred", { name: name(target) })))
+        }
+      />
+    </Card>
   );
 }
 

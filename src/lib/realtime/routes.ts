@@ -1,7 +1,7 @@
 /**
  * Which cached queries each realtime event makes stale (FRONTEND_ARCHITECTURE §7.4/§7.7, API map §15.6).
  * Invalidation refetches only queries on screen; the rest refetch when next shown. Polling stays as the
- * fallback: events are best effort and the socket may be unavailable (FBG-028, FBG-092).
+ * fallback: events are best effort and the socket may be unavailable (FBG-028, or refused with 4003).
  */
 import { orgKey } from "@/lib/api/query-keys";
 import type { RealtimeEvent } from "./manager";

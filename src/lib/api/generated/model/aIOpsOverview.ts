@@ -4,11 +4,13 @@
 import type { AIOpsCost } from './aIOpsCost';
 import type { AIOpsKillSwitch } from './aIOpsKillSwitch';
 import type { AIOpsLatency } from './aIOpsLatency';
+import type { AIOpsOverviewByModel } from './aIOpsOverviewByModel';
+import type { AIOpsOverviewByPrompt } from './aIOpsOverviewByPrompt';
+import type { AIOpsOverviewByRoute } from './aIOpsOverviewByRoute';
 import type { AIOpsOverviewErrors } from './aIOpsOverviewErrors';
+import type { AIOpsOverviewGrounding } from './aIOpsOverviewGrounding';
 
 export interface AIOpsOverview {
-  /** Value → number of turns (top 20) */
-  errors: AIOpsOverviewErrors;
   from: string;
   to: string;
   turns: number;
@@ -18,6 +20,16 @@ export interface AIOpsOverview {
   fallback_turns: number;
   failed_turns: number;
   unpriced_turns: number;
+  /** Value → number of turns (top 20) */
+  by_route: AIOpsOverviewByRoute;
+  /** Value → number of turns (top 20) */
+  by_model: AIOpsOverviewByModel;
+  /** Value → number of turns (top 20) */
+  by_prompt: AIOpsOverviewByPrompt;
+  /** Value → number of turns (top 20) */
+  grounding: AIOpsOverviewGrounding;
+  /** Value → number of turns (top 20) */
+  errors: AIOpsOverviewErrors;
   latency_ms: AIOpsLatency;
   cost: AIOpsCost[];
   active_kill_switches: AIOpsKillSwitch[];

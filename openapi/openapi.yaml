@@ -14113,12 +14113,6 @@ components:
     AIOpsOverview:
       type: object
       properties:
-        errors:
-          type: object
-          additionalProperties:
-            type: integer
-          title: By route
-          description: Value → number of turns (top 20)
         from:
           type: string
           format: date
@@ -14139,6 +14133,31 @@ components:
           type: integer
         unpriced_turns:
           type: integer
+        by_route:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Value → number of turns (top 20)
+        by_model:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Value → number of turns (top 20)
+        by_prompt:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Value → number of turns (top 20)
+        grounding:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Value → number of turns (top 20)
+        errors:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Value → number of turns (top 20)
         latency_ms:
           $ref: '#/components/schemas/AIOpsLatency'
         cost:
@@ -14151,11 +14170,15 @@ components:
             $ref: '#/components/schemas/AIOpsKillSwitch'
       required:
       - active_kill_switches
+      - by_model
+      - by_prompt
+      - by_route
       - cost
       - errors
       - failed_turns
       - fallback_turns
       - from
+      - grounding
       - latency_ms
       - model_turns
       - to

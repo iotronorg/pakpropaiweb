@@ -7,12 +7,15 @@
  *
  * - Reconnects with exponential backoff, 1 s → 30 s, with jitter; at once when the browser comes back online.
  * - Sends `{"type":"ping"}` every 25 s; a socket that hears nothing for two beats is treated as dead.
- * - Close 4003 (not allowed in this organization) stops for good: status `unavailable`. Close 4001
- *   (cookie missing or expired) retries with backoff: the API client refreshes the cookie on its next call.
- * - The backend refuses most connections during the handshake (HTTP 403), which the browser reports as a
- *   plain 1006, the same as "server down". So until a socket has opened once, failures stay quiet
- *   (`connecting`) and after `giveUpAfter` in a row the manager stops (`unavailable`) — retried when the
- *   browser comes back online. Once a socket has opened, drops show `reconnecting` and retry forever.
+ * - Any organization the person is an active member of is admitted (FBG-092, backend s48). A refusal is
+ *   accepted and then closed with 4003, so the browser fires `onopen` first: a socket counts as connected
+ *   only when the server says something (`connected` arrives right after accept; a ping is sent on open as
+ *   a fallback). Close 4003 stops for good: status `unavailable`.
+ * - A missing or expired cookie (4001) is refused by the middleware before accept, which the browser
+ *   reports as a plain 1006, the same as "server down". So until a socket has been confirmed once,
+ *   failures stay quiet (`connecting`) and after `giveUpAfter` in a row the manager stops (`unavailable`)
+ *   — retried when the browser comes back online. Once confirmed, drops show `reconnecting` and retry
+ *   forever (the API client refreshes the cookie on its next call).
  * - Events (`{type, org_id, at, data}`, API map §15.6) go to subscribers by type and to `"*"`.
  *   They are best effort, so subscribers also get a "reconnected" call to refetch what they show.
  */
@@ -92,7 +95,10 @@ export class RealtimeManager {
   private socket: SocketLike | null = null;
   private _status: RealtimeStatus = "idle";
   private attempt = 0;
+  /** a socket has been confirmed by the server at least once since start() */
   private wasOpen = false;
+  /** the current socket has been confirmed (it opened and the server sent something) */
+  private confirmed = false;
   private running = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private beatTimer: ReturnType<typeof setInterval> | null = null;
@@ -139,6 +145,7 @@ export class RealtimeManager {
     this.dropSocket();
     this.attempt = 0;
     this.wasOpen = false;
+    this.confirmed = false;
     this.gaveUp = false;
     this.setStatus("idle");
   }
@@ -162,8 +169,9 @@ export class RealtimeManager {
     return () => this.statusListeners.delete(listener);
   }
 
+  /** Sends on a confirmed socket only (never into a room that is about to be refused); false otherwise. */
   send(message: Record<string, unknown>): boolean {
-    if (!this.socket || this.socket.readyState !== OPEN) return false;
+    if (!this.socket || !this.confirmed || this.socket.readyState !== OPEN) return false;
     this.socket.send(JSON.stringify(message));
     return true;
   }
@@ -188,19 +196,22 @@ export class RealtimeManager {
       return;
     }
     this.socket = socket;
+    this.confirmed = false;
     socket.onopen = () => {
       if (this.socket !== socket) return;
-      const reconnected = this.wasOpen;
-      this.wasOpen = true;
-      this.attempt = 0;
+      // Not "open" yet: a refused room is accepted too, then closed with 4003 (FBG-092).
       this.lastHeard = Date.now();
-      this.setStatus("open");
       this.beatTimer = setInterval(this.beat, this.opts.heartbeatMs);
-      if (reconnected) this.reconnectListeners.forEach((l) => l());
+      try {
+        socket.send(JSON.stringify({ type: "ping" }));
+      } catch {
+        /* closing: onclose follows */
+      }
     };
     socket.onmessage = (ev) => {
       if (this.socket !== socket) return;
       this.lastHeard = Date.now();
+      if (!this.confirmed) this.confirm();
       if (typeof ev.data !== "string") return;
       let event: unknown;
       try {
@@ -232,6 +243,16 @@ export class RealtimeManager {
       }
       this.scheduleRetry();
     };
+  }
+
+  /** The server spoke on the current socket: it was admitted. */
+  private confirm() {
+    this.confirmed = true;
+    const reconnected = this.wasOpen;
+    this.wasOpen = true;
+    this.attempt = 0;
+    this.setStatus("open");
+    if (reconnected) this.reconnectListeners.forEach((l) => l());
   }
 
   private scheduleRetry() {

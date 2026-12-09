@@ -1322,3 +1322,31 @@ Chronological record of development sessions. Newest last. Never delete entries.
 **Stopped at:** FE‑QA‑002 complete and verified; `fecheck` stack removed; no servers left running; backend repo untouched; session 45 uncommitted (owner commits). `test-results/.last-run.json` restored to its committed content.
 
 **Next session starts with:** FE‑FOUND‑023 (P2), then FE‑ADMIN‑010, FE‑PUB‑005 (see DEVELOPMENT_STATUS "Exact next action"). FE‑QA‑005/006 need the owner.
+
+## Session 46 — 2026‑12‑09
+
+**Objective:** resume after session 45; next tasks FE‑FOUND‑023, then FE‑ADMIN‑010 (both P2, backend s48 adoption), optional KI‑FE‑117 cleanup.
+
+**Starting state:** HEAD `e745195`, clean tree. The owner's commits are labelled differently from these trackers: commit "session 46 completed" (`ff5dbea`) holds tracker session 45 (FE‑QA‑002); "session 47 completed" (`e745195`) only adds `graphify-out/`. So no frontend work was missing from the trackers; this is tracker session 46. Backend `pakpropai` @ `9432c15` (s94: graphify output only). Docker Desktop running.
+
+**Tasks worked on / completed:** FE‑FOUND‑023 — completed (verified live). KI‑FE‑117 cleanup — fixed. FE‑ADMIN‑010 — completed (mocks; contracts read in backend code).
+
+**Tasks left incomplete:** none started.
+
+**Files created:** `src/lib/api/generated/model/aIOpsOverview{ByModel,ByPrompt,ByRoute,Grounding}.ts` (generated).
+
+**Files modified:** `src/lib/realtime/{manager.ts,react.tsx,routes.ts}`, `src/features/workspace/OrgWorkspaceGuard.tsx`, `src/features/admin/{ai-api.ts,orgs-api.ts,OrganizationDetailPage.tsx,AgentDetailPage.tsx}`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, `src/lib/api/generated/model/{aIOpsOverview.ts,index.ts}`, tests `src/__tests__/{realtime.test.tsx,workspace-guard.test.tsx,admin-ai.test.tsx,admin-orgs.test.tsx}`, `tests/smoke/admin-orgs.spec.ts`; docs: DEVELOPMENT_STATUS, DEVELOPMENT_ROADMAP, DEVELOPMENT_TASKS, IMPLEMENTATION_LOG, TESTING_STATUS, KNOWN_ISSUES, ARCHITECTURE_DECISIONS (FE‑ADR‑063), SESSION_HISTORY.
+
+**Bugs fixed:** KI‑FE‑101 (live updates only in the primary organization). Found while adopting FBG‑092: the manager would have reported a refused room as briefly `open` (the backend accepts, then closes 4003) and counted it as "was open" — fixed by confirming on the first server message (FE‑ADR‑063). KI‑FE‑117 (local AI overview workaround) removed.
+
+**Tests executed:** TESTING_STATUS session 46 — Jest 868/868; tsc; lint 0; api:check (920 files); build; console smoke 12/12; default E2E 854 + 1 skip; live realtime check; role suites 263/265 with the check's extra membership (both failures caused by it) → owner tests 35/35 after removing it.
+
+**Decisions:** FE‑ADR‑063. Console transfer stays with the matrix (`admin.orgs.write`, SA/OPS) although the backend lets any admin account transfer — no owner decision needed (frontend stricter, as with KI‑FE‑116). No backend change; no new gap.
+
+**Problems encountered:** the `openapi.yaml` export predated the backend's FBG‑125 fix (re‑exported with `spectacular` in a throw‑away container, no database needed). `OrganizationMembership` has no `is_primary` column — primary is derived (`primary_membership`: owned org first). First transfer‑button label ("Make {name} the owner") didn't contain its visible text (WCAG 2.5.3) → "Make owner: {name}".
+
+**Blockers:** none.
+
+**Stopped at:** all three items complete and verified; `fecheck` stack removed, dev server stopped, scratchpad `node_modules` link removed; backend repo untouched; `test-results/.last-run.json` restored. Session 46 uncommitted (owner commits).
+
+**Next session starts with:** FE‑PUB‑005 (P2) — contact the lister from the public listing page (see DEVELOPMENT_STATUS "Exact next action"). FE‑QA‑005/006 need the owner.
