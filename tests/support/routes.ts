@@ -17,7 +17,7 @@ export const ROUTES: Array<[string, Who]> = [
   ...["/login", "/forgot-password", "/register", "/register/organization", "/terms", "/privacy-policy", "/login/account-deleted", "/403"].map((p): [string, Who] => [p, PUBLIC]),
   ...[
     W, `${W}/leads`, `${W}/pipeline`, `${W}/inbox`, `${W}/tasks`, `${W}/calendar`, `${W}/availability`, `${W}/listings`, `${W}/listings/new`,
-    `${W}/team`, `${W}/routing`, `${W}/analytics`, `${W}/analytics/funnel`, `${W}/analytics/listings`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
+    `${W}/team`, `${W}/routing`, `${W}/analytics`, `${W}/analytics/funnel`, `${W}/analytics/listings`, `${W}/ai`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
     `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/whatsapp`,
     "/account", "/account/security", "/account/notifications", "/account/privacy", "/account/invites",
   ].map((p): [string, Who] => [p, OWNER]),

@@ -341,7 +341,6 @@
       "team": "How quickly your team replies, how viewings go and how leads turn into deals.",
       "self": "How quickly you reply, how your viewings go and how your leads turn into deals."
     },
-    "legacy": "Funnel, listings and WhatsApp figures (old version)",
     "period": "{range} · days in {zone}",
     "comparedWith": "compared with {range}",
     "vsPrevious": "vs the {days} days before",
@@ -485,7 +484,8 @@
       "label": "Analytics",
       "performance": "Performance",
       "funnel": "Funnel",
-      "listings": "Listings"
+      "listings": "Listings",
+      "ai": "AI assistant"
     },
     "funnel": {
       "title": "Funnel",
@@ -619,6 +619,98 @@
         "byCity": "By city (top 8)",
         "none": "No listings yet.",
         "unset": "Not set"
+      }
+    },
+    "ai": {
+      "title": "AI assistant",
+      "subtitle": "How the organization's AI assistant is doing and what it costs.",
+      "noAccess": {
+        "title": "The AI assistant's figures aren't available to you",
+        "body": "The organization's owners, admins and viewers see them."
+      },
+      "budget": {
+        "title": "Last 24 hours",
+        "help": "Tokens the assistant used in the last 24 hours, against your plan's limit.",
+        "used": "{used} of {limit} tokens",
+        "meter": "Share of the 24-hour token limit used",
+        "state": {
+          "ok": "Normal",
+          "warning": "Near the limit",
+          "throttled": "Holding back",
+          "hard_limit": "Limit reached"
+        },
+        "about": {
+          "ok": "The assistant answers normally.",
+          "warning": "Over 80 % of the limit. From 95 % the assistant answers with a short standard message instead of a full reply.",
+          "throttled": "Over 95 % of the limit: the assistant answers with a short standard message until usage drops.",
+          "hard_limit": "The limit is reached: the assistant answers with a short standard message until usage drops. Your team can still reply in the inbox."
+        }
+      },
+      "period": {
+        "title": "Conversations and cost",
+        "help": "What the assistant did in the period and what it cost.",
+        "adminsOnly": "Conversations, costs and tokens for a period are shown to the organization's owners and admins.",
+        "days": "{range} · days in UTC",
+        "conversations": "Conversations",
+        "turns": "{n} replies",
+        "qualified": "Leads qualified",
+        "perConversation": "Cost per conversation",
+        "perQualified": "Cost per qualified lead",
+        "total": "{amount} in all",
+        "noCost": "No priced replies in this period",
+        "unpriced": "{count, plural, one {1 reply has} other {{shown} replies have}} no price, so the costs are incomplete.",
+        "byCurrency": "Cost by currency",
+        "col": {
+          "currency": "Currency",
+          "total": "Total"
+        },
+        "perDay": "Replies per day",
+        "perDayHelp": "Every reply the assistant made, in UTC days.",
+        "turnsLabel": "Replies",
+        "noTurns": "The assistant didn't reply in this period.",
+        "fallback": "Standard message instead",
+        "guarded": "Held back for safety",
+        "grounding": "Not supported by listings",
+        "failed": "Failed",
+        "share": "{pct} of replies",
+        "tokens": {
+          "title": "Tokens",
+          "help": "Model calls in the period and how often a saved answer was reused.",
+          "calls": "Model calls",
+          "in": "Tokens in",
+          "out": "Tokens out",
+          "cache": "Saved answers reused",
+          "cacheValue": "{pct} ({n})",
+          "saved": "Saved by reused answers",
+          "cached": "Cached tokens",
+          "reuseUnavailable": "How often saved answers were reused can't be shown right now."
+        }
+      },
+      "leads": {
+        "title": "Leads now",
+        "help": "The organization's leads today (not for the period).",
+        "withConvos": "Leads in conversation",
+        "ofLeads": "of {n} leads",
+        "success": "Conversation success",
+        "successHint": "Leads in conversation now qualified or hot",
+        "hot": "Hot leads",
+        "hotHint": "Score 70 or more",
+        "waiting": "Waiting for a person",
+        "waitingHint": "In the organization's queue, no agent yet",
+        "withAgent": "With an agent",
+        "newWeek": "New in the last 7 days",
+        "recent": {
+          "title": "Latest messages",
+          "help": "The newest messages from leads.",
+          "empty": "No messages yet.",
+          "unnamed": "Unnamed lead"
+        }
+      },
+      "wa": {
+        "title": "WhatsApp AI tokens by month",
+        "help": "{n} this month · {total} over six months",
+        "tokens": "Tokens",
+        "empty": "No WhatsApp AI tokens in the last six months."
       }
     }
   },

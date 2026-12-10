@@ -53,6 +53,8 @@ import type { ScopeEnum } from "@/lib/api/generated/model/scopeEnum";
 import { toApiError } from "@/lib/api/errors";
 
 export type { AICostReport, KillSwitch, ScopeEnum };
+/** Shared with the workspace AI assistant page (FE-ANL-004). */
+export { costDays, formatCost } from "@/lib/format/cost";
 
 export const TRACE_PAGE = 50;
 export const KILL_PAGE = 20;
@@ -271,43 +273,9 @@ export function useReleaseStop() {
 
 /* ── Figures ────────────────────────────────────────────────────────────────────────── */
 
-/** AI costs are often fractions of a cent: keep up to 4 significant digits below 1. */
-export function formatCost(amount: string | number | null | undefined, currency: string, locale: string): string {
-  const n = typeof amount === "number" ? amount : amount == null || amount === "" ? NaN : Number(amount);
-  if (!Number.isFinite(n) || !currency) return "—";
-  const base = locale === "ur" ? "ur-PK" : locale === "ar" ? "ar-AE" : "en-GB";
-  // Two decimals, and enough more to show about three significant digits of a fraction of a cent.
-  const extra = Math.abs(n) > 0 && Math.abs(n) < 1 ? Math.ceil(-Math.log10(Math.abs(n))) + 2 : 0;
-  return new Intl.NumberFormat(`${base}-u-nu-latn`, {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    currencyDisplay: "code",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: Math.min(8, Math.max(2, extra)),
-  })
-    .format(n)
-    .replace(/\u00a0/g, " ");
-}
-
 /** Share of `part` in `whole` as a whole percent, or null when there is nothing to divide. */
 export function percent(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part / whole) * 100) : null;
-}
-
-/** One cost per day for a currency, every day of the range listed (days without turns read 0 turns). */
-export function costDays(report: AICostReport, currency: string): Array<{ date: string; turns: number; cost: number | null }> {
-  const byDate = new Map<string, { turns: number; cost: number | null }>();
-  for (const r of report.by_day) {
-    const prev = byDate.get(r.date) ?? { turns: 0, cost: null };
-    const cost = r.currency === currency && r.cost != null ? Number(r.cost) : null;
-    byDate.set(r.date, { turns: prev.turns + r.turns, cost: cost == null ? prev.cost : (prev.cost ?? 0) + cost });
-  }
-  const out = [];
-  for (let t = Date.parse(`${report.start}T00:00:00Z`); t <= Date.parse(`${report.end}T00:00:00Z`); t += 86_400_000) {
-    const date = new Date(t).toISOString().slice(0, 10);
-    out.push({ date, ...(byDate.get(date) ?? { turns: 0, cost: null }) });
-  }
-  return out;
 }
 
 /* ── FE-ADMIN-014 prompts, models & prices, tools (SCR-ADM-022…024) ────────────────────

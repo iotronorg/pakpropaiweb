@@ -469,3 +469,12 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** translate the backend's text (it carries free values; a phrase table would break on any wording change); show only the translated heading (loses the details); link every `/admin` path and let the page refuse (a dead end for admins without that section).
 - **Consequences:** a new alert event needs one message per language to get a heading (until then it shows the backend's title). The console's route map now also decides notification links; a page added to `ROUTES` is linkable from alerts automatically.
 - **Modules:** `src/features/notifications/{links.ts,NotificationsPage.tsx}`, `src/features/admin/sections.ts`
+
+## FE‑ADR‑066 · One AI assistant page for SCR‑ORG‑120 and SCR‑ORG‑083
+
+- **Date:** 2026‑12‑10 (session 54, FE‑ANL‑004)
+- **Context:** the screen inventory has an "AI assistant" page (`/w/[orgId]/ai`, P1: budget, usage, cost per qualified lead) and "AI assistant stats" (`/w/[orgId]/analytics/ai`, P2: conversations, hand‑offs, cost per qualified lead, WhatsApp tokens). Their data overlaps almost entirely (`ai/costs/`, `organizations/me/ai-stats/`), both are for `ai.usage_view`, and the backend's budget alert links to `/w/{org}/ai` (FBG‑131).
+- **Decision:** one page at `/w/[orgId]/ai` with both screens' content; `/w/[orgId]/analytics/ai` is a server redirect to it that keeps the period (`range`/`from`/`to`); `AnalyticsNav` shows it as the "AI assistant" tab, and the side navigation's AI item opens it. Notifications that carry a whole workspace address (`/w/{org}/ai`) open it when the organization is one of the person's.
+- **Alternatives:** two pages (the same figures twice, two places to keep in step); the stats under `/analytics/ai` only (the backend's alert path and the side navigation point at `/ai`).
+- **Consequences:** SCR‑ORG‑083 has no page of its own; anything specific to it (hand‑offs per period, FBG‑141) lands on `/w/[orgId]/ai`. The analytics tabs include a page outside `/analytics`.
+- **Modules:** `src/features/analytics/{AiAssistantPage.tsx,ai-api.ts,AnalyticsNav.tsx}`, `src/app/w/[orgId]/{ai,analytics/ai}/page.tsx`, `src/features/notifications/links.ts`

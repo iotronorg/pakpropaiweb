@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 54: FE‑ANL‑004 AI assistant
+
+- Screen inventory: SCR‑ORG‑120 built, SCR‑ORG‑083 built on the same page. API map: AI budget, costs, token usage, org AI stats and WhatsApp tokens used.
+- Gap analysis v1.28: **FBG‑139** (viewers refused AI costs and token usage), **FBG‑140** (no organization‑readable AI stop), **FBG‑141** (no organization AI activity per period; WhatsApp token months by 30‑day steps), all P3.
+- Trackers: FE‑ANL‑004 and FE‑ANL‑006 completed; KI‑FE‑146 fixed; KI‑FE‑152…154 added.
+
 ## 2026-12-10 — Frontend session 53: FE‑ANL‑003 Funnel and listing performance
 
 - Screen inventory: SCR‑ORG‑081 and SCR‑ORG‑082 built. API map: `reports/funnel/`, `reports/listing-performance/` used.

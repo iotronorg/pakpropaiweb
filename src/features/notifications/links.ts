@@ -16,10 +16,25 @@ export type NotificationTarget = { path?: string | null; organization_id?: strin
  */
 export function notificationHref(n: NotificationTarget, currentOrgId: string, memberOrgIds: readonly string[]): string | null {
   if (!n.path) return null;
+  const page = workspacePage(n.path, memberOrgIds);
+  if (page !== undefined) return page;
   const org = n.organization_id ? (memberOrgIds.includes(n.organization_id) ? n.organization_id : null) : currentOrgId;
   if (!org) return null;
   const target = matchBackendPath(n.path);
   return target ? workspaceHref(org, target) : null;
+}
+
+/**
+ * A few alerts carry a whole workspace address instead of a workspace-relative one: `ai.budget_alert` sends
+ * `/w/{org}/ai` (FBG-131, FE-ANL-004). It opens only in an organization the person belongs to. `undefined` = not
+ * such an address.
+ */
+const WORKSPACE_PAGES = /^\/w\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(ai)\/?$/i;
+function workspacePage(path: string, memberOrgIds: readonly string[]): string | null | undefined {
+  const m = WORKSPACE_PAGES.exec(path);
+  if (!m) return undefined;
+  const org = memberOrgIds.find((id) => id.toLowerCase() === m[1]!.toLowerCase());
+  return org ? `/w/${encodeURIComponent(org)}/${m[2]!.toLowerCase()}` : null;
 }
 
 /** A console page address: `/admin` and lower-case path segments only (no query, host or `..`). */
@@ -46,6 +61,8 @@ export function consoleNotificationHref(
     const path = n.path.length > 6 ? n.path.replace(/\/$/, "") : n.path;
     return canOpenConsole(path) ? path : null;
   }
+  const page = workspacePage(n.path, memberOrgIds);
+  if (page !== undefined) return page;
   if (!n.organization_id || !memberOrgIds.includes(n.organization_id)) return null;
   const target = matchBackendPath(n.path);
   return target ? workspaceHref(n.organization_id, target) : null;

@@ -1,13 +1,13 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑10 · end of session 53 · branch `development` @ `8c16af5`. Everything through session 52 is committed by the owner (`8c16af5`). Uncommitted: session 53 (FE‑ANL‑003 Funnel and listing performance).
+Last updated: 2026‑12‑10 · end of session 54 · branch `development` @ `6ccad12`. Everything through session 53 is committed by the owner (`6ccad12`). Uncommitted: session 54 (FE‑ANL‑004 AI assistant).
 
 ## Snapshot
 
 | | |
 |---|---|
 | **Project phase** | Phase 8 (MVP QA) — what is left there needs the owner (FE‑QA‑005 deploy, FE‑QA‑006 screen readers). Post‑MVP Phase 7b (admin complete) in progress since s48 |
-| **Current milestone** | M‑FE‑MVP (Phase 8); M‑FE‑0…5 done. Post‑MVP: Phase 6 analytics (FE‑ANL‑002…007) in progress since s51; Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked) |
+| **Current milestone** | M‑FE‑MVP (Phase 8); M‑FE‑0…5 done. Post‑MVP: Phase 6 analytics (FE‑ANL‑002…008) in progress since s51, 5 of 7; Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked) |
 | **Phase 0 progress** | 22 of 22 Completed (100 %) — FE‑FOUND‑022 finished s36 (admin guards, `/suspended`) |
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
@@ -18,14 +18,15 @@ Last updated: 2026‑12‑10 · end of session 53 · branch `development` @ `8c1
 | **Backend s50 adoption** | **2 of 2 Completed** (FE‑ADMIN‑021 console, FE‑ANL‑008 Performance — s52). FBG‑126 needs no change. New gap FBG‑136 (P3). Not counted in the MVP figure |
 | **Phase 4 progress** | **7 of 7 Completed** (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35; FE‑PUB‑005 s47) — M‑FE‑4 done |
 | **Phase 7b progress (Post‑MVP)** | 7 of 8 Completed (FE‑ADMIN‑013…017 — s48; FE‑ADMIN‑019 — s49; FE‑ADMIN‑020 — s49–s50). FE‑ADMIN‑018 **Blocked** on backend invoice APIs (FBG‑040, owner decision s50). Not counted in the MVP figure |
-| **Phase 6 progress (Post‑MVP)** | 3 of 7 (FE‑ANL‑002 Completed s51; FE‑ANL‑008 Completed s52; FE‑ANL‑003 Completed s53; FE‑ANL‑006 In Progress — shared parts built, closes with FE‑ANL‑004). Not counted in the MVP figure |
+| **Phase 6 progress (Post‑MVP)** | 5 of 7 (FE‑ANL‑002 s51; FE‑ANL‑008 s52; FE‑ANL‑003 s53; FE‑ANL‑004 and FE‑ANL‑006 s54). Left: FE‑ANL‑005 Reports, FE‑ANL‑007 AE QA. Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 53: FE‑ANL‑003 — Funnel (SCR‑ORG‑081, `/w/[orgId]/analytics/funnel`: the backend's six stages in words, all time; leads by status/intent/source; token deals) and Listing performance (SCR‑ORG‑082, `/w/[orgId]/analytics/listings`: period figures per listing with rates, server sort and paging, link to Insights; active listings by type/verification/city for report readers); tabs Performance · Funnel · Listings. Verified: Jest 969/969, role suites 289/289, live UI 23/23 (TESTING_STATUS s53) |
-| **Current task** | None in progress (FE‑ANL‑006 waits for FE‑ANL‑004). Next: **FE‑ANL‑004** AI assistant and AI assistant stats. FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Post‑MVP Phase 6 (`src/features/analytics`): 3 of 7. Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked). Phase 5 (FE‑AI‑001) not yet split. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Last completed task** | Session 54: FE‑ANL‑004 — AI assistant (SCR‑ORG‑120 + SCR‑ORG‑083 on one page, `/w/[orgId]/ai`; `/analytics/ai` redirects): 24‑hour token budget with what each state does; for owners and admins the period's conversations, replies, cost per conversation and per qualified lead by currency, replies per day, held‑back and failed replies, tokens; leads now and latest lead messages; WhatsApp AI tokens by month. Side navigation item built, budget alerts open it, legacy AI monitor and organization analytics redirect. FE‑ANL‑006 closed. Verified: Jest 975/975, role suites 297/297, live UI 20/20 + a real budget alert (TESTING_STATUS s54) |
+| **Current task** | None in progress. Next: **FE‑ANL‑005** Reports. FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
+| **Current module** | Post‑MVP Phase 6 (`src/features/analytics`): 5 of 7. Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked). Phase 5 (FE‑AI‑001) not yet split. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
 
+- AI assistant (s54, FE‑ANL‑004): owners, org admins and viewers see how much of the plan's 24‑hour token limit the assistant used and what happens near the limit; owners and admins also see, for any period, conversations, replies, cost per conversation and per qualified lead in each currency, replies per day, replies held back or failed, and tokens; everyone with access sees today's leads and WhatsApp AI tokens by month, admins the latest lead messages. Budget alerts open it. In en/ar/ur, phones and RTL. Verified live.
 - Performance (s51, FE‑ANL‑002): managers and viewers see the team's replies to enquiries, viewings and leads for any period (presets or chosen days, compared with the period before), each agent's row and one agent alone, new leads over time as a chart or a table, and the fastest repliers; agents see their own figures and their all‑time ones. In en/ar/ur, phones and RTL; `/agent/analytics` sends members here. Verified live.
 - P3 console screens (s49–s50, FE‑ADMIN‑020): `/admin/leads` finds any lead on the platform (name/phone, status, routing, intent, source, unassigned, order) with organization and agent links and a facts dialog that never shows messages or notes; `/admin/leads/duplicates` lists one person's several leads, and super/ops admins merge two of them within one organization (the backend allows more — FBG‑134). System log `/admin/audit-log`, market trends `/admin/market-trends` (labelled, FBG‑132), audit benchmarks `/admin/audit/benchmarks` (add/edit/delete) and property audits `/admin/audit` (no PDF download — FBG‑133). All in en/ar/ur, replacing legacy pages. Verified live.
 - Console notifications (s49, FE‑ADMIN‑019): every platform admin reads their own notifications at `/admin/notifications` in all three languages — day groups, unread tab, mark one or all read, older pages — and a bell in the console header shows the unread count and the newest six. "Moderation overdue" opens the moderation queue for moderators; ops and security alerts are plain rows (the backend gives them no target — FBG‑131). WhatsApp formatting marks are no longer shown in any notification (workspace too). Verified live.
@@ -168,7 +169,7 @@ None. FE‑CRM‑012 was unblocked by backend session 47 and is done. Every open
 
 ## Exact next action
 
-1. **Owner:** review and commit session 53 (FE‑ANL‑003) in this repo.
-2. **Next for Claude — FE‑ANL‑004 AI assistant and AI assistant stats** (SCR‑ORG‑120, SCR‑ORG‑083 `/w/[orgId]/analytics/ai`). Read `ai/token-budget/`, `ai/token-usage/`, `ai/costs/`, `organizations/me/ai-stats/`, `reports/bot/`, `reports/wa-tokens/` @ backend head (who may read each: `IsOrgAdminOrViewer` for AI usage; check periods — `wa-tokens` is a fixed 6 months); type what the schema leaves untyped (FBG‑135 pattern). Reuse `RangeBar` where the backend takes a period, `TrendChart` for daily/monthly series, `Breakdown`, `AnalyticsNav` (add an "AI assistant" tab, `ai.usage_view`). Then **redirect `/organization/analytics`** (its WhatsApp token section is the last one left — KI‑FE‑146) and `organization/ai-monitor`; make `ai.budget_alert` notifications link to the new page (FE‑ADMIN‑021 note). FE‑ANL‑006 closes with it. Same verification as s53 (unit, smoke, sweep routes, full E2E on `E2E_SERVER=start`, role suites + live script on the isolated `fecheck` stack at **8001**, seed pattern `seed_anl003.py`).
-3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136, FBG‑137, FBG‑138 (all P3) and the Future items (003, 019, 029, 031–033).
+1. **Owner:** review and commit session 54 (FE‑ANL‑004) in this repo.
+2. **Next for Claude — FE‑ANL‑005 Reports** (SCR‑ORG‑084, `/w/[orgId]/analytics/reports` or as the screen inventory says). Read `reports/generate/`, `reports/mine/`, `reports/{id}/`, its download and `reports/monthly/` @ backend head (who may generate/read; formats; whether downloads need cookies like the console PDF in s52). Reuse the console `ReportsPage` parts (FE‑ADMIN‑017) where they fit and `AnalyticsNav` (add a "Reports" tab); replaces `organization/reports` (redirect members). Same verification as s54 (unit, smoke, sweep routes, full E2E on `E2E_SERVER=start`, role suites + live script on the isolated `fecheck` stack at **8001**, seed pattern `seed_anl004.py`). Then FE‑ANL‑007 (AE QA of Phase 6).
+3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…141 (all P3) and the Future items (003, 019, 029, 031–033).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.

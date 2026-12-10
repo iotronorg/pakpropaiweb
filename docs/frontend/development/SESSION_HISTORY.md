@@ -1514,3 +1514,20 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑ANL‑003 complete and documented; nothing half‑built. Uncommitted: all of session 53 (owner commits).
 
 **Next session starts with:** FE‑ANL‑004 AI assistant and AI assistant stats (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 54 — 2026‑12‑10 — FE‑ANL‑004 AI assistant (SCR‑ORG‑120 + SCR‑ORG‑083), FE‑ANL‑006 closed
+
+- **Objective:** the next Phase 6 task, FE‑ANL‑004, plus the redirects of the last legacy analytics pages (KI‑FE‑146).
+- **Starting state:** branch `development` @ `6ccad12` (owner committed s53). Backend `38f8bf6`, unchanged (someone else's uncommitted `apps/whatsapp/tasks.py` left alone).
+- **Verified before starting:** contracts and permissions read in the backend (`ai/token-budget/` owner/org admin/viewer; `ai/costs/` and `ai/token-usage/` owner/org admin only; `organizations/me/ai-stats/` gives viewers no conversations; `reports/bot/` platform‑only; `reports/wa-tokens/` report readers, 30‑day steps; budget alert path `/w/{org}/ai`).
+- **Completed:** FE‑ANL‑004 and FE‑ANL‑006 (see IMPLEMENTATION_LOG); KI‑FE‑146 fixed.
+- **Files created:** `src/features/analytics/{ai-api.ts,AiAssistantPage.tsx}`, `src/app/w/[orgId]/ai/page.tsx`, `src/app/w/[orgId]/analytics/ai/page.tsx`, `src/lib/format/cost.ts`, `src/__tests__/analytics-ai.test.tsx`.
+- **Files modified:** `src/features/analytics/{AnalyticsNav.tsx,figures.ts,PerformancePage.tsx,index.ts}`, `src/features/admin/ai-api.ts`, `src/features/notifications/links.ts`, `src/components/layout/workspace/nav.ts`, `src/app/organization/{ai-monitor,analytics}/page.tsx`, `src/messages/{en,ar,ur}.json` (`analytics.ai`, `analytics.nav.ai`; `analytics.legacy` removed), tests `{workspace-nav,migration,app-shell,analytics-performance}`, `tests/smoke/analytics.spec.ts`, `tests/support/{api.ts,routes.ts}`, `tests/roles/roles.ts`.
+- **Bugs fixed:** `ai.budget_alert` notifications carried a whole workspace address that the link matcher did not recognise, so they never opened anything — they now open the AI assistant (checked with a real alert). Found live: `ai/token-usage/` reads a different log than `ai/costs/` (0 tokens vs 2,900), so the page takes its token figures from the cost report only.
+- **Tests:** TESTING_STATUS session 54.
+- **Decisions:** FE‑ADR‑066 (one page for both screens; `/analytics/ai` redirects). Viewers are not asked for costs (FBG‑139) and are told why.
+- **Problems:** none beyond the above. Owner's stack untouched; isolated stack on 8001 removed, dev server stopped, `.last-run.json` restored.
+- **Blockers:** none for Phase 6. New backend gaps FBG‑139…141 (P3). FE‑ADMIN‑018 blocked (FBG‑040); FE‑QA‑005/006 need the owner.
+- **Stopped at:** FE‑ANL‑004 complete and documented; nothing half‑built. Uncommitted: all of session 54 (owner commits).
+
+**Next session starts with:** FE‑ANL‑005 Reports (see DEVELOPMENT_STATUS "Exact next action").

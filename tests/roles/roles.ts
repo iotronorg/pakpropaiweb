@@ -22,8 +22,8 @@ export const SEED = {
 };
 
 /** Ready WS-ORG items (nav.ts `ready: true`); unbuilt AI assistant and Billing aren't checked. */
-export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "analytics" | "team" | "routing" | "settings";
-const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics", "team", "routing", "settings"];
+export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "analytics" | "team" | "routing" | "ai" | "settings";
+const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics", "team", "routing", "ai", "settings"];
 
 /** Org pages and the refusal each shows (its `noAccess.title`) to someone without the capability. */
 export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: string; refusal: string }> = {
@@ -35,6 +35,7 @@ export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: str
   team: { path: `${W}/team`, refusal: en.teamPage.noAccess.title },
   routing: { path: `${W}/routing`, refusal: en.routing.noAccess.title },
   analytics: { path: `${W}/analytics`, refusal: en.analytics.noAccess.title },
+  ai: { path: `${W}/ai`, refusal: en.analytics.ai.noAccess.title },
   settings: { path: `${W}/settings`, refusal: en.settingsHub.noAccess.title },
 };
 
@@ -109,7 +110,7 @@ export const ROLES: Role[] = [
     code: "R-FRL", label: "freelance agent", phone: phone(8), landing: W, orgNav: AGENT_NAV, reports: "self",
     leads: { sees: [SEED.freelanceLead], hidden: [SEED.agentLead, SEED.unassignedLead] },
   },
-  { code: "R-VWR", reports: "org", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics"] },
+  { code: "R-VWR", reports: "org", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics", "ai"] },
   // `/w/me` isn't built: a solo agent still lands on the legacy agent dashboard (workspaces.ts BUILT).
   { code: "R-SOLO", label: "solo agent", phone: phone(10), landing: "/agent" },
   { code: "R-MOD", label: "market moderator", phone: phone(13), landing: "/moderation", moderation: "market" },

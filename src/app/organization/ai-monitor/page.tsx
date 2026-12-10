@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { getOrgAIStats, getAgentReport, getLeadReport } from "@/lib/api";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
@@ -34,7 +35,16 @@ function SuccessRateRing({ rate }: { rate: number }) {
   );
 }
 
-export default function AIMonitorPage() {
+/** FE-ANL-004: members go to the AI assistant page in /w; anyone without an organization keeps this page. */
+export default function AIMonitorRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/ai`}>
+      <AIMonitorPage />
+    </LegacyRedirect>
+  );
+}
+
+function AIMonitorPage() {
   const [leadPeriod, setLeadPeriod] = useState<Period>("weekly");
 
   const { data: aiData, isLoading: l1 } = useQuery({

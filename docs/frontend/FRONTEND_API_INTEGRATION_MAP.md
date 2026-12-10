@@ -63,7 +63,7 @@
 | My orgs (switcher) | SCR‑ORG‑000, SCR‑AUTH‑007 | `organizations/` | GET | `admin` all; `developer` owned only | **Backend ready (s46)**: FE to adopt | FBG‑001 (all active memberships with role) |
 | Active org profile | SCR‑ORG‑100 | `organizations/me/` | GET/PATCH | name, type, market, logo, contact, `license_number`, operational mode | **Integrated (s13)** as used: GET/PATCH JSON (changed profile fields only) and multipart `logo`; the answer is used only when its `id` is the route org; 403/404 explained | FBG‑072, FBG‑073 |
 | Org dashboard | SCR‑ORG‑001 | `organizations/me/dashboard/` | GET | org KPIs (owner/org_admin only) | **Backend ready (s46)**: FE to adopt | FBG‑009 |
-| Org AI stats | SCR‑ORG‑083/120 | `organizations/me/ai-stats/` | GET | conversations, hand‑offs, … | Ready | — |
+| Org AI stats | SCR‑ORG‑083/120 | `organizations/me/ai-stats/` | GET | conversations, hand‑offs, … | **Used** (FE‑ANL‑004, s54) — a snapshot; viewers get no conversations | FBG‑141 |
 | Org feature config | SCR‑ORG‑104 | `organizations/me/config/`, `…/{key}/` | GET/PATCH/DELETE | key/value flags; `platform_only_keys` refused (400) | **Integrated (s13)**: booleans in `features`; PATCH one key, DELETE to reset; session refreshed after a change | FBG‑072 |
 | Theme | SCR‑ORG‑101 | `organizations/me/theme/` | GET/PUT | colours, logo; public read `theme/` | **Integrated (s13)**: GET (defaults without `updated_at` until saved), PUT with all four fields (only `primary_color` edited); public `theme/` can't be resolved from the Next server | FBG‑074 |
 | Members | SCR‑ORG‑090 | `organizations/me/members/` | GET/POST | POST `{phone, role, employment_type}` → **pending invite** (201); 404 no account with the phone; 409 already a member / invited; 403 role not grantable | **Integrated (s14)**: roster for staff roles (`user_phone` null below org admin), agent/viewer 403; invite from the Team page | FBG‑037 (shipped) |
@@ -207,11 +207,11 @@
 | Funnel | SCR‑ORG‑081 | `reports/funnel/` (+ `reports/leads/`, `reports/deals/`) | GET | **Used** (FE‑ANL‑003, s53) — all time; stage names mapped to words by name | FBG‑137 |
 | Listing performance | SCR‑ORG‑082 | `reports/listing-performance/?from&to&sort&limit=25&offset` (+ `reports/properties/` for report readers) | GET | **Used** (FE‑ANL‑003, s53) — typed `ListingPerformanceReport` | FBG‑138 |
 | Leads / agents / properties / deals / revenue / bot reports | SCR‑ADM‑042, SCR‑ORG‑083 | `reports/leads/`, `agents/`, `properties/`, `deals/`, `revenue/`, `bot/` | GET | Ready | scope mixes `User.role` and membership (FBG‑009) |
-| WhatsApp token usage | SCR‑ORG‑083 | `reports/wa-tokens/` | GET | Ready | — |
+| WhatsApp token usage | SCR‑ORG‑083 | `reports/wa-tokens/` | GET | **Used** (FE‑ANL‑004, s54) — months kept once each | FBG‑141 |
 | Monthly reports | SCR‑ORG‑084 | `reports/monthly/` | GET | Ready | — |
 | Generate / mine / status / download | SCR‑ORG‑084 | `reports/generate/`, `reports/mine/`, `reports/{id}/`, `…/download/` | POST/GET | Ready | async; poll status |
-| AI costs | SCR‑ORG‑120, SCR‑ADM‑026 | `ai/costs/` | GET | Ready | per conversation & qualified lead by day |
-| Token usage / budget | SCR‑ORG‑120 | `ai/token-usage/`, `ai/token-budget/` | GET | Ready | — |
+| AI costs | SCR‑ORG‑120, SCR‑ADM‑026 | `ai/costs/` | GET | **Used** (FE‑ANL‑004, s54) — owners and org admins only (FBG‑139), UTC days | per conversation & qualified lead by day |
+| Token usage / budget | SCR‑ORG‑120 | `ai/token-usage/`, `ai/token-budget/` | GET | **Used** (FE‑ANL‑004, s54) — `token-usage` asked to 23:59:59 of the last day; only its saved‑answer reuse is shown (tokens come from `ai/costs/`) | FBG‑139, FBG‑140 |
 
 ## 11. Billing
 

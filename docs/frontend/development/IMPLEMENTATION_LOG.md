@@ -717,3 +717,13 @@ Meaningful implementation changes, newest last.
 - **Gaps:** FBG‑137 (funnel — KI‑FE‑149), FBG‑138 (listing scope — KI‑FE‑151).
 - **Files:** see SESSION_HISTORY session 53.
 - **Verification:** TESTING_STATUS session 53.
+
+## 2026‑12‑10 · Session 54 · FE‑ANL‑004 AI assistant (SCR‑ORG‑120 + SCR‑ORG‑083), FE‑ANL‑006 closed
+
+- **Feature:** `/w/[orgId]/ai` — the last 24 hours against the plan's token limit and what each state means; for owners and admins, the period's conversations, replies, qualified leads, cost per conversation and per qualified lead by currency, replies per day, held‑back and failed replies, tokens and saved‑answer reuse; leads now and the latest lead messages; WhatsApp AI tokens by month. Side navigation item and analytics tab; budget alerts open it; legacy AI monitor and organization analytics redirect.
+- **Architecture:** FE‑ADR‑066 (one page for both screens). `lib/format/cost.ts` shared by the console and the workspace; `figures.ts` holds `useBucketLabel`.
+- **API integration:** generated `aiTokenBudgetRetrieve`, `aiCostsRetrieve` (`AICostReport`), `aiTokenUsageRetrieve` (date‑times to 23:59:59), `organizationsMeAiStatsRetrieve` (`OrganizationAIStats`), `reportsWaTokensRetrieve`. Viewers are not asked for costs or token usage (the backend refuses them). Tokens shown come from `ai/costs/` only, because `ai/token-usage/` reads another log (`TokenUsageRecord`) that can differ — found live (0 there, 2,900 in the cost report).
+- **UI/UX:** meter with `role="meter"`, state in words; UTC days said; cost amounts with enough digits for fractions of a cent; RTL and 375 px checked live.
+- **Gaps:** FBG‑139 (viewers — KI‑FE‑152), FBG‑140 (AI stop — KI‑FE‑153), FBG‑141 (activity per period, WhatsApp months — KI‑FE‑154).
+- **Files:** see SESSION_HISTORY session 54.
+- **Verification:** TESTING_STATUS session 54.

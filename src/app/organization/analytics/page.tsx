@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { motion, type Variants } from "framer-motion";
 import {
   getLeadReport, getAgentReport, getPropertyReport, getDealReport,
@@ -128,7 +129,19 @@ function SectionSkeleton({ rows = 4 }: { rows?: number }) {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
-export default function OrgAnalyticsPage() {
+/**
+ * FE-ANL-002…004: every section moved to /w — performance and ranking to Performance, funnel, leads and deals to
+ * Funnel, inventory to Listings, WhatsApp tokens to AI assistant. Members go there; others keep this page.
+ */
+export default function OrgAnalyticsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/analytics`}>
+      <OrgAnalyticsPage />
+    </LegacyRedirect>
+  );
+}
+
+function OrgAnalyticsPage() {
   const [leadPeriod, setLeadPeriod] = useState<Period>("weekly");
   const [propPeriod, setPropPeriod] = useState<Period>("monthly");
 

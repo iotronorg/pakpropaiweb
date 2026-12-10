@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑09 (session 51; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 54; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1070,3 +1070,24 @@ Backend `pakpropai` @ `38f8bf6` (session 50 committed, tree clean). Start of ses
 | Live UI, real backend | Playwright script `live/live_anl003.mjs` (scratchpad), real sign‑in | 22/23, then the one failure explained: owner — Funnel from the tabs, 7 rows, "All leads 3 · 100 %", intents, "No deals yet."; Listings — both listings, totals 325, asked `sort=impressions&limit=25&offset=0`, house first, "Saved" reorders on the server (shop first), inventory by type, a name opens `/listings/{id}?tab=insights`; agent — own listing only, no Funnel tab, no inventory, funnel refused; viewer in Arabic at 375 px — RTL, no sideways scroll on either page. The failing check was "no page errors": the only failed requests are `agents/me/` 404 on every page (the owner has no agent profile — the app reads that as "no profile"; existing behaviour, not from this task) |
 | Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped; scratchpad `node_modules` link removed; `test-results/.last-run.json` restored | ✔ owner's own `pakpropai-*` containers untouched |
 | Not covered | — | Funnel deals and Transact with real deals (none seeded: empty state only — unit‑ and smoke‑tested with data); more than one page of listings live (2 listings; paging unit‑tested); screen readers (FE‑QA‑006) |
+
+### Session 54 — FE‑ANL‑004 AI assistant (SCR‑ORG‑120 + SCR‑ORG‑083)
+
+Backend `pakpropai` @ `38f8bf6` (unchanged). Start of session: everything through s53 committed by the owner (`6ccad12`).
+
+| Check | Command | Result |
+|---|---|---|
+| New suite | `npx jest src/__tests__/analytics-ai.test.tsx` | ✔ 6/6 (helpers: budget states, token‑usage day ends, WhatsApp months once each; budget‑alert links in workspace and console, members only, no `..`; owner: meter 84 %, state and what it does, cost tiles and by‑currency table, unpriced warning, UTC days, replies per day across currencies, tokens, reuse, leads now, lead link, WhatsApp months, analytics tab current, axe; viewer: limit reached, admins‑only note, no latest messages, costs/token usage **not asked**; refused period; no access). First run 5/6: test expectations (amount in tile and table, percent rounded to one decimal) — fixed in the tests |
+| Changed suites | `workspace-nav`, `migration`, `app-shell`, `analytics-performance` | First run 4 failed, all from deliberate changes (AI item now built, "old version" link removed) — expectations updated; ✔ 44/44 |
+| Unit/component tests | `npx jest` | ✔ 87 suites, 975/975 (rerun of the AI and i18n suites after the tokens change ✔ 11/11) |
+| Type check / lint | `npx tsc --noEmit -p .`, `npm run lint` | ✔ / ✔ 0 problems |
+| Build | `npm run build` | ✔ (`/w/[orgId]/ai`, `/w/[orgId]/analytics/ai` listed; rebuilt after the last change, before the full E2E) |
+| Smoke, production server | `E2E_SERVER=start npx playwright test tests/smoke/analytics.spec.ts` | ✔ 12/12 (+3: `/analytics/ai` → `/ai`, meter 96 %, throttled, replies per day, lead link, WhatsApp months, direction, no sideways scroll — desktop, mobile‑375, rtl) |
+| A11y sweep (+1 route) | `E2E_SERVER=start npx playwright test tests/a11y` | ✔ 798/798 |
+| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ 1107 passed, 1 skipped, 0 failed (7.3 min); `test-results/.last-run.json` restored |
+| Contracts, real backend | isolated `fecheck` stack on **127.0.0.1:8001** (recipe s45; repo read‑only; role seed + scratchpad `seed_anl004.py`: 6 AI traces over 3 conversations — 2 priced USD, 1 unpriced, 1 fallback, 1 guard‑blocked — and 3 months of WhatsApp tokens); `scripts/anl004.py` (scratchpad) | ✔ owner all five 200; viewer budget, ai‑stats, wa‑tokens 200 but **costs and token‑usage 403** (FBG‑139); agent all 403; sales manager only wa‑tokens 200. Costs: 6 replies, 3 conversations, 1 unpriced, USD 0.0073 total, per qualified lead `null`, `by_day` split by currency (blank currency for unpriced). **token‑usage 0 calls** for the same replies (reads `TokenUsageRecord`, written by another path) → the page takes tokens from `ai/costs/`. Range over 366 days → 400 with a field error. wa‑tokens 6 months, 535 total. ai‑stats `recent_conversations` empty for viewers |
+| Role suites, real backend | `E2E_ROLES=1 E2E_API_URL=http://localhost:8001/api/v1 npx playwright test --workers=4` (`next dev` on that API) | ✔ 297/297 (+8: AI page in the side navigation and open for owner, org admin and viewer; refused for the others) |
+| Live UI, real backend | Playwright script `live/live_anl004.mjs` (scratchpad), real sign‑in | 19/20, then ✔ 20/20 — the one failure was the script's own URL pattern (expected `%3A`; the browser sends `:`), fixed in the script. Owner: side navigation opens `/ai`; 0 of 50,000, Normal; 6 replies; USD 0.00243 per conversation; unpriced warning; replies per day 2·2·2; 2,900 tokens in; leads now; 120 this month · 535 over six; asked `ai/costs/?start=…&end=…` and `token-usage` to `T23:59:59`; `/analytics/ai?range=7d` keeps the period; `/organization/ai-monitor` and `/organization/analytics` redirect; no page errors other than the known `agents/me/` 404. Viewer in Urdu at 375 px: heading, admins‑only note, costs not asked, RTL, no sideways scroll. Sales manager refused |
+| Budget alert, real backend | `BillingAlertService.trigger_budget_alert` in the stack, then `live/budget_alert.mjs` | ✔ notification "AI budget alert" for the owner links to `/w/{org}/ai` and opens it |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id; scratchpad `node_modules` link removed | ✔ owner's own `pakpropai-*` containers untouched |
+| Not covered | — | Budget states other than "ok" live (unit‑ and smoke‑tested); several currencies live (unit‑tested); latest messages with real lead messages (none seeded — empty list live, unit‑ and smoke‑tested with data); screen readers (FE‑QA‑006) |

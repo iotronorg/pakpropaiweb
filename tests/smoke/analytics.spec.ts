@@ -138,3 +138,34 @@ test("an owner moves to the funnel and to listing performance, sorted by the ser
   await expect.poll(() => asked.at(-1)?.sort).toBe("saves");
   errors.expectClean();
 });
+
+test("an owner reads the AI assistant: budget, period cost, leads and WhatsApp tokens", async ({ page: p }, info) => {
+  const errors = watchErrors(p);
+  await signIn(p, {
+    routes: {
+      "ai/token-budget/": { used: 48000, limit: 50000, percent: 96, state: "throttled" },
+      "ai/costs/": {
+        start: "2026-11-11", end: "2026-12-10", turns: 40, model_turns: 30, conversations: 12, qualified_leads: 3, tokens_in: 90000, tokens_out: 20000, cached_tokens: 0,
+        unpriced_turns: 0, fallback_turns: 4, guard_blocked_turns: 1, grounding_blocked_turns: 2, failed_turns: 0,
+        costs: [{ currency: "USD", total: "0.36", per_conversation: "0.03", per_qualified_lead: "0.12" }],
+        by_day: [{ date: "2026-12-09", currency: "USD", turns: 10, cost: "0.09" }, { date: "2026-12-10", currency: "USD", turns: 5, cost: "0.04" }],
+      },
+      "organizations/me/ai-stats/": {
+        summary: { total_leads: 50, hot_leads: 8, routing_queue: 5, agent_assigned: 30, qualified_leads: 9, new_this_week: 6, leads_with_convos: 20, chat_success_rate: 35 },
+        recent_conversations: [{ lead_id: "00000000-0000-4000-8000-000000000042", lead_phone: "+923001234567", lead_name: "Bilal Ahmed", lead_score: 72, lead_status: "warm", message_preview: "Is the DHA house with the big garden and the corner plot still available for viewing this weekend?", channel: "whatsapp", created_at: "2026-12-10T09:30:00Z" }],
+      },
+      "reports/wa-tokens/": { monthly: [{ period: "2026-11", tokens: 50 }, { period: "2026-12", tokens: 20 }], current_period: "2026-12", current_month: 20, total_6m: 70 },
+    },
+  });
+  await p.goto(`/w/${ORG_ID}/analytics/ai`);
+  await expect(p).toHaveURL(new RegExp(`/w/${ORG_ID}/ai$`));
+  await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.ai.title") })).toBeVisible();
+  await expect(p.getByRole("meter", { name: msg(info, "analytics.ai.budget.meter") })).toHaveAttribute("aria-valuenow", "96");
+  await expect(p.getByText(msg(info, "analytics.ai.budget.state.throttled"))).toBeVisible();
+  await expect(p.getByRole("heading", { name: msg(info, "analytics.ai.period.perDay") })).toBeVisible();
+  await expect(p.getByRole("link", { name: "Bilal Ahmed" })).toHaveAttribute("href", `/w/${ORG_ID}/leads/00000000-0000-4000-8000-000000000042`);
+  await expect(p.getByRole("heading", { name: msg(info, "analytics.ai.wa.title") })).toBeVisible();
+  await expectDirection(p, info);
+  await expectNoHorizontalScroll(p);
+  errors.expectClean();
+});

@@ -14,12 +14,11 @@
  *
  * Period and "compare with the period before" are in the address (`range`/`from`/`to`, `compare=1`); the
  * period shown is the one the backend answered for, in the organization's time zone. Replaces the legacy
- * `/agent/analytics`. Funnel, leads and deals moved to the Funnel screen and inventory to Listings (FE-ANL-003);
- * `/organization/analytics` stays linked for its WhatsApp token figures until FE-ANL-004.
+ * `/agent/analytics`; `/organization/analytics` redirects to it (its sections are on Funnel, Listings and AI
+ * assistant — FE-ANL-003/004).
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, BarChart3, Lock } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
@@ -54,7 +53,7 @@ import {
 } from "./api";
 import { Breakdown, TrendChart, type ChartPoint } from "./Chart";
 import { RangeBar, useFormatRange, useRangeState, useSetParams } from "./RangeBar";
-import { useFigures } from "./figures";
+import { useBucketLabel, useFigures } from "./figures";
 import { AnalyticsNav } from "./AnalyticsNav";
 import { change, rangeDays, type DayRange } from "./range";
 
@@ -79,7 +78,6 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
   const t = useTranslations("analytics");
   const search = useSearchParams();
   const setParams = useSetParams();
-  const { data: session } = useSession();
   const state = useRangeState();
   const formatRange = useFormatRange();
   const rawAgent = search.get("agent");
@@ -102,11 +100,6 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
           </h1>
           <p className="mt-1 text-sm text-muted">{team ? t("subtitle.team") : t("subtitle.self")}</p>
         </div>
-        {team && session?.user.accountType === "developer" && (
-          <Link href="/organization/analytics" className="text-sm font-medium text-brand-fg underline-offset-2 hover:underline">
-            {t("legacy")}
-          </Link>
-        )}
       </header>
       <AnalyticsNav orgId={orgId} />
 
@@ -270,21 +263,6 @@ function AgentTable({ rows, loading, failed, onOpen }: { rows?: PerfRow[]; loadi
 }
 
 /* ── trends ───────────────────────────────────────────────────────────────── */
-
-/** A bucket's first day (YYYY-MM-DD) as a day, a week or a month in the reader's language. */
-function useBucketLabel() {
-  const t = useTranslations("analytics.trend");
-  const locale = useLocale();
-  return (p: string, kind: Interval) => {
-    const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(p);
-    if (!m) return p;
-    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3] ?? 1)));
-    const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(d);
-    if (kind === "month") return fmt({ month: "short", year: "numeric" });
-    if (kind === "week") return t("weekOf", { day: fmt({ day: "numeric", month: "short" }) });
-    return fmt({ day: "numeric", month: "short" });
-  };
-}
 
 /** The chosen period's trend from the performance report's `series` (FBG-135). */
 function PeriodTrend({ perf, interval }: { perf: UseQueryResult<PerformanceReport>; interval: Interval }) {

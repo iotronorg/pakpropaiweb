@@ -154,8 +154,8 @@ describe("Performance — managers", () => {
     expect(await within(ranking).findByText("30 min")).toBeInTheDocument(); // Sara's 0.5 h average
     expect(within(ranking).getByText("—")).toBeInTheDocument(); // Omar never replied
 
-    // Owners on a developer account keep a way to the figures not moved yet.
-    expect(screen.getByRole("link", { name: /old version/ })).toHaveAttribute("href", "/organization/analytics");
+    // Every legacy section has moved (FE-ANL-003/004): no "old version" link any more.
+    expect(screen.queryByRole("link", { name: /old version/ })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
