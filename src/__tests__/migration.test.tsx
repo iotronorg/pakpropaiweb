@@ -60,25 +60,24 @@ describe("login destination", () => {
 });
 
 describe("unbuilt /w items link to the legacy page for the account type", () => {
-  it("developer owner: Analytics, AI, Billing → /organization/*; Leads, Team, Routing and Settings are built", () => {
+  it("developer owner: AI, Billing → /organization/*; Leads, Team, Routing, Settings and Analytics are built", () => {
     const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID });
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
     expect(Object.fromEntries(items.filter((i) => !i.ready).map((i) => [i.key, i.legacyHref]))).toEqual({
-      analytics: "/organization/analytics",
       ai: "/organization/ai-monitor",
       billing: "/organization/billing/invoices",
     });
     expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
+    expect(items.find((i) => i.key === "analytics")?.ready).toBe(true); // built in /w (FE-ANL-002)
     expect(items.find((i) => i.key === "team")?.ready).toBe(true); // built in /w (FE-ORG-004)
     expect(items.find((i) => i.key === "settings")?.ready).toBe(true); // hub + WhatsApp in /w (FE-ORG-003)
   });
 
-  it("agent: Analytics → /agent/*; no legacy for other account types", () => {
+  it("agent: every item is built in /w (Analytics since FE-ANL-002); no legacy for other account types", () => {
     const caps = capabilitiesFor(makeSession({ account: "agent", role: "agent", agentProfile: true }), { orgId: TEST_ORG_ID });
-    const legacy = visibleNav(caps, { includePlanned: false, accountType: "agent" }).filter((i) => !i.ready);
-    expect(legacy.map((i) => [i.key, i.legacyHref])).toEqual([
-      ["analytics", "/agent/analytics"],
-    ]);
+    const items = visibleNav(caps, { includePlanned: false, accountType: "agent" });
+    expect(items.filter((i) => !i.ready)).toEqual([]);
+    expect(items.find((i) => i.key === "analytics")?.ready).toBe(true);
     expect(visibleNav(caps, { includePlanned: false, accountType: "client" }).every((i) => i.ready)).toBe(true);
   });
 });
@@ -103,6 +102,12 @@ describe("LegacyRedirect", () => {
     mockReplace.mockReset();
     renderWithProviders(<AgentLeadsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/leads`));
+  });
+
+  it("the agent's legacy analytics redirect to /w Performance for members (FE-ANL-002)", async () => {
+    const { default: AgentAnalyticsRoute } = await import("@/app/agent/analytics/page");
+    renderWithProviders(<AgentAnalyticsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics`));
   });
 
   it("without an organization the legacy page stays", async () => {

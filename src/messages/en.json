@@ -336,18 +336,146 @@
     "read": "Read"
   },
   "analytics": {
-    "title": "Analytics",
-    "subtitle": "Performance overview",
-    "leadTrend": "Lead Trend",
-    "conversionRate": "Conversion Rate",
-    "byStatus": "By Status",
-    "byIntent": "By Intent",
-    "bySource": "By Source",
-    "agentPerformance": "Agent Performance",
-    "topAgents": "Top Agents",
-    "monthly": "Monthly",
-    "weekly": "Weekly",
-    "daily": "Daily"
+    "title": "Performance",
+    "subtitle": {
+      "team": "How quickly your team replies, how viewings go and how leads turn into deals.",
+      "self": "How quickly you reply, how your viewings go and how your leads turn into deals."
+    },
+    "legacy": "Funnel, listings and WhatsApp figures (old version)",
+    "period": "{range} · days in {zone}",
+    "comparedWith": "compared with {range}",
+    "vsPrevious": "vs the {days} days before",
+    "kpiHeading": "Figures for the period",
+    "personal": "Period figures are shown inside an organization. Open your organization's workspace to see them.",
+    "badPeriod": "That period can't be shown. Choose another one.",
+    "noAccess": {
+      "title": "Performance isn't available to you",
+      "body": "Managers, viewers and agents of the organization see performance figures."
+    },
+    "refused": {
+      "title": "You can't see these figures",
+      "body": "Only the organization's managers, viewers and agents see performance figures."
+    },
+    "unit": {
+      "pct": "{n} %",
+      "points": "{n} pts",
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "days": "{n} days",
+      "rating": "{n} / 5"
+    },
+    "kpi": {
+      "received": "Enquiries received",
+      "receivedHint": "{answered} answered · {unanswered} waiting",
+      "within1h": "Answered within 1 hour",
+      "within1hHint": "Of all enquiries received",
+      "medianReply": "Typical first reply",
+      "medianReplyHint": "Median time to the first reply",
+      "viewings": "Viewings held",
+      "viewingsHint": "{scheduled} booked · {cancelled} cancelled",
+      "noShow": "No-shows",
+      "noShowHint": "{n, plural, =0 {No visitor missed a viewing} one {# visitor didn't come} other {# visitors didn't come}}",
+      "rating": "Visitor rating",
+      "ratingHint": "{n, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
+      "assigned": "Leads assigned",
+      "assignedHint": "{n} qualified",
+      "conversion": "Leads closed",
+      "conversionHint": "{n, plural, one {# lead closed} other {# leads closed}}"
+    },
+    "table": {
+      "title": "By agent",
+      "description": "Each agent's figures for the period. Open an agent to see theirs alone.",
+      "agent": "Agent",
+      "received": "Enquiries",
+      "within1h": "Within 1 h",
+      "medianReply": "First reply",
+      "viewings": "Viewings",
+      "noShow": "No-shows",
+      "rating": "Rating",
+      "assigned": "Leads",
+      "conversion": "Closed",
+      "ofScheduled": "{done} of {all}",
+      "empty": "No agents in this organization yet.",
+      "card": "{received} enquiries · first reply {reply} · {viewings} viewings · {assigned} leads · {conversion} closed"
+    },
+    "agent": {
+      "back": "All agents",
+      "heading": "{name}",
+      "notFound": {
+        "title": "Agent not found",
+        "body": "This agent isn't an active member of the organization."
+      }
+    },
+    "trend": {
+      "orgTitle": "New leads",
+      "selfTitle": "Your new leads",
+      "newLeads": "New leads",
+      "by": "Show by",
+      "period": {
+        "weekly": "Week",
+        "monthly": "Month"
+      },
+      "column": {
+        "weekly": "Week",
+        "monthly": "Month"
+      },
+      "window": {
+        "weekly": "Last 8 weeks, whatever the period above",
+        "monthly": "Last 6 months, whatever the period above"
+      },
+      "weekOf": "Week of {day}",
+      "empty": "No new leads in this time."
+    },
+    "self": {
+      "title": "All time",
+      "description": "Everything assigned to you, in every organization you work for.",
+      "totalLeads": "Leads",
+      "hotHint": "{n} hot · average score {score}",
+      "closedLeads": "Leads closed",
+      "avgResponse": "Average reply",
+      "avgResponseHint": "From assignment to first contact",
+      "listings": "Your active listings",
+      "dealsHint": "{n} deals closed · rating {rating}",
+      "byStatus": "Leads by status",
+      "bySource": "Leads by source",
+      "none": "Nothing yet.",
+      "unverified": "Your agent profile isn't verified yet. Ask your organization's admin to verify it — clients trust verified agents more.",
+      "noProfile": "You don't have an agent profile, so there are no all-time figures."
+    },
+    "leaderboard": {
+      "title": "Fastest to reply",
+      "description": "All time: average hours from assignment to first contact.",
+      "rank": "Rank",
+      "agent": "Agent",
+      "reply": "Average reply",
+      "deals": "Deals closed",
+      "rating": "Rating",
+      "empty": "No agent has replied to a lead yet."
+    },
+    "range": {
+      "label": "Period",
+      "from": "From",
+      "to": "To",
+      "apply": "Show",
+      "compare": "Compare with the period before",
+      "preset": {
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "90d": "Last 90 days",
+        "month": "This month",
+        "last_month": "Last month",
+        "custom": "Choose dates"
+      },
+      "problem": {
+        "missing": "Choose both dates.",
+        "order": "\"From\" must be on or before \"To\".",
+        "tooLong": "Choose at most {max} days."
+      }
+    },
+    "chart": {
+      "asTable": "Show as table",
+      "share": "{n} %"
+    }
   },
   "login": {
     "title": "Welcome back",

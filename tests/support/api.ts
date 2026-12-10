@@ -48,6 +48,8 @@ const DEFAULTS: Record<string, unknown> = {
     agents: [],
     totals: { enquiries, viewings: { scheduled: 0, completed: 0, no_show: 0, cancelled: 0 }, leads: { assigned: 0, qualified: 0, closed: 0 } },
   },
+  "reports/leads/": { total: 0, avg_score: 0, hot_leads: 0, by_status: {}, by_intent: {}, by_source: {}, trend: [] },
+  "reports/leaderboard/": [],
   "organizations/me/ai-stats/": {
     summary: { total_leads: 0, hot_leads: 0, routing_queue: 0, agent_assigned: 0, qualified_leads: 0, new_this_week: 0, leads_with_convos: 0, chat_success_rate: 0 },
     recent_conversations: [],

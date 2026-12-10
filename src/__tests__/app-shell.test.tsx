@@ -85,9 +85,10 @@ describe("AppShell sidebar", () => {
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}`);
     // Unbuilt items with a legacy page link there, marked "Old version" (FE-SHELL-002)…
-    expect(nav.getByRole("link", { name: /^Analytics.*Old version$/ })).toHaveAttribute("href", "/organization/analytics");
+    expect(nav.getByRole("link", { name: /^AI.*Old version$/ })).toHaveAttribute("href", "/organization/ai-monitor");
     expect(nav.getByRole("link", { name: /^Billing.*Old version$/ })).toHaveAttribute("href", "/organization/billing/invoices");
-    // Built screens link into the workspace (Routing: FE-CRM-006, Leads: FE-CRM-001).
+    // Built screens link into the workspace (Routing: FE-CRM-006, Leads: FE-CRM-001, Analytics: FE-ANL-002).
+    expect(nav.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/analytics`);
     expect(nav.getByRole("link", { name: "Leads" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads`);
     expect(nav.getByRole("link", { name: "Routing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/routing`);
     expect(screen.getByRole("main")).toHaveTextContent("Page content");

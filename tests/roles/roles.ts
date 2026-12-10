@@ -21,9 +21,9 @@ export const SEED = {
   freelanceListing: "E2E Shop, Gulberg III",
 };
 
-/** Ready WS-ORG items (nav.ts `ready: true`); unbuilt Analytics, AI assistant and Billing aren't checked. */
-export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "team" | "routing" | "settings";
-const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "team", "routing", "settings"];
+/** Ready WS-ORG items (nav.ts `ready: true`); unbuilt AI assistant and Billing aren't checked. */
+export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "analytics" | "team" | "routing" | "settings";
+const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics", "team", "routing", "settings"];
 
 /** Org pages and the refusal each shows (its `noAccess.title`) to someone without the capability. */
 export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: string; refusal: string }> = {
@@ -34,6 +34,7 @@ export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: str
   calendar: { path: `${W}/calendar`, refusal: en.calendar.noAccess.title },
   team: { path: `${W}/team`, refusal: en.teamPage.noAccess.title },
   routing: { path: `${W}/routing`, refusal: en.routing.noAccess.title },
+  analytics: { path: `${W}/analytics`, refusal: en.analytics.noAccess.title },
   settings: { path: `${W}/settings`, refusal: en.settingsHub.noAccess.title },
 };
 
@@ -85,7 +86,9 @@ export type Role = {
 
 const phone = (n: number) => `+9230055501${String(n).padStart(2, "0")}`;
 const STAFF_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "team", "routing"];
-const AGENT_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings"];
+/** Team and sales managers also read reports (`reports.view_org`); CRM operators don't. */
+const MANAGER_NAV: OrgNav[] = [...STAFF_NAV, "analytics"];
+const AGENT_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics"];
 const ALL_LEADS = { sees: [SEED.agentLead, SEED.freelanceLead, SEED.unassignedLead], hidden: [] };
 
 export const ROLES: Role[] = [
@@ -93,8 +96,8 @@ export const ROLES: Role[] = [
   { code: "R-PSL", label: "private seller", phone: phone(12), landing: "/client" },
   { code: "R-OWN", label: "owner", phone: phone(1), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
   { code: "R-OAD", label: "org admin", phone: phone(3), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
-  { code: "R-TMG", label: "team manager", phone: phone(4), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
-  { code: "R-SMG", label: "sales manager", phone: phone(5), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
+  { code: "R-TMG", label: "team manager", phone: phone(4), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
+  { code: "R-SMG", label: "sales manager", phone: phone(5), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
   { code: "R-CRM", label: "CRM operator", phone: phone(6), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
   {
     code: "R-AGT", label: "agent", phone: phone(7), landing: W, orgNav: AGENT_NAV,
@@ -104,7 +107,7 @@ export const ROLES: Role[] = [
     code: "R-FRL", label: "freelance agent", phone: phone(8), landing: W, orgNav: AGENT_NAV,
     leads: { sees: [SEED.freelanceLead], hidden: [SEED.agentLead, SEED.unassignedLead] },
   },
-  { code: "R-VWR", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings"] },
+  { code: "R-VWR", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics"] },
   // `/w/me` isn't built: a solo agent still lands on the legacy agent dashboard (workspaces.ts BUILT).
   { code: "R-SOLO", label: "solo agent", phone: phone(10), landing: "/agent" },
   { code: "R-MOD", label: "market moderator", phone: phone(13), landing: "/moderation", moderation: "market" },

@@ -686,3 +686,13 @@ Meaningful implementation changes, newest last.
 - **Gaps:** FBG‑132 (trends), FBG‑133 (audit PDF, benchmark values), FBG‑134 (merge permission/org/audit) — KI‑FE‑142…144.
 - **Files:** see SESSION_HISTORY session 50.
 - **Verification:** TESTING_STATUS session 50.
+
+## 2026‑12‑09 · Session 51 · FE‑ANL‑002 Performance (SCR‑ORG‑080) + FE‑ANL‑006 shared parts
+
+- **Feature:** `/w/[orgId]/analytics` — period figures for the team (managers, viewers) or oneself (agents): 8 KPI tiles with change vs the period before, per‑agent table with drill‑down, new‑leads trend (chart or table), fastest‑to‑reply ranking, agents' all‑time figures. Nav item Analytics built; `/agent/analytics` redirects members here.
+- **Architecture:** new module `src/features/analytics/` (FE‑ADR‑064): pure period helpers (`range.ts`), address‑driven `RangeBar`, `TrendChart` (token‑styled columns, "Show as table", hidden table in chart mode) and `Breakdown` for reuse by FE‑ANL‑003/004; no chart library.
+- **API integration:** generated `reportsAgentPerformanceRetrieve` (answer `void` in the schema → `readPerformance`, every field optional), `reportsMyStatsRetrieve`, `reportsLeadsRetrieve` (trend), `reportsLeaderboardList` (`top_n=10`); contracts read in `apps/reports/{views,performance,bi_views,analytics_engine}.py` @ `fdd14d2`. Keys under `['org', orgId, 'reports', …]`; previous figures kept while the period changes, never across a change of agent.
+- **UI/UX:** colour of a change follows meaning (`goodWhen` down for reply time and no‑shows); the period line shows the days and zone the backend answered for; phone cards for the table; RTL columns.
+- **Gaps:** FBG‑135 (no response schema or series; `my-stats` spans every organization; leaderboard by `Agent.organization`) — KI‑FE‑145; legacy org analytics kept — KI‑FE‑146.
+- **Files:** see SESSION_HISTORY session 51.
+- **Verification:** TESTING_STATUS session 51 — verified live.

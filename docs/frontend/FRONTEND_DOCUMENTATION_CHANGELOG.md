@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-09 — Frontend session 51: Performance (FE‑ANL‑002)
+
+- Screen inventory: SCR‑ORG‑080 Performance built (FE‑ANL‑002), with the shared period/compare control and chart‑as‑table switch (FE‑ANL‑006, first use). `/agent/analytics` redirects to it for members; `/organization/analytics` stays (linked as "old version") until FE‑ANL‑003/004 move its funnel, inventory and WhatsApp figures.
+- API integration map §10: agent performance, my stats and leaderboard integrated.
+- Gap analysis v1.24: **FBG‑135** (P3, Enhancement) — performance reports have no response schema and no series; `my-stats` spans every organization; the leaderboard picks agents by `Agent.organization`. Frontend note KI‑FE‑145.
+
 ## 2026-12-09 — Frontend session 50: P3 console screens (FE‑ADMIN‑020)
 
 - Screen inventory: SCR‑ADM‑018 (leads lookup + duplicates, s50), SCR‑ADM‑040, 044, 045, 046 (s49) built. Role matrix §5.2: Leads in People (footnote ²: `admin.orgs.read`; merge `admin.orgs.write`, same organization).

@@ -201,9 +201,9 @@
 
 | Feature | Screen | Endpoint | Method | Status | Notes |
 |---|---|---|---|---|---|
-| Agent performance (real events) | SCR‑ORG‑080 | `reports/agent-performance/` | GET | Integrated on Home (s24); SCR‑ORG‑080 not built | response time, conversions, viewings |
-| My stats | SCR‑ORG‑001/080 | `reports/my-stats/` | GET | Ready | agent personal |
-| Speed leaderboard | SCR‑ORG‑080 | `reports/leaderboard/` | GET | Ready | — |
+| Agent performance (real events) | SCR‑ORG‑080 | `reports/agent-performance/` | GET | Integrated on Home (s24) and SCR‑ORG‑080 (s51, `features/analytics/api.ts` — answer typed by hand, FBG‑135) | `from`/`to` local days, `agent` for managers; response time, conversions, viewings |
+| My stats | SCR‑ORG‑001/080 | `reports/my-stats/` | GET | Integrated (SCR‑ORG‑080, s51) | agent personal, all time, every organization (FBG‑135) |
+| Speed leaderboard | SCR‑ORG‑080 | `reports/leaderboard/` | GET | Integrated (SCR‑ORG‑080, s51) | `top_n=10`; all time; agents by `Agent.organization` (FBG‑135) |
 | Funnel | SCR‑ORG‑081 | `reports/funnel/` | GET | Ready | — |
 | Listing performance | SCR‑ORG‑082 | `reports/listing-performance/` | GET | Ready | — |
 | Leads / agents / properties / deals / revenue / bot reports | SCR‑ADM‑042, SCR‑ORG‑083 | `reports/leads/`, `agents/`, `properties/`, `deals/`, `revenue/`, `bot/` | GET | Ready | scope mixes `User.role` and membership (FBG‑009) |

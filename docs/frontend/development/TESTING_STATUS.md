@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑09 (session 49; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑09 (session 51; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1013,3 +1013,21 @@ Owner approved a backend patch for FBG‑134. Backend `pakpropai` @ `fdd14d2` + 
 | Lint / build | `npm run lint`, `npm run build` | ✔ 0 problems / ✔ |
 | Leads E2E | `E2E_SERVER=start npx playwright test tests/smoke/admin-leads.spec.ts tests/a11y -g …` | ✔ 21/21 |
 | Not covered | — | full default E2E not rerun after this follow‑up (the change is limited to the duplicates page; its smoke and sweep rerun); live UI against the patched backend (unit‑tested; the API was exercised by the backend tests) |
+
+### Session 51 — FE‑ANL‑002 Performance (SCR‑ORG‑080) + shared FE‑ANL‑006 parts
+
+Backend `pakpropai` @ `fdd14d2` (working tree also holds the s50 FBG‑134 patch and someone else's uncommitted `apps/ai`, `apps/whatsapp`, `apps/leads/utils.py` edits — untouched). Start of session: everything through s50 committed by the owner (`08e0e3c`), tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| New suite | `npx jest src/__tests__/analytics-performance.test.tsx` | ✔ 14/14 (period helpers, address reading, change, defensive reader; managers: tiles, table, trend, ranking, axe; compare = second request for the period before with deltas; drill‑down and back; agent outside the org; custom period checked before asking; trend as table + by month; viewer; 403; agents: own figures + all time, no team table, axe; CRM operator refused with no request). Repeated 5× ✔ |
+| Mutation check | `placeholderData` put back to `keepPreviousData` | ✔ the drill‑down test failed as it should (team totals under the agent); fix restored |
+| Unit/component tests | `npx jest` | ✔ 85 suites, 954/954 (three full runs). One earlier full run reported 949 passed and one suite failing to load with no test failure shown; not reproduced in three later runs — noted, cause unknown |
+| Type check / lint / drift | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check` | ✔ / ✔ 0 problems / ✔ 920 files (schema unchanged) |
+| Build | `npm run build` | ✔ (`/w/[orgId]/analytics` listed; rebuilt after the last change) |
+| Smoke + a11y, production server | `E2E_SERVER=start npx playwright test tests/smoke/analytics.spec.ts tests/smoke/workspace.spec.ts tests/a11y` | First run: agent view scrolled sideways at 375 px (trend card header) → fixed; then ✔ 810/810. After the drill‑down fix and rebuild: analytics smoke + analytics sweep ✔ 24/24 |
+| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test` | ✔ 1071 passed, 1 skipped (legacy) — before the drill‑down fix |
+| Role suites, real backend | isolated `fecheck` stack on **127.0.0.1:8001** (recipe s45 steps 1–4, 6; repo read‑only; role seed + scratchpad `seed_perf.py`: 4 enquiries with replies at 25/150/300 min and one unanswered, 3 viewings completed/no‑show/cancelled, one visitor rating), `next dev` with `NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1`; `E2E_ROLES=1 E2E_API_URL=http://localhost:8001/api/v1 npx playwright test --workers=4` | ✔ 273/273 (was 265: Analytics shown and opening for owner, org admin, team/sales managers, viewer, agent, freelancer; hidden and refused for the CRM operator) |
+| Live check | Playwright script `live_anl.mjs` (scratchpad) | Owner: period "Nov 10 – Dec 9, 2026 · days in Asia/Karachi"; tiles = backend totals (3 received, 2 answered/1 waiting, 33.3 % within 1 h, median 87.5 min shown "1.5 h", 1 viewing of 3 booked, 50 % no‑shows, 4 / 5 from 1 review, 2 leads, 0 %); per‑agent rows Ayesha/Faisal match; ranking shown; compare → `?compare=1`, "Up 200 %" enquiries, "Up 33.3 pts", first reply "Down 70.8 %" (green); custom 1 Oct–9 Dec answered as asked. **Found:** opening Ayesha briefly showed the team's 3 enquiries under her name → fixed; re‑run: Ayesha 2 received, "Up 100 %". Agent: own row only, all‑time figures, no table/ranking, no errors. Agent in Arabic at 375 px: `dir=rtl`, 0 px sideways. Viewer: team table, no old‑version link. CRM operator: "Performance isn't available to you". Only 404s seen: the owner's `agents/me/` session probe (no agent profile — expected) |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped; scratchpad `node_modules` link removed; `test-results/.last-run.json` restored | ✔ owner's own `pakpropai-*` containers untouched |
+| Not covered | — | Screen readers (FE‑QA‑006); the leaderboard's reply figure with real assignment/contact activity (seed had none → "—"); `/w/me` (not built; solo agents keep `/agent/analytics`) |

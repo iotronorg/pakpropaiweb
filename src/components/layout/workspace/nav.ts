@@ -71,7 +71,7 @@ export const ORG_NAV: readonly NavItem[] = [
   { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: true },
   { key: "calendar", segment: "calendar", icon: CalendarDays, anyOf: ["calendar.view_all", "calendar.view_own"], group: "work", ready: true, bottomBar: true },
   { key: "listings", segment: "listings", icon: Building2, anyOf: ["listings.view_org", "listings.manage_own"], group: "work", ready: true },
-  { key: "analytics", segment: "analytics", icon: BarChart3, anyOf: ["reports.view_org", "reports.view_self"], group: "insights", ready: false, legacy: { agent: "/agent/analytics", developer: "/organization/analytics" } },
+  { key: "analytics", segment: "analytics", icon: BarChart3, anyOf: ["reports.view_org", "reports.view_self"], group: "insights", ready: true },
   { key: "team", segment: "team", icon: Users, anyOf: ["team.view", "team.manage"], group: "organization", ready: true },
   { key: "routing", segment: "routing", icon: Route, anyOf: ["routing.view", "routing.configure"], group: "organization", ready: true },
   { key: "ai", segment: "ai", icon: Bot, anyOf: ["ai.configure", "ai.usage_view"], group: "organization", ready: false, legacy: { developer: "/organization/ai-monitor" } },

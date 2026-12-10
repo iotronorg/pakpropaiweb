@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useQuery } from "@tanstack/react-query";
 import { getAgentPersonalReport } from "@/lib/api";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -10,7 +11,16 @@ import {
 } from "@/components/ui/Charts";
 import { ClipboardList, Flame, CheckCircle2, Home, Lock, Zap, TrendingUp } from "lucide-react";
 
-export default function AgentAnalyticsPage() {
+/** FE-ANL-002: members go to Performance in /w (their figures for a period plus these all-time ones); solo agents keep this page. */
+export default function AgentAnalyticsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/analytics`}>
+      <AgentAnalyticsPage />
+    </LegacyRedirect>
+  );
+}
+
+function AgentAnalyticsPage() {
   const [period, setPeriod] = useState<Period>("weekly");
 
   const { data: raw, isLoading } = useQuery({
