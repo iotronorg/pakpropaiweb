@@ -1119,7 +1119,8 @@
         "photos": "Photos ({count})",
         "insights": "Insights",
         "verification": "Verification",
-        "similar": "Similar"
+        "similar": "Similar",
+        "investment": "Investment"
       },
       "pendingTitle": "Waiting for review",
       "pendingBody": "A moderator checks this listing before clients can see it.",
@@ -1614,7 +1615,86 @@
         "invalid": "Check this value."
       }
     },
-    "find": "Find for a client"
+    "find": "Find for a client",
+    "investment": {
+      "assumptions": "Assumptions",
+      "assumptionsHelp": "Leave a field empty to use the value shown under it. Nothing here is saved.",
+      "results": "If bought to let",
+      "field": {
+        "price": "Purchase price",
+        "rent": "Monthly rent",
+        "vacancy": "Time empty (% of the year)",
+        "maintenance": "Maintenance (% of rent)",
+        "management": "Management (% of rent)",
+        "other": "Other yearly costs",
+        "tax": "Property tax a year",
+        "purchase": "Buying costs (once)",
+        "loan": "Buying with a loan",
+        "down": "Down payment (% of price)",
+        "rate": "Interest rate (% a year)",
+        "years": "Loan length (years)",
+        "growth": "Your price growth scenarios (% a year)",
+        "growthN": "Price growth, scenario {n}",
+        "holding": "Years before selling"
+      },
+      "growthHelp": "Up to three rates of your own. We don't forecast prices.",
+      "reset": "Clear all",
+      "needed": "Needed for a loan.",
+      "range": "Enter a number from {min} to {max}.",
+      "source": {
+        "listing": "{value}: the asking price",
+        "median": "{value}: the middle asking rent of {n} similar listings ({from} to {to})",
+        "market_calculator": "{value}: estimated from the market's published rates",
+        "platform_default": "{value}: our assumption",
+        "none": "{value}: not estimated for this market. Add your own."
+      },
+      "fix": "Correct the marked fields to see the figures.",
+      "needRent": {
+        "title": "Enter a monthly rent to see the figures",
+        "body": "There aren't enough similar rent listings to suggest one."
+      },
+      "busy": "Too many calculations in a short time.",
+      "again": "Try again",
+      "updating": "Working out…",
+      "summary": "Net yield {net}, gross yield {gross}, yearly cash flow {cash}",
+      "notAdvice": "General information, not financial advice",
+      "how": "How it's worked out",
+      "figure": {
+        "gross_annual_rent": "Rent in a full year",
+        "collected_rent": "Rent collected",
+        "operating_costs": "Running costs",
+        "net_operating_income": "Income after running costs",
+        "gross_yield_pct": "Gross yield",
+        "net_yield_pct": "Net yield",
+        "cash_invested": "Cash needed to buy",
+        "loan_amount": "Loan",
+        "monthly_loan_payment": "Monthly loan payment",
+        "annual_cash_flow": "Yearly cash flow",
+        "cash_on_cash_pct": "Return on cash"
+      },
+      "formula": {
+        "gross_annual_rent": "Monthly rent × 12",
+        "collected_rent": "Full year's rent, less the time empty",
+        "operating_costs": "Maintenance and management + property tax + other yearly costs",
+        "net_operating_income": "Rent collected − running costs",
+        "gross_yield_pct": "Full year's rent ÷ price",
+        "net_yield_pct": "Income after running costs ÷ price",
+        "cash_invested": "Down payment (or the full price) + buying costs",
+        "loan_amount": "Price − down payment",
+        "monthly_loan_payment": "The same payment every month until the loan is repaid",
+        "annual_cash_flow": "Income after running costs − a year of loan payments",
+        "cash_on_cash_pct": "Yearly cash flow ÷ cash needed to buy"
+      },
+      "scenario": {
+        "title": "{years, plural, one {After # year} other {After # years}}",
+        "help": "With your own growth rates; not a forecast. Total return is the yearly cash flow plus the change in price. Selling costs and the part of the loan you pay off aren't counted.",
+        "growth": "Growth a year",
+        "value": "Value",
+        "loan": "Loan left",
+        "total": "Total return",
+        "roi": "Return on cash"
+      }
+    }
   },
   "calendar": {
     "title": "Calendar",

@@ -171,6 +171,16 @@ for (const role of ROLES) {
         await expect(page.getByText(SEED.freelanceListing).first()).toBeVisible();
       });
 
+      // FE-AI-005: everyone who sees the listing can work out what it would bring in, whether they manage it or not.
+      test("investment tab works out a listing's figures", async ({ page }) => {
+        await expectOpens(page, `${W}/listings`, []);
+        await page.getByRole("link", { name: SEED.agentListing }).first().click();
+        await page.getByRole("tab", { name: en.listings.detail.tabs.investment }).click();
+        await page.getByLabel(en.listings.investment.field.rent).fill("25000");
+        await expect(page.getByText(en.listings.investment.notAdvice, { exact: true })).toBeVisible();
+        await expect(page.getByText("6%", { exact: true }).first()).toBeVisible(); // 25,000 × 12 ÷ 5,000,000
+      });
+
       if (role.leads) {
         const { sees, hidden } = role.leads;
         test("leads list follows the role's scope", async ({ page }) => {

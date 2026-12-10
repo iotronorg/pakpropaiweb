@@ -514,3 +514,10 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Also:** the AI is asked only on a press, never on opening the page: each answer is a paid model call (30 an hour).
 - **Alternatives:** a second table for the workspace (two places to keep the same).
 - **Modules:** `src/features/compare/*`, `src/features/listing-compare/*`
+
+## FE‑ADR‑071 · Investment figures come from the backend only
+
+- **Date:** 2026‑12‑10 (session 60, FE‑AI‑005)
+- **Decision:** the browser computes no figure; it sends what was typed (half a second after the last key) and shows the answer. Empty fields stay empty: the backend's own value and its source are written under them. Figure names and formulas are translated by key; one we don't know shows the backend's English. When the backend doesn't find the listing (a colleague's, not public), the price, currency and country on the page are sent instead.
+- **Consequences:** FBG‑150 is shown as the backend answers it, with a line saying what isn't counted.
+- **Modules:** `src/features/listings/{investment.ts,InvestmentTab.tsx}`

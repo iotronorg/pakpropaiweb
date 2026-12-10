@@ -7,7 +7,7 @@
  * appear only when `GET transitions/` succeeds (owner, listing agent, org
  * owner/admin, staff); its `allowed` list is the only source of which status
  * changes are offered. Tabs: Overview, Photos (managers), Insights,
- * Verification (managers), Similar, Activity (managers) — FE-PROP-008.
+ * Investment (sale listings with a price, FE-AI-005), Verification (managers), Similar, Activity (managers) — FE-PROP-008.
  */
 import { ArrowLeft, ImageOff, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -34,6 +34,8 @@ import { marketName, useMarketConfig } from "@/lib/market/api";
 import { useSession } from "@/lib/session/use-session";
 import { useListing, useListingLifecycle, useTransitionListing, type ListingDetail, type ListingTransitionRow } from "./api";
 import { lifecycleOptions, PUBLISH_FIELDS, type LifecycleOption } from "./lifecycle";
+import { EMPTY_INPUTS, canInvest } from "./investment";
+import { InvestmentTab } from "./InvestmentTab";
 import { InsightsTab, SimilarTab, VerificationTab } from "./ListingInsights";
 import { AttributeFacts } from "./ListingAttributes";
 import { ListingPhotos } from "./ListingPhotos";
@@ -54,6 +56,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const transition = useTransitionListing(orgId, listingId);
   const [changing, setChanging] = useState(false);
   const [tab, setTab] = useState<string | null>(null);
+  const [investment, setInvestment] = useState(EMPTY_INPUTS);
   const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)
   const back = (
     <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
@@ -87,6 +90,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
 
   const p = listing.data;
   const manage = lifecycle.data ?? null;
+  const invest = canInvest(p);
   const options = manage ? lifecycleOptions(p.status, manage.allowed) : [];
 
   return (
@@ -116,11 +120,12 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
       {p.status === "suspended" && <Alert tone="danger" title={t("detail.suspendedTitle")}>{t("detail.suspendedBody")}</Alert>}
 
       {/* Controlled: a tab picked before the manage check finishes stays picked. */}
-      <Tabs value={tabFor(tab ?? initialTab, Boolean(manage))} onValueChange={setTab}>
+      <Tabs value={tabFor(tab ?? initialTab, Boolean(manage), invest)} onValueChange={setTab}>
         <TabsList aria-label={t("detail.sections")}>
           <TabsTrigger value="overview">{t("detail.tabs.overview")}</TabsTrigger>
           {manage && <TabsTrigger value="photos">{t("detail.tabs.photos", { count: p.images?.length ?? 0 })}</TabsTrigger>}
           <TabsTrigger value="insights">{t("detail.tabs.insights")}</TabsTrigger>
+          {invest && <TabsTrigger value="investment">{t("detail.tabs.investment")}</TabsTrigger>}
           {manage && <TabsTrigger value="verification">{t("detail.tabs.verification")}</TabsTrigger>}
           <TabsTrigger value="similar">{t("detail.tabs.similar")}</TabsTrigger>
           {manage && <TabsTrigger value="activity">{t("detail.tabs.activity")}</TabsTrigger>}
@@ -136,6 +141,11 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
         <TabsContent value="insights" className="mt-4">
           <InsightsTab orgId={orgId} listing={p} manage={Boolean(manage)} />
         </TabsContent>
+        {invest && (
+          <TabsContent value="investment" className="mt-4">
+            <InvestmentTab orgId={orgId} listing={p} inputs={investment} onChange={setInvestment} />
+          </TabsContent>
+        )}
         {manage && (
           <TabsContent value="verification" className="mt-4">
             <VerificationTab orgId={orgId} listing={p} />
@@ -166,11 +176,12 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
 }
 
 const MANAGER_TABS = ["photos", "verification", "activity"];
-const ALL_TABS = ["overview", "insights", "similar", ...MANAGER_TABS];
+const ALL_TABS = ["overview", "insights", "investment", "similar", ...MANAGER_TABS];
 
 /** `?tab=` → a tab this viewer has; anything else opens Overview. */
-function tabFor(tab: string | null, manage: boolean): string {
+function tabFor(tab: string | null, manage: boolean, invest: boolean): string {
   if (!tab || !ALL_TABS.includes(tab)) return "overview";
+  if (tab === "investment" && !invest) return "overview";
   return MANAGER_TABS.includes(tab) && !manage ? "overview" : tab;
 }
 

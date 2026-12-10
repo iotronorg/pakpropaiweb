@@ -149,7 +149,7 @@
 | AI extract | SCR‑ORG‑065 | `properties/{id}/ai/extract/` | POST | `{text}` → field suggestions | Ready (flag, throttle) | — |
 | Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | `?listing=<id>` → `totals` (impressions, detail_views, saves, enquiries + rates) and `daily[]`; default last 30 local days | Ready | FBG‑030 closed (session 6) |
 | Price context | SCR‑ORG‑062 | `price-context/` | GET | quartiles, N, spread, confidence, provenance, disclaimer | Ready | — |
-| Investment | SCR‑ORG‑062, SCR‑PUB‑018 | `investment/calculate/`, `investment/commentary/` | POST | figures with formulas and sourced assumptions; commentary flag‑gated | Ready / commentary Frozen‑by‑flag | — |
+| Investment | SCR‑ORG‑062, SCR‑PUB‑018 | `investment/calculate/`, `investment/commentary/` | POST | figures with formulas and sourced assumptions; commentary flag‑gated | Ready (calculate **used s60** in SCR‑ORG‑062) / commentary Frozen‑by‑flag | FBG‑150, 151 |
 | Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | **used s59** |
 | Compare narrative | SCR‑ORG‑067 | `compare/narrative/` | GET | sentences with cell citations, unknowns | Ready (flag on, 30/h) | **used s59** |
 | Compare (legacy) | — | `properties/compare/` | GET | agent‑only | Legacy | Use `compare/` |

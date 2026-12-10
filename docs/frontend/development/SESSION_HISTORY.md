@@ -1602,3 +1602,16 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑AI‑004 complete; nothing half‑built. Isolated stack removed, dev server stopped. Uncommitted: session 59 (owner commits).
 
 **Next session starts with:** FE‑AI‑005 Investment tab.
+
+## Session 60 — 2026‑12‑10 — FE‑AI‑005 Investment tab (SCR‑ORG‑062)
+
+- **Objective:** FE‑AI‑005 (the owner asked for it).
+- **Starting state:** branch `development` @ `9a0f9e3` (owner committed s59), tree clean. Backend `6b40a04`.
+- **Completed:** FE‑AI‑005 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/listings/{investment.ts,InvestmentTab.tsx}`, `src/__tests__/listing-investment.test.tsx`, `tests/smoke/investment.spec.ts`.
+- **Files modified:** `src/features/listings/ListingDetailPage.tsx`, `src/messages/{en,ar,ur}.json` (`listings.investment`, `listings.detail.tabs.investment`), `tests/roles/roles.spec.ts`.
+- **Tests:** TESTING_STATUS session 60. **Decisions:** FE‑ADR‑071.
+- **Found:** FBG‑150, the calculator's total return.
+- **Stopped at:** FE‑AI‑005 complete; nothing half‑built. Isolated stack removed, dev server stopped. Uncommitted: session 60 (owner commits).
+
+**Next session starts with:** FE‑AI‑006.

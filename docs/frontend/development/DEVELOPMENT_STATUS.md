@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑10 · end of session 59 · branch `development` @ `82b0ae9` (the owner committed everything through session 58). Uncommitted: session 59 (FE‑AI‑004 Compare listings).
+Last updated: 2026‑12‑10 · end of session 60 · branch `development` @ `9a0f9e3` (the owner committed everything through session 59). Uncommitted: session 60 (FE‑AI‑005 Investment tab).
 
 ## Snapshot
 
@@ -19,13 +19,15 @@ Last updated: 2026‑12‑10 · end of session 59 · branch `development` @ `82b
 | **Phase 4 progress** | **7 of 7 Completed** (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35; FE‑PUB‑005 s47) — M‑FE‑4 done |
 | **Phase 7b progress (Post‑MVP)** | 7 of 8 Completed (FE‑ADMIN‑013…017 — s48; FE‑ADMIN‑019 — s49; FE‑ADMIN‑020 — s49–s50). FE‑ADMIN‑018 **Blocked** on backend invoice APIs (FBG‑040, owner decision s50). Not counted in the MVP figure |
 | **Phase 6 progress (Post‑MVP)** | 6 of 7 (FE‑ANL‑002 s51; FE‑ANL‑008 s52; FE‑ANL‑003 s53; FE‑ANL‑004 and FE‑ANL‑006 s54; FE‑ANL‑005 s55). FE‑ANL‑007 is built and tested (s56) but **Blocked** on the Arabic sign‑off. Not counted in the MVP figure |
-| **Phase 5 progress (Post‑MVP)** | 3 of 6 (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59). Not counted in the MVP figure |
+| **Phase 5 progress (Post‑MVP)** | 4 of 6 (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59; FE‑AI‑005 s60). Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 59: FE‑AI‑004 — Compare listings (SCR‑ORG‑067, `/w/[orgId]/listings/compare`). Verified: Jest 1050/1050, live UI 11/11 with a fake model, role subset 34/34, full E2E 1164 + 1 skip, 1 loading timeout (passed on rerun) |
-| **Current task** | None in progress. Next: **FE‑AI‑005** Investment tab. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Post‑MVP Phase 5 (`src/features/listing-compare`): 3 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Last completed task** | Session 60: FE‑AI‑005 — Investment tab (SCR‑ORG‑062). Verified: Jest 1062/1062, live UI 7/7, role subset 26/26, full E2E @@E2E@@ |
+| **Current task** | None in progress. Next: **FE‑AI‑006**. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
+| **Current module** | Post‑MVP Phase 5 (`src/features/listings/InvestmentTab.tsx`): 4 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
+
+- Investment tab (s60, FE‑AI‑005): on a listing for sale, every organization role sees what buying it to let would bring in (yields, cash flow, cash needed), changes any assumption, adds a loan and their own growth rates. No AI; nothing saved. In en/ar/ur, phones and RTL. Verified live.
 
 - Compare listings (s59, FE‑AI‑004): every organization role ticks 2–4 search results and sees them side by side, only the differences if they like, with running costs; the AI writes a few neutral sentences on request, each leading to the cells it came from; the public link can be shared. In en/ar/ur, phones and RTL. Verified live with a fake model.
 
@@ -182,7 +184,7 @@ None.
 
 ## Exact next action
 
-1. **Owner:** review and commit session 59; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch` and `listingCompare` messages to it). Backend team: **FBG‑144** (P2, security: a listing accepts another organization's agent), FBG‑143 (P2: an export with a bad day hangs its download).
-2. **Next for Claude — FE‑AI‑005** (P2): Investment tab on the listing page (SCR‑ORG‑062) — `investment/calculate/`; the AI commentary stays hidden while `feature_investment_commentary` is off (legal sign‑off).
+1. **Owner:** review and commit session 60; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare` and `listings.investment` messages to it). Backend team: **FBG‑144** (P2, security: a listing accepts another organization's agent), FBG‑150 (P2: the investment calculator understates the total return with a loan), FBG‑143 (P2: an export with a bad day hangs its download).
+2. **Next for Claude — FE‑AI‑006** (P2; see DEVELOPMENT_TASKS).
 3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…142, 145…149 (P3), FBG‑143 and 144 (P2) and the Future items (003, 019, 029, 031–033).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.

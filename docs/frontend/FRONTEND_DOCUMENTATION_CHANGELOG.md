@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 60: FE‑AI‑005 Investment tab
+
+- Screen inventory: Investment tab of SCR‑ORG‑062 built. API map: `investment/calculate/` used. Gaps FBG‑150, FBG‑151.
+
 ## 2026-12-10 — Frontend session 59: FE‑AI‑004 Compare listings
 
 - Screen inventory: SCR‑ORG‑067 built. API map: `compare/`, `compare/narrative/` used. Gap FBG‑149.

@@ -771,3 +771,10 @@ Meaningful implementation changes, newest last.
 - **Refactor:** the public comparison's table moved to shared files (FE‑ADR‑070); its columns are now equal width, otherwise unchanged (its tests pass).
 - **Bugs found while testing live and fixed:** a tick taken from the URL alone flickered and a quick second one could be lost; estimated costs were listed as not stated by the lister; English tax notes ran right‑to‑left.
 - **Gaps:** FBG‑149 (KI‑FE‑164). **Files:** SESSION_HISTORY session 59. **Verification:** TESTING_STATUS session 59.
+
+## 2026‑12‑10 · Session 60 · FE‑AI‑005 Investment tab (SCR‑ORG‑062)
+
+- **Feature:** tab on a listing for sale at a total price: net and gross yield, cash flow, cash needed or return on it, each figure's formula, assumptions with their source (asking price, middle rent of similar listings, market rates, our assumption), an optional loan, up to three growth rates of the person's own, the backend's disclaimer and notes. Inputs survive a change of tab; nothing is saved.
+- **API integration:** `POST investment/calculate/`. No suggested rent → asks for one. 429 explained. `investment/commentary/` not used (flag off, legal).
+- **UI:** figures come before the form (found on phone screenshots: the form is long).
+- **Architecture:** FE‑ADR‑071. **Gaps:** FBG‑150, FBG‑151 (KI‑FE‑165). **Files:** SESSION_HISTORY session 60. **Verification:** TESTING_STATUS session 60.

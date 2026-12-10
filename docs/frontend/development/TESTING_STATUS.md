@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 59; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 60; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1173,3 +1173,17 @@ Backend `pakpropai` @ `6b40a04`. Start: `82b0ae9`, tree clean.
 | Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=2` | 1164 passed, 1 skipped, **1 failed** (13.3 min): `/admin/organizations/:org` when not found, rtl, still loading at the time limit; nothing on the new page. Rerun five times in all three projects: ✔ 15/15 — the intermittent loading timeout of sessions 57 and 58; cause not found |
 | Teardown | `docker rm -f` the four `fecheck-*`; dev server stopped by process id | ✔ owner's own containers untouched |
 | Not covered | — | A real model's writing; the 429/503/flag‑off answers live (mocks only); four listings or photos live; Arabic and Urdu wording read by a native speaker |
+
+### Session 60 — FE‑AI‑005 Investment tab (SCR‑ORG‑062)
+
+Backend `pakpropai` @ `6b40a04`. Start: `9a0f9e3`, tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 93 suites, 1062/1062 (`listing-investment` new, 12) |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| Live UI, real backend | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45) plus six rent listings copied from the seeded flat; `live3.mjs` (scratchpad) | ✔ 7/7: rent asked for (400), then suggested from six listings, loan and scenarios, one request per pause, clear all, ur/ar at 375 px |
+| Role suites, real backend (subset) | `E2E_ROLES=1 … npx playwright test -g "signs in\|investment tab"` | First run 18/26: the 8 new checks matched two texts (the check corrected). Then ✔ 26/26. The full role suite was not run |
+| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test --workers=2` | @@E2E@@ |
+| Teardown | `docker rm -f` the three `fecheck-*`; dev server stopped by process id | ✔ owner's own containers untouched |
+| Not covered | — | Markets other than Pakistan and the 429 answer live (mocks only); Arabic and Urdu wording read by a native speaker |
