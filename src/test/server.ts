@@ -24,6 +24,8 @@ const defaultHandlers = [
   http.post(apiUrl("/auth/token/refresh/"), () => apiError(401, "auth.refresh_missing", "No refresh token cookie.")),
   // The shells show an invitations banner (FE-ACC-002): no open invites unless a test says otherwise.
   http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])),
+  // The shells and the notification pages ask what the assistant waits for (FE-AI-006): nothing unless a test says otherwise.
+  http.get(apiUrl("/pending-actions/"), () => HttpResponse.json({ count: 0, next: null, previous: null, results: [] })),
   // The console header has a bell (FE-ADMIN-019): nothing to show unless a test says otherwise.
   http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 0, results: [] })),
   // Owners and admins choose a listing's agent (FE-ANL-007): nobody to choose unless a test says otherwise.

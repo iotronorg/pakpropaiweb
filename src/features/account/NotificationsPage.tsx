@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
+import { PendingActions } from "@/features/pending-actions";
 import { errorMessage } from "@/lib/api/errors";
 import { PREF_CHANNELS, PREF_EVENTS, useMyProfile, useNotificationPrefs, useSetPref, type PrefKey } from "./account-api";
 
@@ -41,6 +42,7 @@ export function NotificationsPage() {
         </h1>
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </header>
+      <PendingActions />
       {q.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : q.error ? (

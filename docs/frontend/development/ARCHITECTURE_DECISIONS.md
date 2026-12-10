@@ -521,3 +521,11 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** the browser computes no figure; it sends what was typed (half a second after the last key) and shows the answer. Empty fields stay empty: the backend's own value and its source are written under them. Figure names and formulas are translated by key; one we don't know shows the backend's English. When the backend doesn't find the listing (a colleague's, not public), the price, currency and country on the page are sent instead.
 - **Consequences:** FBG‑150 is shown as the backend answers it, with a line saying what isn't counted.
 - **Modules:** `src/features/listings/{investment.ts,InvestmentTab.tsx}`
+
+## FE‑ADR‑072 · The copilot has its own small socket
+
+- **Date:** 2026‑12‑10 (session 61, FE‑AI‑007)
+- **Context:** `RealtimeManager` counts a socket as connected when the server speaks and as dead when pings aren't answered. The copilot's server says nothing on connect and answers no pings, so the manager would close it every minute.
+- **Decision:** `features/inbox/copilot.ts` opens a plain socket for the life of the panel, with the manager's address and back‑off helpers, and gives up after four connections in a row that fail or don't last ten seconds (a refusal looks like any failure). It reads replies and listings only.
+- **Alternatives:** options on the manager for a silent server (complicates every other user of it); the legacy `useCopilotStream` (kept for the legacy page; never gives up, no states).
+- **Modules:** `src/features/inbox/{copilot.ts,CopilotPanel.tsx,Reply.tsx}`

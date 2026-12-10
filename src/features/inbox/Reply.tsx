@@ -10,7 +10,7 @@
  * WhatsApp refused (502) or the backend refused (409) keeps the draft and says why.
  * ThreadReply: text replies to a listing enquiry; closed / blocked threads are read-only.
  */
-import { Bot, Send, Sparkles } from "lucide-react";
+import { Bot, Radio, Send, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -22,6 +22,7 @@ import { errorMessage, toApiError } from "@/lib/api/errors";
 import { orgKey } from "@/lib/api/query-keys";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
+import { realtimeEnabled } from "@/lib/realtime/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import type { Message, Thread } from "./api";
@@ -41,6 +42,7 @@ import {
   type Control,
   type ConversationState,
 } from "./reply-api";
+import { CopilotPanel } from "./CopilotPanel";
 import { TemplateButton } from "./TemplateDialog";
 
 /* ── Composer ────────────────────────────────────────────────────────────── */
@@ -213,6 +215,8 @@ function WhatsAppReplyForm({
   const handBack = useReleaseControl(sessionId);
   const send = useSendWhatsApp(orgId, lead.id);
   const suggest = useSuggestReplies(orgId, lead.id);
+  const [live, setLive] = useState(false);
+  const liveId = useId();
   const refresh = useRefreshConversation(orgId, lead.id);
   const input = useRef<HTMLDivElement>(null);
   // A new message can open the window or change who answers: re-read the lead's state.
@@ -314,6 +318,16 @@ function WhatsAppReplyForm({
       <p className="text-[11px] text-muted">{t("windowOpen", { time: formatDateTime(win.closesAt, { locale, timeZone: session?.timeZone ?? undefined }) })}</p>
     ) : null;
 
+  /** A suggestion goes into the composer, to be read and changed before it is sent. */
+  const pick = (s: string) => {
+    setText(s);
+    key.current = null;
+    input.current?.querySelector("textarea")?.focus();
+  };
+
+  // Live suggestions need the chat taken over (the backend refuses otherwise).
+  const canGoLive = !disabled && sessionId !== null && control === "mine" && realtimeEnabled();
+
   const suggestions =
     // While loading, the button's spinner says so.
     !disabled && !suggest.isPending && (suggest.data || suggest.isError) ? (
@@ -324,11 +338,7 @@ function WhatsAppReplyForm({
               key={s}
               type="button"
               dir="auto"
-              onClick={() => {
-                setText(s);
-                key.current = null;
-                input.current?.querySelector("textarea")?.focus();
-              }}
+              onClick={() => pick(s)}
               className="max-w-full truncate rounded-full border border-ai-border bg-surface px-2.5 py-1 text-start text-xs text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus"
             >
               {s}
@@ -367,12 +377,19 @@ function WhatsAppReplyForm({
               </Alert>
             )}
             {suggestions}
+            {live && canGoLive && <CopilotPanel id={liveId} orgId={orgId} sessionId={sessionId} onPick={pick} />}
             {!disabled && (
-              <div>
+              <div className="flex flex-wrap gap-1">
                 <Button variant="ghost" size="sm" loading={suggest.isPending} onClick={() => suggest.mutate()}>
                   <Sparkles aria-hidden className="size-4" />
                   {suggest.data ? t("suggestAgain") : t("suggest")}
                 </Button>
+                {canGoLive && (
+                  <Button variant="ghost" size="sm" aria-expanded={live} aria-controls={live ? liveId : undefined} onClick={() => setLive(!live)}>
+                    <Radio aria-hidden className="size-4" />
+                    {live ? t("liveHide") : t("liveShow")}
+                  </Button>
+                )}
               </div>
             )}
           </>

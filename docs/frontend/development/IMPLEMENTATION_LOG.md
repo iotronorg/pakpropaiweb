@@ -778,3 +778,10 @@ Meaningful implementation changes, newest last.
 - **API integration:** `POST investment/calculate/`. No suggested rent → asks for one. 429 explained. `investment/commentary/` not used (flag off, legal).
 - **UI:** figures come before the form (found on phone screenshots: the form is long).
 - **Architecture:** FE‑ADR‑071. **Gaps:** FBG‑150, FBG‑151 (KI‑FE‑165). **Files:** SESSION_HISTORY session 60. **Verification:** TESTING_STATUS session 60.
+
+## 2026‑12‑10 · Session 61 · FE‑AI‑006 Pending AI actions, FE‑AI‑007 live suggestions
+
+- **FE‑AI‑006:** `PendingActions` (cards: the action, the question and what would be done in the backend's words without WhatsApp's marks and reply line, time left, Confirm, Decline) on the notification pages of the workspace, the console and the account, and on `/client`; nothing when nothing waits. `PendingActionsBanner` in both shells. After an answer the result takes the card's place and the focus, and what is on screen is read again. Refusals: answered elsewhere, expired or replaced; paused (stays); the backend's own reason. A broken connection: the list is read again — still there, try again; gone, "we couldn't see how it ended".
+- **FE‑AI‑007:** `CopilotPanel` in the WhatsApp reply area, offered to whoever holds the chat; the socket is open only while the panel is. "They wrote" comes from the organization's live room (`message.inbound`), the suggestions from the copilot socket. A reply is put in the composer, not sent (the legacy page sent it at once). `/agent/leads/{id}/copilot` → the lead's Conversation tab.
+- **API integration:** `GET pending-actions/`, `POST …/confirm/`, `POST …/decline/`; `ws/agent/copilot/session/{id}/`.
+- **Architecture:** FE‑ADR‑072. **Gaps:** FBG‑152…154 (KI‑FE‑166, 167). **Files:** SESSION_HISTORY session 61. **Verification:** TESTING_STATUS session 61.

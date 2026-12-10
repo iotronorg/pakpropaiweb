@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 60; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 61; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1184,6 +1184,22 @@ Backend `pakpropai` @ `6b40a04`. Start: `9a0f9e3`, tree clean.
 | Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
 | Live UI, real backend | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45) plus six rent listings copied from the seeded flat; `live3.mjs` (scratchpad) | ✔ 7/7: rent asked for (400), then suggested from six listings, loan and scenarios, one request per pause, clear all, ur/ar at 375 px |
 | Role suites, real backend (subset) | `E2E_ROLES=1 … npx playwright test -g "signs in\|investment tab"` | First run 18/26: the 8 new checks matched two texts (the check corrected). Then ✔ 26/26. The full role suite was not run |
-| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test --workers=2` | @@E2E@@ |
+| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test --workers=2` | Result read in session 61 (this row was left unfilled): 1161 passed, **7 failed**, 1 skipped (24.3 min; four of the seven hung for 5–6 min). All 7 passed in session 61's runs |
 | Teardown | `docker rm -f` the three `fecheck-*`; dev server stopped by process id | ✔ owner's own containers untouched |
 | Not covered | — | Markets other than Pakistan and the 429 answer live (mocks only); Arabic and Urdu wording read by a native speaker |
+
+### Session 61 — FE‑AI‑006 Pending AI actions, FE‑AI‑007 live suggestions
+
+Backend `pakpropai` @ `6b40a04`. Start: `8139d77`, tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 95 suites, 1081/1081 (`pending-actions` 14 and `inbox-copilot` 5 new) |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| Live UI, FE‑AI‑006 | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45), actions made with the backend's own `confirmation.propose`; `live.mjs` (scratchpad) | ✔ 11/11: banner, own actions only, confirm (one listing more in the database), decline, answered elsewhere, paused then released, expired, ur/ar at 375 px |
+| Live UI, FE‑AI‑007 | fresh stack, client messages logged by the backend's router code; the Celery task was called by the script (no worker); `live2.mjs` | ✔ 9/9: legacy address, offered only after take over, backend marks the copilot on and off, preparing, suggestions, reply in the composer, ar at 375 px. Copilot socket: viewer and another agent admitted (FBG‑154), another organization refused |
+| Sign‑in of every role, real backend | `E2E_ROLES=1 … npx playwright test -g "signs in"` | ✔ 18/18, before FE‑AI‑007. The full role suite was not run |
+| Full E2E (mocks), production server, after FE‑AI‑006 | `E2E_SERVER=start npx playwright test --workers=4` | ✔ 1174 passed, 1 skipped (7.7 min) |
+| Full E2E (mocks), production server, both tasks | same | ✔ 1177 passed, 1 skipped (7.7 min) |
+| Teardown | `docker rm -f` the `fecheck-*` containers; dev server stopped by process id | ✔ owner's own containers untouched |
+| Not covered | — | Suggestions written by a model (the stack had none: the backend's fallback line came instead); pending actions proposed by a real WhatsApp conversation; Arabic and Urdu wording read by a native speaker |

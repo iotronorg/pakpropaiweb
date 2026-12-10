@@ -94,6 +94,7 @@ const LIST_PATHS = new Set([
   "leads/appointments/",
   "properties/",
   "notifications/",
+  "pending-actions/",
 ]);
 
 function meBody(role: string | null, moderatorMarkets: string[] = [], platformRole?: string, account?: string) {

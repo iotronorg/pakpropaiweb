@@ -11,8 +11,19 @@ import { AgentChatDesktop } from '@/components/agent/AgentChatDesktop'
 import { CopilotSuggestionPanel } from '@/components/agent/CopilotSuggestionPanel'
 import { TakeControlBar } from '@/components/agent/TakeControlBar'
 import type { Lead } from '@/types'
+import { LegacyRedirect } from '@/components/layout/LegacyRedirect'
 
+/** FE-AI-007: the lead's Conversation tab in /w does all of this (take over, reply, live suggestions). */
 export default function CopilotWorkspacePage() {
+  const { id } = useParams<{ id: string }>()
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/leads/${encodeURIComponent(id)}?tab=conversation`}>
+      <LegacyCopilotPage />
+    </LegacyRedirect>
+  )
+}
+
+function LegacyCopilotPage() {
   const { id } = useParams<{ id: string }>()
   const router  = useRouter()
   const user = useSession().data?.user

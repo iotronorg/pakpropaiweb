@@ -1615,3 +1615,16 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑AI‑005 complete; nothing half‑built. Isolated stack removed, dev server stopped. Uncommitted: session 60 (owner commits).
 
 **Next session starts with:** FE‑AI‑006.
+
+## Session 61 — 2026‑12‑10 — FE‑AI‑006 Pending AI actions, FE‑AI‑007 live suggestions
+
+- **Objective:** continue from the tracker: FE‑AI‑006, then FE‑AI‑007 (the last of Phase 5).
+- **Starting state:** branch `development` @ `8139d77` (owner committed s60), tree clean. Backend `6b40a04`. Session 60's full E2E run was still going, its result never recorded: it ended at 1161 passed, 7 failed, 1 skipped; all 7 passed in this session's runs.
+- **Completed:** FE‑AI‑006, FE‑AI‑007 (see IMPLEMENTATION_LOG). Phase 5 complete.
+- **Files created:** `src/features/pending-actions/{api.ts,PendingActions.tsx,index.ts}`, `src/features/inbox/{copilot.ts,CopilotPanel.tsx}`, `src/__tests__/{pending-actions,inbox-copilot}.test.tsx`, `tests/smoke/{pending-actions,copilot}.spec.ts`.
+- **Files modified:** `src/features/inbox/Reply.tsx`, `src/features/notifications/NotificationsPage.tsx`, `src/features/account/NotificationsPage.tsx`, `src/features/consumer/ClientHome.tsx`, `src/components/layout/{workspace/AppShell,DashboardLayout}.tsx`, `src/app/agent/leads/[id]/copilot/page.tsx`, `src/messages/{en,ar,ur}.json` (`pendingActions`, `inbox.copilot`, `inbox.reply.live*`), `src/test/server.ts`, `tests/support/api.ts`.
+- **Tests:** TESTING_STATUS session 61. **Decisions:** FE‑ADR‑072.
+- **Found:** FBG‑152…154 (FBG‑154: security, P2).
+- **Stopped at:** both tasks complete; nothing half‑built. Isolated stacks removed, dev server stopped. Uncommitted: session 61 (owner commits).
+
+**Next session starts with:** FE‑CRM‑015 Contacts (see DEVELOPMENT_STATUS "Exact next action").

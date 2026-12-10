@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 61: FE‑AI‑006 Pending AI actions, FE‑AI‑007 live suggestions
+
+- API map: `pending-actions/` and the copilot socket used. Gaps FBG‑152…154.
+
 ## 2026-12-10 — Frontend session 60: FE‑AI‑005 Investment tab
 
 - Screen inventory: Investment tab of SCR‑ORG‑062 built. API map: `investment/calculate/` used. Gaps FBG‑150, FBG‑151.

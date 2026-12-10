@@ -21,6 +21,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
+import { PendingActions } from "@/features/pending-actions";
 import { formatRelative, type AppLocale } from "@/lib/format";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { homePathFor, workspacesFor } from "@/lib/session/workspaces";
@@ -77,6 +78,8 @@ export function ClientHome() {
           <p className="text-sm text-muted">{t("whatsappNoNumber")}</p>
         )}
       </Card>
+
+      <PendingActions />
 
       <Enquiries />
 

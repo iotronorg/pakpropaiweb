@@ -2300,7 +2300,9 @@
       "handoffReasons": {
         "talk_to_agent": "They asked to talk to someone from your team. Take over to answer."
       },
-      "consentOff": "This person turned AI off for their messages."
+      "consentOff": "This person turned AI off for their messages.",
+      "liveShow": "Live suggestions",
+      "liveHide": "Hide live suggestions"
     },
     "filtersLabel": "Show",
     "filters": {
@@ -2373,6 +2375,24 @@
         "withheld": "This person stopped sharing contact details.",
         "changed": "This template changed at Meta. The list is updated: check it and send again."
       }
+    },
+    "copilot": {
+      "title": "Live suggestions",
+      "status": {
+        "connecting": "Connecting to the assistant…",
+        "reconnecting": "Connection lost. Reconnecting…",
+        "unavailable": "Live suggestions aren't available right now.",
+        "listening": "Listening. Suggestions appear after their next message.",
+        "preparing": "They wrote. Preparing suggestions…",
+        "nothing": "Nothing to suggest for their last message.",
+        "ready": "Suggestions for their last message"
+      },
+      "retry": "Try again",
+      "use": "Put in the reply",
+      "check": "Written by AI. Check it and change it before you send.",
+      "listings": "Your highest-rated listings",
+      "listingsHelp": "Not chosen for this client.",
+      "newTab": "(opens in a new tab)"
     }
   },
   "routing": {
@@ -7734,6 +7754,45 @@
       "retryIn": "Try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "paused": "The AI is paused right now. Try again later.",
       "unavailable": "The AI isn't available right now. Try again later."
+    }
+  },
+  "pendingActions": {
+    "title": "Waiting for your answer",
+    "help": "The AI assistant prepared this in your chat with it. Nothing happens until you confirm.",
+    "expires": "Expires {when}",
+    "expiring": "About to expire",
+    "confirm": "Confirm",
+    "decline": "Decline",
+    "paused": "The assistant is paused right now. Try again later.",
+    "error": "That didn't work. Try again.",
+    "tool": {
+      "list_property": "Save a draft listing",
+      "submit_listing": "Send a listing for review",
+      "connect_to_agent": "Connect with an agent",
+      "create_enquiry": "Send an enquiry",
+      "book_viewing": "Book a viewing",
+      "cancel_viewing": "Cancel a viewing",
+      "reschedule_viewing": "Move a viewing",
+      "create_saved_search": "Get alerts about new listings",
+      "remember_preferences": "Remember your preferences",
+      "initiate_deal_lock": "Reserve a property",
+      "generate_property_audit": "Make a property audit report",
+      "other": "Assistant action"
+    },
+    "outcome": {
+      "title": "{action}: {outcome}",
+      "done": "done",
+      "failed": "not done",
+      "declined": "declined, nothing was done",
+      "gone": "no longer waiting for an answer (it expired, was answered or was replaced)",
+      "unknown": "we couldn't see how it ended",
+      "unknownHelp": "The connection broke. Check your chat with the assistant before asking for it again."
+    },
+    "banner": {
+      "label": "AI assistant",
+      "text": "The AI assistant is waiting for your answer on {count, plural, one {# action} other {# actions}}.",
+      "review": "Review",
+      "later": "Hide for now"
     }
   }
 }

@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/compone
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage } from "@/lib/api/errors";
 import { dayKey, formatDateTime, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
+import { PendingActions } from "@/features/pending-actions";
 import { requiredCapability } from "@/features/admin/sections";
 import { moderationScope } from "@/lib/permissions/capabilities";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -95,6 +96,7 @@ export function NotificationCenter({ linkFor, variant = "workspace" }: { linkFor
           {t("markAll")}
         </Button>
       </header>
+      <PendingActions />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={t("tabsLabel")}>
           <TabsTrigger value="all">{t("tabs.all")}</TabsTrigger>

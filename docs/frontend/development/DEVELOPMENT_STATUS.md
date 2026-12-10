@@ -1,13 +1,13 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑10 · end of session 60 · branch `development` @ `9a0f9e3` (the owner committed everything through session 59). Uncommitted: session 60 (FE‑AI‑005 Investment tab).
+Last updated: 2026‑12‑10 · end of session 61 · branch `development` @ `8139d77` (the owner committed everything through session 60). Uncommitted: session 61 (FE‑AI‑006, FE‑AI‑007).
 
 ## Snapshot
 
 | | |
 |---|---|
 | **Project phase** | Phase 8 (MVP QA) — what is left there needs the owner (FE‑QA‑005 deploy, FE‑QA‑006 screen readers). Post‑MVP Phase 7b (admin complete) in progress since s48 |
-| **Current milestone** | M‑FE‑MVP (Phase 8); M‑FE‑0…5 done. Post‑MVP: Phase 6 analytics (FE‑ANL‑002…008) in progress since s51, 6 of 7; Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked) |
+| **Current milestone** | M‑FE‑MVP (Phase 8); M‑FE‑0…5 done. Post‑MVP: Phase 5 AI done (s61); Phase 6 analytics (FE‑ANL‑002…008) in progress since s51, 6 of 7; Phase 7b 7 of 8 (FE‑ADMIN‑018 blocked) |
 | **Phase 0 progress** | 22 of 22 Completed (100 %) — FE‑FOUND‑022 finished s36 (admin guards, `/suspended`) |
 | **Phase 1 progress** | **17 of 17 Completed** (last: FE‑ORG‑005, s24) |
 | **Phase 2 progress** | **8 of 8 Completed** (FE‑PROP‑004 s12) |
@@ -19,13 +19,17 @@ Last updated: 2026‑12‑10 · end of session 60 · branch `development` @ `9a0
 | **Phase 4 progress** | **7 of 7 Completed** (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35; FE‑PUB‑005 s47) — M‑FE‑4 done |
 | **Phase 7b progress (Post‑MVP)** | 7 of 8 Completed (FE‑ADMIN‑013…017 — s48; FE‑ADMIN‑019 — s49; FE‑ADMIN‑020 — s49–s50). FE‑ADMIN‑018 **Blocked** on backend invoice APIs (FBG‑040, owner decision s50). Not counted in the MVP figure |
 | **Phase 6 progress (Post‑MVP)** | 6 of 7 (FE‑ANL‑002 s51; FE‑ANL‑008 s52; FE‑ANL‑003 s53; FE‑ANL‑004 and FE‑ANL‑006 s54; FE‑ANL‑005 s55). FE‑ANL‑007 is built and tested (s56) but **Blocked** on the Arabic sign‑off. Not counted in the MVP figure |
-| **Phase 5 progress (Post‑MVP)** | 4 of 6 (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59; FE‑AI‑005 s60). Not counted in the MVP figure |
+| **Phase 5 progress (Post‑MVP)** | **6 of 6 Completed** (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59; FE‑AI‑005 s60; FE‑AI‑006 and FE‑AI‑007 s61). Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 60: FE‑AI‑005 — Investment tab (SCR‑ORG‑062). Verified: Jest 1062/1062, live UI 7/7, role subset 26/26, full E2E @@E2E@@ |
-| **Current task** | None in progress. Next: **FE‑AI‑006**. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Post‑MVP Phase 5 (`src/features/listings/InvestmentTab.tsx`): 4 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Last completed task** | Session 61: FE‑AI‑006 Pending AI actions and FE‑AI‑007 live suggestions. Verified: Jest 1081/1081, live UI 11/11 and 9/9, full E2E ✔ 1177 passed, 1 skipped (7.7 min) |
+| **Current task** | None in progress. Next: **FE‑CRM‑015** Contacts (SCR‑ORG‑050). FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
+| **Current module** | None. Post‑MVP Phase 5: 6 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
+
+- Live suggestions (s61, FE‑AI‑007): in a WhatsApp chat they have taken over, a person can open a panel that the assistant fills after each message from the client; a suggested reply goes into the composer, never straight to the client; connecting, listening, preparing, nothing, reconnecting and unavailable are said. The legacy copilot page opens the lead's Conversation tab. In en/ar/ur, phones and RTL. Verified live (without a model: FBG‑153).
+
+- Pending AI actions (s61, FE‑AI‑006): whatever the assistant proposed in chat waits as a card on the notification pages (workspace, console, account) and on the consumer's home, with the words agreed to, the time left, Confirm and Decline; a banner leads there. How it ended is said, also when it was answered elsewhere, expired, paused or the connection broke. In en/ar/ur, phones and RTL. Verified live.
 
 - Investment tab (s60, FE‑AI‑005): on a listing for sale, every organization role sees what buying it to let would bring in (yields, cash flow, cash needed), changes any assumption, adds a loan and their own growth rates. No AI; nothing saved. In en/ar/ur, phones and RTL. Verified live.
 
@@ -184,7 +188,7 @@ None.
 
 ## Exact next action
 
-1. **Owner:** review and commit session 60; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare` and `listings.investment` messages to it). Backend team: **FBG‑144** (P2, security: a listing accepts another organization's agent), FBG‑150 (P2: the investment calculator understates the total return with a loan), FBG‑143 (P2: an export with a bad day hangs its download).
-2. **Next for Claude — FE‑AI‑006** (P2; see DEVELOPMENT_TASKS).
-3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…142, 145…149 (P3), FBG‑143 and 144 (P2) and the Future items (003, 019, 029, 031–033).
+1. **Owner:** review and commit session 61; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare`, `listings.investment`, `pendingActions` and `inbox.copilot` messages to it). Backend team: **FBG‑154** (P2, security: anyone in the organization can listen to any chat's suggestions), **FBG‑144** (P2, security: a listing accepts another organization's agent), FBG‑153 (P2: what the copilot suggests), FBG‑150 (P2), FBG‑143 (P2).
+2. **Next for Claude — FE‑CRM‑015** Contacts (P2, SCR‑ORG‑050, `/w/[orgId]/contacts`, `leads/contacts/`): the screen inventory has it, nothing is built. Start by reading `apps/leads/contacts.py` and the matrix row `contacts.view`.
+3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…142, 145…149, 151 and 152 (P3), FBG‑143, 144, 150, 153 and 154 (P2) and the Future items (003, 019, 029, 031–033).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.

@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { InvitesBanner } from "@/features/account/InvitesBanner";
+import { PendingActionsBanner } from "@/features/pending-actions";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { RealtimeIndicator } from "@/features/workspace/RealtimeIndicator";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -471,6 +472,7 @@ export function AppShell({
           )}
         >
           <InvitesBanner />
+          <PendingActionsBanner href={`/w/${orgId}/notifications`} />
           {children}
         </main>
       </div>
