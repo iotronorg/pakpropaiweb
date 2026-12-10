@@ -4,10 +4,14 @@
 import type { ReportsLeaderboardListRefresh } from './reportsLeaderboardListRefresh';
 
 export type ReportsLeaderboardListParams = {
+  /** FBG-135: first local day, YYYY-MM-DD; with `to`, ranks over leads created in the period (not cached) */
+  from?: string;
   /** Required for platform admins: the organization (UUID) */
   org?: string;
   /** Recompute instead of the cached ranking */
   refresh?: ReportsLeaderboardListRefresh;
+  /** Last local day, YYYY-MM-DD (default: today) */
+  to?: string;
   /** 1–50, default 10 */
   top_n?: number;
 };

@@ -47,16 +47,18 @@ const bench = (id: number, extra: Partial<AuditBenchmark> = {}): AuditBenchmark 
 });
 
 describe("property audits", () => {
-  it("lists audits with grade words and PDF state, no download button; no axe violations", async () => {
+  it("lists audits with grade words; a made PDF is a download link to the backend (FBG-133); no axe violations", async () => {
     server.use(http.get(apiUrl("/audit/"), () => HttpResponse.json([audit(1), audit(2, { has_pdf: false, investment_grade: "D", risk_score: 8, phone: "" })])));
     const view = render(<AuditsPage />);
     expect(await screen.findByRole("heading", { level: 1, name: "Property audits" })).toBeInTheDocument();
     expect((await screen.findAllByText("A · Excellent")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("D · Poor").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("PDF made").length).toBeGreaterThan(0);
+    const links = screen.getAllByRole("link", { name: "Download PDF of audit 1 (opens in a new tab)" });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links[0]).toHaveAttribute("href", expect.stringMatching(/\/api\/v1\/audit\/download\/1\/$/));
+    expect(links[0]).toHaveAttribute("target", "_blank");
+    expect(screen.queryByRole("link", { name: /audit 2/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("No PDF").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /download/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/FBG‑133/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Audit benchmarks" })).toHaveAttribute("href", "/admin/audit/benchmarks");
     expect(await axe(view.container)).toHaveNoViolations();
   });
@@ -83,6 +85,8 @@ describe("benchmark helpers", () => {
       city: "required", location_key: "required", price_per_unit_min: "whole", price_per_unit_max: "required", yield_pct: "number", appr_pct: "percent", liq_months: "whole", currency: "currency",
     });
     expect(checkBenchmark({ ...ok, price_per_unit_min: "7000000" }, true)).toEqual({ price_per_unit_max: "minMax" });
+    // The backend's ranges (s50, FBG-133): yield 0–100, appreciation −100–100, up to 600 months.
+    expect(checkBenchmark({ ...ok, yield_pct: "-1", appr_pct: "-50", liq_months: "601" }, true)).toEqual({ yield_pct: "yield", liq_months: "months" });
     expect(checkBenchmark({ ...ok, city: "" }, false)).toEqual({});
   });
   it("an edit sends only what changed", () => {

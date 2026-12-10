@@ -4,10 +4,10 @@
  * FE-ADMIN-020 property audits (SCR-ADM-046, `/admin/audit`, `admin.system`). Replaces the legacy page (English
  * only, one spinner, no error state) and keeps what it showed: the 100 newest AI property audits with place, size,
  * the phone that asked, estimated value in its currency, risk, investment grade, liquidity and whether a PDF was
- * made. The legacy "Download" button always failed from the app (the backend view only sees Django sessions —
- * FBG-133, verified live), so the PDF state is shown without a button until the backend is fixed.
+ * made. Since backend session 50 (FBG-133) the PDF downloads with the app's sign-in: a made PDF is a link that
+ * opens in a new tab.
  */
-import { FileText, SlidersHorizontal } from "lucide-react";
+import { Download, FileText, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -18,7 +18,23 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatArea, formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { Header } from "./AiPages";
-import { AUDIT_LIMIT, gradeTone, riskTone, useAudits, type PropertyAuditRow } from "./audit-api";
+import { AUDIT_LIMIT, auditPdfUrl, gradeTone, riskTone, useAudits, type PropertyAuditRow } from "./audit-api";
+
+function PdfLink({ audit }: { audit: PropertyAuditRow }) {
+  const t = useTranslations("admin.audits");
+  return (
+    <a
+      href={auditPdfUrl(audit.id)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-sm font-medium text-default underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <Download aria-hidden className="size-4" />
+      {t("pdf.download")}
+      <span className="sr-only">{t("pdf.downloadOf", { id: audit.id })}</span>
+    </a>
+  );
+}
 
 const titleCase = (s: string) => s.replace(/_/g, " ").replace(/^\p{L}/u, (c) => c.toUpperCase());
 
@@ -112,7 +128,7 @@ export function AuditsPage() {
         header: t("col.pdf"),
         enableSorting: false,
         meta: { label: t("col.pdf") },
-        cell: ({ row }) => (row.original.has_pdf ? <StatusBadge tone="success" label={t("pdf.made")} /> : <span className="text-sm text-muted">{t("pdf.none")}</span>),
+        cell: ({ row }) => (row.original.has_pdf ? <PdfLink audit={row.original} /> : <span className="text-sm text-muted">{t("pdf.none")}</span>),
       },
     ],
     [t, locale, timeZone],
@@ -130,7 +146,6 @@ export function AuditsPage() {
           {t("benchmarks")}
         </Link>
       </Header>
-      <p className="text-sm text-muted">{t("pdfNote")}</p>
       <DataTable
         caption={t("caption")}
         data={rows}
@@ -150,8 +165,8 @@ export function AuditsPage() {
             <div className="flex flex-wrap gap-2">
               {a.risk_score != null && <StatusBadge tone={riskTone(a.risk_score)} label={t("riskOutOf10", { n: formatNumber(a.risk_score, { locale }) })} />}
               {a.investment_grade && <StatusBadge tone={gradeTone(a.investment_grade)} label={t.has(`grade.${a.investment_grade}`) ? t(`grade.${a.investment_grade}`) : a.investment_grade} />}
-              {a.has_pdf && <StatusBadge tone="success" label={t("pdf.made")} />}
             </div>
+            {a.has_pdf && <PdfLink audit={a} />}
             <p className="text-xs text-muted">{formatDate(a.created_at, { locale, timeZone })}</p>
           </div>
         )}

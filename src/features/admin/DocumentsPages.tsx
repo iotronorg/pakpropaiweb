@@ -34,11 +34,10 @@ import { Pager } from "./Pager";
 import {
   MAX_FIELD,
   MAX_REVIEW_NOTE,
-  NOT_IN_ANSWER,
   REVIEWABLE,
   REVIEW_STATUSES,
   SCAN_STATUSES,
-  START_EMPTY,
+  UNLINKED_SCAN_LIMIT,
   changedFields,
   documentFilterQuery,
   fieldConfidence,
@@ -105,7 +104,7 @@ export function DocumentsPage() {
   const docType = useDocType();
   const level = useLevel();
   const filters = readDocumentFilters(search);
-  const docs = useDocuments({ review: filters.review, status: filters.status, type: filters.type });
+  const docs = useDocuments(filters);
 
   function update(next: Partial<DocumentFilters>) {
     router.replace(`${pathname}${documentFilterQuery({ ...filters, page: 1, ...next })}`);
@@ -160,7 +159,7 @@ export function DocumentsPage() {
     [t, docType, level, locale, timeZone],
   );
 
-  const page = docs.data ? pageOfRows(docs.data, filters.page) : null;
+  const page = docs.data ?? null;
   const typeOptions = useMemo(
     () => [{ value: "any", label: t("filter.anyType") }, ...Object.keys(tv.raw("docType") as Record<string, string>).map((k) => ({ value: k, label: tv(`docType.${k}` as "docType.other") }))],
     [t, tv],
@@ -279,6 +278,8 @@ export function DocumentDetailPage({ id }: { id: number }) {
     cnic_number: maskId(d.cnic_number),
     property_address: d.property_address,
     area: d.area,
+    registration_number: d.registration_number,
+    issue_date: d.issue_date,
     authority: d.authority,
   };
 
@@ -372,9 +373,7 @@ export function DocumentDetailPage({ id }: { id: number }) {
                   <tr key={f}>
                     <th scope="row" className="px-4 py-2 text-start font-normal text-muted">{tf(f)}</th>
                     <td className="px-4 py-2 text-default">
-                      {NOT_IN_ANSWER.has(f) ? (
-                        <span className="text-subtle">{t("notSent")}</span>
-                      ) : value?.trim() ? (
+                      {value?.trim() ? (
                         f === "cnic_number" ? <span dir="ltr">{value}</span> : <bdi>{value}</bdi>
                       ) : (
                         <span className="text-subtle">—</span>
@@ -473,13 +472,7 @@ function ReviewForm({ d, onDone }: { d: DocumentScan; onDone: (message: string) 
                 key={f}
                 label={tf(f)}
                 helper={
-                  f === "cnic_number"
-                    ? d.cnic_number
-                      ? t("idHelp", { masked: maskId(d.cnic_number) })
-                      : t("emptyHelp")
-                    : START_EMPTY.has(f)
-                      ? t("notSentHelp")
-                      : undefined
+                  f === "cnic_number" ? (d.cnic_number ? t("idHelp", { masked: maskId(d.cnic_number) }) : t("emptyHelp")) : undefined
                 }
               >
                 <Input
@@ -641,7 +634,7 @@ function AttachDialog({ verificationId, onClose, onDone }: { verificationId: str
   const [page, setPage] = useState(1);
   const [chosen, setChosen] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const shown = docs.data ? pageOfRows(docs.data, page, 10) : null;
+  const shown = docs.data ? pageOfRows(docs.data.rows, page, 10) : null;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -711,6 +704,7 @@ function AttachDialog({ verificationId, onClose, onDone }: { verificationId: str
             </fieldset>
           )}
           {shown && <Pager page={shown.page} pages={shown.pages} onPage={setPage} />}
+          {docs.data?.more && <p className="text-xs text-subtle">{t("limit", { count: UNLINKED_SCAN_LIMIT })}</p>}
           {error && <Alert tone="danger" title={error} />}
         </form>
       </DialogContent>

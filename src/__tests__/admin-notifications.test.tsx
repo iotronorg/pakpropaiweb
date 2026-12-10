@@ -63,6 +63,16 @@ describe("consoleNotificationHref", () => {
     expect(consoleNotificationHref({ path: null }, [], true)).toBeNull();
     expect(consoleNotificationHref({ path: "https://evil.example/moderation" }, [], true)).toBeNull();
   });
+
+  it("console paths of platform alerts open when the person can see that page (FBG-131)", () => {
+    const can = (p: string) => p.startsWith("/admin/system");
+    expect(consoleNotificationHref({ path: "/admin/system/security" }, [], false, can)).toBe("/admin/system/security");
+    expect(consoleNotificationHref({ path: "/admin/system/config/" }, [], false, can)).toBe("/admin/system/config");
+    expect(consoleNotificationHref({ path: "/admin/compliance/privacy" }, [], false, can)).toBeNull();
+    expect(consoleNotificationHref({ path: "/admin/system/security" }, [], false)).toBeNull(); // no predicate: never
+    expect(consoleNotificationHref({ path: "/admin/system/../users" }, [], false, () => true)).toBeNull();
+    expect(consoleNotificationHref({ path: "/admin/system?x=1" }, [], false, () => true)).toBeNull();
+  });
 });
 
 describe("plainMessage", () => {
@@ -100,6 +110,20 @@ describe("console notifications page", () => {
     await screen.findByRole("tab", { name: "Unread (1)" });
     expect(marks).toContainEqual({ ids: ["b"] });
     expect(await axe(view.container)).toHaveNoViolations();
+  });
+
+  it("platform alerts: translated heading by event, own words below, open the console page the person can see", async () => {
+    mockApi([
+      row("s", { event: "security.guardrail_violation", title: "Security alert: prompt injection", message: "Guardrail blocked a prompt_injection attempt.", path: "/admin/system/security" }),
+      row("e", { event: "compliance.erasure_failed", title: "Erasure failed", message: "Right-to-erasure request 9 failed permanently: OSError.", path: "/admin/compliance/privacy" }),
+    ]);
+    render(<NotificationsAdminPage />);
+    // ops admin: security events are theirs (admin.audit), privacy operations are not.
+    const security = await screen.findByRole("link", { name: /Security alert: the assistant blocked an attempt/ });
+    expect(security).toHaveAttribute("href", "/admin/system/security");
+    expect(screen.getByText(/Security alert: prompt injection/)).toBeInTheDocument();
+    expect(screen.getByText("Erasure request failed")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Erasure request failed/ })).not.toBeInTheDocument();
   });
 
   it("a non-moderator's overdue row is not a link; console wording when empty; errors retry", async () => {

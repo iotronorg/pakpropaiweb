@@ -308,7 +308,7 @@ export const propertiesCompare = (
       options);
     }
   /**
- * Average asking price and number of listings per city, type and period.
+ * Average asking price and number of listings per city, type, purpose, price type, currency and period (FBG-132: rows never mix sale and rent prices or currencies).
  */
 export const propertiesMarketTrendsRetrieve = (
     params?: PropertiesMarketTrendsRetrieveParams,

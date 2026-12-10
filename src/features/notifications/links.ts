@@ -22,16 +22,30 @@ export function notificationHref(n: NotificationTarget, currentOrgId: string, me
   return target ? workspaceHref(org, target) : null;
 }
 
+/** A console page address: `/admin` and lower-case path segments only (no query, host or `..`). */
+const CONSOLE_PATH = /^\/admin(?:\/[a-z0-9-]+)*\/?$/;
+
 /**
  * FE-ADMIN-019: where a notification opens from the platform console (`/admin/notifications`).
- * Platform admins get `ops.alert` and security alerts (no path) and "Moderation overdue"
- * (`/moderation`, apps/moderation/services.py `notify_overdue`) — that one opens the moderation
- * queue for people who can moderate. A `/w` path opens only in an organization the person
- * belongs to (the console never opens another organization's workspace); anything else doesn't link.
+ * "Moderation overdue" (`/moderation`, apps/moderation/services.py `notify_overdue`) opens the moderation
+ * queue for people who can moderate. Platform alerts carry a console path since backend session 50
+ * (FBG-131: security → `/admin/system/security`, ops → `/admin/system/config` or `/admin/organizations`,
+ * erasure failed → `/admin/compliance/privacy`); it opens when `canOpenConsole` says the person may see that
+ * page. A `/w` path opens only in an organization the person belongs to (the console never opens another
+ * organization's workspace); anything else doesn't link.
  */
-export function consoleNotificationHref(n: NotificationTarget, memberOrgIds: readonly string[], canModerate: boolean): string | null {
+export function consoleNotificationHref(
+  n: NotificationTarget,
+  memberOrgIds: readonly string[],
+  canModerate: boolean,
+  canOpenConsole: (path: string) => boolean = () => false,
+): string | null {
   if (!n.path) return null;
   if (/^\/moderation\/?$/.test(n.path)) return canModerate ? "/moderation" : null;
+  if (CONSOLE_PATH.test(n.path)) {
+    const path = n.path.length > 6 ? n.path.replace(/\/$/, "") : n.path;
+    return canOpenConsole(path) ? path : null;
+  }
   if (!n.organization_id || !memberOrgIds.includes(n.organization_id)) return null;
   const target = matchBackendPath(n.path);
   return target ? workspaceHref(n.organization_id, target) : null;
@@ -48,3 +62,13 @@ export function plainMessage(text: string): string {
     .replace(/`([^`\n]+)`/g, "$1")
     .replace(/(^|[\s(])([*_~])(?=\S)([^\n]*?\S)\2(?=$|[\s).,!?:;])/gm, "$1$3");
 }
+
+/**
+ * Alerts whose text the backend writes in English only (FBG-131): the web shows a translated heading by
+ * `event`, and the backend's own title and message below it as the detail.
+ */
+export const LOCALIZED_EVENTS = ["security.guardrail_violation", "ops.alert", "compliance.erasure_failed", "ai.budget_alert", "compliance.aml_blocked"] as const;
+export type LocalizedEvent = (typeof LOCALIZED_EVENTS)[number];
+export const isLocalizedEvent = (e: string | null | undefined): e is LocalizedEvent => (LOCALIZED_EVENTS as readonly string[]).includes(e ?? "");
+/** The message key of a localized event: `ops.alert` → `ops_alert` (keys hold no dots). */
+export const eventKey = (e: LocalizedEvent) => e.replace(/\./g, "_") as `${string}_${string}`;

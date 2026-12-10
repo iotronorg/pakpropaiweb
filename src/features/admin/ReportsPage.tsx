@@ -24,7 +24,17 @@ import type { ReportHistoryItem } from "@/lib/api/generated/model/reportHistoryI
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { Header, Notice } from "./AiPages";
-import { NEEDS_PROPERTY, REPORT_TYPES, checkGenerate, useGenerateReport, useMyReports, type GenerateInput, type ReportType } from "./reports-api";
+import {
+  NEEDS_PROPERTY,
+  OWNERSHIP_TYPES,
+  REPORT_TYPES,
+  checkGenerate,
+  useGenerateReport,
+  useMyReports,
+  type GenerateInput,
+  type OwnershipType,
+  type ReportType,
+} from "./reports-api";
 
 const STATE_TONE: Record<string, Tone> = { pending: "warning", generating: "info", ready: "success", failed: "danger" };
 const KNOWN_STATES = ["pending", "generating", "ready", "failed"];
@@ -118,7 +128,15 @@ function FileLink({ r }: { r: ReportHistoryItem }) {
   );
 }
 
-const EMPTY: Omit<GenerateInput, "report_type"> = { property_id: "", monthly_income: "", property_value: "" };
+const EMPTY: Omit<GenerateInput, "report_type"> = {
+  property_id: "",
+  monthly_income: "",
+  existing_emis: "",
+  property_value: "",
+  ownership_type: "filer",
+  holding_years: "",
+  purchase_price: "",
+};
 
 function GenerateCard({ onQueued }: { onQueued: (m: string) => void }) {
   const t = useTranslations("admin.reports.generate");
@@ -129,7 +147,7 @@ function GenerateCard({ onQueued }: { onQueued: (m: string) => void }) {
   const [errors, setErrors] = useState<Partial<Record<keyof GenerateInput, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const need = NEEDS_PROPERTY[v.report_type];
-  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const set = (k: Exclude<keyof typeof EMPTY, "ownership_type">) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setV((x) => ({ ...x, [k]: e.target.value }));
     setErrors((x) => ({ ...x, [k]: undefined }));
   };
@@ -185,6 +203,29 @@ function GenerateCard({ onQueued }: { onQueued: (m: string) => void }) {
               </Field>
               <Field label={t("value")} helper={t("amountHelp")} error={errors.property_value} required>
                 <Input dir="ltr" inputMode="decimal" autoComplete="off" value={v.property_value} onChange={set("property_value")} />
+              </Field>
+              <Field label={t("emis")} helper={t("emisHelp")} error={errors.existing_emis}>
+                <Input dir="ltr" inputMode="decimal" autoComplete="off" value={v.existing_emis} onChange={set("existing_emis")} />
+              </Field>
+            </>
+          )}
+          {v.report_type === "tax_advisory" && (
+            <>
+              <Field label={t("ownership")} helper={t("ownershipHelp")}>
+                <Select
+                  value={v.ownership_type}
+                  onValueChange={(k) => setV((x) => ({ ...x, ownership_type: k as OwnershipType }))}
+                  options={OWNERSHIP_TYPES.map((k) => ({ value: k, label: t(`ownershipType.${k}`) }))}
+                />
+              </Field>
+              <Field label={t("value")} helper={t("valueOptional")} error={errors.property_value}>
+                <Input dir="ltr" inputMode="decimal" autoComplete="off" value={v.property_value} onChange={set("property_value")} />
+              </Field>
+              <Field label={t("purchase")} helper={t("purchaseHelp")} error={errors.purchase_price}>
+                <Input dir="ltr" inputMode="decimal" autoComplete="off" value={v.purchase_price} onChange={set("purchase_price")} />
+              </Field>
+              <Field label={t("years")} helper={t("yearsHelp")} error={errors.holding_years}>
+                <Input dir="ltr" inputMode="numeric" autoComplete="off" maxLength={3} value={v.holding_years} onChange={set("holding_years")} />
               </Field>
             </>
           )}

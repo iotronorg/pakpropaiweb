@@ -9,6 +9,18 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 52: backend session 50 adopted
+
+- Gap analysis v1.26: FBG‑126…133 and 135 adopted (FE‑ADMIN‑021, FE‑ANL‑008); **FBG‑136** added (P3: no "not linked to a request" filter on `verification/documents/`).
+- API map: the session‑50 section marked adopted, with what is not used yet.
+- Trackers: tasks section "Backend session 50 adoption"; KI‑FE‑135…140, 142, 143, 145 fixed; KI‑FE‑147, 148 added.
+
+## 2026-12-10 — Backend session 50: FBG‑126…135
+
+- Gap analysis v1.25: **FBG‑126…133 and FBG‑135 closed** in the backend working tree (uncommitted); **FBG‑134** marked closed (committed in `388a01e`). Only the Future gaps (003, 019, 029, 031–033) are open.
+- API integration map: new section "Contracts shipped in backend session 50". One shape change: `verification/documents/` is now paged (FBG‑127).
+- Frontend to adopt: regenerate the client; remove the workarounds named in KI‑FE‑135, 136, 138, 139, 140, 142, 143, 145.
+
 ## 2026-12-09 — Frontend session 51: Performance (FE‑ANL‑002)
 
 - Screen inventory: SCR‑ORG‑080 Performance built (FE‑ANL‑002), with the shared period/compare control and chart‑as‑table switch (FE‑ANL‑006, first use). `/agent/analytics` redirects to it for members; `/organization/analytics` stays (linked as "old version") until FE‑ANL‑003/004 move its funnel, inventory and WhatsApp figures.

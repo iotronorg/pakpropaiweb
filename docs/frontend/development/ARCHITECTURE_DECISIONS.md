@@ -460,3 +460,12 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** a chart library (Recharts/visx — a new dependency needing approval, heavier, RTL and token theming by hand); each screen keeping its own period state (the four screens would drift, no shareable links); comparing in the backend (not offered — two reads of the same report is enough).
 - **Consequences:** FE‑ANL‑003/004 reuse `RangeBar`, `TrendChart` and `Breakdown` (FE‑ANL‑006 closes when they do). "Today" for presets is the session's display zone (KI‑FE‑146). Compare costs one more request per report, only when switched on.
 - **Modules:** `src/features/analytics/{range.ts,RangeBar.tsx,Chart.tsx,api.ts,PerformancePage.tsx}`
+
+## FE‑ADR‑065 · Platform alerts: a translated heading by event, the backend's words as the detail; console links by route capability
+
+- **Date:** 2026‑12‑10 (session 52, FE‑ADMIN‑021)
+- **Context:** backend session 50 (FBG‑131) gives every platform alert an `event` and a `path` but keeps its title and message in English ("localize by `event`"). The console's notification links only knew `/moderation` and `/w/…` paths; the new paths are console pages (`/admin/system/security`, `/admin/compliance/privacy`, …), each needing a capability that differs by platform role.
+- **Decision:** a fixed list of events (`LOCALIZED_EVENTS` in `features/notifications/links.ts`) gets a heading from `notificationCenter.event.<event with _>` in en/ar/ur; the backend's own title and message stay below as the detail, so nothing it says (phone, organization, request id) is lost. Other rows are shown as before. A console path (`/admin` plus lower‑case segments, no query, host or `..`) links only when `requiredCapability(path)` from the console's route map is among the person's capabilities — the same rule that guards the page itself.
+- **Alternatives:** translate the backend's text (it carries free values; a phrase table would break on any wording change); show only the translated heading (loses the details); link every `/admin` path and let the page refuse (a dead end for admins without that section).
+- **Consequences:** a new alert event needs one message per language to get a heading (until then it shows the backend's title). The console's route map now also decides notification links; a page added to `ROUTES` is linkable from alerts automatically.
+- **Modules:** `src/features/notifications/{links.ts,NotificationsPage.tsx}`, `src/features/admin/sections.ts`

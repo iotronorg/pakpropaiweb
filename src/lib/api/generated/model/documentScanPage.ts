@@ -4,6 +4,10 @@
 import type { DocumentScan } from './documentScan';
 
 export interface DocumentScanPage {
-  results: DocumentScan[];
   count: number;
+  /** @nullable */
+  next: string | null;
+  /** @nullable */
+  previous: string | null;
+  results: DocumentScan[];
 }

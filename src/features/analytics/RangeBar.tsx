@@ -21,14 +21,17 @@ export function useSetParams() {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
-  return (next: Record<string, string | null>) => {
+  /** `scroll`: back to the top (a change of view, such as opening one agent); otherwise the page stays put. */
+  return (next: Record<string, string | null>, { scroll = false }: { scroll?: boolean } = {}) => {
     const q = new URLSearchParams(search.toString());
     for (const [k, v] of Object.entries(next)) {
       if (v) q.set(k, v);
       else q.delete(k);
     }
     const s = q.toString();
-    router.replace(`${pathname}${s ? `?${s}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${s ? `?${s}` : ""}`, { scroll });
+    // Next scrolls only when a segment changes; a change of search params alone keeps the page where it was.
+    if (scroll) window.scrollTo({ top: 0 });
   };
 }
 

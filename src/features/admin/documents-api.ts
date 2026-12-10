@@ -13,9 +13,8 @@
  *        (404 verification.scan_not_found / verification.not_found)
  *   GET  verification/{property_id}/certificate/          200 {certificate_url,…} · 202 being made · 404 none
  *
- * Writes are the verification desk (`IsAdmin`: super/ops/compliance = `admin.verification`). The scan
- * answer leaves out `registration_number` and `issue_date` although they can be corrected (FBG-127): their
- * correction fields start empty and are sent only when filled in. ID numbers are shown masked.
+ * Writes are the verification desk (`IsAdmin`: super/ops/compliance = `admin.verification`). ID numbers are
+ * shown masked: their correction box starts empty and is sent only when filled in.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,10 +39,10 @@ export const MAX_FIELD = 300;
 /** Fields a reviewer may correct, in the order shown (backend `REVIEWABLE_FIELDS`). */
 export const REVIEWABLE = ["owner_name", "cnic_number", "property_address", "area", "registration_number", "issue_date", "authority"] as const;
 export type ReviewableField = (typeof REVIEWABLE)[number];
-/** Read by the OCR but not sent in the scan answer (FBG-127). */
-export const NOT_IN_ANSWER: ReadonlySet<ReviewableField> = new Set(["registration_number", "issue_date"]);
-/** Correction boxes that start empty (not in the answer, or masked) and are sent only when filled in. */
-export const START_EMPTY: ReadonlySet<ReviewableField> = new Set(["registration_number", "issue_date", "cnic_number"]);
+/** Correction boxes that start empty (the reading is masked) and are sent only when filled in. */
+export const START_EMPTY: ReadonlySet<ReviewableField> = new Set(["cnic_number"]);
+/** "Link a document" looks through this many of the newest scans for unlinked ones (no such filter — FBG-136). */
+export const UNLINKED_SCAN_LIMIT = 500;
 
 /* ── Filters ──────────────────────────────────────────────────────────────── */
 
@@ -73,40 +72,71 @@ export function documentFilterQuery(f: DocumentFilters): string {
 
 export const documentKeys = {
   all: ["admin", "documents"] as const,
-  list: (f: Omit<DocumentFilters, "page">) => [...documentKeys.all, "list", f.review, f.status, f.type] as const,
+  list: (f: DocumentFilters) => [...documentKeys.all, "list", f.review, f.status, f.type, f.page] as const,
   detail: (id: number) => [...documentKeys.all, "detail", id] as const,
   certificate: (propertyId: string) => ["admin", "certificate", propertyId] as const,
 };
 
-/** The backend answers every match at once; the console shows them 25 a page. */
+/** Page `page` of `size` rows, clamped (used for the unlinked documents, gathered from several pages). */
 export function pageOfRows<T>(rows: T[], page: number, size = DOCUMENTS_PAGE_SIZE) {
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const p = Math.min(Math.max(1, page), pages);
   return { rows: rows.slice((p - 1) * size, p * size), page: p, pages, total: rows.length };
 }
 
-export function useDocuments(f: Omit<DocumentFilters, "page">) {
-  return useQuery({
+export function documentsQuery(f: DocumentFilters): VerificationDocumentsListParams {
+  return {
+    page: f.page,
+    page_size: DOCUMENTS_PAGE_SIZE,
+    ...(f.review === "all" ? {} : { review_status: f.review }),
+    ...(f.status ? { status: f.status } : {}),
+    ...(f.type ? { document_type: f.type } : {}),
+  };
+}
+
+export type DocumentsPage = { rows: DocumentScan[]; total: number; page: number; pages: number };
+
+/** One page from the server. A page past the end (404 — the list shrank, or an old link) shows the first page. */
+export function useDocuments(f: DocumentFilters) {
+  return useQuery<DocumentsPage>({
     queryKey: documentKeys.list(f),
     queryFn: async ({ signal }) => {
-      const params: VerificationDocumentsListParams & { review_status?: string } = {
-        ...(f.review === "all" ? {} : { review_status: f.review }),
-        ...(f.status ? { status: f.status } : {}),
-        ...(f.type ? { document_type: f.type } : {}),
+      const read = async (page: number): Promise<DocumentsPage> => {
+        const r = await verificationDocumentsList(documentsQuery({ ...f, page }), { signal });
+        return { rows: r.results, total: r.count, page, pages: Math.max(1, Math.ceil(r.count / DOCUMENTS_PAGE_SIZE)) };
       };
-      return (await verificationDocumentsList(params, { signal })).results;
+      try {
+        return await read(f.page);
+      } catch (e) {
+        if (f.page > 1 && toApiError(e).status === 404) return read(1);
+        throw e;
+      }
     },
     placeholderData: keepPreviousData,
   });
 }
 
-/** Documents not linked to any request, for "Link a document" on the review (waiting for review first). */
+/**
+ * Documents not linked to any request, for "Link a document" on the review (waiting for review first). The
+ * backend can't filter on "no request" (FBG-136), so this reads the newest UNLINKED_SCAN_LIMIT scans, 100 a page,
+ * and keeps the unlinked ones; `more` says older scans weren't looked at.
+ */
 export function useUnlinkedDocuments(enabled: boolean) {
   return useQuery({
     queryKey: [...documentKeys.all, "unlinked"] as const,
     queryFn: async ({ signal }) => {
-      const rows = (await verificationDocumentsList(undefined, { signal })).results.filter((d) => !d.verification);
-      return rows.sort((a, b) => Number(b.review_status === "pending") - Number(a.review_status === "pending"));
+      const size = 100;
+      const rows: DocumentScan[] = [];
+      let more = false;
+      for (let page = 1; page <= UNLINKED_SCAN_LIMIT / size; page++) {
+        const r = await verificationDocumentsList({ page, page_size: size }, { signal });
+        rows.push(...r.results);
+        more = !!r.next;
+        if (!r.next) break;
+      }
+      const unlinked = rows.filter((d) => !d.verification);
+      unlinked.sort((a, b) => Number(b.review_status === "pending") - Number(a.review_status === "pending"));
+      return { rows: unlinked, more };
     },
     enabled,
   });
@@ -183,8 +213,8 @@ export function initialValues(d: DocumentScan): Partial<Record<ReviewableField, 
     cnic_number: "", // masked on screen: typed in full only to correct it
     property_address: d.property_address ?? "",
     area: d.area ?? "",
-    registration_number: "",
-    issue_date: "",
+    registration_number: d.registration_number ?? "",
+    issue_date: d.issue_date ?? "",
     authority: d.authority ?? "",
   };
 }

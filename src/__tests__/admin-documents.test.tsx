@@ -57,7 +57,7 @@ const scan = (over: Partial<DocumentScan> = {}): DocumentScan => ({
   property_address: "House 12, DHA Phase 5", area: "10 marla", authority: "LDA", confidence: "HIGH", status: "suspicious",
   red_flag_count: 1, red_flags: ["stamp_mismatch"], whatsapp_summary: "Your sale deed was read.", verification: null,
   created_at: "2026-12-07T09:00:00Z", field_confidence: { owner_name: 0.93, area: 0.41 }, review_status: "pending",
-  reviewed_fields: {}, reviewed_at: null, review_note: "", ...over,
+  reviewed_fields: {}, reviewed_at: null, review_note: "", registration_number: "REG-4410", issue_date: "", ...over,
 });
 
 const verification = (over: Partial<Verification> = {}): Verification => ({
@@ -81,6 +81,8 @@ describe("helpers", () => {
 
     const initial = initialValues(scan());
     expect(initial.cnic_number).toBe(""); // masked on screen, never prefilled
+    expect(initial.registration_number).toBe("REG-4410");
+    expect(changedFields(initial, { ...initial, registration_number: "" })).toEqual({ registration_number: "" }); // a wrong reading can be cleared
     expect(changedFields(initial, { ...initial })).toEqual({});
     expect(changedFields(initial, { ...initial, owner_name: " Ali Raza ", area: "", issue_date: "", cnic_number: "  " })).toEqual({ owner_name: "Ali Raza", area: "" });
     expect(changedFields(initial, { ...initial, registration_number: "R-77", cnic_number: "35202-7654321-1" })).toEqual({ registration_number: "R-77", cnic_number: "35202-7654321-1" });
@@ -107,8 +109,12 @@ describe("list", () => {
     const many = Array.from({ length: 30 }, (_, i) => scan({ id: i + 1, owner_name: `Owner ${i + 1}` }));
     server.use(
       http.get(apiUrl("/verification/documents/"), ({ request }) => {
-        seen.push(new URL(request.url).searchParams);
-        return HttpResponse.json({ count: many.length, results: many });
+        const q = new URL(request.url).searchParams;
+        seen.push(q);
+        const page = Number(q.get("page") ?? 1);
+        const size = Number(q.get("page_size") ?? 20);
+        if ((page - 1) * size >= many.length) return HttpResponse.json({ detail: "Invalid page." }, { status: 404 });
+        return HttpResponse.json({ count: many.length, next: page * size < many.length ? "next" : null, previous: null, results: many.slice((page - 1) * size, page * size) });
       }),
     );
     const { container } = renderWithProviders(<DocumentsPage />, { session: staff("compliance_admin") });
@@ -116,6 +122,8 @@ describe("list", () => {
     expect(await screen.findByText("30 documents")).toBeInTheDocument();
     expect(seen[0].get("review_status")).toBe("pending");
     expect(seen[0].get("status")).toBeNull();
+    expect(seen[0].get("page")).toBe("1");
+    expect(seen[0].get("page_size")).toBe("25");
     const table = screen.getByRole("table", { name: "Documents read by AI" });
     expect(within(table).getAllByRole("link", { name: /Sale deed/ })).toHaveLength(25);
     expect(within(table).getAllByRole("link")[0]).toHaveAttribute("href", "/admin/verification/documents/1");
@@ -126,13 +134,38 @@ describe("list", () => {
     expect(mockReplace).toHaveBeenLastCalledWith("/admin/verification/documents?page=2");
   });
 
+  it("asks the server for the page in the address; a page past the end shows the first", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => scan({ id: i + 1, owner_name: `Owner ${i + 1}` }));
+    const pages: string[] = [];
+    server.use(
+      http.get(apiUrl("/verification/documents/"), ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get("page"));
+        pages.push(String(page));
+        if (page > 2) return HttpResponse.json({ detail: "Invalid page." }, { status: 404 });
+        return HttpResponse.json({ count: 30, next: page === 1 ? "next" : null, previous: null, results: many.slice((page - 1) * 25, page * 25) });
+      }),
+    );
+    mockSearch = "page=2";
+    const first = renderWithProviders(<DocumentsPage />, { session: staff("compliance_admin") });
+    const table = await screen.findByRole("table", { name: "Documents read by AI" });
+    expect((await within(table).findAllByRole("link", { name: /Owner 26/ })).length).toBe(1);
+    expect(within(table).getAllByRole("link", { name: /Sale deed/ })).toHaveLength(5);
+    expect(pages).toEqual(["2"]);
+    first.unmount();
+
+    mockSearch = "page=9";
+    renderWithProviders(<DocumentsPage />, { session: staff("compliance_admin") });
+    expect((await screen.findAllByRole("link", { name: /Owner 1\b/ })).length).toBeGreaterThan(0);
+    expect(pages.slice(1)).toEqual(["9", "1"]);
+  });
+
   it("filters from the address reach the backend; empty states", async () => {
     mockSearch = "review=all&status=unreadable&type=cnic";
     let params: URLSearchParams | null = null;
     server.use(
       http.get(apiUrl("/verification/documents/"), ({ request }) => {
         params = new URL(request.url).searchParams;
-        return HttpResponse.json({ count: 0, results: [] });
+        return HttpResponse.json({ count: 0, next: null, previous: null, results: [] });
       }),
     );
     renderWithProviders(<DocumentsPage />, { session: staff("ops_admin") });
@@ -164,7 +197,9 @@ describe("detail", () => {
     expect(screen.queryByText(/35202/)).not.toBeInTheDocument();
     expect(screen.getAllByText("•••••-••••567-1").length).toBeGreaterThan(0);
     expect(screen.getByText("stamp mismatch")).toBeInTheDocument();
-    expect(screen.getAllByText("Not shown here")).toHaveLength(2); // registration number, issue date (FBG-127)
+    // Registration number and issue date are read back since backend s50 (FBG-127) and start filled in.
+    expect(screen.getByText("REG-4410")).toBeInTheDocument();
+    expect((screen.getByRole("textbox", { name: "Registration number" }) as HTMLInputElement).value).toBe("REG-4410");
     expect(await axe(container)).toHaveNoViolations();
 
     const owner = screen.getByRole("textbox", { name: "Owner name" });
@@ -246,8 +281,9 @@ describe("verification review extras", () => {
       http.get(apiUrl(`/verification/queue/${VID}/`), () => HttpResponse.json(v)),
       http.get(apiUrl("/verification/documents/"), ({ request }) => {
         const q = new URL(request.url).searchParams;
-        if (q.get("verification")) return HttpResponse.json({ count: docs.length, results: docs });
-        return HttpResponse.json({ count: 2, results: [scan({ id: 7, verification: VID2, owner_name: "Linked elsewhere" }), scan({ id: 8, owner_name: "Sara Ahmed" })] });
+        if (q.get("verification")) return HttpResponse.json({ count: docs.length, next: null, previous: null, results: docs });
+        expect(q.get("page_size")).toBe("100");
+        return HttpResponse.json({ count: 2, next: null, previous: null, results: [scan({ id: 7, verification: VID2, owner_name: "Linked elsewhere" }), scan({ id: 8, owner_name: "Sara Ahmed" })] });
       }),
       http.get(apiUrl(`/verification/${PID}/certificate/`), cert),
       http.post(apiUrl(`/verification/documents/:sid/link/${VID}/`), ({ params }) => {

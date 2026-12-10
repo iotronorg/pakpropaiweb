@@ -31,7 +31,7 @@ test("an ops admin reads property audits and adds a benchmark", async ({ page: p
 
   await p.goto("/admin/audit");
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "admin.audits.title") })).toBeVisible();
-  await expect(p.getByText(msg(info, "admin.audits.pdf.made")).filter({ visible: true }).first()).toBeVisible();
+  await expect(p.getByRole("link", { name: new RegExp(msg(info, "admin.audits.pdf.download")) }).filter({ visible: true }).first()).toBeVisible();
   await expectNoHorizontalScroll(p);
 
   await p.getByRole("main").getByRole("link", { name: msg(info, "admin.audits.benchmarks") }).click();

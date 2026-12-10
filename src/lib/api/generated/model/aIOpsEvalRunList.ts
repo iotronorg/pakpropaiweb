@@ -5,5 +5,7 @@ import type { AIOpsEvalRun } from './aIOpsEvalRun';
 
 export interface AIOpsEvalRunList {
   count: number;
+  /** Suite names a run can ask for */
+  available_suites: string[];
   results: AIOpsEvalRun[];
 }

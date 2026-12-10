@@ -4,6 +4,8 @@
 
 export interface RouteLatency {
   route: string;
+  /** Window the figures cover */
+  hours: number;
   p50_ms: number;
   p95_ms: number;
   p99_ms: number;

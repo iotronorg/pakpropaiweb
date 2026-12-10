@@ -8,8 +8,11 @@ import type { ObservabilityMetricsP99Latencies } from './observabilityMetricsP99
 export interface ObservabilityMetrics {
   /** Error kind → count today */
   error_distribution: ObservabilityMetricsErrorDistribution;
+  /** WhatsApp inbound messages in the dead-letter list (retries exhausted) */
   dlq_depth: number;
-  /** Route → p99 in milliseconds */
+  /** Celery tasks taken by workers but not started */
+  reserved_tasks: number;
+  /** Route → p99 in milliseconds, last 24 h */
   p99_latencies: ObservabilityMetricsP99Latencies;
   /** websocket, celery_workers, redis, postgres */
   active_connections: ObservabilityMetricsActiveConnections;

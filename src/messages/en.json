@@ -407,28 +407,33 @@
       }
     },
     "trend": {
-      "orgTitle": "New leads",
-      "selfTitle": "Your new leads",
-      "newLeads": "New leads",
+      "title": "{figure} over the period",
+      "help": "The chosen period, step by step. The first and last week or month may be only partly inside it.",
+      "figure": "Figure",
       "by": "Show by",
-      "period": {
-        "weekly": "Week",
-        "monthly": "Month"
+      "metric": {
+        "enquiries": "Enquiries received",
+        "viewings_scheduled": "Viewings booked",
+        "viewings_completed": "Viewings held",
+        "leads_assigned": "Leads assigned",
+        "leads_closed": "Leads closed"
+      },
+      "interval": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
       },
       "column": {
-        "weekly": "Week",
-        "monthly": "Month"
-      },
-      "window": {
-        "weekly": "Last 8 weeks, whatever the period above",
-        "monthly": "Last 6 months, whatever the period above"
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
       },
       "weekOf": "Week of {day}",
-      "empty": "No new leads in this time."
+      "empty": "Nothing in this period."
     },
     "self": {
       "title": "All time",
-      "description": "Everything assigned to you, in every organization you work for.",
+      "description": "Everything assigned to you in this organization. Deals closed and rating are your agent profile's, from every organization.",
       "totalLeads": "Leads",
       "hotHint": "{n} hot · average score {score}",
       "closedLeads": "Leads closed",
@@ -444,7 +449,7 @@
     },
     "leaderboard": {
       "title": "Fastest to reply",
-      "description": "All time: average hours from assignment to first contact.",
+      "description": "Over leads created in the chosen period: average hours from assignment to first contact.",
       "rank": "Rank",
       "agent": "Agent",
       "reply": "Average reply",
@@ -2164,6 +2169,13 @@
     "console": {
       "subtitle": "Alerts and updates sent to you as a platform admin. Select one to open what it's about.",
       "emptyBody": "Operations alerts, security alerts and overdue moderation will show up here."
+    },
+    "event": {
+      "security_guardrail_violation": "Security alert: the assistant blocked an attempt",
+      "ops_alert": "Platform operations alert",
+      "compliance_erasure_failed": "Erasure request failed",
+      "compliance_aml_blocked": "Deal blocked by the anti-money-laundering check",
+      "ai_budget_alert": "AI budget alert"
     }
   },
   "leadList": {
@@ -5228,7 +5240,6 @@
         "note": "Review note"
       },
       "readTitle": "What was read",
-      "notSent": "Not shown here",
       "corrected": "Corrected",
       "summary": "Summary sent to the sender on WhatsApp",
       "percent": "{value}%",
@@ -5251,7 +5262,6 @@
         "help": "Change any field the AI got wrong. Confirming saves the values below; rejecting means the reading can't be relied on.",
         "idHelp": "Read as {masked}. Type the full number only to correct it.",
         "emptyHelp": "Nothing was read. Type it only if the document shows it.",
-        "notSentHelp": "The AI's reading isn't shown here. Type it only to correct it.",
         "note": "Note",
         "noteHelp": "Kept with the review and in the audit log. Required to reject.",
         "noteRequired": "Say why the reading is rejected.",
@@ -5281,7 +5291,8 @@
         "choose": "Choose a document.",
         "cancel": "Cancel",
         "submit": "Link",
-        "done": "Document linked. The signal score has been worked out again."
+        "done": "Document linked. The signal score has been worked out again.",
+        "limit": "Only the newest {count} documents are looked through."
       },
       "certificate": {
         "title": "Trust certificate",
@@ -5856,11 +5867,18 @@
         "postgres": "Database connections"
       },
       "backlog": {
-        "title": "Waiting tasks",
-        "help": "Tasks workers have taken but not started yet. The backend reports this as the dead-letter queue depth.",
+        "title": "Waiting work",
+        "help": "Work waiting on the background workers, and WhatsApp messages that could not be processed.",
         "success": "No backlog",
         "warning": "Backlog",
-        "danger": "Critical"
+        "danger": "Critical",
+        "reserved": "Tasks taken by workers, not started",
+        "deadLetters": "WhatsApp messages that failed",
+        "deadHelp": "Incoming messages whose retries ran out. Each one needs a person to look at it.",
+        "dead": {
+          "success": "None",
+          "danger": "Needs attention"
+        }
       },
       "errors": {
         "title": "Errors today",
@@ -5873,7 +5891,7 @@
       },
       "latency": {
         "title": "Slowest request times",
-        "help": "The slowest 1% of requests per route, against the {slo} ms objective.",
+        "help": "The slowest 1% of requests per route over the last 24 hours, against the {slo} ms objective.",
         "empty": "No routes are tracked.",
         "route": "Route",
         "p99": "Slowest 1%",
@@ -5886,12 +5904,25 @@
       },
       "route": {
         "title": "One route",
-        "help": "Typical, slow and slowest request times for one route. These are read in arrival order, not sorted by time, so treat them as rough until the backend is fixed.",
+        "help": "Typical, slow and slowest request times for one route over the chosen window. Only the WhatsApp webhook records times so far.",
         "pick": "Route",
         "p50_ms": "Typical (p50)",
         "p95_ms": "Slow (p95)",
         "p99_ms": "Slowest (p99)",
-        "samples": "{count, plural, =0 {No samples} =1 {1 sample} other {{shown} samples}} kept"
+        "samples": "{count, plural, =0 {No samples} =1 {1 sample} other {{shown} samples}}",
+        "window": "Window",
+        "windows": {
+          "1": "Last hour",
+          "24": "Last 24 hours",
+          "168": "Last 7 days",
+          "720": "Last 30 days"
+        },
+        "over": {
+          "1": "over the last hour",
+          "24": "over the last 24 hours",
+          "168": "over the last 7 days",
+          "720": "over the last 30 days"
+        }
       }
     },
     "analytics": {
@@ -5953,16 +5984,25 @@
       },
       "revenue": {
         "title": "Revenue",
-        "help": "Token amounts and completed payments. Amounts in different currencies are added together without conversion, so read them as a rough total.",
-        "tokenTotal": "Tokens locked or released",
-        "tokenAvg": "Average token",
-        "payments": "Completed payments",
+        "help": "Token amounts and completed payments, in each currency as received (never converted or added across currencies).",
         "cancelled": "Cancelled deals",
         "lockedReleased": "{locked} locked · {released} released",
         "dealTrend": "Deals locked",
         "paymentTrend": "Payments completed",
         "byChannel": "Deals by channel",
-        "paymentsByGateway": "Payments by method"
+        "paymentsByGateway": "Payments by method",
+        "deals": "Deals",
+        "expired": "{count, plural, =0 {None expired} =1 {1 expired} other {{shown} expired}}",
+        "byCurrency": "Amounts by currency",
+        "noAmounts": "No token amounts or payments in this period",
+        "col": {
+          "currency": "Currency",
+          "tokenTotal": "Tokens locked or released",
+          "tokenAvg": "Average token",
+          "deals": "Deals",
+          "payments": "Completed payments",
+          "paymentCount": "Payments"
+        }
       },
       "bot": {
         "title": "WhatsApp assistant",
@@ -6130,8 +6170,23 @@
           "uuid": "Enter a listing id (UUID).",
           "amount": "Enter an amount above 0.",
           "notFound": "No listing with this id, or you can't report on it.",
-          "throttled": "Too many reports requested. Try again in a little while."
-        }
+          "throttled": "Too many reports requested. Try again in a little while.",
+          "optionalAmount": "Enter an amount, or leave it empty.",
+          "years": "Enter whole years from 0 to 100."
+        },
+        "emis": "Existing monthly repayments",
+        "emisHelp": "Loan instalments already paid each month. Optional.",
+        "ownership": "Tax status",
+        "ownershipHelp": "Pakistan's FBR filer status (tax advice covers Pakistan only).",
+        "ownershipType": {
+          "filer": "Filer",
+          "non_filer": "Non-filer"
+        },
+        "valueOptional": "In the market's currency. Optional: the listing's price is used.",
+        "purchase": "Purchase price",
+        "purchaseHelp": "What the seller paid, to work out tax on the gain. Optional.",
+        "years": "Years held",
+        "yearsHelp": "Whole years since it was bought. Optional (1 if left out)."
       }
     },
     "orgPicker": {
@@ -6661,7 +6716,7 @@
       "subtitle": "New active listings and their average asking price, by city, month or week.",
       "label": {
         "title": "Platform listings only",
-        "body": "Figures cover active listings with a price on RealTron, counted in the period they were listed — not sold prices or the whole market. Sale and rent prices are averaged together and each city's average is in its own currency, as listed."
+        "body": "Figures cover active listings with a price on RealTron, counted in the period they were listed — not sold prices or the whole market. One purpose is shown at a time, and each currency and price type has its own table."
       },
       "city": "City",
       "cityHelp": "Part of a city name is enough.",
@@ -6678,7 +6733,7 @@
         "city": "No active listing with a price in a city matching “{city}”."
       },
       "summary": "{cities, plural, =1 {1 city} other {# cities}} · {listings, plural, =1 {1 listing} other {# listings}}",
-      "caption": "Listings and average asking price in {city}",
+      "caption": "Listings and average asking price in {city}, {currency}",
       "listings": "{count, plural, =1 {1 listing} other {# listings}}",
       "col": {
         "period": "Period",
@@ -6692,14 +6747,25 @@
       "showAll": "Show all",
       "showRecent": "Show latest only",
       "showAllFor": "Show all periods for {city}",
-      "showRecentFor": "Show only the latest periods for {city}"
+      "showRecentFor": "Show only the latest periods for {city}",
+      "purpose": "Purpose",
+      "purposes": {
+        "sale": "For sale",
+        "rent_long": "For rent",
+        "rent_short": "Short stay",
+        "lease_commercial": "Commercial lease"
+      },
+      "priceType": {
+        "per_month": "per month",
+        "per_year": "per year",
+        "per_sqm": "per m²"
+      }
     },
     "audits": {
       "title": "Property audits",
       "subtitle": "AI property audits people asked for on WhatsApp: risk, investment grade, liquidity and the PDF report.",
       "benchmarks": "Audit benchmarks",
       "caption": "Property audits, newest first",
-      "pdfNote": "PDF reports can't be downloaded from the console yet: the backend refuses the download for signed-in admins (FBG‑133). The person who asked receives theirs on WhatsApp.",
       "col": {
         "property": "Property",
         "phone": "Asked from",
@@ -6719,8 +6785,9 @@
         "D": "D · Poor"
       },
       "pdf": {
-        "made": "PDF made",
-        "none": "No PDF"
+        "none": "No PDF",
+        "download": "Download PDF",
+        "downloadOf": "of audit {id} (opens in a new tab)"
       },
       "empty": {
         "title": "No property audits yet",
@@ -6825,7 +6892,9 @@
           "percent": "Enter a percentage between −100 and 100.",
           "exists": "This country, city and area already has a benchmark. Edit that one instead.",
           "gone": "This benchmark was deleted by someone else. Close and refresh.",
-          "forbidden": "You can't change audit benchmarks."
+          "forbidden": "You can't change audit benchmarks.",
+          "yield": "Enter a percentage from 0 to 100.",
+          "months": "Enter whole months up to 600."
         }
       },
       "approvedShort": {

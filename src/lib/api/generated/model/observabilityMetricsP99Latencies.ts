@@ -3,6 +3,6 @@
  */
 
 /**
- * Route → p99 in milliseconds
+ * Route → p99 in milliseconds, last 24 h
  */
 export type ObservabilityMetricsP99Latencies = {[key: string]: number};

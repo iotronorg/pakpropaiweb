@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { AiEvalDetailPage, AiEvalsPage } from "@/features/admin";
-import { evalValue, readSuite } from "@/features/admin/ai-api";
+import { evalRunBody, evalValue, readSuite } from "@/features/admin/ai-api";
 import type { PlatformRole } from "@/lib/session/types";
 import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
@@ -53,6 +53,8 @@ describe("helpers", () => {
     expect(readSuite({ suite: "safety", total: 2, passed: 1, by_language: { en: { passed: 1, total: 2 } }, failures: [{ id: 3, lang: null, expected: "x", got: "y" }] })).toEqual({
       suite: "safety", total: 2, passed: 1, byLanguage: [{ lang: "en", passed: 1, total: 2 }], failures: [{ id: "3", lang: null, expected: "x", got: "y" }],
     });
+    expect(evalRunBody(["a", "b"], ["a", "b"])).toEqual({});
+    expect(evalRunBody(["b"], ["a", "b"])).toEqual({ suites: ["b"] });
     expect(readSuite(null)).toEqual({ suite: "", total: 0, passed: 0, byLanguage: [], failures: [] });
     expect(evalValue("allow")).toBe("allow");
     expect(evalValue(["a", 1])).toBe('["a",1]');
@@ -119,6 +121,25 @@ describe("runs", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/admin/ai/evals/${RUN}`));
     expect(bodies[1]).toEqual({});
+  });
+
+  it("offers the suites the backend lists, a new one under its own name (FBG-128)", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get(apiUrl("/ai/ops/evals/"), () => HttpResponse.json({ count: 0, available_suites: ["safety", "pii_leak"], results: [] })),
+      http.post(apiUrl("/ai/ops/evals/"), async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(fullRun(), { status: 201 });
+      }),
+    );
+    renderWithProviders(<AiEvalsPage />, { session: staff("ai_admin") });
+    expect(await screen.findByText("No runs yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Run evals" }));
+    const dialog = await screen.findByRole("dialog", { name: "Run evals" });
+    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(2);
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /Safety/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
+    await waitFor(() => expect(bodies).toEqual([{ suites: ["pii_leak"] }]));
   });
 });
 

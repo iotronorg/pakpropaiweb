@@ -5,6 +5,7 @@ import type {
   AICostReport,
   AIOpsEvalRunDetail,
   AIOpsEvalRunList,
+  AIOpsEvalRunStartRequest,
   AIOpsModelList,
   AIOpsOverview,
   AIOpsPriceAdded,
@@ -16,9 +17,7 @@ import type {
   AIOpsTraceList,
   AiCostsRetrieveParams,
   AiKillSwitchesListParams,
-  AiOpsEvalsCreateBodyOne,
-  AiOpsEvalsCreateBodyThree,
-  AiOpsEvalsCreateBodyTwo,
+  AiOpsEvalsListParams,
   AiOpsModelPricesCreateBodyOne,
   AiOpsModelPricesCreateBodyThree,
   AiOpsModelPricesCreateBodyTwo,
@@ -96,19 +95,21 @@ export const aiKillSwitchesReleaseCreate = (
  * Eval runs, newest first
  */
 export const aiOpsEvalsList = (
-
+    params?: AiOpsEvalsListParams,
  options?: SecondParameter<typeof apiRequest<AIOpsEvalRunList>>,) => {
       return apiRequest<AIOpsEvalRunList>(
-      {url: `/api/v1/ai/ops/evals/`, method: 'GET'
+      {url: `/api/v1/ai/ops/evals/`, method: 'GET',
+        params
     },
       options);
     }
   export const aiOpsEvalsCreate = (
-    aiOpsEvalsCreateBody?: BodyType<AiOpsEvalsCreateBodyOne | AiOpsEvalsCreateBodyTwo | AiOpsEvalsCreateBodyThree>,
+    aIOpsEvalRunStartRequest?: BodyType<AIOpsEvalRunStartRequest>,
  options?: SecondParameter<typeof apiRequest<AIOpsEvalRunDetail>>,) => {
       return apiRequest<AIOpsEvalRunDetail>(
       {url: `/api/v1/ai/ops/evals/`, method: 'POST',
-      data: aiOpsEvalsCreateBody
+      headers: {'Content-Type': 'application/json', },
+      data: aIOpsEvalRunStartRequest
     },
       options);
     }

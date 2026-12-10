@@ -20,7 +20,6 @@ test("an owner reads team performance, compares, reads the trend as a table and 
   const errors = watchErrors(p);
   await signIn(p, {
     routes: {
-      "reports/leads/": { total: 7, avg_score: 50, hot_leads: 2, by_status: {}, by_intent: {}, by_source: {}, trend: [{ period: "2026-11-23", count: 2 }, { period: "2026-11-30", count: 5 }] },
       "reports/leaderboard/": [{ rank: 1, agent_id: 7, name: "Sara Ahmed", avg_response_time_hours: 0.5, closed_deals: 2, rating: 4.6 }],
     },
   });
@@ -29,12 +28,17 @@ test("an owner reads team performance, compares, reads the trend as a table and 
     const q = Object.fromEntries(new URL(route.request().url()).searchParams);
     asked.push(q);
     const agents = q.agent === "7" ? [SARA] : [SARA, OMAR];
-    return route.fulfill({ json: { organization: ORG_ID, from: q.from, to: q.to, timezone: "Asia/Karachi", agents, totals: figures(q.agent ? 6 : 10) } });
+    // With `interval` the answer carries the period's trend (backend s50, FBG-135).
+    const series = q.interval
+      ? [{ period: "2026-12-07", enquiries: 3, viewings_scheduled: 1, viewings_completed: 1, leads_assigned: 2, leads_closed: 0 }, { period: "2026-12-08", enquiries: 7, viewings_scheduled: 0, viewings_completed: 0, leads_assigned: 1, leads_closed: 1 }]
+      : undefined;
+    return route.fulfill({ json: { organization: ORG_ID, from: q.from, to: q.to, timezone: "Asia/Karachi", agents, totals: figures(q.agent ? 6 : 10), ...(series ? { interval: q.interval, series } : {}) } });
   });
 
   await p.goto(`/w/${ORG_ID}/analytics`);
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.title") })).toBeVisible();
-  await expect(p.getByText(msg(info, "analytics.kpi.received"), { exact: true })).toBeVisible();
+  // The figure picker of the trend carries the same words: the first is the tile.
+  await expect(p.getByText(msg(info, "analytics.kpi.received"), { exact: true }).first()).toBeVisible();
   await expect(p.getByRole("button", { name: "Omar Khan" }).first()).toBeVisible();
   await expectDirection(p, info);
   await expectNoHorizontalScroll(p);
@@ -44,12 +48,15 @@ test("an owner reads team performance, compares, reads the trend as a table and 
   await expect.poll(() => asked.length).toBeGreaterThanOrEqual(2);
 
   await p.getByRole("button", { name: msg(info, "analytics.chart.asTable") }).click();
-  await expect(p.getByRole("region", { name: msg(info, "analytics.trend.orgTitle") })).toBeVisible();
+  const trendTitle = msg(info, "analytics.trend.title").replace("{figure}", msg(info, "analytics.trend.metric.enquiries"));
+  await expect(p.getByRole("region", { name: trendTitle })).toBeVisible();
 
   await p.getByRole("button", { name: "Sara Ahmed" }).first().click();
   await expect(p).toHaveURL(/agent=7/);
   await expect(p.getByRole("heading", { level: 2, name: "Sara Ahmed" })).toBeVisible();
   await expect.poll(() => asked.at(-1)?.agent).toBe("7");
+  // A change of view starts at the top: the back button isn't left under the header (found s52).
+  await expect.poll(() => p.evaluate(() => window.scrollY)).toBe(0);
   await expectNoHorizontalScroll(p);
   errors.expectClean();
 });
@@ -62,7 +69,7 @@ test("an agent sees their own figures and all-time figures", async ({ page: p },
     routes: {
       "agents/me/": { id: 7, name: "Sara Ahmed", is_verified: true },
       "reports/agent-performance/": { organization: ORG_ID, from: "2026-11-10", to: "2026-12-09", timezone: "Asia/Karachi", agents: [SARA], totals: SARA },
-      "reports/my-stats/": { total_leads: 14, closed_leads: 3, hot_leads: 4, avg_score: 61.5, by_status: { new: 5, warm: 6 }, by_source: { whatsapp: 12 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: true, avg_response_time_hours: 2.5, trend: [{ period: "2026-11-30", count: 3 }] },
+      "reports/my-stats/": { total_leads: 14, closed_leads: 3, hot_leads: 4, avg_score: 61.5, by_status: { new: 5, warm: 6 }, by_source: { whatsapp: 12 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: true, avg_response_time_hours: 2.5, organization_id: ORG_ID },
     },
   });
   await p.goto(`/w/${ORG_ID}/analytics`);

@@ -1481,3 +1481,19 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑ANL‑002 complete and documented; nothing half‑built. Uncommitted: all of session 51 (owner commits).
 
 **Next session starts with:** FE‑ANL‑003 Funnel and listing performance (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 52 — 2026‑12‑10 — Backend session 50 adopted
+
+- **Objective:** follow backend session 50 (FBG‑126…133, 135, uncommitted working tree) before FE‑ANL‑003: the paged documents list would otherwise show only its first page in the console.
+- **Starting state:** branch `development` @ `76090ed` (owner committed s51); uncommitted owner doc edits for backend s50 (API map, gap analysis v1.25, changelog, KNOWN_ISSUES "backend fixed") — kept.
+- **Verified before starting:** the contracts in the backend code (`apps/verification`, `apps/ai`, `apps/observability`, `apps/reports`, `apps/notifications`, `apps/audit`) and the regenerated schema; the frontend still used every workaround the issues describe.
+- **Completed:** FE‑ADMIN‑021, FE‑ANL‑008 (see IMPLEMENTATION_LOG). Closes KI‑FE‑135…140, 142, 143, 145.
+- **Files modified:** `openapi/openapi.yaml`, `src/lib/api/generated/**` (regenerated), `src/features/admin/{documents-api,listings-api,ai-api,observability-api,reports-api,market-trends-api,audit-api}.ts` and the matching pages, `src/features/notifications/{links.ts,NotificationsPage.tsx}`, `src/features/analytics/{api.ts,PerformancePage.tsx,RangeBar.tsx}`, `src/messages/{en,ar,ur}.json`, 8 Jest suites, 4 smoke specs.
+- **Bugs fixed:** opening one agent on Performance left the page scrolled with the back button under the sticky header (found by axe in the smoke test).
+- **Tests:** TESTING_STATUS session 52 — Jest 959/959, tsc, lint 0, api:check 944, build, full E2E 1071 + 1 skip, role suites 273/273, contracts and live UI on the real backend.
+- **Decisions:** FE‑ADR‑065 (platform alerts: translated heading by event, the backend's text as detail; links by the console's route capabilities). KI‑FE‑135's CSRF recovery kept as a safety net.
+- **Problems:** live‑script selector mistakes (dev‑tools "Next" button, Arabic labels at sign‑in); headless Chromium shows nothing for a PDF in a new tab — checked by request instead. Owner's stack on 8000 untouched; isolated stack on 8001 removed, dev server stopped, `.last-run.json` restored.
+- **Blockers:** none for Phase 6. New backend gap FBG‑136 (P3). FE‑ADMIN‑018 blocked (FBG‑040); FE‑QA‑005/006 need the owner.
+- **Stopped at:** both tasks complete and documented; nothing half‑built. Uncommitted: all of session 52 (owner commits).
+
+**Next session starts with:** FE‑ANL‑003 Funnel and listing performance (see DEVELOPMENT_STATUS "Exact next action"; `ListingPerformanceReport` is now typed).

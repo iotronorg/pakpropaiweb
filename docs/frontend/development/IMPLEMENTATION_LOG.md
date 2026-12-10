@@ -696,3 +696,13 @@ Meaningful implementation changes, newest last.
 - **Gaps:** FBG‑135 (no response schema or series; `my-stats` spans every organization; leaderboard by `Agent.organization`) — KI‑FE‑145; legacy org analytics kept — KI‑FE‑146.
 - **Files:** see SESSION_HISTORY session 51.
 - **Verification:** TESTING_STATUS session 51 — verified live.
+
+## 2026‑12‑10 · Session 52 · Backend session 50 adopted (FE‑ADMIN‑021, FE‑ANL‑008)
+
+- **Feature:** the console and Performance follow the backend's session‑50 fixes (FBG‑126…133, 135). Console: OCR documents paged by the server, registration number and issue date shown; eval suites from the backend; observability windows and true percentiles, waiting tasks and WhatsApp dead letters apart; revenue per currency; report inputs for loan and tax advice; platform alerts open their page and are headed in the reader's language; market trends one purpose at a time and per currency; audit PDFs downloadable; benchmark ranges as the backend's. Performance: the trend of the chosen period by day/week/month and five figures; agents' all‑time figures for this organization; the ranking for the chosen period.
+- **Architecture:** FE‑ADR‑065 (platform alerts: translated heading by `event`, the backend's English text as detail; console links decided by the console's route → capability map). `features/notifications` now reads `requiredCapability` from `features/admin/sections` (a pure module). `useSetParams` takes `{ scroll }` and scrolls the window itself.
+- **API integration:** client regenerated from the backend s50 schema (`spectacular --validate`, 944 files, `api:check` green). Typed now: `DocumentScanPage`, `AiOpsEvalsListParams`/`AIOpsEvalRunList.available_suites`/`AIOpsEvalRunStartRequest`, `RouteLatency.hours`, `ObservabilityMetrics.reserved_tasks`, `Revenue*.by_currency`, `ReportGenerateRequestRequest`, `MarketTrendRow.{purpose,price_type,currency}`, `AgentPerformanceReport.series`, `AgentPersonalStats.organization_id`, `ReportsLeaderboardListParams.{from,to}`. No longer read: `reports/leads/` on Performance.
+- **UI/UX:** documents list 25 a page from the server (an old link past the end shows the first page); "Waiting work" as two cards; revenue table per currency in that currency's format; purpose select on market trends; "Download PDF" links; trend figure and step pickers; opening an agent starts at the top.
+- **Gaps:** new FBG‑136 (no "unlinked" filter on documents — KI‑FE‑148). KI‑FE‑147 (PDF link and an expired access cookie).
+- **Files:** see SESSION_HISTORY session 52.
+- **Verification:** TESTING_STATUS session 52.

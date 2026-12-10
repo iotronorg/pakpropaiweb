@@ -4,19 +4,21 @@
  * (backend: any admin account, `IsAdmin` = `role == 'admin'`):
  *
  *   GET    audit/                    the 100 newest property audits (bare array)
- *   GET    audit/download/{id}/      plain Django view: redirects to the PDF — but it only sees Django
- *                                    sessions, so the app's cookie sign-in gets 403 (FBG-133, verified live):
- *                                    not offered.
+ *   GET    audit/download/{id}/      302 to the PDF with the API's own sign-in, cookies included (backend s50,
+ *                                    FBG-133); 404 `audit.not_found` / `audit.no_pdf`, 403 — opened as a link in
+ *                                    a new tab (the PDF may live on another host, so it isn't fetched here)
  *   GET    audit/benchmarks/?city=   every benchmark (exact city, lower case)
  *   POST   audit/benchmarks/         required city, location_key, price_per_unit_min/max, yield_pct, appr_pct,
  *                                    liq_months; optional country (default market), size_unit, currency (the
  *                                    country's), approved, is_active → 201; 400 `audit.benchmark_fields_missing`;
- *                                    409 `audit.benchmark_exists` (same country + city + area)
+ *                                    400 field errors for impossible values (s50, FBG-133); 409
+ *                                    `audit.benchmark_exists` (same country + city + area)
  *   PATCH  audit/benchmarks/{id}/    prices, size_unit, currency, yields, liq_months, approved, is_active
- *                                    (city, area and country can't change)
+ *                                    (city, area and country can't change); the merged row is checked (400)
  *   DELETE audit/benchmarks/{id}/    204
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import {
   auditBenchmarksCreate,
   auditBenchmarksDestroy,
@@ -39,6 +41,9 @@ export const auditKeys = {
 
 /** The backend answers at most this many audits. */
 export const AUDIT_LIMIT = 100;
+
+/** The backend address that sends the audit's PDF (signed in by the API's cookies). */
+export const auditPdfUrl = (id: number) => `${(api.defaults.baseURL ?? "").replace(/\/$/, "")}/audit/download/${id}/`;
 export const GRADES = ["A", "B", "C", "D"] as const;
 
 export function useAudits() {
@@ -100,14 +105,16 @@ export type BenchmarkInput = {
   is_active: boolean;
 };
 export type BenchmarkField = Exclude<keyof BenchmarkInput, "approved" | "is_active">;
-export type BenchmarkProblem = "required" | "number" | "whole" | "minMax" | "currency" | "percent";
+export type BenchmarkProblem = "required" | "number" | "whole" | "minMax" | "currency" | "percent" | "yield" | "months";
+/** Longest time to sell the backend accepts (`_BenchmarkValues.liq_months`). */
+export const MAX_LIQ_MONTHS = 600;
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.trim()));
 
 /**
- * The backend checks only that the create fields are present (and nothing on PATCH — FBG-133), so the form checks
- * the rest: whole non-negative prices with min ≤ max, percentages between −100 and 100, whole months, a 3-letter
- * currency. `creating` adds city and area.
+ * The same checks as the backend's (s50, FBG-133), so most mistakes show before sending: whole non-negative
+ * prices with min ≤ max, rental yield 0–100 %, appreciation −100–100 %, whole months up to 600, a 3-letter
+ * currency. `creating` adds city and area. The backend's own field errors are shown under the fields too.
  */
 export function checkBenchmark(v: BenchmarkInput, creating: boolean): Partial<Record<BenchmarkField, BenchmarkProblem>> {
   const e: Partial<Record<BenchmarkField, BenchmarkProblem>> = {};
@@ -119,12 +126,13 @@ export function checkBenchmark(v: BenchmarkInput, creating: boolean): Partial<Re
     const n = num(v[k]);
     if (n == null) e[k] = "required";
     else if (!Number.isInteger(n) || n < 0) e[k] = "whole";
+    else if (k === "liq_months" && n > MAX_LIQ_MONTHS) e[k] = "months";
   }
   for (const k of ["yield_pct", "appr_pct"] as const) {
     const n = num(v[k]);
     if (n == null) e[k] = "required";
     else if (!Number.isFinite(n)) e[k] = "number";
-    else if (n < -100 || n > 100) e[k] = "percent";
+    else if (n < (k === "yield_pct" ? 0 : -100) || n > 100) e[k] = k === "yield_pct" ? "yield" : "percent";
   }
   const lo = num(v.price_per_unit_min);
   const hi = num(v.price_per_unit_max);

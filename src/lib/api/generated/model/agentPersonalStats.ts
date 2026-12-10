@@ -6,6 +6,11 @@ import type { AgentPersonalStatsByStatus } from './agentPersonalStatsByStatus';
 import type { AgentStatsTrend } from './agentStatsTrend';
 
 export interface AgentPersonalStats {
+  /**
+     * FBG-135: with X-Organization-ID, leads and listings count only that organization; null: every organization
+     * @nullable
+     */
+  organization_id: string | null;
   total_leads: number;
   closed_leads: number;
   hot_leads: number;
@@ -15,7 +20,9 @@ export interface AgentPersonalStats {
   /** value → count */
   by_source: AgentPersonalStatsBySource;
   total_listings: number;
+  /** Agent profile, every organization */
   closed_deals: number;
+  /** Agent profile, every organization */
   rating: number;
   is_verified: boolean;
   /** @nullable */

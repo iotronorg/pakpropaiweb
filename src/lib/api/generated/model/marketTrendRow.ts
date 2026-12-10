@@ -8,6 +8,11 @@ export interface MarketTrendRow {
   city: string;
   /** @nullable */
   property_type: string | null;
+  purpose: string;
+  /** total, per_month, per_year, … */
+  price_type: string;
+  /** ISO 4217; `avg_price` is in this currency */
+  currency: string;
   avg_price: number;
   count: number;
 }

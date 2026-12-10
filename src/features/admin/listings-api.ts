@@ -14,7 +14,7 @@
  *   PATCH verification/queue/{id}/ {status, notes}    passed | failed | disputed → mirrors legal_status,
  *                                                     notifies, makes the certificate; audited
  *   POST verification/bulk-reject/ {verification_ids, notes}  pending ones only → {rejected}; audited
- *   GET  verification/documents/?verification={id}    the scans of one request (unpaged)
+ *   GET  verification/documents/?verification={id}    the scans of one request (paged since backend s50: 100 a page)
  *
  * Since backend session 48 these check platform roles as the matrix does (FBG-109): listings super/ops
  * (`admin.listings.lifecycle`), verification super/ops/compliance (`admin.verification`).
@@ -191,7 +191,7 @@ export function useVerification(id: string) {
 export function useVerificationDocuments(id: string) {
   return useQuery({
     queryKey: verificationKeys.documents(id),
-    queryFn: async ({ signal }) => (await verificationDocumentsList({ verification: id }, { signal })).results,
+    queryFn: async ({ signal }) => (await verificationDocumentsList({ verification: id, page_size: 100 }, { signal })).results,
   });
 }
 

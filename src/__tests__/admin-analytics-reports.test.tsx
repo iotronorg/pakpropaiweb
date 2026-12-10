@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { AnalyticsPage, ReportsPage } from "@/features/admin";
-import { breakdown, checkGenerate } from "@/features/admin/reports-api";
+import { breakdown, checkGenerate, generateBody } from "@/features/admin/reports-api";
 import type { PlatformRole } from "@/lib/session/types";
 import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
@@ -49,7 +49,7 @@ function reportMocks() {
     http.get(apiUrl("/reports/bot/"), () => HttpResponse.json({ total_messages: 300, inbound: 160, outbound: 140, total_sessions: 25, active_users_7d: 7, active_users_30d: 20, by_message_type: { text: 280, image: 20 }, daily_trend: [{ period: "2026-12-08", count: 30 }], trend: [] })),
     http.get(apiUrl("/reports/revenue/"), () => {
       revenueCalls += 1;
-      return HttpResponse.json({ deals: { total: 5, locked: 2, released: 2, expired: 1, cancelled: 0, total_token_amount: 500000, avg_token_amount: 125000, by_gateway: {}, by_channel: { whatsapp: 5 }, trend: [] }, payments: { total_completed_amount: 250000, by_gateway: { jazzcash: 2 }, trend: [] } });
+      return HttpResponse.json({ deals: { total: 5, locked: 2, released: 2, expired: 1, cancelled: 0, total_token_amount: 500100, avg_token_amount: 125000, by_currency: { PKR: { total: 500000, avg: 125000, count: 4 }, AED: { total: 100, avg: 100, count: 1 } }, by_gateway: {}, by_channel: { whatsapp: 5 }, trend: [] }, payments: { total_completed_amount: 250000, by_currency: { PKR: { total: 250000, count: 2 } }, by_gateway: { jazzcash: 2 }, trend: [] } });
     }),
     http.get(apiUrl("/reports/funnel/"), ({ request }) => {
       seen.org = new URL(request.url).searchParams.get("org");
@@ -62,10 +62,15 @@ function reportMocks() {
 describe("helpers", () => {
   it("breakdown most first without zeros; generate checks", () => {
     expect(breakdown({ a: 1, b: 3, c: 0 })).toEqual([{ key: "b", count: 3 }, { key: "a", count: 1 }]);
-    expect(checkGenerate({ report_type: "property_analysis", property_id: "", monthly_income: "", property_value: "" })).toEqual({ property_id: "required" });
-    expect(checkGenerate({ report_type: "fraud_check", property_id: "abc", monthly_income: "", property_value: "" })).toEqual({ property_id: "uuid" });
-    expect(checkGenerate({ report_type: "tax_advisory", property_id: "", monthly_income: "", property_value: "" })).toEqual({});
-    expect(checkGenerate({ report_type: "loan_eligibility", property_id: "x", monthly_income: "", property_value: "-1" })).toEqual({ monthly_income: "required", property_value: "amount" });
+    const blank = { property_id: "", monthly_income: "", existing_emis: "", property_value: "", ownership_type: "filer" as const, holding_years: "", purchase_price: "" };
+    expect(checkGenerate({ ...blank, report_type: "property_analysis" })).toEqual({ property_id: "required" });
+    expect(checkGenerate({ ...blank, report_type: "fraud_check", property_id: "abc" })).toEqual({ property_id: "uuid" });
+    expect(checkGenerate({ ...blank, report_type: "tax_advisory" })).toEqual({});
+    expect(checkGenerate({ ...blank, report_type: "loan_eligibility", property_id: "x", property_value: "-1", existing_emis: "lots" })).toEqual({ monthly_income: "required", property_value: "amount", existing_emis: "optionalAmount" });
+    expect(checkGenerate({ ...blank, report_type: "tax_advisory", holding_years: "2.5", purchase_price: "x" })).toEqual({ holding_years: "years", purchase_price: "optionalAmount" });
+    // Only the chosen type's inputs, as numbers; blanks left out (FBG-130 typed body).
+    expect(generateBody({ ...blank, report_type: "loan_eligibility", property_id: "p", monthly_income: "250000", property_value: "9000000" })).toEqual({ report_type: "loan_eligibility", monthly_income: 250000, property_value: 9000000 });
+    expect(generateBody({ ...blank, report_type: "tax_advisory", ownership_type: "non_filer", purchase_price: "5000000", holding_years: "3" })).toEqual({ report_type: "tax_advisory", ownership_type: "non_filer", holding_years: 3, purchase_price: 5000000 });
   });
 });
 
@@ -97,7 +102,14 @@ describe("analytics", () => {
     const m = reportMocks();
     renderWithProviders(<AnalyticsPage />, { session: staff("billing_admin") });
     expect(await screen.findByRole("heading", { name: "Revenue" })).toBeInTheDocument();
-    expect(await screen.findByText("500,000")).toBeInTheDocument();
+    // Each currency on its own row; the mixed total (500,100) is never shown (FBG-130).
+    const byCurrency = await screen.findByRole("table", { name: "Amounts by currency" });
+    const [, aed, pkr] = within(byCurrency).getAllByRole("row");
+    expect(aed).toHaveTextContent("AED");
+    expect(aed).toHaveTextContent("AED 100");
+    expect(pkr).toHaveTextContent("PKR 5,00,000");
+    expect(pkr).toHaveTextContent("PKR 2,50,000");
+    expect(screen.queryByText(/500,100/)).not.toBeInTheDocument();
     const funnel = await screen.findByRole("table", { name: "Sales funnel" });
     expect(within(funnel).getByText("Transact")).toBeInTheDocument();
     expect(m.seen.org).toBe(ORG);

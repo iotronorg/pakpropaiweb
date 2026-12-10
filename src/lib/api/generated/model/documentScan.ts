@@ -17,6 +17,10 @@ export interface DocumentScan {
   area?: string;
   /** @maxLength 200 */
   authority?: string;
+  /** @maxLength 100 */
+  registration_number?: string;
+  /** @maxLength 50 */
+  issue_date?: string;
   /** @maxLength 10 */
   confidence?: string;
   status?: DocumentScanStatusEnum;

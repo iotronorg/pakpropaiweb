@@ -4,9 +4,10 @@
  * FE-ADMIN-020 market trends (SCR-ADM-044, `/admin/market-trends`, `admin.reports`). Replaces the legacy page,
  * which read the answer in the wrong shape (so it was always empty), offered a hard-coded city list and was
  * English only. Shows, per city, the number of new active listings and their average asking price for each
- * month or week, with the mandatory label: platform listings only, asking prices, sale and rent together, each
- * city in its own currency (FBG-132). Period and city search go to the backend and stay in the address
- * (`?period=weekly`, `?city=`); the type filter is applied here (`?type=`).
+ * month or week, with the mandatory label: platform listings only, asking prices. Since backend session 50
+ * (FBG-132) one purpose is shown at a time (default sale) and each currency and price type has its own table.
+ * Period, purpose and city search go to the backend and stay in the address (`?period=weekly`,
+ * `?purpose=rent_long`, `?city=`); the type filter is applied here (`?type=`).
  */
 import { MapPin } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -20,9 +21,21 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
-import { formatNumber, type AppLocale } from "@/lib/format";
+import { formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { Header, useSetParams } from "./AiPages";
-import { RECENT_PERIODS, TREND_PERIODS, cityTrends, readTrendPeriod, typesIn, useMarketTrends, type CityTrend, type TrendPeriod } from "./market-trends-api";
+import {
+  RECENT_PERIODS,
+  TREND_PERIODS,
+  TREND_PURPOSES,
+  cityCount,
+  cityTrends,
+  readTrendPeriod,
+  readTrendPurpose,
+  typesIn,
+  useMarketTrends,
+  type CityTrend,
+  type TrendPeriod,
+} from "./market-trends-api";
 
 const ALL = "all";
 
@@ -34,7 +47,8 @@ export function MarketTrendsPage() {
   const period = readTrendPeriod(search.get("period"));
   const city = (search.get("city") ?? "").trim();
   const type = search.get("type");
-  const q = useMarketTrends(period, city);
+  const purpose = readTrendPurpose(search.get("purpose"));
+  const q = useMarketTrends(period, city, purpose);
   const [text, setText] = useState(city);
   const setParamsRef = useRef(setParams);
   useEffect(() => {
@@ -61,9 +75,16 @@ export function MarketTrendsPage() {
         {t("label.body")}
       </Alert>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t("city")} helper={t("cityHelp")}>
           <Input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} />
+        </Field>
+        <Field label={t("purpose")}>
+          <Select
+            value={purpose}
+            onValueChange={(v) => setParams({ purpose: v === "sale" ? null : v, type: null })}
+            options={TREND_PURPOSES.map((p) => ({ value: p, label: t(`purposes.${p}`) }))}
+          />
         </Field>
         <Field label={t("period")}>
           <Select
@@ -93,11 +114,11 @@ export function MarketTrendsPage() {
       ) : (
         <>
           <p className="text-sm text-muted" role="status">
-            {t("summary", { cities: cities.length, listings: cities.reduce((s, c) => s + c.total, 0) })}
+            {t("summary", { cities: cityCount(cities), listings: cities.reduce((s, c) => s + c.total, 0) })}
           </p>
           <div className="grid gap-4 lg:grid-cols-2">
             {cities.map((c) => (
-              <CityTable key={c.city} trend={c} period={period} />
+              <CityTable key={c.key} trend={c} period={period} />
             ))}
           </div>
         </>
@@ -126,14 +147,19 @@ function CityTable({ trend, period }: { trend: CityTrend; period: TrendPeriod })
   const [all, setAll] = useState(false);
   const shown = all ? trend.periods : trend.periods.slice(0, RECENT_PERIODS);
   const max = Math.max(1, ...shown.map((p) => p.count));
-  const caption = t("caption", { city: trend.city });
+  const unit = trend.priceType !== "total" && t.has(`priceType.${trend.priceType}`) ? t(`priceType.${trend.priceType}` as "priceType.per_month") : null;
+  const caption = t("caption", { city: trend.city, currency: trend.currency || "—" }) + (unit ? ` (${unit})` : "");
+  const full = `${trend.city}, ${trend.currency || "—"}${unit ? ` (${unit})` : ""}`;
   return (
     <section className="space-y-2">
       <div className="overflow-x-auto rounded-card border border-default" tabIndex={0} role="region" aria-label={caption}>
         <table className="w-full text-sm">
           <caption className="bg-subtle px-3 py-2 text-start text-sm font-semibold text-default">
             <bdi>{trend.city}</bdi>
-            <span className="ms-2 text-xs font-normal text-muted">{t("listings", { count: trend.total })}</span>
+            <span className="ms-2 text-xs font-normal text-muted">
+              {trend.currency}
+              {unit && ` · ${unit}`} · {t("listings", { count: trend.total })}
+            </span>
           </caption>
           <thead className="text-xs text-muted">
             <tr className="border-b border-default">
@@ -148,7 +174,9 @@ function CityTable({ trend, period }: { trend: CityTrend; period: TrendPeriod })
               <tr key={p.period}>
                 <th scope="row" className="whitespace-nowrap px-3 py-1.5 text-start font-normal text-default">{label(p.period, period)}</th>
                 <td className="px-3 py-1.5 text-end tabular-nums">{formatNumber(p.count, { locale })}</td>
-                <td className="whitespace-nowrap px-3 py-1.5 text-end tabular-nums">{formatNumber(Math.round(p.avg), { locale })}</td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-end tabular-nums">
+                  {trend.currency ? formatMoney(Math.round(p.avg), trend.currency, { locale }) : formatNumber(Math.round(p.avg), { locale })}
+                </td>
                 <td className="px-3 py-1.5" aria-hidden>
                   <span className="block h-2 rounded-full bg-subtle">
                     <span className="block h-2 rounded-full bg-brand-solid" style={{ width: `${Math.max(2, (p.count / max) * 100)}%` }} />
@@ -162,7 +190,7 @@ function CityTable({ trend, period }: { trend: CityTrend; period: TrendPeriod })
       {trend.periods.length > RECENT_PERIODS && (
         <div className="flex items-center justify-between gap-2 text-xs text-muted">
           <span>{all ? t("allShown", { count: trend.periods.length }) : t("recentShown", { shown: RECENT_PERIODS, count: trend.periods.length })}</span>
-          <Button variant="ghost" size="sm" onClick={() => setAll((v) => !v)} aria-label={all ? t("showRecentFor", { city: trend.city }) : t("showAllFor", { city: trend.city })}>
+          <Button variant="ghost" size="sm" onClick={() => setAll((v) => !v)} aria-label={all ? t("showRecentFor", { city: full }) : t("showAllFor", { city: full })}>
             {all ? t("showRecent") : t("showAll")}
           </Button>
         </div>

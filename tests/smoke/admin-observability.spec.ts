@@ -14,7 +14,7 @@ test("an ops admin reads the platform figures and one route's timings", async ({
     platformRole: "ops_admin",
     routes: {
       "observability/metrics/": {
-        error_distribution: { "ValidationError:400": 3, "TimeoutError:504": 1 }, dlq_depth: 0,
+        error_distribution: { "ValidationError:400": 3, "TimeoutError:504": 1 }, dlq_depth: 0, reserved_tasks: 0,
         p99_latencies: { "whatsapp.webhook": 120.5, "celery.sync_platform": 820 },
         active_connections: { websocket: 2, celery_workers: 1, redis: 5, postgres: 9 }, as_of: "2026-12-09T09:00:00Z",
       },

@@ -1,18 +1,21 @@
 /**
  * FE-ANL-002 Performance (SCR-ORG-080) and the shared period/chart parts (FE-ANL-006), against the shapes of
- * `pakpropai@fdd14d2` apps/reports (performance.report, AgentPersonalReportView, LeadReportView, leaderboard).
+ * `pakpropai@fdd14d2` apps/reports (performance.report, AgentPersonalReportView, leaderboard), with the backend
+ * session 50 contracts (FBG-135: `interval`/`series`, my-stats per organization, leaderboard over a period).
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
-import { PerformancePage, change, checkRange, ordered, presetRange, previousRange, rangeDays, readPerformance, readRange, todayIn } from "@/features/analytics";
+import { PerformancePage, autoInterval, change, checkRange, ordered, presetRange, previousRange, rangeDays, readInterval, readMetric, readPerformance, readRange, todayIn } from "@/features/analytics";
 import type { OrgRole } from "@/lib/session/types";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 
 setupMswServer();
+const scrollTo = jest.fn();
 beforeAll(() => {
+  window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
   Element.prototype.hasPointerCapture = jest.fn(() => false);
   Element.prototype.releasePointerCapture = jest.fn();
   Element.prototype.scrollIntoView = jest.fn();
@@ -37,10 +40,16 @@ const figures = (o: { received?: number; answered?: number; median?: number | nu
 });
 const SARA = { agent_id: 7, name: "Sara Ahmed", ...figures({ received: 6, answered: 5, median: 30 }) };
 const OMAR = { agent_id: 9, name: "Omar Khan", ...figures({ received: 4, answered: 3, median: 150, within: 25 }) };
-const report = (from: string, to: string, agents = [SARA, OMAR], totals = figures()) => ({ organization: TEST_ORG_ID, from, to, timezone: "Asia/Karachi", agents, totals });
+const point = (period: string, enquiries: number) => ({ period, enquiries, viewings_scheduled: 1, viewings_completed: 1, leads_assigned: 2, leads_closed: 0 });
+const report = (from: string, to: string, agents = [SARA, OMAR], totals = figures(), interval?: string) => ({
+  organization: TEST_ORG_ID, from, to, timezone: "Asia/Karachi", agents, totals,
+  ...(interval ? { interval, series: interval === "month" ? [point("2026-11-01", 6), point("2026-12-01", 4)] : [point("2026-11-30", 3), point("2026-12-07", 7)] } : {}),
+});
 
+let board: Array<Record<string, string>> = [];
 function mocks({ perfStatus = 200 }: { perfStatus?: number } = {}) {
   const calls: Array<Record<string, string>> = [];
+  board = [];
   server.use(
     http.get(apiUrl("/reports/agent-performance/"), async ({ request }) => {
       const q = Object.fromEntries(new URL(request.url).searchParams);
@@ -48,19 +57,19 @@ function mocks({ perfStatus = 200 }: { perfStatus?: number } = {}) {
       if (perfStatus !== 200) return apiError(perfStatus, perfStatus === 403 ? "permission_denied" : "validation_error", "No");
       if (q.agent === "7") {
         await delay(50);
-        return HttpResponse.json(report(q.from, q.to, [SARA], SARA));
+        return HttpResponse.json(report(q.from, q.to, [SARA], SARA, q.interval));
       }
       if (q.agent) return HttpResponse.json(report(q.from, q.to, [], figures({ received: 0, answered: 0, median: null, within: null, completed: 0, noShowPct: null, assigned: 0, closed: 0, conv: null })));
       // The period before: fewer enquiries, slower first reply.
       const earlier = calls.length > 1 && q.to < calls[0].from;
-      return HttpResponse.json(report(q.from, q.to, [SARA, OMAR], earlier ? figures({ received: 8, median: 60, within: 50 }) : figures()));
+      return HttpResponse.json(report(q.from, q.to, [SARA, OMAR], earlier ? figures({ received: 8, median: 60, within: 50 }) : figures(), q.interval));
     }),
-    http.get(apiUrl("/reports/leads/"), ({ request }) =>
-      HttpResponse.json({ total: 20, avg_score: 50, hot_leads: 4, by_status: {}, by_intent: {}, by_source: {}, trend: new URL(request.url).searchParams.get("period") === "monthly" ? [{ period: "2026-11", count: 9 }, { period: "2026-12", count: 3 }] : [{ period: "2026-11-23", count: 2 }, { period: "2026-11-30", count: 5 }] }),
-    ),
-    http.get(apiUrl("/reports/leaderboard/"), () => HttpResponse.json([{ rank: 1, agent_id: 7, name: "Sara Ahmed", avg_response_time_hours: 0.5, closed_deals: 2, rating: 4.6 }, { rank: 2, agent_id: 9, name: "Omar Khan", avg_response_time_hours: null, closed_deals: 0, rating: 0 }])),
+    http.get(apiUrl("/reports/leaderboard/"), ({ request }) => {
+      board.push(Object.fromEntries(new URL(request.url).searchParams));
+      return HttpResponse.json([{ rank: 1, agent_id: 7, name: "Sara Ahmed", avg_response_time_hours: 0.5, closed_deals: 2, rating: 4.6 }, { rank: 2, agent_id: 9, name: "Omar Khan", avg_response_time_hours: null, closed_deals: 0, rating: 0 }]);
+    }),
     http.get(apiUrl("/reports/my-stats/"), () =>
-      HttpResponse.json({ total_leads: 14, closed_leads: 3, hot_leads: 4, avg_score: 61.5, by_status: { warm: 6, new: 5, qualified: 3 }, by_source: { whatsapp: 12, manual: 2 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: false, avg_response_time_hours: 2.5, trend: [{ period: "2026-11-30", count: 3 }] }),
+      HttpResponse.json({ total_leads: 14, closed_leads: 3, hot_leads: 4, avg_score: 61.5, by_status: { warm: 6, new: 5, qualified: 3 }, by_source: { whatsapp: 12, manual: 2 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: false, avg_response_time_hours: 2.5, organization_id: TEST_ORG_ID }),
     ),
   );
   return calls;
@@ -101,8 +110,19 @@ describe("period helpers", () => {
     expect(change(60, 45.5, "points")).toBe(14.5);
     expect(change(null, 3, "points")).toBeNull();
   });
-  it("reads an untyped answer defensively; orders breakdowns", () => {
+  it("reads an answer defensively; picks the trend's buckets; orders breakdowns", () => {
+    expect(autoInterval({ from: "2026-11-10", to: "2026-12-09" })).toBe("day");
+    expect(autoInterval({ from: "2026-09-11", to: "2026-12-09" })).toBe("week");
+    expect(autoInterval({ from: "2026-01-01", to: "2026-12-09" })).toBe("month");
+    expect(readInterval("week", { from: "2026-12-01", to: "2026-12-09" })).toBe("week");
+    expect(readInterval("year", { from: "2026-12-01", to: "2026-12-09" })).toBe("day");
+    expect(readMetric("leads_closed")).toBe("leads_closed");
+    expect(readMetric("bogus")).toBe("enquiries");
+    expect(readPerformance({ interval: "week", series: [{ period: "2026-12-07", enquiries: 3 }] }).series).toEqual([
+      { period: "2026-12-07", enquiries: 3, viewings_scheduled: 0, viewings_completed: 0, leads_assigned: 0, leads_closed: 0 },
+    ]);
     const r = readPerformance({ from: "2026-12-01", agents: [{ agent_id: 1, name: "A", enquiries: { received: 2 } }], totals: null });
+    expect(r.series).toBeNull();
     expect(r.agents[0].enquiries).toEqual({ received: 2, answered: 0, unanswered: 0, median_first_reply_minutes: null, answered_within_1h_pct: null });
     expect(r.totals.leads.conversion_pct).toBeNull();
     expect(ordered({ cold: 1, new: 2, odd: 3, warm: 0 }, ["new", "warm", "cold"])).toEqual([{ key: "new", count: 2 }, { key: "cold", count: 1 }, { key: "odd", count: 3 }]);
@@ -110,12 +130,13 @@ describe("period helpers", () => {
 });
 
 describe("Performance — managers", () => {
-  it("shows the period's figures, per-agent table, new-leads trend and the ranking", async () => {
+  it("shows the period's figures, per-agent table, the period's trend and the period's ranking", async () => {
     const calls = mocks();
     const { container } = renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Performance" })).toBeInTheDocument();
-    expect(await screen.findByText("Enquiries received")).toBeInTheDocument();
-    expect(calls[0]).toEqual({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect((await screen.findAllByText("Enquiries received"))[0]).toBeInTheDocument();
+    // 30 days: the trend comes by day in the same request (FBG-135).
+    expect(calls[0]).toEqual({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), interval: "day" });
     expect(rangeDays({ from: calls[0].from, to: calls[0].to })).toBe(30);
     expect(screen.getByText("42 min")).toBeInTheDocument();
     expect(screen.getByText("8 answered · 2 waiting")).toBeInTheDocument();
@@ -126,9 +147,10 @@ describe("Performance — managers", () => {
     expect(await within(table).findByRole("button", { name: "Sara Ahmed" })).toBeInTheDocument();
     expect(within(table).getByText("2.5 h")).toBeInTheDocument(); // Omar's 150 minutes
 
-    const trend = await screen.findByRole("heading", { name: "New leads" });
-    expect(trend).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Enquiries received over the period" })).toBeInTheDocument();
     const ranking = await screen.findByRole("table", { name: "Fastest to reply" });
+    // The ranking is over the same period.
+    expect(board[0]).toMatchObject({ from: calls[0].from, to: calls[0].to, top_n: "10" });
     expect(await within(ranking).findByText("30 min")).toBeInTheDocument(); // Sara's 0.5 h average
     expect(within(ranking).getByText("—")).toBeInTheDocument(); // Omar never replied
 
@@ -144,6 +166,8 @@ describe("Performance — managers", () => {
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(rangeDays({ from: calls[0].from, to: calls[0].to })).toBe(7);
     expect(calls[1].to < calls[0].from).toBe(true);
+    expect(calls[0].interval).toBe("day");
+    expect(calls[1].interval).toBeUndefined(); // the period before needs no trend
     expect(rangeDays({ from: calls[1].from, to: calls[1].to })).toBe(7);
     // 10 vs 8 enquiries = up 25 %; first reply 42 vs 60 min = down 30 % (good).
     expect(await screen.findByText("Up 25 % vs the 7 days before")).toBeInTheDocument();
@@ -157,7 +181,9 @@ describe("Performance — managers", () => {
     const view = renderPage();
     const table = await screen.findByRole("table", { name: "By agent" });
     fireEvent.click(await within(table).findByRole("button", { name: "Sara Ahmed" }));
-    expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics?agent=7`, { scroll: false });
+    // A change of view starts at the top (the back button and the agent's name were under the header — s52).
+    expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics?agent=7`, { scroll: true });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
 
     expect(screen.getByText("8 answered · 2 waiting")).toBeInTheDocument(); // team totals
     mockSearch = new URLSearchParams("agent=7");
@@ -168,9 +194,11 @@ describe("Performance — managers", () => {
     expect(screen.getByText("5 answered · 1 waiting")).toBeInTheDocument();
     expect(calls.at(-1)).toMatchObject({ agent: "7" });
     expect(screen.queryByRole("table", { name: "By agent" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "New leads" })).not.toBeInTheDocument();
+    // One agent's trend over the period.
+    expect(await screen.findByRole("heading", { name: "Enquiries received over the period" })).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Fastest to reply" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "All agents" }));
-    expect(mockReplace).toHaveBeenLastCalledWith(`/w/${TEST_ORG_ID}/analytics`, { scroll: false });
+    expect(mockReplace).toHaveBeenLastCalledWith(`/w/${TEST_ORG_ID}/analytics`, { scroll: true });
   });
 
   it("an agent outside the organization is explained", async () => {
@@ -183,7 +211,7 @@ describe("Performance — managers", () => {
   it("custom period is checked before asking", async () => {
     mocks();
     renderPage();
-    await screen.findByText("Enquiries received");
+    await screen.findAllByText("Enquiries received");
     fireEvent.click(screen.getByRole("combobox", { name: "Period" }));
     fireEvent.click(await screen.findByRole("option", { name: "Choose dates" }));
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-05" } });
@@ -196,18 +224,33 @@ describe("Performance — managers", () => {
     expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics?range=custom&from=2026-12-05&to=2026-12-08`, { scroll: false });
   });
 
-  it("the trend can be read as a table and by month", async () => {
+  it("the trend can be read as a table, by another figure and by week (address)", async () => {
     mocks();
     renderPage();
     const toggle = await screen.findByRole("button", { name: "Show as table" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const region = screen.getByRole("region", { name: "New leads" });
-    expect(within(region).getByRole("rowheader", { name: /Week of Nov 30/ })).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Enquiries received over the period" });
+    expect(within(region).getByRole("rowheader", { name: "Dec 7" })).toBeInTheDocument();
+    expect(within(region).getByRole("cell", { name: "7" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("combobox", { name: "Show by" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Month" }));
-    expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics?trend=monthly`, { scroll: false });
+    fireEvent.click(await screen.findByRole("option", { name: "Week" }));
+    expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics?interval=week`, { scroll: false });
+    fireEvent.click(screen.getByRole("combobox", { name: "Figure" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Leads assigned" }));
+    expect(mockReplace).toHaveBeenLastCalledWith(`/w/${TEST_ORG_ID}/analytics?metric=leads_assigned`, { scroll: false });
+  });
+
+  it("interval and figure from the address; buckets labelled by month", async () => {
+    mockSearch = new URLSearchParams("interval=month&metric=leads_assigned");
+    const calls = mocks();
+    renderPage();
+    const toggle = await screen.findByRole("button", { name: "Show as table" });
+    fireEvent.click(toggle);
+    const region = screen.getByRole("region", { name: "Leads assigned over the period" });
+    expect(within(region).getByRole("rowheader", { name: "Nov 2026" })).toBeInTheDocument();
+    expect(calls[0].interval).toBe("month");
   });
 
   it("viewers see team figures too, without the old-version link (not a developer account)", async () => {
@@ -228,9 +271,11 @@ describe("Performance — agents", () => {
   it("sees their own period figures and all-time figures, no team table or ranking", async () => {
     const calls = mocks();
     const { container } = renderPage(as("agent", { account: "agent", agentProfile: true }));
-    expect(await screen.findByText("Enquiries received")).toBeInTheDocument();
+    expect((await screen.findAllByText("Enquiries received"))[0]).toBeInTheDocument();
     expect(calls[0].agent).toBeUndefined();
     expect(await screen.findByRole("heading", { name: "All time" })).toBeInTheDocument();
+    expect(screen.getByText(/Everything assigned to you in this organization/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Enquiries received over the period" })).toBeInTheDocument();
     expect(await screen.findByText("4 hot · average score 61.5")).toBeInTheDocument();
     expect(screen.getByText(/isn't verified yet/)).toBeInTheDocument();
     const status = screen.getByRole("table", { name: "Leads by status" });

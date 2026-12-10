@@ -4,6 +4,11 @@
 
 export type VerificationDocumentsListParams = {
   document_type?: string;
+  page?: number;
+  /** 1–100, default 20 */
+  page_size?: number;
+  /** Review queue state (T-4070) */
+  review_status?: string;
   status?: string;
   verification?: string;
 };

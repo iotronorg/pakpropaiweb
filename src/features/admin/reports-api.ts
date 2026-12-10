@@ -7,12 +7,14 @@
  *  reports/agents/             active agents ranked by leads, `{count, results}` (all of them, unpaged)
  *  reports/deals/              deal locks: totals, by status/gateway, average hours to confirm
  *  reports/revenue/?period     `PlatformBilling` only (super, billing): token amounts and completed payments
- *                              — summed across currencies without conversion (FBG-130)
+ *                              with `by_currency {ISO: …}` (s50, FBG-130) — the mixed totals are not shown
  *  reports/bot/?period         `PlatformReports`: WhatsApp messages, sessions, active people, 14-day trend
  *  reports/funnel/?org         one organization's 6-stage funnel (admins must name the organization)
  *  reports/mine/               the caller's last 50 generated reports
  *  POST reports/generate/      {report_type, property_id?, …inputs} → 202 queued; 400 type/required, 404 property,
- *                              429 throttled. Loan inputs are read by the task but not in the schema (FBG-130)
+ *                              429 throttled. Inputs typed since s50 (FBG-130): loan `monthly_income`,
+ *                              `existing_emis`, `property_value`; tax `property_value`, `ownership_type`,
+ *                              `holding_years`, `purchase_price` (the backend stores them unchecked: checked here)
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,6 +28,7 @@ import {
   reportsPropertiesRetrieve,
   reportsRevenueRetrieve,
 } from "@/lib/api/generated/endpoints/reports/reports";
+import type { ReportGenerateRequestRequest } from "@/lib/api/generated/model/reportGenerateRequestRequest";
 
 export const PERIODS = ["weekly", "monthly"] as const;
 export type Period = (typeof PERIODS)[number];
@@ -91,37 +94,75 @@ export function useMyReports() {
   });
 }
 
-export type GenerateInput = { report_type: ReportType; property_id: string; monthly_income: string; property_value: string };
+export const OWNERSHIP_TYPES = ["filer", "non_filer"] as const;
+export type OwnershipType = (typeof OWNERSHIP_TYPES)[number];
 
-/** Local checks matching the backend: property required for property analysis; ids are UUIDs; amounts positive. */
-export function checkGenerate(v: GenerateInput): Partial<Record<"property_id" | "monthly_income" | "property_value", "required" | "uuid" | "amount">> {
+export type GenerateInput = {
+  report_type: ReportType;
+  property_id: string;
+  monthly_income: string;
+  existing_emis: string;
+  property_value: string;
+  ownership_type: OwnershipType;
+  holding_years: string;
+  purchase_price: string;
+};
+type GenerateField = "property_id" | "monthly_income" | "existing_emis" | "property_value" | "holding_years" | "purchase_price";
+
+const AMOUNT = /^\d+(\.\d+)?$/;
+
+/**
+ * Local checks matching the backend: property required for property analysis; ids are UUIDs; loan income and
+ * value above 0; optional amounts 0 or more; holding years a whole number up to 100 (the task reads it with int()).
+ */
+export function checkGenerate(v: GenerateInput): Partial<Record<GenerateField, "required" | "uuid" | "amount" | "optionalAmount" | "years">> {
   const out: ReturnType<typeof checkGenerate> = {};
   const id = v.property_id.trim();
   if (NEEDS_PROPERTY[v.report_type] === "required" && !id) out.property_id = "required";
   else if (NEEDS_PROPERTY[v.report_type] !== "none" && id && !isUuid(id)) out.property_id = "uuid";
+  const optional = (k: GenerateField) => {
+    const s = v[k].trim();
+    if (s && !AMOUNT.test(s)) out[k] = "optionalAmount";
+  };
   if (v.report_type === "loan_eligibility") {
     for (const k of ["monthly_income", "property_value"] as const) {
       const s = v[k].trim();
       if (!s) out[k] = "required";
-      else if (!/^\d+(\.\d+)?$/.test(s) || Number(s) <= 0) out[k] = "amount";
+      else if (!AMOUNT.test(s) || Number(s) <= 0) out[k] = "amount";
     }
+    optional("existing_emis");
+  }
+  if (v.report_type === "tax_advisory") {
+    optional("property_value");
+    optional("purchase_price");
+    const y = v.holding_years.trim();
+    if (y && (!/^\d{1,3}$/.test(y) || Number(y) > 100)) out.holding_years = "years";
   }
   return out;
+}
+
+/** The request body: only the inputs of the chosen type, numbers as numbers, blanks left out. */
+export function generateBody(v: GenerateInput): ReportGenerateRequestRequest {
+  const id = v.property_id.trim();
+  const num = (s: string) => (s.trim() ? Number(s.trim()) : undefined);
+  const body: ReportGenerateRequestRequest = { report_type: v.report_type };
+  if (NEEDS_PROPERTY[v.report_type] !== "none" && id) body.property_id = id;
+  if (v.report_type === "loan_eligibility") {
+    body.monthly_income = num(v.monthly_income);
+    body.property_value = num(v.property_value);
+    if (num(v.existing_emis) != null) body.existing_emis = num(v.existing_emis);
+  }
+  if (v.report_type === "tax_advisory") {
+    body.ownership_type = v.ownership_type;
+    for (const k of ["property_value", "holding_years", "purchase_price"] as const) if (num(v[k]) != null) body[k] = num(v[k]);
+  }
+  return body;
 }
 
 export function useGenerateReport() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: GenerateInput) => {
-      const id = v.property_id.trim();
-      // The loan inputs are stored as the report's input and read by the task; the schema types neither (FBG-130).
-      const body = {
-        report_type: v.report_type,
-        ...(NEEDS_PROPERTY[v.report_type] !== "none" && id ? { property_id: id } : {}),
-        ...(v.report_type === "loan_eligibility" ? { monthly_income: Number(v.monthly_income), property_value: Number(v.property_value) } : {}),
-      };
-      return reportsGenerateCreate(body);
-    },
+    mutationFn: (v: GenerateInput) => reportsGenerateCreate(generateBody(v)),
     onSuccess: () => qc.invalidateQueries({ queryKey: reportKeys.mine() }),
   });
 }

@@ -19,11 +19,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/compone
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage } from "@/lib/api/errors";
 import { dayKey, formatDateTime, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
+import { requiredCapability } from "@/features/admin/sections";
 import { moderationScope } from "@/lib/permissions/capabilities";
+import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { useMarkRead, useNotificationList, type Notification } from "./api";
-import { consoleNotificationHref, notificationHref, plainMessage } from "./links";
+import { consoleNotificationHref, eventKey, isLocalizedEvent, notificationHref, plainMessage } from "./links";
 
 /** Where a row opens (null: not a link) and, when it isn't the place being shown, where it's from. */
 export type NotificationLink = { href: string | null; place?: string };
@@ -39,15 +41,20 @@ export function useWorkspaceLinks(orgId: string): LinkFor {
   });
 }
 
-/** In the console: moderation for moderators, the person's own workspaces, labelled with the organization. */
+/**
+ * In the console: moderation for moderators, console pages the person can open (platform alerts), the
+ * person's own workspaces, labelled with the organization.
+ */
 export function useConsoleLinks(): LinkFor {
   const session = useSession().data;
+  const caps = useCapabilities();
+  const canOpenConsole = (path: string) => caps.has(requiredCapability(path));
   const memberships = session?.memberships;
   const scope = session ? moderationScope(session) : [];
   const canModerate = scope === "*" || scope.length > 0;
   const ids = memberships?.map((m) => m.organization.id) ?? [];
   return (n) => ({
-    href: consoleNotificationHref(n, ids, canModerate),
+    href: consoleNotificationHref(n, ids, canModerate, canOpenConsole),
     place: n.organization_id ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined,
   });
 }
@@ -168,8 +175,12 @@ export function NotificationRow({
   const t = useTranslations("notificationCenter");
   const markRead = useMarkRead();
   const { href, place: otherOrg } = link;
-  // Some backend alerts are written without a title (compliance, budget alerts).
-  const heading = plainMessage(n.title ?? "").trim() || t("untitled");
+  // Platform alerts are written in English: a translated heading by event, their own words as the detail.
+  // Rows written before backend s50 may still have no title.
+  const ownTitle = plainMessage(n.title ?? "").trim();
+  const localized = isLocalizedEvent(n.event) ? n.event : null;
+  const heading = localized ? t(`event.${eventKey(localized)}`) : ownTitle || t("untitled");
+  const detail = [localized ? ownTitle : "", plainMessage(n.message ?? "").trim()].filter(Boolean).join("\n");
   const title = (
     <>
       {!n.is_read && <span className="sr-only">{t("unreadPrefix")} </span>}
@@ -197,9 +208,9 @@ export function NotificationRow({
             title
           )}
         </p>
-        {n.message && (
+        {detail && (
           <p className={cn("mt-0.5 whitespace-pre-line break-words text-sm text-muted", compact && "line-clamp-2")} dir="auto">
-            {plainMessage(n.message)}
+            {detail}
           </p>
         )}
         <p className="mt-1 text-xs text-muted">

@@ -904,6 +904,17 @@ paths:
     get:
       operationId: ai_ops_evals_list
       description: Eval runs, newest first
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: 1–100, default 20
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Default 0
       tags:
       - ai
       security:
@@ -924,16 +935,13 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/AIOpsEvalRunStartRequest'
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/AIOpsEvalRunStartRequest'
           multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/AIOpsEvalRunStartRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -1488,9 +1496,8 @@ paths:
           description: ''
     post:
       operationId: audit_benchmarks_create
-      description: |-
-        GET  /audit/benchmarks/  — list all benchmarks (admin only)
-        POST /audit/benchmarks/  — create a new benchmark (admin only)
+      description: Prices ≥ 0 and min ≤ max; yield 0–100 %; appreciation −100–100
+        %; 0–600 months to sell.
       tags:
       - audit
       requestBody:
@@ -1522,9 +1529,8 @@ paths:
   /api/v1/audit/benchmarks/{benchmark_id}/:
     patch:
       operationId: audit_benchmarks_partial_update
-      description: |-
-        PATCH  /audit/benchmarks/<id>/  — update a benchmark (admin only)
-        DELETE /audit/benchmarks/<id>/  — delete a benchmark (admin only)
+      description: 'The row after the change is checked: prices ≥ 0, min ≤ max, yield
+        0–100 %, appreciation −100–100 %, 0–600 months.'
       parameters:
       - in: path
         name: benchmark_id
@@ -1554,6 +1560,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditBenchmark'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
     delete:
@@ -1577,6 +1585,29 @@ paths:
           description: No response body
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/audit/download/{audit_id}/:
+    get:
+      operationId: audit_download_pdf
+      description: The audit's own user or an admin; signs in like every API route
+        (cookies included).
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - audit
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '302':
+          description: Redirect to the audit's PDF
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: '`audit.not_found` or `audit.no_pdf`'
   /api/v1/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
@@ -11036,8 +11067,9 @@ paths:
   /api/v1/properties/market-trends/:
     get:
       operationId: properties_market_trends_retrieve
-      description: Average asking price and number of listings per city, type and
-        period.
+      description: 'Average asking price and number of listings per city, type, purpose,
+        price type, currency and period (FBG-132: rows never mix sale and rent prices
+        or currencies).'
       parameters:
       - in: query
         name: city
@@ -11051,6 +11083,15 @@ paths:
           enum:
           - monthly
           - weekly
+      - in: query
+        name: purpose
+        schema:
+          type: string
+          enum:
+          - lease_commercial
+          - rent_long
+          - rent_short
+          - sale
       tags:
       - properties
       security:
@@ -11583,6 +11624,15 @@ paths:
           type: string
         description: 'First local day, YYYY-MM-DD (default: 29 days before "to")'
       - in: query
+        name: interval
+        schema:
+          type: string
+          enum:
+          - day
+          - month
+          - week
+        description: 'Adds `series`: one row per bucket of the period'
+      - in: query
         name: organization
         schema:
           type: string
@@ -11599,7 +11649,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Per-agent enquiries, viewings and leads, with totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPerformanceReport'
+          description: ''
         '400':
           description: Invalid period
         '403':
@@ -11724,8 +11778,15 @@ paths:
   /api/v1/reports/leaderboard/:
     get:
       operationId: reports_leaderboard_list
-      description: Agents ranked by response speed.
+      description: Active members of the organization ranked by response speed over
+        its leads (all time unless `from`/`to` are given).
       parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: 'FBG-135: first local day, YYYY-MM-DD; with `to`, ranks over
+          leads created in the period (not cached)'
       - in: query
         name: org
         schema:
@@ -11738,6 +11799,11 @@ paths:
           enum:
           - '1'
         description: Recompute instead of the cached ranking
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: 'Last local day, YYYY-MM-DD (default: today)'
       - in: query
         name: top_n
         schema:
@@ -11845,7 +11911,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Per-listing counts and rates, with totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPerformanceReport'
+          description: ''
         '400':
           description: Invalid parameter
         '404':
@@ -12603,6 +12673,20 @@ paths:
         name: document_type
         schema:
           type: string
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: 1–100, default 20
+      - in: query
+        name: review_status
+        schema:
+          type: string
+        description: Review queue state (T-4070)
       - in: query
         name: status
         schema:
@@ -13872,6 +13956,32 @@ components:
       required:
       - currency
       - total
+    AIOpsEvalFailure:
+      type: object
+      properties:
+        id:
+          type: string
+        lang:
+          type:
+          - string
+          - 'null'
+        expected: {}
+        got: {}
+      required:
+      - expected
+      - got
+      - id
+      - lang
+    AIOpsEvalLanguage:
+      type: object
+      properties:
+        passed:
+          type: integer
+        total:
+          type: integer
+      required:
+      - passed
+      - total
     AIOpsEvalRun:
       type: object
       properties:
@@ -13940,10 +14050,7 @@ components:
         suites:
           type: array
           items:
-            type: object
-            additionalProperties: {}
-          description: 'Per suite: suite, total, passed, by_language, failures (at
-            most 20)'
+            $ref: '#/components/schemas/AIOpsEvalSuiteDetail'
       required:
       - app_version
       - created_at
@@ -13960,13 +14067,31 @@ components:
       properties:
         count:
           type: integer
+        available_suites:
+          type: array
+          items:
+            type: string
+          description: Suite names a run can ask for
         results:
           type: array
           items:
             $ref: '#/components/schemas/AIOpsEvalRun'
       required:
+      - available_suites
       - count
       - results
+    AIOpsEvalRunStartRequest:
+      type: object
+      properties:
+        suites:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: 'Suite names (see `available_suites`); absent: every suite'
+        live:
+          type: boolean
+          description: 'Refused: live runs use `run_ai_evals --live`'
     AIOpsEvalSuite:
       type: object
       properties:
@@ -13977,6 +14102,31 @@ components:
         passed:
           type: integer
       required:
+      - passed
+      - suite
+      - total
+    AIOpsEvalSuiteDetail:
+      type: object
+      properties:
+        suite:
+          type: string
+        total:
+          type: integer
+        passed:
+          type: integer
+        by_language:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AIOpsEvalLanguage'
+          description: Language code → counts
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIOpsEvalFailure'
+          description: At most 20
+      required:
+      - by_language
+      - failures
       - passed
       - suite
       - total
@@ -15130,9 +15280,260 @@ components:
       - rank
       - rating
       - total_leads
+    AgentPerformanceEnquiries:
+      type: object
+      properties:
+        received:
+          type: integer
+        answered:
+          type: integer
+        unanswered:
+          type: integer
+        median_first_reply_minutes:
+          type:
+          - number
+          - 'null'
+          format: double
+        answered_within_1h_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - answered
+      - answered_within_1h_pct
+      - median_first_reply_minutes
+      - received
+      - unanswered
+    AgentPerformanceLeads:
+      type: object
+      properties:
+        assigned:
+          type: integer
+        qualified:
+          type: integer
+        closed:
+          type: integer
+        conversion_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - assigned
+      - closed
+      - conversion_pct
+      - qualified
+    AgentPerformancePoint:
+      type: object
+      properties:
+        period:
+          type: string
+          format: date
+          description: First local day of the bucket (weeks start Monday); the first
+            and last buckets may be cut by `from`/`to`
+        enquiries:
+          type: integer
+        viewings_scheduled:
+          type: integer
+        viewings_completed:
+          type: integer
+        leads_assigned:
+          type: integer
+        leads_closed:
+          type: integer
+      required:
+      - enquiries
+      - leads_assigned
+      - leads_closed
+      - period
+      - viewings_completed
+      - viewings_scheduled
+    AgentPerformanceReport:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+          description: IANA zone the local days are in
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentPerformanceRow'
+        totals:
+          allOf:
+          - $ref: '#/components/schemas/AgentPerformanceTotals'
+          description: Over the rows shown
+        interval:
+          $ref: '#/components/schemas/IntervalEnum'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentPerformancePoint'
+          description: 'With `interval`: every bucket of the period, zeros included'
+      required:
+      - agents
+      - from
+      - organization
+      - timezone
+      - to
+      - totals
+    AgentPerformanceRow:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+        name:
+          type: string
+        enquiries:
+          $ref: '#/components/schemas/AgentPerformanceEnquiries'
+        viewings:
+          $ref: '#/components/schemas/AgentPerformanceViewings'
+        leads:
+          $ref: '#/components/schemas/AgentPerformanceLeads'
+      required:
+      - agent_id
+      - enquiries
+      - leads
+      - name
+      - viewings
+    AgentPerformanceTotalEnquiries:
+      type: object
+      properties:
+        received:
+          type: integer
+        answered:
+          type: integer
+        unanswered:
+          type: integer
+        median_first_reply_minutes:
+          type:
+          - number
+          - 'null'
+          format: double
+        answered_within_1h_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - answered
+      - answered_within_1h_pct
+      - median_first_reply_minutes
+      - received
+      - unanswered
+    AgentPerformanceTotalLeads:
+      type: object
+      properties:
+        assigned:
+          type: integer
+        qualified:
+          type: integer
+        closed:
+          type: integer
+        conversion_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - assigned
+      - closed
+      - conversion_pct
+      - qualified
+    AgentPerformanceTotalViewings:
+      type: object
+      properties:
+        scheduled:
+          type: integer
+        completed:
+          type: integer
+        no_show:
+          type: integer
+        cancelled:
+          type: integer
+        feedback_count:
+          type: integer
+        no_show_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        feedback_avg:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - cancelled
+      - completed
+      - feedback_avg
+      - feedback_count
+      - no_show
+      - no_show_pct
+      - scheduled
+    AgentPerformanceTotals:
+      type: object
+      properties:
+        enquiries:
+          $ref: '#/components/schemas/AgentPerformanceTotalEnquiries'
+        viewings:
+          $ref: '#/components/schemas/AgentPerformanceTotalViewings'
+        leads:
+          $ref: '#/components/schemas/AgentPerformanceTotalLeads'
+      required:
+      - enquiries
+      - leads
+      - viewings
+    AgentPerformanceViewings:
+      type: object
+      properties:
+        scheduled:
+          type: integer
+        completed:
+          type: integer
+        no_show:
+          type: integer
+        cancelled:
+          type: integer
+        feedback_count:
+          type: integer
+        no_show_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        feedback_avg:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - cancelled
+      - completed
+      - feedback_avg
+      - feedback_count
+      - no_show
+      - no_show_pct
+      - scheduled
     AgentPersonalStats:
       type: object
       properties:
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'FBG-135: with X-Organization-ID, leads and listings count
+            only that organization; null: every organization'
         total_leads:
           type: integer
         closed_leads:
@@ -15156,9 +15557,11 @@ components:
           type: integer
         closed_deals:
           type: integer
+          description: Agent profile, every organization
         rating:
           type: number
           format: double
+          description: Agent profile, every organization
         is_verified:
           type: boolean
         avg_response_time_hours:
@@ -15179,6 +15582,7 @@ components:
       - closed_leads
       - hot_leads
       - is_verified
+      - organization_id
       - rating
       - total_leads
       - total_listings
@@ -18076,6 +18480,12 @@ components:
         authority:
           type: string
           maxLength: 200
+        registration_number:
+          type: string
+          maxLength: 100
+        issue_date:
+          type: string
+          maxLength: 50
         confidence:
           type: string
           maxLength: 10
@@ -18128,14 +18538,26 @@ components:
     DocumentScanPage:
       type: object
       properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
         results:
           type: array
           items:
             $ref: '#/components/schemas/DocumentScan'
-        count:
-          type: integer
       required:
       - count
+      - next
+      - previous
       - results
     DocumentScanStatusEnum:
       enum:
@@ -19127,6 +19549,16 @@ components:
       description: |-
         * `whatsapp` - WhatsApp
         * `dashboard` - Dashboard
+    IntervalEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - day
+        * `week` - week
+        * `month` - month
     InvoiceCreateRequest:
       type: object
       properties:
@@ -20102,6 +20534,147 @@ components:
       - allowed
       - history
       - status
+    ListingPerformanceDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        impressions:
+          type: integer
+        detail_views:
+          type: integer
+        saves:
+          type: integer
+        enquiries:
+          type: integer
+      required:
+      - day
+      - detail_views
+      - enquiries
+      - impressions
+      - saves
+    ListingPerformanceReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        sort:
+          type: string
+        listings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingPerformanceRow'
+        totals:
+          $ref: '#/components/schemas/ListingPerformanceTotals'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingPerformanceDay'
+          description: 'With `listing`: one row per local day'
+      required:
+      - count
+      - from
+      - limit
+      - listings
+      - offset
+      - sort
+      - timezone
+      - to
+      - totals
+    ListingPerformanceRow:
+      type: object
+      properties:
+        listing_id:
+          type: string
+          format: uuid
+        ref_no:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        impressions:
+          type: integer
+        detail_views:
+          type: integer
+        saves:
+          type: integer
+        enquiries:
+          type: integer
+        view_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        save_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        enquiry_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - detail_views
+      - enquiries
+      - enquiry_rate_pct
+      - impressions
+      - listing_id
+      - ref_no
+      - save_rate_pct
+      - saves
+      - status
+      - title
+      - view_rate_pct
+    ListingPerformanceTotals:
+      type: object
+      properties:
+        impressions:
+          type: integer
+        detail_views:
+          type: integer
+        saves:
+          type: integer
+        enquiries:
+          type: integer
+        view_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        save_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+        enquiry_rate_pct:
+          type:
+          - number
+          - 'null'
+          format: double
+      required:
+      - detail_views
+      - enquiries
+      - enquiry_rate_pct
+      - impressions
+      - save_rate_pct
+      - saves
+      - view_rate_pct
     ListingStatusEnum:
       enum:
       - draft
@@ -20610,6 +21183,14 @@ components:
           type:
           - string
           - 'null'
+        purpose:
+          type: string
+        price_type:
+          type: string
+          description: total, per_month, per_year, …
+        currency:
+          type: string
+          description: ISO 4217; `avg_price` is in this currency
         avg_price:
           type: number
           format: double
@@ -20619,8 +21200,11 @@ components:
       - avg_price
       - city
       - count
+      - currency
       - period
+      - price_type
       - property_type
+      - purpose
     MarketTrends:
       type: object
       properties:
@@ -21388,12 +21972,17 @@ components:
           description: Error kind → count today
         dlq_depth:
           type: integer
+          description: WhatsApp inbound messages in the dead-letter list (retries
+            exhausted)
+        reserved_tasks:
+          type: integer
+          description: Celery tasks taken by workers but not started
         p99_latencies:
           type: object
           additionalProperties:
             type: number
             format: double
-          description: Route → p99 in milliseconds
+          description: Route → p99 in milliseconds, last 24 h
         active_connections:
           type: object
           additionalProperties:
@@ -21408,6 +21997,7 @@ components:
       - dlq_depth
       - error_distribution
       - p99_latencies
+      - reserved_tasks
     Offer:
       type: object
       properties:
@@ -22589,6 +23179,14 @@ components:
       required:
       - organization_id
       - owner
+    OwnershipTypeEnum:
+      enum:
+      - filer
+      - non_filer
+      type: string
+      description: |-
+        * `filer` - filer
+        * `non_filer` - non_filer
     PaginatedAgentAdminList:
       type: object
       required:
@@ -26902,6 +27500,34 @@ components:
           type: string
           format: uuid
           description: Required for property_analysis
+        monthly_income:
+          type: integer
+          minimum: 0
+          description: loan_eligibility
+        existing_emis:
+          type: integer
+          minimum: 0
+          description: loan_eligibility
+        property_value:
+          type: integer
+          minimum: 0
+          description: 'loan_eligibility, tax_advisory; default: the property price'
+        ownership_type:
+          allOf:
+          - $ref: '#/components/schemas/OwnershipTypeEnum'
+          description: |-
+            tax_advisory
+
+            * `filer` - filer
+            * `non_filer` - non_filer
+        holding_years:
+          type: integer
+          minimum: 0
+          description: tax_advisory
+        purchase_price:
+          type: integer
+          minimum: 0
+          description: tax_advisory (capital gains)
       required:
       - report_type
     ReportHistoryItem:
@@ -27117,6 +27743,11 @@ components:
     RevenueDeals:
       type: object
       properties:
+        by_currency:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/RevenueDealsCurrency'
+          description: ISO 4217 code → token amounts of locked and released deals
         total:
           type: integer
         locked:
@@ -27129,8 +27760,10 @@ components:
           type: integer
         total_token_amount:
           type: integer
+          description: Sum over every currency without conversion — use `by_currency`
         avg_token_amount:
           type: integer
+          description: Sum over every currency without conversion — use `by_currency`
         by_gateway:
           type: object
           additionalProperties:
@@ -27148,6 +27781,7 @@ components:
       required:
       - avg_token_amount
       - by_channel
+      - by_currency
       - by_gateway
       - cancelled
       - expired
@@ -27155,6 +27789,19 @@ components:
       - released
       - total
       - total_token_amount
+    RevenueDealsCurrency:
+      type: object
+      properties:
+        total:
+          type: integer
+        avg:
+          type: integer
+        count:
+          type: integer
+      required:
+      - avg
+      - count
+      - total
     RevenueDealsTrend:
       type: object
       properties:
@@ -27168,8 +27815,14 @@ components:
     RevenuePayments:
       type: object
       properties:
+        by_currency:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/RevenuePaymentsCurrency'
+          description: ISO 4217 code → completed payments
         total_completed_amount:
           type: integer
+          description: Sum over every currency without conversion — use `by_currency`
         by_gateway:
           type: object
           additionalProperties:
@@ -27180,8 +27833,19 @@ components:
           items:
             $ref: '#/components/schemas/RevenuePaymentsTrend'
       required:
+      - by_currency
       - by_gateway
       - total_completed_amount
+    RevenuePaymentsCurrency:
+      type: object
+      properties:
+        total:
+          type: integer
+        count:
+          type: integer
+      required:
+      - count
+      - total
     RevenuePaymentsTrend:
       type: object
       properties:
@@ -27227,6 +27891,9 @@ components:
       properties:
         route:
           type: string
+        hours:
+          type: integer
+          description: Window the figures cover
         p50_ms:
           type: number
           format: double
@@ -27239,6 +27906,7 @@ components:
         sample_count:
           type: integer
       required:
+      - hours
       - p50_ms
       - p95_ms
       - p99_ms

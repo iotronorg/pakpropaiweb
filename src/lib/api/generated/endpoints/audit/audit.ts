@@ -41,8 +41,7 @@ export const auditBenchmarksList = (
       options);
     }
   /**
- * GET  /audit/benchmarks/  — list all benchmarks (admin only)
- * POST /audit/benchmarks/  — create a new benchmark (admin only)
+ * Prices ≥ 0 and min ≤ max; yield 0–100 %; appreciation −100–100 %; 0–600 months to sell.
  */
 export const auditBenchmarksCreate = (
     auditBenchmarkCreateRequest: BodyType<AuditBenchmarkCreateRequest>,
@@ -55,8 +54,7 @@ export const auditBenchmarksCreate = (
       options);
     }
   /**
- * PATCH  /audit/benchmarks/<id>/  — update a benchmark (admin only)
- * DELETE /audit/benchmarks/<id>/  — delete a benchmark (admin only)
+ * The row after the change is checked: prices ≥ 0, min ≤ max, yield 0–100 %, appreciation −100–100 %, 0–600 months.
  */
 export const auditBenchmarksPartialUpdate = (
     benchmarkId: number,
@@ -81,8 +79,20 @@ export const auditBenchmarksDestroy = (
     },
       options);
     }
+  /**
+ * The audit's own user or an admin; signs in like every API route (cookies included).
+ */
+export const auditDownloadPdf = (
+    auditId: number,
+ options?: SecondParameter<typeof apiRequest<unknown>>,) => {
+      return apiRequest<unknown>(
+      {url: `/api/v1/audit/download/${auditId}/`, method: 'GET'
+    },
+      options);
+    }
   export type AuditListResult = NonNullable<Awaited<ReturnType<typeof auditList>>>
 export type AuditBenchmarksListResult = NonNullable<Awaited<ReturnType<typeof auditBenchmarksList>>>
 export type AuditBenchmarksCreateResult = NonNullable<Awaited<ReturnType<typeof auditBenchmarksCreate>>>
 export type AuditBenchmarksPartialUpdateResult = NonNullable<Awaited<ReturnType<typeof auditBenchmarksPartialUpdate>>>
 export type AuditBenchmarksDestroyResult = NonNullable<Awaited<ReturnType<typeof auditBenchmarksDestroy>>>
+export type AuditDownloadPdfResult = NonNullable<Awaited<ReturnType<typeof auditDownloadPdf>>>

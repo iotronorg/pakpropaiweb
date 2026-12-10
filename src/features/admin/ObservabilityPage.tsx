@@ -4,7 +4,9 @@
  * FE-ADMIN-016 observability (SCR-ADM-037, `/admin/observability`, `admin.system`). Replaces the legacy page
  * (English only, no error state): the same figures — errors today, waiting tasks, slowest-request time per
  * route against the 500 ms objective, open connections, one route's timings — plus the trace exporter's health.
- * Refreshes every 15 s; the route is kept in the address (`?route=`).
+ * Since backend session 50 (FBG-129) waiting tasks and WhatsApp dead letters are separate figures and one
+ * route's timings are true percentiles over a chosen window. Refreshes every 15 s; the route and the window
+ * are kept in the address (`?route=`, `?hours=`).
  */
 import { RefreshCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -21,7 +23,21 @@ import { Card } from "@/components/ui/Surface";
 import { formatDateTime, formatNumber, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { Code, Header, useSetParams } from "./AiPages";
-import { CONNECTIONS, SLO_MS, backlogTone, errorRows, latencyTone, useObsMetrics, useOtelHealth, useRouteLatency } from "./observability-api";
+import {
+  CONNECTIONS,
+  DEFAULT_WINDOW,
+  ROUTE_WINDOWS,
+  SLO_MS,
+  backlogTone,
+  deadLetterTone,
+  errorRows,
+  latencyTone,
+  readWindow,
+  useObsMetrics,
+  useOtelHealth,
+  useRouteLatency,
+  type RouteWindow,
+} from "./observability-api";
 
 function Section({ id, title, help, children }: { id: string; title: string; help?: string; children: React.ReactNode }) {
   return (
@@ -51,6 +67,7 @@ export function ObservabilityPage() {
   const routes = Object.keys(m?.p99_latencies ?? {});
   const asked = search.get("route") ?? "";
   const route = routes.includes(asked) ? asked : (routes[0] ?? "");
+  const hours = readWindow(search.get("hours"));
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -85,12 +102,25 @@ export function ObservabilityPage() {
 
           <Section id="obs-backlog" title={t("backlog.title")} help={t("backlog.help")}>
             {metrics.isPending || !m ? (
-              <Skeleton className="h-20 w-56" />
+              <Skeleton className="h-20 w-full max-w-xl" />
             ) : (
-              <Card className="inline-flex items-center gap-3 px-5 py-4">
-                <span className="text-3xl font-semibold tabular-nums text-default">{n(m.dlq_depth)}</span>
-                <StatusBadge tone={backlogTone(m.dlq_depth)} label={t(`backlog.${backlogTone(m.dlq_depth)}`)} />
-              </Card>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Card className="space-y-1 px-5 py-4">
+                  <h3 className="text-sm text-muted">{t("backlog.reserved")}</h3>
+                  <p className="flex flex-wrap items-center gap-3">
+                    <span className="text-3xl font-semibold tabular-nums text-default">{n(m.reserved_tasks)}</span>
+                    <StatusBadge tone={backlogTone(m.reserved_tasks)} label={t(`backlog.${backlogTone(m.reserved_tasks)}`)} />
+                  </p>
+                </Card>
+                <Card className="space-y-1 px-5 py-4">
+                  <h3 className="text-sm text-muted">{t("backlog.deadLetters")}</h3>
+                  <p className="flex flex-wrap items-center gap-3">
+                    <span className="text-3xl font-semibold tabular-nums text-default">{n(m.dlq_depth)}</span>
+                    <StatusBadge tone={deadLetterTone(m.dlq_depth)} label={t(`backlog.dead.${deadLetterTone(m.dlq_depth)}`)} />
+                  </p>
+                  <p className="text-xs text-muted">{t("backlog.deadHelp")}</p>
+                </Card>
+              </div>
             )}
           </Section>
 
@@ -135,7 +165,14 @@ export function ObservabilityPage() {
           </Section>
 
           <Section id="obs-route" title={t("route.title")} help={t("route.help")}>
-            <RouteTimings routes={routes} route={route} onRoute={(r) => setParams({ route: r === routes[0] ? null : r })} ms={ms} />
+            <RouteTimings
+              routes={routes}
+              route={route}
+              hours={hours}
+              onRoute={(r) => setParams({ route: r === routes[0] ? null : r })}
+              onHours={(h) => setParams({ hours: h === DEFAULT_WINDOW ? null : String(h) })}
+              ms={ms}
+            />
           </Section>
         </>
       )}
@@ -214,16 +251,37 @@ function ErrorsTable({ dist }: { dist: Record<string, number> }) {
   );
 }
 
-function RouteTimings({ routes, route, onRoute, ms }: { routes: string[]; route: string; onRoute: (r: string) => void; ms: (v: number | null | undefined) => string }) {
+function RouteTimings({
+  routes,
+  route,
+  hours,
+  onRoute,
+  onHours,
+  ms,
+}: {
+  routes: string[];
+  route: string;
+  hours: RouteWindow;
+  onRoute: (r: string) => void;
+  onHours: (h: RouteWindow) => void;
+  ms: (v: number | null | undefined) => string;
+}) {
   const t = useTranslations("admin.observability.route");
   const locale = useLocale() as AppLocale;
-  const q = useRouteLatency(route);
+  const q = useRouteLatency(route, hours);
   if (routes.length === 0) return null;
   return (
     <div className="space-y-3">
-      <div className="max-w-xs">
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
         <Field label={t("pick")}>
           <Select value={route} onValueChange={onRoute} options={routes.map((r) => ({ value: r, label: r }))} />
+        </Field>
+        <Field label={t("window")}>
+          <Select
+            value={String(hours)}
+            onValueChange={(v) => onHours(readWindow(v))}
+            options={ROUTE_WINDOWS.map((h) => ({ value: String(h), label: t(`windows.${h}`) }))}
+          />
         </Field>
       </div>
       {q.isError ? (
@@ -235,7 +293,11 @@ function RouteTimings({ routes, route, onRoute, ms }: { routes: string[]; route:
               <StatTile key={k} label={t(k)} value={q.data ? ms(q.data[k]) : "—"} loading={q.isPending} />
             ))}
           </div>
-          {q.data && <p className="text-xs text-muted">{t("samples", { count: q.data.sample_count, shown: formatNumber(q.data.sample_count, { locale }) })}</p>}
+          {q.data && (
+            <p className="text-xs text-muted">
+              {t("samples", { count: q.data.sample_count, shown: formatNumber(q.data.sample_count, { locale }) })} · {t(`over.${readWindow(String(q.data.hours ?? hours))}`)}
+            </p>
+          )}
         </>
       )}
     </div>

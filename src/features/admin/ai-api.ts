@@ -43,6 +43,7 @@ import {
 } from "@/lib/api/generated/endpoints/ai/ai";
 import { marketsList } from "@/lib/api/generated/endpoints/markets/markets";
 import type { AICostReport } from "@/lib/api/generated/model/aICostReport";
+import type { AIOpsEvalRunStartRequest } from "@/lib/api/generated/model/aIOpsEvalRunStartRequest";
 import type { AIOpsKillSwitch } from "@/lib/api/generated/model/aIOpsKillSwitch";
 import type { AIOpsOverview } from "@/lib/api/generated/model/aIOpsOverview";
 import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
@@ -431,16 +432,20 @@ export function callOutcomes(calls: Record<string, number> | null | undefined): 
 }
 
 /* ── FE-ADMIN-015 evals (SCR-ADM-025) ─────────────────────────────────────────
- * ai/ops/evals/?limit&offset  newest first, default 20, max 100, {count, results} (limit/offset are not in the
- *                             schema: sent as plain query params — FBG-128)
- * ai/ops/evals/{id}/          the full run; per-suite detail is untyped in the schema (read defensively)
+ * ai/ops/evals/?limit&offset  newest first, default 20, max 100, {count, available_suites, results}
+ * ai/ops/evals/{id}/          the full run with `suites: AIOpsEvalSuiteDetail[]` (typed since backend s50, FBG-128)
  * POST ai/ops/evals/          {suites?} runs the offline suites synchronously → 201 full run; AI admins only;
  *                             400 `suites` (unknown name), 400 `live` (live runs only from the command line)
  */
 
 export const EVAL_PAGE = 20;
-/** The offline suites, in the backend's order (`apps/ai/evals/offline.py` SUITES; no endpoint lists them). */
-export const EVAL_SUITES = ["safety", "grounding", "fairness", "indirect", "listing_copy", "dataset"] as const;
+/**
+ * Suites with a translated name (`apps/ai/evals/offline.py` SUITES). What can be run comes from the list's
+ * `available_suites`; a suite the backend adds later shows under its own name. This list is only used while
+ * the runs load or when an older backend leaves `available_suites` out.
+ */
+export const KNOWN_SUITES = ["safety", "grounding", "fairness", "indirect", "listing_copy", "dataset"] as const;
+export type KnownSuite = (typeof KNOWN_SUITES)[number];
 
 export const evalKeys = {
   all: [...aiKeys.all, "evals"] as const,
@@ -451,7 +456,7 @@ export const evalKeys = {
 export function useEvalRuns(page: number) {
   return useQuery({
     queryKey: evalKeys.list(page),
-    queryFn: ({ signal }) => aiOpsEvalsList({ params: { limit: EVAL_PAGE, offset: (page - 1) * EVAL_PAGE }, signal }),
+    queryFn: ({ signal }) => aiOpsEvalsList({ limit: EVAL_PAGE, offset: (page - 1) * EVAL_PAGE }, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -478,7 +483,7 @@ export type EvalSuiteDetail = {
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-/** One suite of a full run: `{suite, total, passed, by_language, failures}` (untyped in the schema). */
+/** One suite of a full run (`AIOpsEvalSuiteDetail`), read defensively: runs stored before s50 may lack parts. */
 export function readSuite(raw: unknown): EvalSuiteDetail {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const langs = o.by_language && typeof o.by_language === "object" ? (o.by_language as Record<string, unknown>) : {};
@@ -508,11 +513,16 @@ export function evalValue(v: unknown): string {
   }
 }
 
+/** The body for a run: no `suites` (every suite) when all of `available` are chosen. */
+export function evalRunBody(chosen: readonly string[], available: readonly string[]): AIOpsEvalRunStartRequest {
+  return chosen.length > 0 && available.some((s) => !chosen.includes(s)) ? { suites: [...chosen] } : {};
+}
+
 /** Start an offline run; every suite unless some are chosen. Runs synchronously on the server. */
-export function useRunEvals() {
+export function useRunEvals(available: readonly string[]) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (suites: string[]) => aiOpsEvalsCreate(suites.length > 0 && suites.length < EVAL_SUITES.length ? { suites } : {}),
+    mutationFn: (suites: string[]) => aiOpsEvalsCreate(evalRunBody(suites, available)),
     onSuccess: (run) => {
       qc.setQueryData(evalKeys.run(run.id), run);
       return qc.invalidateQueries({ queryKey: [...evalKeys.all, "list"] });

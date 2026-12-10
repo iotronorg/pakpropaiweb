@@ -22,7 +22,9 @@ import { StatTile } from "@/components/ui/StatTile";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import type { AgentReportRow } from "@/lib/api/generated/model/agentReportRow";
-import { formatNumber, type AppLocale } from "@/lib/format";
+import type { RevenueDeals } from "@/lib/api/generated/model/revenueDeals";
+import type { RevenuePayments } from "@/lib/api/generated/model/revenuePayments";
+import { formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { Header, useSetParams } from "./AiPages";
 import { OrgPicker } from "./OrgPicker";
@@ -245,11 +247,10 @@ export function AnalyticsPage() {
             {(d) => (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <StatTile label={t("revenue.tokenTotal")} value={n(d.deals.total_token_amount)} />
-                  <StatTile label={t("revenue.tokenAvg")} value={n(d.deals.avg_token_amount)} />
-                  <StatTile label={t("revenue.payments")} value={n(d.payments.total_completed_amount)} />
-                  <StatTile label={t("revenue.cancelled")} value={n(d.deals.cancelled)} hint={t("revenue.lockedReleased", { locked: n(d.deals.locked), released: n(d.deals.released) })} />
+                  <StatTile label={t("revenue.deals")} value={n(d.deals.total)} hint={t("revenue.lockedReleased", { locked: n(d.deals.locked), released: n(d.deals.released) })} />
+                  <StatTile label={t("revenue.cancelled")} value={n(d.deals.cancelled)} hint={t("revenue.expired", { count: d.deals.expired, shown: n(d.deals.expired) })} />
                 </div>
+                <RevenueByCurrency deals={d.deals.by_currency} payments={d.payments.by_currency} />
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Trend caption={trendCaption(t("revenue.dealTrend"))} points={d.deals.trend} kind={period} />
                   <Trend caption={trendCaption(t("revenue.paymentTrend"))} points={d.payments.trend} kind={period} />
@@ -296,6 +297,55 @@ export function AnalyticsPage() {
           {t("toReports")}
         </Link>
       </p>
+    </div>
+  );
+}
+
+/** Token amounts and payments per currency: amounts in different currencies are never added (FBG-130). */
+function RevenueByCurrency({ deals, payments }: { deals: RevenueDeals["by_currency"] | undefined; payments: RevenuePayments["by_currency"] | undefined }) {
+  const t = useTranslations("admin.analytics.revenue");
+  const locale = useLocale() as AppLocale;
+  const codes = [...new Set([...Object.keys(deals ?? {}), ...Object.keys(payments ?? {})])].sort();
+  if (codes.length === 0) {
+    return (
+      <Card>
+        <EmptyState title={t("noAmounts")} />
+      </Card>
+    );
+  }
+  const money = (v: number | undefined, code: string) => (v == null ? "—" : formatMoney(v, code, { locale }));
+  const n = (v: number | undefined) => (v == null ? "—" : formatNumber(v, { locale }));
+  return (
+    <div className="overflow-x-auto rounded-card border border-default" tabIndex={0} role="region" aria-label={t("byCurrency")}>
+      <table className="w-full text-sm">
+        <caption className="sr-only">{t("byCurrency")}</caption>
+        <thead className="bg-subtle text-xs text-muted">
+          <tr>
+            <th scope="col" className="px-3 py-2 text-start font-medium">{t("col.currency")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.tokenTotal")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.tokenAvg")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.deals")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.payments")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.paymentCount")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-default">
+          {codes.map((code) => {
+            const dl = deals?.[code];
+            const pm = payments?.[code];
+            return (
+              <tr key={code}>
+                <th scope="row" className="px-3 py-2 text-start font-medium text-default">{code}</th>
+                <td className="px-3 py-2 text-end tabular-nums">{money(dl?.total, code)}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{money(dl?.avg, code)}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{n(dl?.count)}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{money(pm?.total, code)}</td>
+                <td className="px-3 py-2 text-end tabular-nums">{n(pm?.count)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

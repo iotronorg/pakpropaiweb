@@ -29,7 +29,7 @@ import { ownMessage, toApiError } from "@/lib/api/errors";
 import type { AIOpsEvalRun } from "@/lib/api/generated/model/aIOpsEvalRun";
 import { formatDateTime, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
-import { EVAL_PAGE, EVAL_SUITES, evalValue, readSuite, useEvalRun, useEvalRuns, useRunEvals, type EvalSuiteDetail } from "./ai-api";
+import { EVAL_PAGE, KNOWN_SUITES, evalValue, readSuite, useEvalRun, useEvalRuns, useRunEvals, type EvalSuiteDetail } from "./ai-api";
 import { Code, Header, Notice, useDuration, useSetParams } from "./AiPages";
 import { Pager } from "./Pager";
 
@@ -38,7 +38,7 @@ const runHref = (id: string) => `/admin/ai/evals/${id}`;
 
 function useSuiteName() {
   const t = useTranslations("admin.ai.evals.suite");
-  return (name: string) => ((EVAL_SUITES as readonly string[]).includes(name) ? t(name as (typeof EVAL_SUITES)[number]) : name);
+  return (name: string) => ((KNOWN_SUITES as readonly string[]).includes(name) ? t(name as (typeof KNOWN_SUITES)[number]) : name);
 }
 
 /** Who started a run: you, another admin, or the command line (no user). */
@@ -137,22 +137,22 @@ export function AiEvalsPage() {
         )}
       />
       <Pager page={page} pages={pages} onPage={(p) => setParams({ page: p > 1 ? String(p) : null })} />
-      {running && <RunDialog onClose={() => setRunning(false)} />}
+      {running && <RunDialog available={runs.data?.available_suites?.length ? runs.data.available_suites : KNOWN_SUITES} onClose={() => setRunning(false)} />}
     </div>
   );
 }
 
-function RunDialog({ onClose }: { onClose: () => void }) {
+function RunDialog({ available, onClose }: { available: readonly string[]; onClose: () => void }) {
   const t = useTranslations("admin.ai.evals.run");
   const tu = useTranslations("ui");
   const suiteName = useSuiteName();
   const router = useRouter();
-  const run = useRunEvals();
-  const [chosen, setChosen] = useState<string[]>([...EVAL_SUITES]);
+  const run = useRunEvals(available);
+  const [chosen, setChosen] = useState<string[]>([...available]);
   const [error, setError] = useState<string | null>(null);
   const toggle = (s: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
-    setChosen((x) => (e.target.checked ? EVAL_SUITES.filter((k) => k === s || x.includes(k)) : x.filter((k) => k !== s)));
+    setChosen((x) => (e.target.checked ? available.filter((k) => k === s || x.includes(k)) : x.filter((k) => k !== s)));
   };
 
   async function submit(e: FormEvent) {
@@ -188,7 +188,7 @@ function RunDialog({ onClose }: { onClose: () => void }) {
         <form id="run-evals" onSubmit={submit} noValidate className="space-y-3" aria-busy={run.isPending}>
           <fieldset className="space-y-2" disabled={run.isPending}>
             <legend className="mb-1 text-sm font-medium text-default">{t("suites")}</legend>
-            {EVAL_SUITES.map((s) => (
+            {available.map((s) => (
               <Checkbox key={s} label={suiteName(s)} description={<Code>{s}</Code>} checked={chosen.includes(s)} onChange={toggle(s)} />
             ))}
           </fieldset>

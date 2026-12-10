@@ -6,9 +6,11 @@
  *
  *  - `reports.view_org` (owner, org admin, team and sales managers, viewer): the team's figures for a period —
  *    replies to enquiries, viewings, leads — per agent (sortable; an agent's name opens their figures, `?agent=`),
- *    the organization's new leads over time and the fastest‑to‑reply ranking (all time).
- *  - `reports.view_self` (agents): their own figures for a period, and their all‑time figures from
- *    `reports/my-stats/` (leads by status and source, listings, closed deals, rating, average reply).
+ *    and the fastest‑to‑reply ranking over the same period.
+ *  - `reports.view_self` (agents): their own figures for a period, and their all‑time figures in this
+ *    organization from `reports/my-stats/` (leads by status and source, listings, closed deals, rating, reply).
+ *  - Everyone: the chosen period's trend (`series` of the performance report, backend s50 — FBG-135) by day,
+ *    week or month, for the figure chosen (`?interval=`, `?metric=`), as a chart or a table.
  *
  * Period and "compare with the period before" are in the address (`range`/`from`/`to`, `compare=1`); the
  * period shown is the one the backend answered for, in the organization's time zone. Replaces the legacy
@@ -33,22 +35,26 @@ import { toApiError } from "@/lib/api/errors";
 import { formatNumber, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
+import type { UseQueryResult } from "@tanstack/react-query";
 import {
+  INTERVALS,
   LEAD_SOURCES,
   LEAD_STATUSES,
-  TREND_PERIODS,
+  SERIES_METRICS,
   ordered,
-  useLeadTrend,
+  readInterval,
+  readMetric,
   useLeaderboard,
   useMyStats,
   usePerformance,
+  type Interval,
   type PerfFigures,
   type PerfRow,
-  type TrendPeriod,
+  type PerformanceReport,
 } from "./api";
 import { Breakdown, TrendChart, type ChartPoint } from "./Chart";
 import { RangeBar, useFormatRange, useRangeState, useSetParams } from "./RangeBar";
-import { change, rangeDays } from "./range";
+import { change, rangeDays, type DayRange } from "./range";
 
 export function PerformancePage({ orgId }: { orgId: string }) {
   const t = useTranslations("analytics");
@@ -95,7 +101,8 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
   const agent = team && rawAgent && /^\d+$/.test(rawAgent) ? Number(rawAgent) : null;
   const personal = orgId === "me";
 
-  const perf = usePerformance(orgId, state.range, agent, !personal);
+  const interval = readInterval(search.get("interval"), state.range);
+  const perf = usePerformance(orgId, state.range, agent, !personal, interval);
   const prev = usePerformance(orgId, state.previous, agent, !personal && state.compare);
   const comparison = t("vsPrevious", { days: rangeDays(state.range) });
   const drilled = agent != null ? perf.data?.agents.find((a) => a.agent_id === agent) : undefined;
@@ -128,7 +135,7 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
 
       {agent != null && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" size="sm" icon={<ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />} onClick={() => setParams({ agent: null })}>
+          <Button variant="secondary" size="sm" icon={<ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />} onClick={() => setParams({ agent: null }, { scroll: true })}>
             {t("agent.back")}
           </Button>
           {drilled && <h2 className="text-lg font-semibold text-default">{t("agent.heading", { name: drilled.name })}</h2>}
@@ -148,11 +155,12 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
       )}
 
       {team && agent == null && !personal && (
-        <AgentTable rows={perf.data?.agents} loading={perf.isPending} failed={perf.isError} onOpen={(id) => setParams({ agent: String(id) })} />
+        <AgentTable rows={perf.data?.agents} loading={perf.isPending} failed={perf.isError} onOpen={(id) => setParams({ agent: String(id) }, { scroll: true })} />
       )}
 
-      {agent == null && (team ? <OrgTrend orgId={orgId} /> : <SelfAllTime orgId={orgId} />)}
-      {team && agent == null && <Leaderboard orgId={orgId} />}
+      {!personal && !(agent != null && perf.data && !drilled) && <PeriodTrend perf={perf} interval={interval} />}
+      {agent == null && !team && <SelfAllTime orgId={orgId} />}
+      {team && agent == null && !personal && <Leaderboard orgId={orgId} range={state.range} />}
     </div>
   );
 }
@@ -277,67 +285,61 @@ function AgentTable({ rows, loading, failed, onOpen }: { rows?: PerfRow[]; loadi
 
 /* ── trends ───────────────────────────────────────────────────────────────── */
 
-/** Week starts (YYYY-MM-DD) or months (YYYY-MM) in the reader's language. */
-function usePeriodLabel() {
+/** A bucket's first day (YYYY-MM-DD) as a day, a week or a month in the reader's language. */
+function useBucketLabel() {
   const t = useTranslations("analytics.trend");
   const locale = useLocale();
-  return (p: string, kind: TrendPeriod) => {
+  return (p: string, kind: Interval) => {
     const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(p);
     if (!m) return p;
     const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3] ?? 1)));
-    if (kind === "monthly") return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(d);
-    return t("weekOf", { day: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(d) });
+    const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(d);
+    if (kind === "month") return fmt({ month: "short", year: "numeric" });
+    if (kind === "week") return t("weekOf", { day: fmt({ day: "numeric", month: "short" }) });
+    return fmt({ day: "numeric", month: "short" });
   };
 }
 
-function useTrendPeriod(): [TrendPeriod, (p: string) => void] {
+/** The chosen period's trend from the performance report's `series` (FBG-135). */
+function PeriodTrend({ perf, interval }: { perf: UseQueryResult<PerformanceReport>; interval: Interval }) {
+  const t = useTranslations("analytics.trend");
   const search = useSearchParams();
   const setParams = useSetParams();
-  const period: TrendPeriod = search.get("trend") === "monthly" ? "monthly" : "weekly";
-  return [period, (p) => setParams({ trend: p === "monthly" ? "monthly" : null })];
-}
-
-function TrendPicker({ value, onChange }: { value: TrendPeriod; onChange: (p: string) => void }) {
-  const t = useTranslations("analytics.trend");
-  return (
-    <Select
-      aria-label={t("by")}
-      value={value}
-      onValueChange={onChange}
-      options={TREND_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
-      className="w-36"
-    />
+  const label = useBucketLabel();
+  const metric = readMetric(search.get("metric"));
+  if (perf.isPending) return <Skeleton className="h-64 w-full" />;
+  if (perf.isError) return null; // the figures above already say what went wrong
+  const series = perf.data.series;
+  if (!series) return null; // an older backend without `series`
+  const kind = perf.data.interval ?? interval;
+  const rows: ChartPoint[] = series.map((p) => ({ key: p.period, label: label(p.period, kind), value: p[metric] }));
+  const pickers = (
+    <div className="flex flex-wrap gap-2">
+      <Select
+        aria-label={t("figure")}
+        value={metric}
+        onValueChange={(v) => setParams({ metric: v === "enquiries" ? null : v })}
+        options={SERIES_METRICS.map((k) => ({ value: k, label: t(`metric.${k}`) }))}
+        className="w-48"
+      />
+      <Select
+        aria-label={t("by")}
+        value={kind}
+        onValueChange={(v) => setParams({ interval: v })}
+        options={INTERVALS.map((k) => ({ value: k, label: t(`interval.${k}`) }))}
+        className="w-32"
+      />
+    </div>
   );
-}
-
-function LeadTrendCard({ title, description, points, kind, loading, error, onRetry, picker, level }: {
-  title: string; description: string; points?: Array<{ period: string; count: number }>; kind: TrendPeriod; loading: boolean; error: unknown; onRetry: () => void; picker: ReactNode; level?: 2 | 3;
-}) {
-  const t = useTranslations("analytics.trend");
-  const label = usePeriodLabel();
-  if (loading) return <Skeleton className="h-64 w-full" />;
-  if (error) return <ErrorState error={error} onRetry={onRetry} />;
-  const rows: ChartPoint[] = (points ?? []).map((p) => ({ key: p.period, label: label(p.period, kind), value: p.count }));
   return (
-    <TrendChart title={title} description={description} valueLabel={t("newLeads")} periodLabel={t(`column.${kind}`)} points={rows} empty={t("empty")} actions={picker} level={level} />
-  );
-}
-
-function OrgTrend({ orgId }: { orgId: string }) {
-  const t = useTranslations("analytics.trend");
-  const [period, setPeriod] = useTrendPeriod();
-  const q = useLeadTrend(orgId, period, orgId !== "me");
-  if (orgId === "me") return null;
-  return (
-    <LeadTrendCard
-      title={t("orgTitle")}
-      description={t(`window.${period}`)}
-      points={q.data?.trend}
-      kind={period}
-      loading={q.isPending}
-      error={q.error}
-      onRetry={() => void q.refetch()}
-      picker={<TrendPicker value={period} onChange={setPeriod} />}
+    <TrendChart
+      title={t("title", { figure: t(`metric.${metric}`) })}
+      description={t("help")}
+      valueLabel={t(`metric.${metric}`)}
+      periodLabel={t(`column.${kind}`)}
+      points={rows}
+      empty={t("empty")}
+      actions={pickers}
     />
   );
 }
@@ -346,13 +348,11 @@ function OrgTrend({ orgId }: { orgId: string }) {
 
 function SelfAllTime({ orgId }: { orgId: string }) {
   const t = useTranslations("analytics.self");
-  const tt = useTranslations("analytics.trend");
   const tStatus = useTranslations("lead.status");
   const tSource = useTranslations("leadList.source");
   const f = useFigures();
-  const [period, setPeriod] = useTrendPeriod();
   const { data: session } = useSession();
-  const q = useMyStats(orgId, period, !!session?.hasAgentProfile);
+  const q = useMyStats(orgId, !!session?.hasAgentProfile);
   if (!session?.hasAgentProfile) return null;
   const label = (group: "status" | "source", key: string) => {
     const tr = group === "status" ? tStatus : tSource;
@@ -378,23 +378,14 @@ function SelfAllTime({ orgId }: { orgId: string }) {
             <StatTile label={t("listings")} value={f.n(q.data.total_listings)} hint={t("dealsHint", { n: q.data.closed_deals, rating: f.n(q.data.rating, 1) })} />
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <LeadTrendCard
-              title={tt("selfTitle")}
-              description={tt(`window.${period}`)}
-              points={q.data.trend}
-              kind={period}
-              loading={false}
-              error={null}
-              onRetry={() => void q.refetch()}
-              picker={<TrendPicker value={period} onChange={setPeriod} />}
-              level={3}
-            />
-            <Card className="min-w-0 space-y-4 p-4">
+            <Card className="min-w-0 p-4">
               <Breakdown
                 caption={t("byStatus")}
                 rows={ordered(q.data.by_status as Record<string, number>, LEAD_STATUSES).map((r) => ({ ...r, label: label("status", r.key) }))}
                 empty={t("none")}
               />
+            </Card>
+            <Card className="min-w-0 p-4">
               <Breakdown
                 caption={t("bySource")}
                 rows={ordered(q.data.by_source as Record<string, number>, LEAD_SOURCES).map((r) => ({ ...r, label: label("source", r.key) }))}
@@ -410,10 +401,10 @@ function SelfAllTime({ orgId }: { orgId: string }) {
 
 /* ── leaderboard ──────────────────────────────────────────────────────────── */
 
-function Leaderboard({ orgId }: { orgId: string }) {
+function Leaderboard({ orgId, range }: { orgId: string; range: DayRange }) {
   const t = useTranslations("analytics.leaderboard");
   const f = useFigures();
-  const q = useLeaderboard(orgId, orgId !== "me");
+  const q = useLeaderboard(orgId, range, orgId !== "me");
   if (orgId === "me") return null;
   return (
     <Card>
