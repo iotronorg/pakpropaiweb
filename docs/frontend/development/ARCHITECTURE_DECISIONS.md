@@ -505,3 +505,12 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** no text box until a backend endpoint exists (loses the screen's main input); sending the words as `keywords` (a listing must contain all of them, so nearly always nothing).
 - **Consequences:** it reads common phrasings, not any sentence. When FBG‑147 is closed, `describe()` is the one place to replace.
 - **Modules:** `src/features/listing-search/*`
+
+## FE‑ADR‑070 · One comparison table for the public page and the workspace
+
+- **Date:** 2026‑12‑10 (session 59, FE‑AI‑004)
+- **Context:** the public comparison (server‑rendered) and the workspace one show the same backend answer; the workspace also links AI sentences to cells.
+- **Decision:** `features/compare/table.tsx` (rows and table, no server or browser code; translators passed in) and `facts.ts` serve both. Every cell has an id (`cell-<row>-<listing>`). The narrative's letters are turned into listing ids on arrival; if they don't match the columns shown, the text isn't shown (a listing came or went).
+- **Also:** the AI is asked only on a press, never on opening the page: each answer is a paid model call (30 an hour).
+- **Alternatives:** a second table for the workspace (two places to keep the same).
+- **Modules:** `src/features/compare/*`, `src/features/listing-compare/*`

@@ -1,0 +1,1 @@
+export { CompareListingsPage } from "./CompareListingsPage";

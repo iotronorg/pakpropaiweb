@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 58; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 59; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1159,3 +1159,17 @@ Backend `pakpropai` @ `6b40a04`. Start: `c035365`, tree clean.
 | Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=4` | 1147 passed, 1 skipped, **5 failed** (10.8 min): pages still loading at the 15 s limit (`leads/42`, `listings`, three console pages), none on the new page. Rerun on the same build, five times in all three projects with 2 workers: ✔ 90/90 — intermittent under 4 workers, as in session 57; cause not found |
 | Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id | ✔ owner's own containers untouched |
 | Not covered | — | More than one page of results and copies of a listing live (mocks only); a market with map data (`near`); Arabic and Urdu wording read by a native speaker |
+
+### Session 59 — FE‑AI‑004 Compare listings (SCR‑ORG‑067)
+
+Backend `pakpropai` @ `6b40a04`. Start: `82b0ae9`, tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 92 suites, 1050/1050 (`compare-listings` new; `find-listings` +1) |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| Live UI, real backend | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45, `seed_staging --market all`) plus `fecheck-llm`, a fake OpenAI‑compatible model (`AI_PROVIDER_ORDER=openai`, `AI_OPENAI_BASE_URL`); `live2.mjs` (scratchpad) | ✔ 11/11 in the last run: ticks, table, narrative (the backend refused the fake "bargain" sentence), cell focus, differences, Back, 404, ur/ar at 375 px. The first run failed on the lost‑tick bug |
+| Role suites, real backend (subset) | `E2E_ROLES=1 … npx playwright test -g "signs in\|find listings\|compare listings"` | ✔ 34/34 (8 new). The full role suite was not run |
+| Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=2` | 1164 passed, 1 skipped, **1 failed** (13.3 min): `/admin/organizations/:org` when not found, rtl, still loading at the time limit; nothing on the new page. Rerun five times in all three projects: ✔ 15/15 — the intermittent loading timeout of sessions 57 and 58; cause not found |
+| Teardown | `docker rm -f` the four `fecheck-*`; dev server stopped by process id | ✔ owner's own containers untouched |
+| Not covered | — | A real model's writing; the 429/503/flag‑off answers live (mocks only); four listings or photos live; Arabic and Urdu wording read by a native speaker |

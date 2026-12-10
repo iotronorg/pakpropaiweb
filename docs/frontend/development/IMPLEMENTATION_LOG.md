@@ -763,3 +763,11 @@ Meaningful implementation changes, newest last.
 - **Bugs found while testing live and fixed:** an amenity name with a hyphen ("Built‑in wardrobes") crashed the page; only one of two kinds of unsupported request was explained; "wider area" kept leftovers of the place name; a price chip read in the wrong order in Urdu.
 - **Architecture:** FE‑ADR‑069. **Gaps:** FBG‑147, FBG‑148 (KI‑FE‑162…163).
 - **Files:** see SESSION_HISTORY session 58. **Verification:** TESTING_STATUS session 58.
+
+## 2026‑12‑10 · Session 59 · FE‑AI‑004 Compare listings (SCR‑ORG‑067)
+
+- **Feature:** tick up to four results on Find listings (a bar counts them), then `/w/[orgId]/listings/compare?ids=`: facts side by side, "Only what differs", running costs, remove or add a listing, share the public link. "Write a comparison" shows the AI's sentences; each one's sources focus and light up the cell; what some listers didn't state and how many sentences the backend refused are said.
+- **API integration:** `GET compare/`, `GET compare/narrative/` (off, paused, unavailable and over‑the‑limit answers explained; the table always stays).
+- **Refactor:** the public comparison's table moved to shared files (FE‑ADR‑070); its columns are now equal width, otherwise unchanged (its tests pass).
+- **Bugs found while testing live and fixed:** a tick taken from the URL alone flickered and a quick second one could be lost; estimated costs were listed as not stated by the lister; English tax notes ran right‑to‑left.
+- **Gaps:** FBG‑149 (KI‑FE‑164). **Files:** SESSION_HISTORY session 59. **Verification:** TESTING_STATUS session 59.

@@ -150,8 +150,8 @@
 | Listing performance | SCR‑ORG‑062/082 | `reports/listing-performance/` | GET | `?listing=<id>` → `totals` (impressions, detail_views, saves, enquiries + rates) and `daily[]`; default last 30 local days | Ready | FBG‑030 closed (session 6) |
 | Price context | SCR‑ORG‑062 | `price-context/` | GET | quartiles, N, spread, confidence, provenance, disclaimer | Ready | — |
 | Investment | SCR‑ORG‑062, SCR‑PUB‑018 | `investment/calculate/`, `investment/commentary/` | POST | figures with formulas and sourced assumptions; commentary flag‑gated | Ready / commentary Frozen‑by‑flag | — |
-| Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | — |
-| Compare narrative | SCR‑ORG‑067 | `compare/narrative/` | GET | sentences with cell citations, unknowns | Ready (flag on, 30/h) | — |
+| Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | **used s59** |
+| Compare narrative | SCR‑ORG‑067 | `compare/narrative/` | GET | sentences with cell citations, unknowns | Ready (flag on, 30/h) | **used s59** |
 | Compare (legacy) | — | `properties/compare/` | GET | agent‑only | Legacy | Use `compare/` |
 | Listing search | SCR‑ORG‑068 | `search/` | POST | criteria (text is refused, FBG‑147) · **used s58** → `{results:[{listing, match_score, reasons, tradeoffs, sponsored, also_listed, also_listed_count}], total, next_cursor, sort, facets?}`; 422 `location.ambiguous` with candidates | Ready | — |
 | Market trends | SCR‑ADM‑044 | `properties/market-trends/` | GET | asking‑price trend (label required) | Ready | — |

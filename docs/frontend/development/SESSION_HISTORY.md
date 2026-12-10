@@ -1590,3 +1590,15 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑AI‑003 complete; nothing half‑built. Uncommitted: session 58 (owner commits).
 
 **Next session starts with:** FE‑AI‑004 Compare listings in the workspace (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 59 — 2026‑12‑10 — FE‑AI‑004 Compare listings (SCR‑ORG‑067)
+
+- **Objective:** FE‑AI‑004 (the owner asked for it).
+- **Starting state:** branch `development` @ `82b0ae9` (owner committed s58), tree clean. Backend `6b40a04`.
+- **Completed:** FE‑AI‑004 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/listing-compare/{CompareListingsPage.tsx,api.ts,selection.ts,index.ts}`, `src/features/compare/{facts.ts,table.tsx}`, `src/app/w/[orgId]/listings/compare/page.tsx`, `src/__tests__/compare-listings.test.tsx`, `tests/smoke/compare-listings.spec.ts`.
+- **Files modified:** `src/features/compare/{ComparePage.tsx,data.ts}`, `src/features/listing-search/FindListingsPage.tsx`, `src/__tests__/find-listings.test.tsx`, `src/messages/{en,ar,ur}.json` (`listingCompare`, `listingSearch.card.compare`), `tests/support/routes.ts`, `tests/roles/roles.spec.ts`.
+- **Tests:** TESTING_STATUS session 59. **Decisions:** FE‑ADR‑070.
+- **Stopped at:** FE‑AI‑004 complete; nothing half‑built. Isolated stack removed, dev server stopped. Uncommitted: session 59 (owner commits).
+
+**Next session starts with:** FE‑AI‑005 Investment tab.

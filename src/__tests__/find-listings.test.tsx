@@ -228,4 +228,36 @@ describe("FindListingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?min_price=50&max_price=100&verified=1&words=corner", { scroll: false }));
   });
+
+  it("chooses listings to compare: kept in the address, four at most", async () => {
+    const hits = [1, 2, 3, 4, 5].map((n) => ({ ...HIT, also_listed: [], also_listed_count: 0, listing: { ...HIT.listing, id: `aaaaaaaa-0000-4000-8000-00000000000${n}`, title: `House ${n}` } }));
+    const id = (n: number) => hits[n - 1].listing.id;
+    const replace = jest.spyOn(window.history, "replaceState").mockImplementation(() => undefined);
+    const one = show("beds=2", () => answer({ results: hits, total: 5 }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /House 1/ }));
+    expect(replace).toHaveBeenLastCalledWith(null, "", `/w/org/listings/search?beds=2&compare=${id(1)}`);
+    expect(screen.getByRole("checkbox", { name: /House 1/ })).toBeChecked();
+    expect(screen.getByText(/Choose at least one more/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Compare" })).toBeNull();
+    // What's typed in the form stays.
+    fireEvent.change(screen.getByLabelText("Min price"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /House 2/ }));
+    expect(replace).toHaveBeenLastCalledWith(null, "", expect.stringContaining(`compare=${id(1)},${id(2)}`));
+    expect(screen.getByLabelText("Min price")).toHaveValue("50");
+    one.unmount();
+
+    const { container } = show(`beds=2&compare=${[1, 2, 3, 4].map(id).join(",")},nope`, () => answer({ results: hits, total: 5 }));
+    expect(await screen.findByRole("checkbox", { name: /House 5/ })).toBeDisabled();
+    expect(screen.getByText("4 of 4 chosen")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Compare" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings/compare?ids=${[1, 2, 3, 4].map(id).join(",")}`);
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(screen.getByRole("checkbox", { name: /House 2/ }));
+    expect(replace).toHaveBeenLastCalledWith(null, "", expect.stringContaining(`compare=${[1, 3, 4].map(id).join(",")}`));
+    // A changed search keeps them.
+    fireEvent.click(screen.getByRole("button", { name: /^Remove: 2/ }));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining(`?compare=${[1, 3, 4].map(id).join(",")}`), { scroll: false });
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(replace).toHaveBeenLastCalledWith(null, "", "/w/org/listings/search?beds=2");
+    replace.mockRestore();
+  });
 });

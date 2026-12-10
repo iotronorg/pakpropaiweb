@@ -8,14 +8,15 @@
  *  - Results are live listings of the organization's market from every lister, best match first, with why each fits
  *    and what doesn't; copies of one property are shown once. They open the public listing page.
  *  - Nothing found: what to drop, with how many listings that gives. A place name with several meanings: choose.
+ *  - Choose 2–4 to compare (FE-AI-004): the choice is in the URL (`?compare=`), so it outlives a changed search.
  *  - "Add to the lead's matches" and the photos have no API (FBG-148).
  */
 import { AlertCircle, Check, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Choice";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -27,6 +28,8 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
+import { MAX_IDS, MIN_IDS } from "@/features/compare/facts";
+import { comparePath, readSelection } from "@/features/listing-compare/selection";
 import { useListingTaxonomy, useLocationSearch } from "@/features/listings/api";
 import { placeTrail } from "@/features/listings/ListingFormSections";
 import { ListingsNoAccess } from "@/features/listings/ListingsPage";
@@ -65,13 +68,23 @@ function FindListings({ orgId }: { orgId: string }) {
   const params = useSearchParams();
   const market = useOrgMarket(orgId);
   const taxonomy = useListingTaxonomy(market.code, locale).data;
-  const search = useMemo(() => parseSearch(new URLSearchParams(params.toString())), [params]);
+  // Kept here and copied to the address, which follows too late for two quick ticks.
+  const [chosen, setChosen] = useState(() => readSelection(params.get("compare")));
+  // Choosing a listing must not look like a new search (it would reset the form).
+  const searchKey = searchToQuery(parseSearch(new URLSearchParams(params.toString())));
+  const search = useMemo(() => parseSearch(new URLSearchParams(searchKey)), [searchKey]);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  const go = (next: ListingSearch) => {
-    const qs = searchToQuery(next);
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  const address = (next: ListingSearch, ids: string[]) => {
+    const qs = [searchToQuery(next), ids.length && `compare=${ids.join(",")}`].filter(Boolean).join("&");
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+  const go = (next: ListingSearch) => router.push(address(next, chosen), { scroll: false });
+  // Not a navigation: nothing to load, and Back shouldn't step through ticks.
+  const choose = (ids: string[]) => {
+    setChosen(ids);
+    window.history.replaceState(null, "", address(search, ids));
   };
   /** The button pressed goes away (a chip, a suggestion): keep the keyboard's place. */
   const goFromResults = (next: ListingSearch) => {
@@ -94,13 +107,38 @@ function FindListings({ orgId }: { orgId: string }) {
       <DescribeBox market={market} taxonomy={taxonomy} onSearch={go} />
       <CriteriaForm search={search} market={market} taxonomy={taxonomy} onSearch={go} />
       {searching ? (
-        <Results orgId={orgId} search={search} market={market} taxonomy={taxonomy} headingRef={resultsRef} onSearch={goFromResults} onSort={(sort) => go({ ...search, sort })} />
+        <Results orgId={orgId} search={search} market={market} taxonomy={taxonomy} headingRef={resultsRef} chosen={chosen} onChoose={choose} onSearch={goFromResults} onSort={(sort) => go({ ...search, sort })} />
       ) : (
         <Card>
           <EmptyState icon={<Search />} title={t("start.title")} description={t("start.body")} />
         </Card>
       )}
+      {chosen.length > 0 && <CompareBar orgId={orgId} ids={chosen} onClear={() => (titleRef.current?.focus({ preventScroll: true }), choose([]))} />}
     </div>
+  );
+}
+
+function CompareBar({ orgId, ids, onClear }: { orgId: string; ids: string[]; onClear: () => void }) {
+  const t = useTranslations("listingCompare.bar");
+  return (
+    <section
+      aria-label={t("label")}
+      className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-default bg-surface px-4 py-3 md:bottom-4 md:mx-0 md:rounded-card md:border md:shadow-sm"
+    >
+      <p role="status" className="text-sm text-default">
+        {ids.length < MIN_IDS ? t("oneMore") : t("count", { count: ids.length, max: MAX_IDS })}
+      </p>
+      <div className="flex gap-2">
+        <Button variant="ghost" onClick={onClear}>
+          {t("clear")}
+        </Button>
+        {ids.length >= MIN_IDS && (
+          <Link href={comparePath(orgId, ids)} className={buttonClasses("primary")}>
+            {t("compare")}
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -359,6 +397,8 @@ function Results({
   market,
   taxonomy,
   headingRef,
+  chosen,
+  onChoose,
   onSearch,
   onSort,
 }: {
@@ -367,6 +407,8 @@ function Results({
   market: MarketConfig;
   taxonomy: Taxonomy;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
+  chosen: string[];
+  onChoose: (ids: string[]) => void;
   onSearch: (s: ListingSearch) => void;
   onSort: (sort: SearchSort) => void;
 }) {
@@ -455,7 +497,19 @@ function Results({
           <ul aria-label={t("results.title")} className="space-y-3">
             {hits.map((h) => (
               <li key={h.listing.id}>
-                <ResultCard hit={h} search={search} taxonomy={taxonomy} locale={locale} />
+                <ResultCard hit={h} search={search} taxonomy={taxonomy} locale={locale}>
+                  <Checkbox
+                    label={
+                      <>
+                        {t("card.compare")}
+                        <span className="sr-only">: {h.listing.title}</span>
+                      </>
+                    }
+                    checked={chosen.includes(h.listing.id)}
+                    disabled={chosen.length >= MAX_IDS && !chosen.includes(h.listing.id)}
+                    onChange={(e) => onChoose(e.target.checked ? [...chosen, h.listing.id] : chosen.filter((x) => x !== h.listing.id))}
+                  />
+                </ResultCard>
               </li>
             ))}
           </ul>
@@ -507,7 +561,7 @@ function NoResults({ search, first, onSearch }: { search: ListingSearch; first: 
   );
 }
 
-function ResultCard({ hit, search, taxonomy, locale }: { hit: SearchHit; search: ListingSearch; taxonomy: Taxonomy; locale: AppLocale }) {
+function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHit; search: ListingSearch; taxonomy: Taxonomy; locale: AppLocale; children: ReactNode }) {
   const t = useTranslations("listingSearch");
   const l = useTranslations("listings");
   const p = hit.listing;
@@ -578,7 +632,10 @@ function ResultCard({ hit, search, taxonomy, locale }: { hit: SearchHit; search:
         <p className="text-xs text-subtle">
           <bdi>{p.ref_no}</bdi>
         </p>
-        <ShareButton title={p.title} path={`/listings/${encodeURIComponent(p.id)}`} />
+        <div className="flex flex-wrap items-center gap-4">
+          {children}
+          <ShareButton title={p.title} path={`/listings/${encodeURIComponent(p.id)}`} />
+        </div>
       </div>
       {hit.also_listed_count > 0 && (
         <details className="border-t border-default pt-3 text-sm">

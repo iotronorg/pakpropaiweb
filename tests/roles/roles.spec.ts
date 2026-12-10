@@ -156,6 +156,15 @@ for (const role of ROLES) {
         await expect(page.getByRole("heading", { name: SEED.agentListing })).toHaveCount(0);
       });
 
+      // FE-AI-004: so can compare what it found.
+      test("compare listings opens, and a listing found can be chosen", async ({ page }) => {
+        await expectOpens(page, `${W}/listings/search?place=Lahore`, [en.listings.noAccess.title]);
+        await page.getByRole("checkbox", { name: new RegExp(SEED.privateListing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).check();
+        await expect(page).toHaveURL(/compare=/);
+        await expectOpens(page, `${W}/listings/compare`, [en.listings.noAccess.title]);
+        await expect(page.getByText(en.listingCompare.start.title)).toBeVisible();
+      });
+
       test("listings show the organization's listings", async ({ page }) => {
         await expectOpens(page, `${W}/listings`, []);
         await expect(page.getByText(SEED.agentListing).first()).toBeVisible();

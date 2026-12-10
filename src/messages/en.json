@@ -7587,7 +7587,8 @@
       "baths": "{count, plural, one {# bathroom} other {# bathrooms}}",
       "why": "Why it fits",
       "alsoListed": "{count, plural, one {Also listed by # other lister} other {Also listed by # other listers}}",
-      "otherLister": "Another lister"
+      "otherLister": "Another lister",
+      "compare": "Compare"
     },
     "reason": {
       "withinBudget": "Within the budget",
@@ -7604,6 +7605,55 @@
       "underOffer": "Already under offer",
       "priceOnRequest": "Price on request",
       "areaText": "Area as the lister wrote it, not matched on our map"
+    }
+  },
+  "listingCompare": {
+    "back": "Find listings",
+    "title": "Compare listings",
+    "subtitle": "Two to four listings side by side, as each lister described them.",
+    "find": "Find listings",
+    "add": "Add a listing",
+    "letter": "Listing {letter}",
+    "remove": "Remove from the comparison: {title}",
+    "onlyDifferent": "Only what differs",
+    "noDifference": "These listings say the same about everything in the table.",
+    "start": {
+      "title": "Choose listings to compare",
+      "body": "Tick two to four listings on the search page, then press Compare."
+    },
+    "gone": {
+      "title": "These listings can't be compared any more",
+      "body": "Fewer than two of them are still available."
+    },
+    "bar": {
+      "label": "Listings to compare",
+      "oneMore": "1 chosen. Choose at least one more to compare.",
+      "count": "{count} of {max} chosen",
+      "clear": "Clear",
+      "compare": "Compare"
+    },
+    "ai": {
+      "chip": "AI",
+      "title": "Written comparison",
+      "intro": "A few neutral sentences about the differences, written only from the table below.",
+      "check": "Written from the table below, in English. Check the details with the listers.",
+      "write": "Write a comparison",
+      "again": "Write again",
+      "working": "Writing…",
+      "done": "The comparison is written.",
+      "sources": "Where this comes from",
+      "cell": "{letter} · {row}",
+      "nothing": "The AI wrote nothing that the table supports. You can try again.",
+      "unknowns": "Not stated by every lister",
+      "unknown": "{row}: not stated for {listings}",
+      "leftOut": "{count, plural, one {# sentence was left out because the table doesn't support it.} other {# sentences were left out because the table doesn't support them.}}",
+      "stale": "The listings changed since this page opened.",
+      "reload": "Reload",
+      "off": "Written comparisons are turned off on the platform.",
+      "throttled": "You've asked for many comparisons in the last hour.",
+      "retryIn": "Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "paused": "The AI is paused right now. Try again later.",
+      "unavailable": "The AI isn't available right now. Try again later."
     }
   }
 }
