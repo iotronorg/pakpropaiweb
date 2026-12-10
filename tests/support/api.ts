@@ -50,6 +50,13 @@ const DEFAULTS: Record<string, unknown> = {
   },
   "reports/leads/": { total: 0, avg_score: 0, hot_leads: 0, by_status: {}, by_intent: {}, by_source: {}, trend: [] },
   "reports/leaderboard/": [],
+  "reports/funnel/": { stages: [], total_leads: 0, overall_conversion: 0 },
+  "reports/deals/": { total_locks: 0, completed: 0, expired: 0, disputed: 0, avg_confirm_hours: null, by_status: {}, by_gateway: {} },
+  "reports/properties/": { total: 0, avg_ai_score: 0, installment_available: 0, by_type: {}, by_legal_status: {}, by_risk_level: {}, by_city: {} },
+  "reports/listing-performance/": {
+    from: "2026-11-11", to: "2026-12-10", timezone: "Asia/Karachi", count: 0, limit: 25, offset: 0, sort: "impressions", listings: [],
+    totals: { impressions: 0, detail_views: 0, saves: 0, enquiries: 0, view_rate_pct: null, save_rate_pct: null, enquiry_rate_pct: null },
+  },
   "organizations/me/ai-stats/": {
     summary: { total_leads: 0, hot_leads: 0, routing_queue: 0, agent_assigned: 0, qualified_leads: 0, new_this_week: 0, leads_with_convos: 0, chat_success_rate: 0 },
     recent_conversations: [],

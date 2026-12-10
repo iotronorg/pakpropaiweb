@@ -9,6 +9,12 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 53: FE‑ANL‑003 Funnel and listing performance
+
+- Screen inventory: SCR‑ORG‑081 and SCR‑ORG‑082 built. API map: `reports/funnel/`, `reports/listing-performance/` used.
+- Gap analysis v1.27: **FBG‑137** (funnel all time, fixed stages, not nested) and **FBG‑138** (listing performance "own" scope not limited to the organization), both P3.
+- Trackers: FE‑ANL‑003 completed; KI‑FE‑146 decided; KI‑FE‑149…151 added.
+
 ## 2026-12-10 — Frontend session 52: backend session 50 adopted
 
 - Gap analysis v1.26: FBG‑126…133 and 135 adopted (FE‑ADMIN‑021, FE‑ANL‑008); **FBG‑136** added (P3: no "not linked to a request" filter on `verification/documents/`).

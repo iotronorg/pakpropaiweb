@@ -706,3 +706,14 @@ Meaningful implementation changes, newest last.
 - **Gaps:** new FBG‑136 (no "unlinked" filter on documents — KI‑FE‑148). KI‑FE‑147 (PDF link and an expired access cookie).
 - **Files:** see SESSION_HISTORY session 52.
 - **Verification:** TESTING_STATUS session 52.
+
+## 2026‑12‑10 · Session 53 · FE‑ANL‑003 Funnel (SCR‑ORG‑081) and listing performance (SCR‑ORG‑082)
+
+- **Feature:** `/w/[orgId]/analytics/funnel` — the backend's six funnel stages in words with counts and share of all leads, the organization's leads by status, intent and source, and its token deals; `/w/[orgId]/analytics/listings` — per‑listing impressions, opens, saves and enquiries for a period with rates, server sort and paging, a link to each listing's Insights tab, and (report readers) the active listings by type, verification and city. Tabs Performance · Funnel · Listings on all three screens.
+- **Architecture:** same module (`features/analytics`, FE‑ADR‑064); `AnalyticsNav` (route tabs by capability, period carried in the links); `useFigures` shared in `figures.ts`. No new ADR (follows FE‑ADR‑064).
+- **API integration:** generated `reportsFunnelRetrieve` (`SalesFunnel`, read field by field — `readFunnel`), `reportsLeadsRetrieve`, `reportsDealsRetrieve`, `reportsPropertiesRetrieve`, `reportsListingPerformanceRetrieve` (`ListingPerformanceReport`, `limit=25`, `offset`). Keys under `['org', orgId, 'reports', …]`.
+- **UI/UX:** funnel stage table fits 375 px (bars from `sm` up); stage explanations because the backend's stages aren't nested; rates in the listing Insights tab's words; old page links past the end go to the first page.
+- **Decisions:** KI‑FE‑146 — funnel, leads, deals → Funnel; inventory → Listings; `/organization/analytics` redirects once FE‑ANL‑004 moves the WhatsApp token figures. No per‑row sparkline (KI‑FE‑150).
+- **Gaps:** FBG‑137 (funnel — KI‑FE‑149), FBG‑138 (listing scope — KI‑FE‑151).
+- **Files:** see SESSION_HISTORY session 53.
+- **Verification:** TESTING_STATUS session 53.

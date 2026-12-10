@@ -82,6 +82,8 @@ export type Role = {
   admin?: AdminPage[];
   /** Moderation: "global" (all queues), "market" (listing queue only), or none (refused). */
   moderation?: "global" | "market";
+  /** FE-ANL-003: "org" = `reports.view_org` (funnel, every listing's performance), "self" = `reports.view_self` (own listings only). */
+  reports?: "org" | "self";
 };
 
 const phone = (n: number) => `+9230055501${String(n).padStart(2, "0")}`;
@@ -94,20 +96,20 @@ const ALL_LEADS = { sees: [SEED.agentLead, SEED.freelanceLead, SEED.unassignedLe
 export const ROLES: Role[] = [
   { code: "R-CON", label: "consumer", phone: phone(11), landing: "/client" },
   { code: "R-PSL", label: "private seller", phone: phone(12), landing: "/client" },
-  { code: "R-OWN", label: "owner", phone: phone(1), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
-  { code: "R-OAD", label: "org admin", phone: phone(3), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
-  { code: "R-TMG", label: "team manager", phone: phone(4), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
-  { code: "R-SMG", label: "sales manager", phone: phone(5), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
+  { code: "R-OWN", reports: "org", label: "owner", phone: phone(1), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
+  { code: "R-OAD", reports: "org", label: "org admin", phone: phone(3), landing: W, orgNav: ORG_NAV_ALL, leads: ALL_LEADS },
+  { code: "R-TMG", reports: "org", label: "team manager", phone: phone(4), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
+  { code: "R-SMG", reports: "org", label: "sales manager", phone: phone(5), landing: W, orgNav: MANAGER_NAV, leads: ALL_LEADS },
   { code: "R-CRM", label: "CRM operator", phone: phone(6), landing: W, orgNav: STAFF_NAV, leads: ALL_LEADS },
   {
-    code: "R-AGT", label: "agent", phone: phone(7), landing: W, orgNav: AGENT_NAV,
+    code: "R-AGT", label: "agent", phone: phone(7), landing: W, orgNav: AGENT_NAV, reports: "self",
     leads: { sees: [SEED.agentLead], hidden: [SEED.freelanceLead, SEED.unassignedLead] },
   },
   {
-    code: "R-FRL", label: "freelance agent", phone: phone(8), landing: W, orgNav: AGENT_NAV,
+    code: "R-FRL", label: "freelance agent", phone: phone(8), landing: W, orgNav: AGENT_NAV, reports: "self",
     leads: { sees: [SEED.freelanceLead], hidden: [SEED.agentLead, SEED.unassignedLead] },
   },
-  { code: "R-VWR", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics"] },
+  { code: "R-VWR", reports: "org", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics"] },
   // `/w/me` isn't built: a solo agent still lands on the legacy agent dashboard (workspaces.ts BUILT).
   { code: "R-SOLO", label: "solo agent", phone: phone(10), landing: "/agent" },
   { code: "R-MOD", label: "market moderator", phone: phone(13), landing: "/moderation", moderation: "market" },

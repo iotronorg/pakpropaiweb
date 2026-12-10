@@ -121,6 +121,25 @@ for (const role of ROLES) {
         });
       }
 
+      // FE-ANL-003: the funnel is for report readers; listing performance also for agents, their own listings only.
+      test(`funnel ${role.reports === "org" ? "opens" : "is refused"}`, async ({ page }) => {
+        if (role.reports === "org") {
+          await expectOpens(page, `${W}/analytics/funnel`, [en.analytics.funnel.noAccess.title]);
+          await expect(page.getByRole("table", { name: en.analytics.funnel.stages.caption })).toBeVisible();
+        } else await expectRefused(page, `${W}/analytics/funnel`, en.analytics.funnel.noAccess.title);
+      });
+      test(`listing performance ${role.reports ? "opens with the role's listings" : "is refused"}`, async ({ page }) => {
+        const path = `${W}/analytics/listings`;
+        if (!role.reports) return expectRefused(page, path, en.analytics.listings.noAccess.title);
+        await expectOpens(page, path, [en.analytics.listings.noAccess.title]);
+        const table = page.getByRole("table", { name: en.analytics.listings.table.title });
+        const mine = role.code === "R-FRL" ? SEED.freelanceListing : SEED.agentListing;
+        await expect(table.getByText(mine).first()).toBeVisible();
+        const other = role.code === "R-FRL" ? SEED.agentListing : SEED.freelanceListing;
+        if (role.reports === "org") await expect(table.getByText(other).first()).toBeVisible();
+        else await expect(table.getByText(other)).toHaveCount(0);
+      });
+
       test("listings show the organization's listings", async ({ page }) => {
         await expectOpens(page, `${W}/listings`, []);
         await expect(page.getByText(SEED.agentListing).first()).toBeVisible();

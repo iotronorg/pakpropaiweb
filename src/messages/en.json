@@ -480,6 +480,146 @@
     "chart": {
       "asTable": "Show as table",
       "share": "{n} %"
+    },
+    "nav": {
+      "label": "Analytics",
+      "performance": "Performance",
+      "funnel": "Funnel",
+      "listings": "Listings"
+    },
+    "funnel": {
+      "title": "Funnel",
+      "subtitle": "How the organization's leads move from first contact to a deal.",
+      "noAccess": {
+        "title": "The funnel isn't available to you",
+        "body": "The organization's managers and viewers see the funnel."
+      },
+      "stages": {
+        "title": "Stages",
+        "help": "All time, every lead of the organization; refreshed every few minutes. Each stage counts something of its own, so a later stage can be larger than an earlier one.",
+        "total": "Leads",
+        "overall": "Deals per lead",
+        "overallHint": "Locked or released deals as a share of all leads",
+        "empty": "No leads yet.",
+        "caption": "Funnel stages",
+        "col": {
+          "stage": "Stage",
+          "count": "Count",
+          "share": "Of all leads",
+          "bar": "Share"
+        },
+        "name": {
+          "Discover": "All leads",
+          "Qualify": "Warm or qualified",
+          "Verify": "Past the assistant",
+          "Connect": "With an agent",
+          "Negotiate": "Qualified",
+          "Transact": "Deals"
+        },
+        "about": {
+          "Discover": "Every lead of the organization.",
+          "Qualify": "Leads marked warm or qualified.",
+          "Verify": "Leads no longer waiting in the assistant's queue.",
+          "Connect": "Leads assigned to an agent, or closed.",
+          "Negotiate": "Leads marked qualified.",
+          "Transact": "Token deals locked or released on the organization's listings (counted per deal, not per lead)."
+        }
+      },
+      "leads": {
+        "title": "Leads",
+        "help": "All time.",
+        "total": "Leads",
+        "hot": "Hot leads",
+        "hotHint": "Score 70 or more",
+        "score": "Average score",
+        "scoreHint": "Out of 100",
+        "byStatus": "Leads by status",
+        "byIntent": "Leads by what they want",
+        "bySource": "Leads by source",
+        "none": "Nothing yet.",
+        "unset": "Not set"
+      },
+      "deals": {
+        "title": "Deals",
+        "help": "Token deals on the organization's listings, all time.",
+        "total": "Deals",
+        "completed": "Completed",
+        "completedHint": "Released to the seller",
+        "expired": "Expired",
+        "disputed": "Disputed",
+        "byStatus": "Deals by status",
+        "confirm": "Average time from start to confirmed payment: {time}",
+        "none": "No deals yet.",
+        "status": {
+          "initiated": "Started",
+          "locked": "Locked",
+          "released": "Released",
+          "cancelled": "Cancelled",
+          "disputed": "Disputed",
+          "expired": "Expired"
+        }
+      }
+    },
+    "listings": {
+      "title": "Listing performance",
+      "subtitle": {
+        "team": "How the organization's listings did in search results over a period.",
+        "self": "How your listings did in search results over a period."
+      },
+      "noAccess": {
+        "title": "Listing performance isn't available to you",
+        "body": "Managers, viewers and agents of the organization see listing performance."
+      },
+      "perfTitle": "Listings over the period",
+      "figure": {
+        "impressions": "Shown in results",
+        "detail_views": "Opened",
+        "saves": "Saved",
+        "enquiries": "Enquiries"
+      },
+      "about": {
+        "impressions": "Times shown in search results",
+        "detail_views": "Times the listing was opened",
+        "saves": "Times saved",
+        "enquiries": "Enquiries received"
+      },
+      "table": {
+        "title": "Listings",
+        "count": "{count, plural, =0 {No listings} =1 {1 listing} other {{shown} listings}} with activity or live now",
+        "help": "Listings with activity in the period or live now.",
+        "empty": "No listings with activity in this period."
+      },
+      "sort": "Most",
+      "sortBy": {
+        "impressions": "Shown in results",
+        "detail_views": "Opened",
+        "saves": "Saved",
+        "enquiries": "Enquiries"
+      },
+      "col": {
+        "listing": "Listing",
+        "status": "Status"
+      },
+      "card": "Shown {impressions} · opened {opened} · saved {saves} · enquiries {enquiries}",
+      "open": "{title} — open its insights",
+      "pager": {
+        "label": "Pages",
+        "summary": "Page {page} of {pages}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "inventory": {
+        "title": "Listings now",
+        "help": "The organization's active listings today (not for the period).",
+        "total": "Active listings",
+        "verified": "Verified",
+        "installments": "Offer installments",
+        "byType": "By type",
+        "byLegal": "By verification",
+        "byCity": "By city (top 8)",
+        "none": "No listings yet.",
+        "unset": "Not set"
+      }
     }
   },
   "login": {

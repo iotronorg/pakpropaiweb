@@ -81,3 +81,60 @@ test("an agent sees their own figures and all-time figures", async ({ page: p },
   await expectNoHorizontalScroll(p);
   errors.expectClean();
 });
+
+test("an owner moves to the funnel and to listing performance, sorted by the server", async ({ page: p }, info) => {
+  const errors = watchErrors(p);
+  await signIn(p, {
+    routes: {
+      "reports/funnel/": {
+        stages: [
+          { stage: "Discover", count: 40, conversion: 100 }, { stage: "Qualify", count: 18, conversion: 45 }, { stage: "Verify", count: 30, conversion: 75 },
+          { stage: "Connect", count: 22, conversion: 55 }, { stage: "Negotiate", count: 9, conversion: 22.5 }, { stage: "Transact", count: 3, conversion: 7.5 },
+        ],
+        total_leads: 40,
+        overall_conversion: 7.5,
+      },
+      "reports/leads/": { total: 40, avg_score: 58, hot_leads: 7, by_status: { new: 20, warm: 9 }, by_intent: { buy: 25 }, by_source: { whatsapp: 30 } },
+      "reports/deals/": { total_locks: 5, completed: 3, expired: 1, disputed: 0, avg_confirm_hours: 2.5, by_status: { released: 3, expired: 1, locked: 1 }, by_gateway: {} },
+      "reports/properties/": { total: 14, avg_ai_score: 70, installment_available: 3, by_type: { residential: 10, commercial: 4 }, by_legal_status: { verified: 6 }, by_risk_level: {}, by_city: { Lahore: 9 } },
+    },
+  });
+  const asked: Array<Record<string, string>> = [];
+  await p.route(/\/api\/v1\/reports\/listing-performance\/(\?.*)?$/, (route) => {
+    const q = Object.fromEntries(new URL(route.request().url()).searchParams);
+    asked.push(q);
+    const listing = (n: number, saves: number) => ({
+      listing_id: `00000000-0000-4000-8000-00000000000${n}`, ref_no: `RT-100${n}`, title: `DHA Phase ${n} house with a long descriptive title`, status: "published",
+      impressions: 300 - n, detail_views: 60, saves, enquiries: 3, view_rate_pct: 20, save_rate_pct: 10, enquiry_rate_pct: 5,
+    });
+    const rows = [listing(1, 2), listing(2, 9)];
+    if (q.sort === "saves") rows.reverse();
+    return route.fulfill({ json: { from: q.from, to: q.to, timezone: "Asia/Karachi", count: 2, limit: 25, offset: 0, sort: q.sort, listings: rows, totals: { impressions: 597, detail_views: 120, saves: 11, enquiries: 6, view_rate_pct: 20.1, save_rate_pct: 9.2, enquiry_rate_pct: 5 } } });
+  });
+
+  await p.goto(`/w/${ORG_ID}/analytics`);
+  const nav = p.getByRole("navigation", { name: msg(info, "analytics.nav.label") });
+  await nav.getByRole("link", { name: msg(info, "analytics.nav.funnel") }).click();
+  await expect(p).toHaveURL(/\/analytics\/funnel$/);
+  await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.funnel.title") })).toBeVisible();
+  const stages = p.getByRole("table", { name: msg(info, "analytics.funnel.stages.caption") });
+  await expect(stages.getByRole("rowheader", { name: new RegExp(msg(info, "analytics.funnel.stages.name.Verify")) })).toBeVisible();
+  await expect(p.getByRole("table", { name: msg(info, "analytics.funnel.deals.byStatus") })).toBeVisible();
+  await expectDirection(p, info);
+  await expectNoHorizontalScroll(p);
+
+  await nav.getByRole("link", { name: msg(info, "analytics.nav.listings") }).click();
+  await expect(p).toHaveURL(/\/analytics\/listings$/);
+  await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.listings.title") })).toBeVisible();
+  await expect.poll(() => asked.at(-1)?.sort).toBe("impressions");
+  const open = msg(info, "analytics.listings.open").replace("{title}", "DHA Phase 1 house with a long descriptive title");
+  await expect(p.getByRole("link", { name: open }).first()).toHaveAttribute("href", `/w/${ORG_ID}/listings/00000000-0000-4000-8000-000000000001?tab=insights`);
+  await expect(p.getByRole("table", { name: msg(info, "analytics.listings.inventory.byType") })).toBeVisible();
+  await expectNoHorizontalScroll(p);
+
+  await p.getByRole("combobox", { name: msg(info, "analytics.listings.sort") }).click();
+  await p.getByRole("option", { name: msg(info, "analytics.listings.sortBy.saves") }).click();
+  await expect(p).toHaveURL(/sort=saves/);
+  await expect.poll(() => asked.at(-1)?.sort).toBe("saves");
+  errors.expectClean();
+});

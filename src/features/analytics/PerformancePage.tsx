@@ -14,8 +14,8 @@
  *
  * Period and "compare with the period before" are in the address (`range`/`from`/`to`, `compare=1`); the
  * period shown is the one the backend answered for, in the organization's time zone. Replaces the legacy
- * `/agent/analytics`; `/organization/analytics` stays linked until its funnel, inventory and WhatsApp figures
- * move here (FE-ANL-003/004).
+ * `/agent/analytics`. Funnel, leads and deals moved to the Funnel screen and inventory to Listings (FE-ANL-003);
+ * `/organization/analytics` stays linked for its WhatsApp token figures until FE-ANL-004.
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, BarChart3, Lock } from "lucide-react";
@@ -54,6 +54,8 @@ import {
 } from "./api";
 import { Breakdown, TrendChart, type ChartPoint } from "./Chart";
 import { RangeBar, useFormatRange, useRangeState, useSetParams } from "./RangeBar";
+import { useFigures } from "./figures";
+import { AnalyticsNav } from "./AnalyticsNav";
 import { change, rangeDays, type DayRange } from "./range";
 
 export function PerformancePage({ orgId }: { orgId: string }) {
@@ -69,23 +71,6 @@ export function PerformancePage({ orgId }: { orgId: string }) {
     );
   }
   return <PerformanceScreen orgId={orgId} team={team} />;
-}
-
-/* ── formatting ───────────────────────────────────────────────────────────── */
-
-function useFigures() {
-  const t = useTranslations("analytics");
-  const locale = useLocale() as AppLocale;
-  const n = (v: number | null | undefined, digits = 0) => (v == null ? "—" : formatNumber(v, { locale, maximumFractionDigits: digits }));
-  return {
-    n,
-    pct: (v: number | null | undefined) => (v == null ? "—" : t("unit.pct", { n: n(v, 1) })),
-    /** Minutes as "45 min", "2.5 h" or "3 days". */
-    minutes: (v: number | null | undefined) =>
-      v == null ? "—" : v < 60 ? t("unit.minutes", { n: n(v) }) : v < 48 * 60 ? t("unit.hours", { n: n(v / 60, 1) }) : t("unit.days", { n: n(v / 1440, 1) }),
-    hours: (v: number | null | undefined) => (v == null ? "—" : v < 1 ? t("unit.minutes", { n: n(v * 60) }) : t("unit.hours", { n: n(v, 1) })),
-    rating: (v: number | null | undefined) => (v == null ? "—" : t("unit.rating", { n: n(v, 2) })),
-  };
 }
 
 /* ── screen ───────────────────────────────────────────────────────────────── */
@@ -123,6 +108,7 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
           </Link>
         )}
       </header>
+      <AnalyticsNav orgId={orgId} />
 
       <RangeBar key={`${state.preset}-${state.range.from}-${state.range.to}`} state={state} />
 

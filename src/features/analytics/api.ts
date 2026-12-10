@@ -27,6 +27,18 @@ import {
 } from "@/lib/api/generated/endpoints/reports/reports";
 import type { AgentPersonalStats } from "@/lib/api/generated/model/agentPersonalStats";
 import type { AgentSpeedRow } from "@/lib/api/generated/model/agentSpeedRow";
+import type { DealReport } from "@/lib/api/generated/model/dealReport";
+import type { LeadReport } from "@/lib/api/generated/model/leadReport";
+import type { ListingPerformanceReport } from "@/lib/api/generated/model/listingPerformanceReport";
+import type { PropertyReport } from "@/lib/api/generated/model/propertyReport";
+import type { SalesFunnel } from "@/lib/api/generated/model/salesFunnel";
+import {
+  reportsDealsRetrieve,
+  reportsFunnelRetrieve,
+  reportsLeadsRetrieve,
+  reportsListingPerformanceRetrieve,
+  reportsPropertiesRetrieve,
+} from "@/lib/api/generated/endpoints/reports/reports";
 import { rangeDays, type DayRange } from "./range";
 
 /** Buckets of the period's trend (`interval`). */
@@ -179,4 +191,101 @@ export function ordered(map: Record<string, number> | null | undefined, order: r
   const m = map ?? {};
   const keys = [...order.filter((k) => k in m), ...Object.keys(m).filter((k) => !order.includes(k))];
   return keys.map((key) => ({ key, count: Number(m[key]) || 0 })).filter((r) => r.count > 0);
+}
+
+/* ── FE-ANL-003 Funnel (SCR-ORG-081) and listing performance (SCR-ORG-082) ─────────────────────────────────
+ * Contracts read in `pakpropai@38f8bf6` (backend s50 committed):
+ *
+ *  reports/funnel/        `bi_views.FunnelAnalyticsView` → `analytics_engine.compute_funnel`, report readers
+ *      (`IsOrgReportReader` = owner, org admin, team and sales managers, viewer). **All time**, cached 5 minutes,
+ *      no period. Six fixed stages by name (Discover … Transact), each `count` and `conversion` = percent of
+ *      Discover; the stages count different things (statuses, routing, deals on the organization's listings)
+ *      and are not nested — FBG-137.
+ *  reports/leads/         `LeadReportView`, report readers, all time: totals and counts by status, intent, source.
+ *  reports/deals/         `DealReportView`, report readers, all time: token deals on the organization's listings.
+ *  reports/properties/    `PropertyReportView`, report readers: active listings by type, legal status, city.
+ *  reports/listing-performance/?from&to&sort&limit&offset   `views.ListingPerformanceView` → `listing_performance.
+ *      report`, any signed-in person: managers (owner, org admin, team and sales managers) and viewers see every
+ *      listing of the active organization, others the listings they own, list or are assigned to. Rows = listings
+ *      with activity in the period or live now, most `sort` first (impressions | detail_views | saves | enquiries),
+ *      `limit` 1–200, `offset`; `count` = all rows; `totals` over every listing in scope. 400 `{period}`/`{sort}`/
+ *      `{limit}`. A listing's daily series stays on its Insights tab (`features/listings/insights.ts`).
+ */
+/** The backend's stage names, in order; each has words of its own in the messages. */
+export const FUNNEL_STAGES = ["Discover", "Qualify", "Verify", "Connect", "Negotiate", "Transact"] as const;
+export type FunnelStage = (typeof FUNNEL_STAGES)[number];
+export const isFunnelStage = (v: string): v is FunnelStage => (FUNNEL_STAGES as readonly string[]).includes(v);
+export type FunnelRow = { stage: string; count: number; pct: number | null };
+export type Funnel = { stages: FunnelRow[]; total: number; overall: number | null };
+
+export function readFunnel(v: unknown): Funnel {
+  const r = obj(v);
+  const stages = Array.isArray(r.stages) ? r.stages : [];
+  return {
+    stages: stages.map((s) => ({ stage: String(obj(s).stage ?? ""), count: num(obj(s).count), pct: opt(obj(s).conversion) })),
+    total: num(r.total_leads),
+    overall: opt(r.overall_conversion),
+  };
+}
+
+export function useFunnel(orgId: string) {
+  return useQuery<Funnel>({
+    queryKey: orgKey(orgId, "reports", "funnel"),
+    queryFn: ({ signal }) => reportsFunnelRetrieve(undefined, { signal }).then((d: SalesFunnel) => readFunnel(d)),
+    staleTime: STALE,
+  });
+}
+
+/** All-time lead counts (no trend). */
+export function useLeadTotals(orgId: string) {
+  return useQuery<LeadReport>({
+    queryKey: orgKey(orgId, "reports", "leads"),
+    queryFn: ({ signal }) => reportsLeadsRetrieve(undefined, { signal }),
+    staleTime: STALE,
+  });
+}
+
+export function useDealTotals(orgId: string) {
+  return useQuery<DealReport>({
+    queryKey: orgKey(orgId, "reports", "deals"),
+    queryFn: ({ signal }) => reportsDealsRetrieve({ signal }),
+    staleTime: STALE,
+  });
+}
+
+export function useInventory(orgId: string, enabled: boolean) {
+  return useQuery<PropertyReport>({
+    queryKey: orgKey(orgId, "reports", "properties"),
+    queryFn: ({ signal }) => reportsPropertiesRetrieve(undefined, { signal }),
+    enabled,
+    staleTime: STALE,
+  });
+}
+
+/** Escrow deal statuses, in the order shown. */
+export const DEAL_STATUSES = ["initiated", "locked", "released", "cancelled", "disputed", "expired"] as const;
+/** `Property.legal_status` and the type derived from the category (`taxonomy.property_type_expression`). */
+export const LEGAL_STATUSES = ["verified", "pending", "unverified", "disputed"] as const;
+export const PROPERTY_TYPES = ["residential", "commercial", "industrial", "land", "hospitality", "plot"] as const;
+export const LEAD_INTENTS = ["buy", "sell", "rent", "invest", "loan", "tax"] as const;
+
+/** Listing counters, also the sort keys (`listing_performance.SORTS`). */
+export const LISTING_SORTS = ["impressions", "detail_views", "saves", "enquiries"] as const;
+export type ListingSort = (typeof LISTING_SORTS)[number];
+export const readListingSort = (v: string | null): ListingSort =>
+  (LISTING_SORTS as readonly string[]).includes(v ?? "") ? (v as ListingSort) : "impressions";
+export const LISTINGS_PAGE = 25;
+export const readPage = (v: string | null): number => (v && /^[1-9]\d{0,3}$/.test(v) ? Number(v) : 1);
+
+export function useListingPerformance(orgId: string, range: DayRange, sort: ListingSort, page: number) {
+  return useQuery<ListingPerformanceReport>({
+    queryKey: orgKey(orgId, "reports", "listing-performance", range.from, range.to, sort, page),
+    queryFn: ({ signal }) =>
+      reportsListingPerformanceRetrieve(
+        { from: range.from, to: range.to, sort, limit: LISTINGS_PAGE, offset: (page - 1) * LISTINGS_PAGE },
+        { signal },
+      ),
+    staleTime: STALE,
+    placeholderData: keepPreviousData,
+  });
 }

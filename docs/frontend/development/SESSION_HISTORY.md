@@ -1497,3 +1497,20 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** both tasks complete and documented; nothing half‑built. Uncommitted: all of session 52 (owner commits).
 
 **Next session starts with:** FE‑ANL‑003 Funnel and listing performance (see DEVELOPMENT_STATUS "Exact next action"; `ListingPerformanceReport` is now typed).
+
+## Session 53 — 2026‑12‑10 — FE‑ANL‑003 Funnel and listing performance
+
+- **Objective:** the next Phase 6 task, FE‑ANL‑003 (SCR‑ORG‑081, SCR‑ORG‑082), and the KI‑FE‑146 decision.
+- **Starting state:** branch `development` @ `8c16af5` (owner committed s52), tree clean. Backend `38f8bf6` (session 50 committed), tree clean.
+- **Verified before starting:** neither route existed; the schema from the committed backend equals ours; contracts read in `apps/reports/{bi_views,analytics_engine,views,listing_performance}.py` and `apps/core/scope.py`.
+- **Completed:** FE‑ANL‑003 (see IMPLEMENTATION_LOG). **In progress:** FE‑ANL‑006 (closes with FE‑ANL‑004).
+- **Files created:** `src/features/analytics/{AnalyticsNav.tsx,FunnelPage.tsx,ListingsPerformancePage.tsx,figures.ts}`, `src/app/w/[orgId]/analytics/{funnel,listings}/page.tsx`, `src/__tests__/analytics-funnel-listings.test.tsx`.
+- **Files modified:** `src/features/analytics/{api.ts,PerformancePage.tsx,index.ts}`, `src/messages/{en,ar,ur}.json` (`analytics.nav/funnel/listings`), `tests/smoke/analytics.spec.ts`, `tests/support/{api.ts,routes.ts}`, `tests/roles/{roles.ts,roles.spec.ts}`.
+- **Bugs fixed:** the funnel stage table scrolled sideways on phones (found by the smoke test at 375 px).
+- **Tests:** TESTING_STATUS session 53 — Jest 969/969, tsc, lint 0, build, smoke 9/9, sweep 789/789, full E2E 1088 + 1 skip with 6 load timeouts (rerun 21/21), role suites 289/289, contracts and live UI on the real backend.
+- **Decisions:** KI‑FE‑146 — funnel, leads, deals on Funnel; inventory on Listings; `/organization/analytics` redirects with FE‑ANL‑004. No per‑row sparkline (KI‑FE‑150). Funnel shown as the backend defines it, with each stage explained (no period, no step rates).
+- **Problems:** my wait loops matched their own `pgrep` pattern and never ended (stopped by id). Owner's stack untouched; isolated stack on 8001 removed, dev server stopped, `.last-run.json` restored.
+- **Blockers:** none for Phase 6. New backend gaps FBG‑137, FBG‑138 (P3). FE‑ADMIN‑018 blocked (FBG‑040); FE‑QA‑005/006 need the owner.
+- **Stopped at:** FE‑ANL‑003 complete and documented; nothing half‑built. Uncommitted: all of session 53 (owner commits).
+
+**Next session starts with:** FE‑ANL‑004 AI assistant and AI assistant stats (see DEVELOPMENT_STATUS "Exact next action").
