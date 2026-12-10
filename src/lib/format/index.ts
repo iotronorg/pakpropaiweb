@@ -14,6 +14,7 @@
  * legacy and are replaced screen by screen.
  */
 import { groupingForCurrency, type NumberGrouping } from "@/lib/market/fallback";
+import { formatNational, PHONE_COUNTRIES, splitE164 } from "./phone";
 
 export type AppLocale = "en" | "ur" | "ar";
 
@@ -52,18 +53,31 @@ export type MoneyOptions = {
   grouping?: NumberGrouping;
   /** Short form for KPIs and cards: "PKR 1.25 crore", "AED 1.2M". */
   compact?: boolean;
-  /** Rent period suffix. */
-  period?: "month" | "year" | null;
+  /** What the amount is for: a rent period, or a price per square metre. */
+  period?: PricePeriod | null;
 };
 
-const PERIOD_SUFFIX: Record<"month" | "year", string> = { month: "/month", year: "/year" };
+export type PricePeriod = "month" | "year" | "sqm";
 
-function compactLakhCrore(n: number, currency: string): string {
+/** Same words as the public listing page (`publicListing.per`). */
+const PERIOD_SUFFIX: Record<AppLocale, Record<PricePeriod, string>> = {
+  en: { month: " / month", year: " / year", sqm: " / m²" },
+  ar: { month: " / شهرياً", year: " / سنوياً", sqm: " / م²" },
+  ur: { month: " / ماہ", year: " / سال", sqm: " / مربع میٹر" },
+};
+
+const LAKH_CRORE: Record<"en" | "ur", { lakh: string; crore: string }> = {
+  en: { lakh: "lakh", crore: "crore" },
+  ur: { lakh: "لاکھ", crore: "کروڑ" },
+};
+
+function compactLakhCrore(n: number, currency: string, locale: "en" | "ur"): string {
+  const words = LAKH_CRORE[locale];
   const abs = Math.abs(n);
   const fmt = (v: number) =>
     new Intl.NumberFormat("en-IN-u-nu-latn", { maximumFractionDigits: 2 }).format(v);
-  if (abs >= 10_000_000) return `${currency} ${fmt(n / 10_000_000)} crore`;
-  if (abs >= 100_000) return `${currency} ${fmt(n / 100_000)} lakh`;
+  if (abs >= 10_000_000) return `${currency} ${fmt(n / 10_000_000)} ${words.crore}`;
+  if (abs >= 100_000) return `${currency} ${fmt(n / 100_000)} ${words.lakh}`;
   return `${currency} ${fmt(n)}`;
 }
 
@@ -79,36 +93,38 @@ export function formatMoney(
   const locale = opts.locale ?? "en";
 
   let text: string;
-  if (opts.compact && grouping === "lakh_crore") {
-    text = compactLakhCrore(n, code);
+  const lakhCrore = grouping === "lakh_crore";
+  // Arabic has no everyday lakh/crore: a compact rupee amount reads in millions there.
+  if (opts.compact && lakhCrore && locale !== "ar") {
+    text = compactLakhCrore(n, code, locale);
   } else {
     const whole = Number.isInteger(n);
     // en-GB abbreviates millions as "m"; listings conventionally read "1.3M".
-    const intl = opts.compact && locale === "en" ? "en-US-u-nu-latn" : intlLocale(locale, grouping);
+    const intl = opts.compact && locale === "en" ? "en-US-u-nu-latn" : intlLocale(locale, opts.compact ? "standard" : grouping);
     text = new Intl.NumberFormat(intl, {
       style: "currency",
       currency: code,
       currencyDisplay: "code",
       notation: opts.compact ? "compact" : "standard",
       minimumFractionDigits: opts.compact || whole ? 0 : 2,
-      maximumFractionDigits: opts.compact ? 1 : whole ? 0 : 2,
+      maximumFractionDigits: opts.compact ? (lakhCrore ? 2 : 1) : whole ? 0 : 2,
     })
       .format(n)
       .replace(/ /g, " ");
   }
-  return opts.period ? `${text}${PERIOD_SUFFIX[opts.period]}` : text;
+  return opts.period ? `${text}${PERIOD_SUFFIX[locale][opts.period]}` : text;
 }
 
 /** Labels for backend `AreaUnit` values (apps/properties/models.py). */
-export const AREA_UNIT_LABELS: Record<string, string> = {
-  marla: "marla",
-  kanal: "kanal",
-  sqft: "sq ft",
-  sqm: "m²",
-  acre: "acre",
-  guntha: "guntha",
-  cent: "cent",
+const AREA_UNIT_LABELS: Record<AppLocale, Record<string, string>> = {
+  en: { marla: "marla", kanal: "kanal", sqft: "sq ft", sqm: "m²", acre: "acre", guntha: "guntha", cent: "cent" },
+  ar: { marla: "مرلة", kanal: "كنال", sqft: "قدم مربع", sqm: "م²", acre: "فدان", guntha: "غونثا", cent: "سنت" },
+  ur: { marla: "مرلہ", kanal: "کنال", sqft: "مربع فٹ", sqm: "مربع میٹر", acre: "ایکڑ", guntha: "گنٹھہ", cent: "سینٹ" },
 };
+
+export function areaUnitLabel(unit: string, locale: AppLocale = "en"): string {
+  return AREA_UNIT_LABELS[locale]?.[unit] ?? unit;
+}
 
 /** Display a size exactly as listed (`size_value` + `size_unit`); no conversion. */
 export function formatArea(
@@ -118,7 +134,7 @@ export function formatArea(
 ): string {
   const n = toNumber(value);
   if (n == null || !unit) return EMPTY;
-  const label = AREA_UNIT_LABELS[unit] ?? unit;
+  const label = areaUnitLabel(unit, opts.locale);
   return `${formatNumber(n, { locale: opts.locale, maximumFractionDigits: 2 })} ${label}`;
 }
 
@@ -131,6 +147,14 @@ export type DateTimeOptions = {
   dateOnly?: boolean;
 };
 
+/**
+ * A calendar day without a time ("2026-12-01") is the same day for everyone. `new Date` reads it as
+ * UTC midnight, so showing it in a zone behind UTC (US, Canada) would move it to the day before.
+ */
+function zoneFor(value: string | Date | null | undefined, timeZone: string | undefined): string | undefined {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : timeZone;
+}
+
 function toDate(value: string | Date | null | undefined): Date | null {
   if (value == null || value === "") return null;
   const d = value instanceof Date ? value : new Date(value);
@@ -141,7 +165,7 @@ export function formatDateTime(value: string | Date | null | undefined, opts: Da
   const d = toDate(value);
   if (!d) return EMPTY;
   return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
-    timeZone: opts.timeZone,
+    timeZone: zoneFor(value, opts.timeZone),
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -172,7 +196,7 @@ export function formatDayLong(value: string | Date | null | undefined, opts: Omi
   const d = toDate(value);
   if (!d) return EMPTY;
   return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
-    timeZone: opts.timeZone,
+    timeZone: zoneFor(value, opts.timeZone),
     weekday: "long",
     year: "numeric",
     month: "short",
@@ -215,10 +239,14 @@ export function formatRelative(
   return formatDate(d, { locale: opts.locale, timeZone: opts.timeZone });
 }
 
-/** Light display formatting for E.164 numbers until libphonenumber-js is added. */
+/** Display grouping for E.164 numbers of the supported markets ("+44 7700 900123"); others as stored. */
 export function formatPhone(e164: string | null | undefined): string {
   if (!e164) return EMPTY;
-  const m = /^\+(92)(\d{3})(\d{7})$/.exec(e164) ?? /^\+(971)(\d{2})(\d{7})$/.exec(e164);
-  if (m) return `+${m[1]} ${m[2]} ${m[3]}`;
-  return e164;
+  if (!/^\+[1-9]\d+$/.test(e164)) return e164;
+  const { country, national } = splitE164(e164);
+  if (!country) return e164;
+  const c = PHONE_COUNTRIES[country];
+  // Only numbers the grouping was made for (a landline of another length keeps its digits together).
+  if (national.length !== c.groups.reduce((sum, n) => sum + n, 0)) return e164;
+  return `+${c.dial} ${formatNational(country, national)}`;
 }

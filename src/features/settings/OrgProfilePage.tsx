@@ -10,7 +10,7 @@
  * anyone else gets an explanation instead of the form — and never another organization's profile.
  */
 import { Building2, ImagePlus, Lock, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
@@ -25,7 +25,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage, toApiError } from "@/lib/api/errors";
-import { useMarketConfig } from "@/lib/market/api";
+import { licenceLabelKey, marketName, useMarketConfig } from "@/lib/market/api";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
 import {
@@ -87,6 +87,8 @@ function ProfileScreen({ orgId }: { orgId: string }) {
 
 function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
   const t = useTranslations("orgProfile");
+  const root = useTranslations();
+  const locale = useLocale();
   const toast = useToast();
   const save = useSaveOrgProfile(orgId);
   const market = useMarketConfig(saved.country);
@@ -99,6 +101,9 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
 
+  const name = marketName(market.code, market.name, locale);
+  const licenceKey = licenceRule && locale !== "en" ? licenceLabelKey(market.code, licenceRule.kind) : null;
+  const licenceLabel = licenceKey && root.has(licenceKey as never) ? root(licenceKey as never) : (licenceRule?.label ?? "");
   const problems = profileProblems(draft, licenceRule);
   const changes = profileDiff(saved, draft, fields);
   const dirty = Object.keys(changes).length > 0;
@@ -114,7 +119,7 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
   const err = (k: ProfileField): ReactNode => {
     const p = problems[k];
     if (p && (tried || k in changes)) {
-      if (p === "licence" && licenceRule) return t("licence.invalid", { label: licenceRule.label, example: licenceRule.example });
+      if (p === "licence" && licenceRule) return t("licence.invalid", { label: licenceLabel, example: licenceRule.example });
       return t.rich(`problem.${p}`, { max: k === "name" ? NAME_MAX : k === "city" ? CITY_MAX : LICENCE_MAX, ltr });
     }
     return serverErrors[k];
@@ -174,7 +179,7 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
         <div className="space-y-4 p-4">
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
             <Fact label={t("market.market")}>
-              {market.name} <span className="text-muted">({saved.country})</span>
+              {name} <span className="text-muted">({saved.country})</span>
             </Fact>
             <Fact label={t("market.timeZone")}>
               <bdi dir="ltr">{market.timeZone}</bdi>
@@ -208,11 +213,11 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
           <CardHeader
             level={2}
             title={t("licence.title")}
-            description={t("licence.body", { market: market.name })}
+            description={t("licence.body", { market: name })}
             actions={market.licence?.required_for_publish ? <StatusBadge tone="warning" label={t("licence.required")} /> : undefined}
           />
           <div className="p-4">
-            <Field label={licenceRule.label} helper={t("licence.help", { example: licenceRule.example })} error={err("license_number")} className="max-w-xs">
+            <Field label={licenceLabel} helper={t("licence.help", { example: licenceRule.example })} error={err("license_number")} className="max-w-xs">
               <Input dir="ltr" autoComplete="off" spellCheck={false} className="font-mono" value={draft.license_number} onChange={(e) => set("license_number", e.target.value)} />
             </Field>
           </div>

@@ -48,11 +48,11 @@ import { Card, IconButton } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import {
   formatDate,
-  formatMoney,
   formatNumber,
   type AppLocale,
 } from "@/lib/format";
-import { listingSize } from "@/lib/listings";
+import { listingPrice, listingSize } from "@/lib/listings";
+import { useSession } from "@/lib/session/use-session";
 import { useCan, useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
 import { LISTINGS_PAGE_SIZE, useListings, type ListingRow } from "./api";
@@ -114,6 +114,7 @@ export function ListingsPage({ orgId }: { orgId: string }) {
 function ListingsScreen({ orgId }: { orgId: string }) {
   const t = useTranslations("listings");
   const locale = useLocale() as AppLocale;
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -147,7 +148,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
   const priceError = invalidPriceRange(query);
 
   const hrefOf = useCallback((id: string) => `/w/${orgId}/listings/${encodeURIComponent(id)}`, [orgId]);
-  const columns = useMemo(() => listingColumns(t, locale, hrefOf), [t, locale, hrefOf]);
+  const columns = useMemo(() => listingColumns(t, locale, timeZone, hrefOf), [t, locale, timeZone, hrefOf]);
   const sorting: SortingState = [
     { id: query.sort.field, desc: query.sort.desc },
   ];
@@ -552,8 +553,7 @@ type T = ReturnType<typeof useTranslations<"listings">>;
 
 function priceText(r: ListingRow, t: T, locale: AppLocale): string {
   if (r.price_on_request) return t("priceOnRequest");
-  if (r.price == null || r.price === "") return "—";
-  return formatMoney(r.price, r.currency, { locale });
+  return listingPrice(r, { locale }) ?? "—";
 }
 
 function StatusCell({ status }: { status: string }) {
@@ -578,7 +578,7 @@ function categoryText(r: ListingRow, t: T): string {
 }
 
 /** Sortable columns need an accessor (TanStack); sorting itself is done by the server. */
-function listingColumns(t: T, locale: AppLocale, hrefOf: (id: string) => string): ColumnDef<ListingRow>[] {
+function listingColumns(t: T, locale: AppLocale, timeZone: string | undefined, hrefOf: (id: string) => string): ColumnDef<ListingRow>[] {
   return [
     {
       id: "title",
@@ -660,7 +660,7 @@ function listingColumns(t: T, locale: AppLocale, hrefOf: (id: string) => string)
       meta: { label: t("col.added"), align: "end" },
       cell: ({ row }) => (
         <span className="whitespace-nowrap">
-          {formatDate(row.original.created_at, { locale })}
+          {formatDate(row.original.created_at, { locale, timeZone })}
         </span>
       ),
     },

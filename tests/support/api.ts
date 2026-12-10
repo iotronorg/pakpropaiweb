@@ -61,6 +61,7 @@ const DEFAULTS: Record<string, unknown> = {
     summary: { total_leads: 0, hot_leads: 0, routing_queue: 0, agent_assigned: 0, qualified_leads: 0, new_this_week: 0, leads_with_convos: 0, chat_success_rate: 0 },
     recent_conversations: [],
   },
+  "ai/knowledge/": { results: [], limits: { max_sources: 50, max_passages: 2000, max_chars_per_source: 200000 } },
   "ai/token-budget/": { used: 0, limit: 10000, percent: 0, state: "ok" },
   "ai/costs/": {
     start: "2026-11-11", end: "2026-12-10", turns: 0, model_turns: 0, conversations: 0, qualified_leads: 0, tokens_in: 0, tokens_out: 0, cached_tokens: 0,
@@ -68,6 +69,8 @@ const DEFAULTS: Record<string, unknown> = {
   },
   "ai/token-usage/": { total_tokens_in: 0, total_tokens_out: 0, total_calls: 0, cache_hits: 0, cache_hit_rate: 0, estimated_usd_cost: 0, estimated_savings_usd: null },
   "reports/wa-tokens/": { monthly: [], current_period: "2026-12", current_month: 0, total_6m: 0 },
+  "reports/mine/": [],
+  "reports/monthly/": [],
   "billing/usage/": { plan: "basic", limits: {}, usage: {} },
   "inbox/": EMPTY_CURSOR,
   "properties/mine/": [],

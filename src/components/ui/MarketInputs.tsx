@@ -14,7 +14,7 @@
  * All three are controlled and work with React Hook Form via <Controller>.
  */
 import { forwardRef, useState, type ReactNode } from "react";
-import { AREA_UNIT_LABELS, formatMoney, formatNumber } from "@/lib/format";
+import { areaUnitLabel, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import {
   PHONE_COUNTRIES,
   formatNational,
@@ -26,7 +26,7 @@ import { DEFAULT_MARKET, groupingForCurrency, type MarketCode } from "@/lib/mark
 import { cn } from "@/lib/utils";
 import { useFieldControl } from "./Field";
 import { controlBox, invalidBorder } from "./Input";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 type CommonProps = {
   id?: string;
@@ -228,7 +228,8 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   ref,
 ) {
   const grouping = groupingForCurrency(currency);
-  const words = showWords && grouping === "lakh_crore" && value != null && value >= 100_000 ? formatMoney(value, currency, { compact: true }) : null;
+  const locale = useLocale() as AppLocale;
+  const words = showWords && grouping === "lakh_crore" && value != null && value >= 100_000 ? formatMoney(value, currency, { locale, compact: true }) : null;
   return (
     <NumberBox
       ref={ref}
@@ -240,7 +241,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
       end={
         words ? (
           <span className="shrink-0 pe-3 text-[13px] text-muted" aria-live="polite">
-            {words.replace(`${currency} `, "")}
+            {words.replace(currency, "").trim()}
           </span>
         ) : undefined
       }
@@ -265,6 +266,7 @@ export const AreaInput = forwardRef<HTMLInputElement, AreaInputProps>(function A
   ref,
 ) {
   const tu = useTranslations("ui");
+  const locale = useLocale() as AppLocale;
   return (
     <NumberBox
       ref={ref}
@@ -286,7 +288,7 @@ export const AreaInput = forwardRef<HTMLInputElement, AreaInputProps>(function A
           >
             {units.map((u) => (
               <option key={u} value={u}>
-                {AREA_UNIT_LABELS[u] ?? u}
+                {areaUnitLabel(u, locale)}
               </option>
             ))}
           </select>

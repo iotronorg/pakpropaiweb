@@ -14,7 +14,7 @@ import {
   formToPayload,
   listingToForm,
   payloadDiff,
-  priceTypesFor,
+  priceTypeAfter, priceTypesFor,
   sectionOfServerField,
   validPayload,
   type ListingDetail,
@@ -94,7 +94,16 @@ describe("listing form model", () => {
 
   it("sale can't be priced per month; server fields map to sections", () => {
     expect(priceTypesFor("sale")).toEqual(["total", "per_sqm"]);
-    expect(priceTypesFor("rent_long")).toEqual(["per_month", "per_year", "total"]);
+    // The backend won't publish a long-term rent priced as a total.
+    expect(priceTypesFor("rent_long")).toEqual(["per_month", "per_year"]);
+    expect(priceTypesFor("rent_long", "year")).toEqual(["per_year", "per_month"]);
+    expect(priceTypesFor("rent_short", "year")[0]).toBe("per_month");
+    // Sale → rent: "total" isn't kept; a chosen period is kept between rent purposes.
+    expect(priceTypeAfter("sale", "rent_long", "total", "year")).toBe("per_year");
+    expect(priceTypeAfter("sale", "rent_short", "total", "month")).toBe("per_month");
+    expect(priceTypeAfter("rent_long", "lease_commercial", "per_month", "year")).toBe("per_month");
+    expect(priceTypeAfter("rent_short", "rent_long", "total", "month")).toBe("per_month");
+    expect(priceTypeAfter("rent_long", "sale", "per_year", "year")).toBe("total");
     expect(sectionOfServerField("size_value")).toBe("details");
     expect(sectionOfServerField("price")).toBe("price");
     expect(sectionOfServerField("licence_number")).toBeNull();

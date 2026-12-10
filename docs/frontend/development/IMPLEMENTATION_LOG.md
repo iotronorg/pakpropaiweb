@@ -727,3 +727,30 @@ Meaningful implementation changes, newest last.
 - **Gaps:** FBG‑139 (viewers — KI‑FE‑152), FBG‑140 (AI stop — KI‑FE‑153), FBG‑141 (activity per period, WhatsApp months — KI‑FE‑154).
 - **Files:** see SESSION_HISTORY session 54.
 - **Verification:** TESTING_STATUS session 54.
+
+## 2026‑12‑10 · Session 55 · FE‑ANL‑005 Reports (SCR‑ORG‑084)
+
+- **Feature:** `/w/[orgId]/reports` — ask for an AI report (the listing picked from the organization's listings), export the organization's leads or listings as CSV (owners and org admins), your reports with their files, the organization's monthly PDFs. Side navigation item and analytics tab; the legacy reports page redirects members.
+- **Architecture:** FE‑ADR‑067 (shared `features/reports`, used by the console too).
+- **API integration:** generated `reportsGenerateCreate`, `reportsMineList`, `reportsMonthlyList`; exports posted with filters the schema lacks and downloaded as a blob through the API client (sign‑in and organization header), saved under the backend's own name `leads-YYYYMMDD.csv`. Days are checked here and sent as UTC days with the last day included (`created_before` = the next day), because the backend reads them only during the download and then hangs (found live — FBG‑143).
+- **UI/UX:** privacy note on exports; the list refreshes while a report is made; month names never shifted by a time zone; cards on phones; RTL.
+- **Gaps:** FBG‑142 (KI‑FE‑155), FBG‑143 (KI‑FE‑156/157).
+- **Files:** see SESSION_HISTORY session 55.
+- **Verification:** TESTING_STATUS session 55.
+
+## 2026‑12‑10 · Session 56 · FE‑ANL‑007 Market launch checks (AE, GB, US, CA, PK)
+
+- **Prices and sizes:** a listing's price shows its rent period everywhere the backend gives one (list, detail, review step, similar, price history, saved searches); units, lakh/crore and rent periods in Arabic and Urdu; GB/US/CA/AE phones grouped.
+- **Listing form:** rent no longer offers "Total", which the backend refuses to publish; the market's usual period comes first. Owners and org admins choose the listing's **agent** — without one, a UAE listing made by an owner could not be published. The detail page shows the agent, deposit, service charge and market details.
+- **Bugs fixed:** public listing pages showed a raw path (`ae/dubai/dubai/dubai-marina`) as the address; date‑only values a day early behind UTC; listing dates in the browser's zone instead of the session's; English market and licence labels in ar/ur (KI‑FE‑077, KI‑FE‑083); `account-sessions.test.tsx` failed at random (a virtual mock of a package that exists).
+- **Architecture:** FE‑ADR‑068.
+- **Gaps:** FBG‑144 (security), FBG‑145, FBG‑146.
+- **Files:** see SESSION_HISTORY session 56. **Verification:** TESTING_STATUS session 56.
+
+## 2026‑12‑10 · Session 57 · FE‑AI‑002 Knowledge base (SCR‑ORG‑121)
+
+- **Feature:** `/w/[orgId]/ai/knowledge` — owners and org admins see the documents the AI assistant answers from with their state (ready, being prepared, found by exact words only, may be outdated) and the organization's limits; add pasted text or a `.txt`/`.md`/`.pdf` file; read the passages the assistant reads; replace or delete a document. Opened from a button on the AI assistant page.
+- **Choices:** the document's permanent key is made from its title and never one already taken, because the backend *replaces* the document with the same key; a title already used is refused, since two would look alike. Replacing asks for the text again: the backend keeps overlapping passages, not the original, so the old text can't be shown for editing. It keeps the key, market, start date and raises the version.
+- **Privacy:** the form says that everything can be quoted to customers, contact details included (backend KI‑142, the owner's decision).
+- **UI/UX:** en/ar/ur; cards on phones; focus goes to the first wrong field, and to the heading after a delete.
+- **Files:** see SESSION_HISTORY session 57. **Verification:** TESTING_STATUS session 57.

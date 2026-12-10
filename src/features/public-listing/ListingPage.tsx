@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { sizeText } from "@/lib/listings";
 import { ContactLister } from "./ContactLister";
 import { getSimilarListings, listingPath, type PublicCard, type PublicListing } from "./data";
 import { Gallery } from "./Gallery";
@@ -70,12 +71,13 @@ function label(t: T, key: string, fallback: string): string {
 export async function ListingPage({ listing: l, signedIn, similar }: { listing: PublicListing; signedIn: boolean; similar?: ReactNode }) {
   const t = await getTranslations();
   const locale = (await getLocale()) as AppLocale;
-  const place = l.location_path || [l.location, l.city].filter(Boolean).join(", ");
+  // `location_path` is a slug path (ae/dubai/…), not words; a listing placed at city level repeats the city.
+  const place = [...new Set([l.location, l.city].filter(Boolean))].join(", ");
   const n = (v: number) => formatNumber(v, { locale });
   const facts: [string, string][] = [
     [t("publicListing.fact.purpose"), label(t, `listings.purpose.${l.purpose}`, l.purpose)],
     ...(l.category ? [[t("publicListing.fact.type"), [label(t, `listings.category.${l.category}`, l.category), l.subtype].filter(Boolean).join(" · ")] as [string, string]] : []),
-    ...(l.size ? [[t("publicListing.fact.size"), l.size] as [string, string]] : []),
+    ...(l.size ? [[t("publicListing.fact.size"), sizeText(l.size, locale)] as [string, string]] : []),
     ...(l.bedrooms != null ? [[t("publicListing.fact.bedrooms"), n(l.bedrooms)] as [string, string]] : []),
     ...(l.bathrooms != null ? [[t("publicListing.fact.bathrooms"), n(l.bathrooms)] as [string, string]] : []),
     ...(l.floor != null ? [[t("publicListing.fact.floor"), l.total_floors != null ? t("publicListing.floorOf", { floor: n(l.floor), total: n(l.total_floors) }) : n(l.floor)] as [string, string]] : []),

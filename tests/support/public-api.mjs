@@ -24,7 +24,7 @@ const LISTING = {
   price_negotiable: true, deposit: null, service_charge: null,
   amenities: [{ key: "gas", labels: { en: "Gas", ur: "گیس", ar: "غاز" } }, { key: "backup_power", labels: { en: "Backup power" } }],
   attributes: {}, images: [image("/window.svg"), image("/globe.svg"), image("/file.svg")],
-  latitude: 31.4, longitude: 74.4, location_precision: "approximate", location_path: "DHA Phase 5, Lahore",
+  latitude: 31.4, longitude: 74.4, location_precision: "approximate", location_path: "pk/punjab/lahore/dha-phase-5",
   lister: { type: "organization", name: "Crescent Homes", slug: "crescent", licences: null },
   published_at: "2026-11-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z",
   nearby: { items: [{ kind: "school", name: "Beaconhouse", about_km: 0.8 }, { kind: "park", name: "Model Park", about_km: 1.2 }], approximate: true, attribution: "© OpenStreetMap contributors" },

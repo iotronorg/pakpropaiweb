@@ -16,33 +16,25 @@
  *                              `existing_emis`, `property_value`; tax `property_value`, `ownership_type`,
  *                              `holding_years`, `purchase_price` (the backend stores them unchecked: checked here)
  */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   reportsAgentsRetrieve,
   reportsBotRetrieve,
   reportsDealsRetrieve,
   reportsFunnelRetrieve,
-  reportsGenerateCreate,
   reportsLeadsRetrieve,
-  reportsMineList,
   reportsPropertiesRetrieve,
   reportsRevenueRetrieve,
 } from "@/lib/api/generated/endpoints/reports/reports";
-import type { ReportGenerateRequestRequest } from "@/lib/api/generated/model/reportGenerateRequestRequest";
+import { useGenerateReport as useSharedGenerate, useMyReports as useSharedMyReports } from "@/features/reports/api";
+
+export { NEEDS_PROPERTY, OWNERSHIP_TYPES, REPORT_TYPES, checkGenerate, generateBody } from "@/features/reports/generate";
+export type { GenerateInput, OwnershipType, ReportType } from "@/features/reports/generate";
 
 export const PERIODS = ["weekly", "monthly"] as const;
 export type Period = (typeof PERIODS)[number];
 export const readPeriod = (v: string | null): Period => (v === "monthly" ? "monthly" : "weekly");
 
-/** The report types an admin can generate from the console (the CSV exports are organization data exports). */
-export const REPORT_TYPES = ["property_analysis", "tax_advisory", "loan_eligibility", "fraud_check"] as const;
-export type ReportType = (typeof REPORT_TYPES)[number];
-export const NEEDS_PROPERTY: Record<ReportType, "required" | "optional" | "none"> = {
-  property_analysis: "required",
-  tax_advisory: "optional",
-  fraud_check: "optional",
-  loan_eligibility: "none",
-};
 /** The backend's funnel stages, in order (`compute_funnel`). */
 export const FUNNEL_STAGES = ["Discover", "Qualify", "Verify", "Connect", "Negotiate", "Transact"] as const;
 export const AGENT_ROWS = 50;
@@ -74,8 +66,7 @@ export const useBotReport = (p: Period) =>
 export const useFunnel = (org: string) =>
   useQuery({ queryKey: reportKeys.funnel(org), queryFn: ({ signal }) => reportsFunnelRetrieve({ org }, { signal }), enabled: org !== "" });
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: string) => UUID.test(v.trim());
+export { isUuid } from "@/features/reports/generate";
 
 /** Breakdown rows, most first; empty keys (unset values) kept as "". */
 export function breakdown(map: Record<string, number> | null | undefined): Array<{ key: string; count: number }> {
@@ -85,84 +76,6 @@ export function breakdown(map: Record<string, number> | null | undefined): Array
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 }
 
-/** Generated reports: refreshed every 15 s while one is still being made. */
-export function useMyReports() {
-  return useQuery({
-    queryKey: reportKeys.mine(),
-    queryFn: ({ signal }) => reportsMineList({ signal }),
-    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "pending" || r.status === "generating") ? 15_000 : false),
-  });
-}
-
-export const OWNERSHIP_TYPES = ["filer", "non_filer"] as const;
-export type OwnershipType = (typeof OWNERSHIP_TYPES)[number];
-
-export type GenerateInput = {
-  report_type: ReportType;
-  property_id: string;
-  monthly_income: string;
-  existing_emis: string;
-  property_value: string;
-  ownership_type: OwnershipType;
-  holding_years: string;
-  purchase_price: string;
-};
-type GenerateField = "property_id" | "monthly_income" | "existing_emis" | "property_value" | "holding_years" | "purchase_price";
-
-const AMOUNT = /^\d+(\.\d+)?$/;
-
-/**
- * Local checks matching the backend: property required for property analysis; ids are UUIDs; loan income and
- * value above 0; optional amounts 0 or more; holding years a whole number up to 100 (the task reads it with int()).
- */
-export function checkGenerate(v: GenerateInput): Partial<Record<GenerateField, "required" | "uuid" | "amount" | "optionalAmount" | "years">> {
-  const out: ReturnType<typeof checkGenerate> = {};
-  const id = v.property_id.trim();
-  if (NEEDS_PROPERTY[v.report_type] === "required" && !id) out.property_id = "required";
-  else if (NEEDS_PROPERTY[v.report_type] !== "none" && id && !isUuid(id)) out.property_id = "uuid";
-  const optional = (k: GenerateField) => {
-    const s = v[k].trim();
-    if (s && !AMOUNT.test(s)) out[k] = "optionalAmount";
-  };
-  if (v.report_type === "loan_eligibility") {
-    for (const k of ["monthly_income", "property_value"] as const) {
-      const s = v[k].trim();
-      if (!s) out[k] = "required";
-      else if (!AMOUNT.test(s) || Number(s) <= 0) out[k] = "amount";
-    }
-    optional("existing_emis");
-  }
-  if (v.report_type === "tax_advisory") {
-    optional("property_value");
-    optional("purchase_price");
-    const y = v.holding_years.trim();
-    if (y && (!/^\d{1,3}$/.test(y) || Number(y) > 100)) out.holding_years = "years";
-  }
-  return out;
-}
-
-/** The request body: only the inputs of the chosen type, numbers as numbers, blanks left out. */
-export function generateBody(v: GenerateInput): ReportGenerateRequestRequest {
-  const id = v.property_id.trim();
-  const num = (s: string) => (s.trim() ? Number(s.trim()) : undefined);
-  const body: ReportGenerateRequestRequest = { report_type: v.report_type };
-  if (NEEDS_PROPERTY[v.report_type] !== "none" && id) body.property_id = id;
-  if (v.report_type === "loan_eligibility") {
-    body.monthly_income = num(v.monthly_income);
-    body.property_value = num(v.property_value);
-    if (num(v.existing_emis) != null) body.existing_emis = num(v.existing_emis);
-  }
-  if (v.report_type === "tax_advisory") {
-    body.ownership_type = v.ownership_type;
-    for (const k of ["property_value", "holding_years", "purchase_price"] as const) if (num(v[k]) != null) body[k] = num(v[k]);
-  }
-  return body;
-}
-
-export function useGenerateReport() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: GenerateInput) => reportsGenerateCreate(generateBody(v)),
-    onSuccess: () => qc.invalidateQueries({ queryKey: reportKeys.mine() }),
-  });
-}
+/** Generated reports and asking for one: shared with the workspace (`features/reports`), keyed for the console. */
+export const useMyReports = () => useSharedMyReports(reportKeys.mine());
+export const useGenerateReport = () => useSharedGenerate(reportKeys.mine());

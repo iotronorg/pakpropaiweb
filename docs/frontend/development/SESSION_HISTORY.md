@@ -1531,3 +1531,48 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑ANL‑004 complete and documented; nothing half‑built. Uncommitted: all of session 54 (owner commits).
 
 **Next session starts with:** FE‑ANL‑005 Reports (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 55 — 2026‑12‑10 — FE‑ANL‑005 Reports (SCR‑ORG‑084)
+
+- **Objective:** the next Phase 6 task, FE‑ANL‑005.
+- **Starting state:** branch `development` @ `404cf0a` (owner committed s54), tree clean. Backend `38f8bf6`, unchanged (someone else's uncommitted `apps/whatsapp/tasks.py` left alone).
+- **Verified before starting:** contracts in `apps/reports/{views,exports,tasks,models}.py` and `apps/core/{scope,throttles}.py` — generate open to any signed‑in person but CSV exports for owners/org admins of the active organization; `mine/` not scoped to an organization; `monthly/` for report readers; PDFs on Cloudinary; 5 reports an hour including exports; ROLE_AND_PERMISSION_MATRIX §5.1 lists "Reports (P2)" in the sidebar for the `reports.generate` roles.
+- **Completed:** FE‑ANL‑005 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/reports/{api.ts,generate.ts,GenerateReportForm.tsx,ReportFile.tsx}`, `src/features/analytics/ReportsPage.tsx`, `src/app/w/[orgId]/reports/page.tsx`, `src/__tests__/analytics-reports.test.tsx`.
+- **Files modified:** `src/features/admin/{ReportsPage.tsx,reports-api.ts}`, `src/features/analytics/{AnalyticsNav.tsx,index.ts}`, `src/components/layout/workspace/nav.ts`, `src/app/organization/reports/page.tsx`, `src/messages/{en,ar,ur}.json`, `src/__tests__/workspace-nav.test.ts`, `tests/smoke/analytics.spec.ts`, `tests/support/{api.ts,routes.ts}`, `tests/roles/{roles.ts,e2e_settings.py}`.
+- **Bugs found:** backend — an export with an invalid day is accepted and its download never answers; phones in the CSV are prefixed with `'` (FBG‑143). The console list could not download CSV exports (now it can, through the shared file cell).
+- **Tests:** TESTING_STATUS session 55.
+- **Decisions:** FE‑ADR‑067 (shared `features/reports`). Exports gated by `org.settings` (owners, org admins — the backend's rule). Sidebar item added as the matrix lists it.
+- **Problems:** the first contract probe hung on the backend bug above (stopped by task id, rerun with a timeout); the test backend's report limit (5/hour) stopped the probes — raised in the test‑only overlay. Owner's stack untouched; isolated stack on 8001 removed, dev server stopped, `.last-run.json` restored.
+- **Blockers:** FE‑ANL‑007 needs an Arabic reviewer for sign‑off (owner). New backend gaps FBG‑142 (P3), FBG‑143 (P2). FE‑ADMIN‑018 blocked (FBG‑040); FE‑QA‑005/006 need the owner.
+- **Stopped at:** FE‑ANL‑005 complete and documented; nothing half‑built. Uncommitted: all of session 55 (owner commits).
+
+**Next session starts with:** FE‑ANL‑007 (the parts Claude can do: AE/GB/US/CA formatting smoke tests; Arabic copy review needs the owner) — see DEVELOPMENT_STATUS "Exact next action".
+
+## Session 56 — 2026‑12‑10 — FE‑ANL‑007 Market launch checks
+
+- **Objective:** the last Phase 6 task, FE‑ANL‑007.
+- **Starting state:** branch `development` @ `404cf0a`, session 55 uncommitted. Backend `38f8bf6`, unchanged.
+- **Completed:** Claude's part of FE‑ANL‑007 (see IMPLEMENTATION_LOG); the Arabic sign‑off is left to the owner's reviewer. Phase 5 split into FE‑AI‑002…007.
+- **Files created:** `src/__tests__/market-launch.test.tsx`, `tests/smoke/market.spec.ts`, `docs/frontend/ARABIC_COPY_REVIEW.md`.
+- **Files modified:** `src/lib/{format/index.ts,listings.ts,market/api.ts}`, `src/components/ui/MarketInputs.tsx`, `src/features/listings/{api.ts,form.ts,ListingFormSections,NewListingPage,EditListingPage,ListingsPage,ListingDetailPage,ListingInsights,ListingReview,ListingAttributes}.tsx`, `src/features/{settings/OrgProfilePage,consumer/SavedSearchPage,public-listing/ListingPage,compare/ComparePage,moderation/ItemReviewPage}.tsx`, `src/messages/{en,ar,ur}.json`, `src/test/server.ts`, `src/__tests__/{format,listing-form,public-listing,account-sessions}.test.*`, `tests/support/public-api.mjs`.
+- **Bugs found:** see IMPLEMENTATION_LOG; backend FBG‑144 (a listing accepts another organization's agent).
+- **Tests:** TESTING_STATUS session 56.
+- **Decisions:** FE‑ADR‑068. FE‑ANL‑007 is Blocked rather than Completed, because its Arabic review has not happened.
+- **Problems:** the first full browser run was on the slow dev server and was stopped; rerun on the production build.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 55 and 56 (owner commits).
+
+**Next session starts with:** FE‑AI‑002 Knowledge base (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 57 — 2026‑12‑10 — FE‑AI‑002 Knowledge base (SCR‑ORG‑121)
+
+- **Objective:** FE‑AI‑002, asked for by the owner; first task of Phase 5.
+- **Starting state:** branch `development` @ `404cf0a`, sessions 55 and 56 uncommitted. Backend `38f8bf6`, unchanged.
+- **Completed:** FE‑AI‑002 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/knowledge/{api.ts,KnowledgePage.tsx,index.ts}`, `src/app/w/[orgId]/ai/knowledge/page.tsx`, `src/__tests__/knowledge.test.tsx`, `tests/smoke/knowledge.spec.ts`.
+- **Files modified:** `src/features/analytics/AiAssistantPage.tsx`, `src/messages/{en,ar,ur}.json` (`knowledge`), `tests/support/{api,routes}.ts`, `tests/roles/roles.spec.ts`.
+- **Tests:** TESTING_STATUS session 57 (the role suites not run in session 56 ran here).
+- **Decisions:** duplicate titles refused in the form; documents are replaced by sending their text again. No ADR needed.
+- **Stopped at:** FE‑AI‑002 complete; nothing half‑built. Uncommitted: sessions 55–57 (owner commits).
+
+**Next session starts with:** FE‑AI‑003 Find listings for a client (see DEVELOPMENT_STATUS "Exact next action").

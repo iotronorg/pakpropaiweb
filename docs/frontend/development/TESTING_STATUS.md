@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 54; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 57; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1091,3 +1091,56 @@ Backend `pakpropai` @ `38f8bf6` (unchanged). Start of session: everything throug
 | Budget alert, real backend | `BillingAlertService.trigger_budget_alert` in the stack, then `live/budget_alert.mjs` | ✔ notification "AI budget alert" for the owner links to `/w/{org}/ai` and opens it |
 | Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id; scratchpad `node_modules` link removed | ✔ owner's own `pakpropai-*` containers untouched |
 | Not covered | — | Budget states other than "ok" live (unit‑ and smoke‑tested); several currencies live (unit‑tested); latest messages with real lead messages (none seeded — empty list live, unit‑ and smoke‑tested with data); screen readers (FE‑QA‑006) |
+
+### Session 55 — FE‑ANL‑005 Reports (SCR‑ORG‑084)
+
+Backend `pakpropai` @ `38f8bf6` (unchanged). Start of session: everything through s54 committed by the owner (`404cf0a`).
+
+| Check | Command | Result |
+|---|---|---|
+| New suite | `npx jest src/__tests__/analytics-reports.test.tsx` | ✔ 7/7 first run (helpers: export days checked, UTC, last day included, file name, unsafe addresses; owner: Reports tab current, listing required, picked from the organization's listings → `{property_analysis, property_id}`, axe; your reports: one PDF link, `javascript:` address not a link, failed state, CSV downloads again; monthly: November 2026 PDF, failed month without link; org admin export with days → `created_before` next day, file downloaded at once; refused export explained; viewer: form, no export, monthly; agent refused) |
+| Changed suites | console reports (`admin-analytics-reports`), `workspace-nav`, `app-shell`, `migration`, i18n | First run 7 failed: the sidebar test read "Reports (P2)" in ROLE_AND_PERMISSION_MATRIX §5.1 as unbuilt — mapped now that it is built; owner nav list updated. Then ✔ 39/39 (console reports unchanged after the move to `features/reports`) |
+| Unit/component tests | `npx jest` | ✔ 88 suites, 982/982 |
+| Type check / lint | `npx tsc --noEmit -p .`, `npm run lint` | ✔ / ✔ 0 problems (one `react/display-name` on a badge helper, made a component) |
+| Build | `npm run build` | ✔ (`/w/[orgId]/reports` listed) |
+| Smoke, production server | `E2E_SERVER=start npx playwright test tests/smoke/analytics.spec.ts tests/smoke/admin*.spec.ts` | ✔ 96/96 (+3: Reports heading, AI report form, export form, PDF and monthly links, direction, no sideways scroll — desktop, mobile‑375, rtl; console reports unchanged) |
+| Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ 1120 passed, 1 skipped, 0 failed (7.3 min); `test-results/.last-run.json` restored |
+| Contracts, real backend | isolated `fecheck` stack on **127.0.0.1:8001** (recipe s45; repo read‑only; role seed + scratchpad `seed_anl005.py`: November monthly report ready with a PDF address, October failed); `scripts/anl005.py` (scratchpad) | `mine/` 200 for every role; `monthly/` owner, viewer, sales manager 200 (2 rows), CRM operator and agent 403; `leads_csv` 202 for the owner only, 403 for viewer, sales manager, CRM operator, agent. Export with status and days → 202 `ready`; download 200 `text/csv`, `attachment; filename="leads-20261210.csv"`, the backend's 15 columns, **phones written `'+92…`** (FBG‑143); another person's download 403; listings CSV 2 rows. **Export with `created_after: "not-a-day"` → 202, and its download gave no answer in 20 s** (the backend raises inside the streamed body — FBG‑143). Viewer loan report 202 → `failed` (no file storage on this stack). Unknown listing 404. First probe run hung on that download (stopped by task id); second run hit **429 after 5 reports** (`report_generate` 5/hour, exports included) — raised to 500/hour in the test‑only `tests/roles/e2e_settings.py`, server restarted |
+| Role suites, real backend | `E2E_ROLES=1 E2E_API_URL=http://localhost:8001/api/v1 npx playwright test --workers=4` (`next dev` on that API) | ✔ 305/305 (+8: Reports in the side navigation and open for owner, org admin, team and sales managers, viewer; refused for CRM operator and agents) |
+| Live UI, real backend | Playwright script `live/live_anl005.mjs` (scratchpad), real sign‑in | 18/20, then 19/20, then ✔ 20/20 — the failures were the script's own locators (the month also in the link's screen‑reader text; phones show cards, not a table; the hidden desktop copy matched first), fixed in the script; the page unchanged. Owner: side navigation opens `/reports`, tab current; picker shows the 2 listings, property analysis requested with the organization header, appears as Failed (no storage here); leads CSV downloaded by the browser as `leads-20261210.csv` with the backend's columns (4 lines), done message, in the list with a download button, downloads again; monthly November PDF link, October no link; `/organization/reports` redirects; no page errors other than the known `agents/me/` 404. Viewer in Arabic at 375 px: heading, no export, monthly cards, RTL, no sideways scroll. CRM operator refused; agent has no Reports link |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id; scratchpad `node_modules` link removed | ✔ owner's own `pakpropai-*` containers untouched |
+| Not covered | — | A ready AI report PDF from the real backend (no file storage on the stack — mocks only, KI‑FE‑157); the 15‑second refresh while generating live (the eager test backend finishes at once; unit‑tested via the console); screen readers (FE‑QA‑006) |
+
+### Session 56 — FE‑ANL‑007 market launch checks
+
+Backend `pakpropai` @ `38f8bf6` (unchanged). Start of session: session 55 uncommitted on `404cf0a`.
+
+| Check | Command | Result |
+|---|---|---|
+| Baseline | `npx tsc --noEmit -p .`, `npx jest`, `npm run lint` | ✔ / ✔ 982/982 / ✔ |
+| Unit/component tests | `npx jest` (twice) | ✔ 89 suites, 997/997 (+15: `market-launch` new, `format` and `listing-form` extended). `account-sessions` had failed to load in two earlier runs — its virtual `server-only` mock, fixed |
+| Type check / lint | `npx tsc --noEmit -p .`, `npm run lint` | ✔ / ✔ |
+| Build | `npm run build` | ✔ |
+| New smoke | `npx playwright test tests/smoke/market.spec.ts` | ✔ 6/6 (desktop, mobile‑375, Arabic RTL; axe) |
+| Full E2E (mocks) incl. a11y sweep, production server | `E2E_SERVER=start npx playwright test --workers=4` | ✔ 1126 passed, 1 skipped, 0 failed (7.4 min) |
+| Live pages, real backend | isolated `fecheck` stack on 127.0.0.1:8001, `seed_staging --market all`; five markets in en/ar/ur | ✔ no sideways scroll; prices, units and dates as expected; only console error the known 404 (KI‑FE‑034) |
+| Live UAE rental, real backend | wizard → publish with `LICENCE_REQUIRED_MARKETS=AE` | ✔ yearly rent, sqft, AED, cheques; refused without a permit with a Fix link; published once the agent and permit were set; public page and edit form read in ar/ur |
+| FBG‑144, real backend | `PATCH properties/{id}/ {assigned_agent}` with another organization's agent | 200 — **gap confirmed** (test data) |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id | ✔ owner's own containers untouched |
+| Not covered | — | **Role suites were not run this session** (no change to roles or routes); Arabic read by a native speaker (KI‑FE‑158); the listing list's date fix seen in unit tests only |
+
+### Session 57 — FE‑AI‑002 Knowledge base (SCR‑ORG‑121)
+
+Backend `pakpropai` @ `38f8bf6` (unchanged). Sessions 55 and 56 uncommitted on `404cf0a` at the start.
+
+| Check | Command | Result |
+|---|---|---|
+| New suite | `npx jest src/__tests__/knowledge.test.tsx` | ✔ 14/14 (keys, checks, states, roles, add, replace, refusals 400/409/429, delete, limits; axe ×3) |
+| Unit/component tests | `npx jest` | ✔ 90 suites, 1011/1011 |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| New smoke | `npx playwright test tests/smoke/knowledge.spec.ts` | ✔ 3/3 (desktop, mobile‑375, Arabic RTL; axe) |
+| Live UI, real backend | isolated `fecheck` stack on 127.0.0.1:8001, real sign‑in | ✔ add text, Markdown with an Urdu title and a real PDF; refusals of a fake PDF and a non‑UTF‑8 file shown under the field; passages, replace, delete; no sideways scroll in en/ar/ur. The first run found the form wrongly said contact details are removed (corrected), duplicate titles and lost focus after a delete (both fixed) |
+| Role suites, real backend | `E2E_ROLES=1 E2E_API_URL=http://localhost:8001/api/v1 npx playwright test --workers=4` | ✔ 313/313 (+8: the knowledge base opens for owner and org admin and is refused to the other roles) |
+| Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=4` | 1133 passed, 1 skipped, **6 failed** (9.1 min): timeouts on six pages this work does not touch. Every accessibility test and the failed smoke file rerun on the same build: ✔ 819/819, the six included — intermittent, cause not found |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id | ✔ owner's own containers untouched |
+| Not covered | — | The "Ready" state live (the stack has no AI key, so passages stay "found by exact words only"); the assistant answering from a document; 409 and 429 live (mocks only) |

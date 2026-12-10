@@ -21,6 +21,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { listingPrice } from "@/lib/listings";
 import { useSession } from "@/lib/session/use-session";
 import { FREQUENCIES, stopAlerts, useEditSavedSearch, useMatches, useSavedSearch, type SavedSearch } from "./api";
 import { ConsumerFrame, ConsumerLoading } from "./ConsumerFrame";
@@ -218,7 +219,7 @@ function Details({ search: s, locale }: { search: SavedSearch; locale: AppLocale
                     className="block h-full rounded-card border border-default bg-surface p-3 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     <p className="font-semibold tabular-nums text-default">
-                      {c.price != null ? formatMoney(c.price, c.currency, { locale }) : t("saved.priceOnRequest")}
+                      {listingPrice(c, { locale }) ?? t("saved.priceOnRequest")}
                     </p>
                     <p className="line-clamp-2 text-sm text-default">
                       <bdi>{c.title}</bdi>

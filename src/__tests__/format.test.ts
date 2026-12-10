@@ -18,7 +18,7 @@ describe("formatMoney", () => {
   });
 
   it("adds a rent period and handles missing values", () => {
-    expect(formatMoney(120000, "AED", { period: "year" })).toBe("AED 120,000/year");
+    expect(formatMoney(120000, "AED", { period: "year" })).toBe("AED 120,000 / year");
     expect(formatMoney(null, "PKR")).toBe("—");
     expect(formatMoney("abc", "PKR")).toBe("—");
   });
@@ -68,7 +68,9 @@ describe("phone and market conventions", () => {
   it("formats PK and AE numbers", () => {
     expect(formatPhone("+923001234567")).toBe("+92 300 1234567");
     expect(formatPhone("+971501234567")).toBe("+971 50 1234567");
-    expect(formatPhone("+447700900123")).toBe("+447700900123");
+    expect(formatPhone("+447700900123")).toBe("+44 7700 900123");
+    expect(formatPhone("+14165550123")).toBe("+1 416 555 0123");
+    expect(formatPhone("+92213456789")).toBe("+92213456789"); // not a mobile: kept as stored
   });
 
   it("falls back to the default market for unknown codes", () => {

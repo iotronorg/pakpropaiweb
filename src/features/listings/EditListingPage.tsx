@@ -132,10 +132,10 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
   });
 
   const sections = {
-    type: <TypeSection form={form} taxonomy={taxonomy.data} />,
+    type: <TypeSection form={form} taxonomy={taxonomy.data} rentPeriod={market.rentPeriod} />,
     location: <LocationSection form={form} market={market.code} />,
-    details: <DetailsSection form={form} taxonomy={taxonomy.data} market={market} />,
-    price: <PriceSection form={form} />,
+    details: <DetailsSection orgId={orgId} form={form} taxonomy={taxonomy.data} market={market} />,
+    price: <PriceSection form={form} rentPeriod={market.rentPeriod} />,
   };
 
   return (

@@ -29,10 +29,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
-import { listingSize } from "@/lib/listings";
+import { listingPrice, listingSize } from "@/lib/listings";
+import { marketName, useMarketConfig } from "@/lib/market/api";
+import { useSession } from "@/lib/session/use-session";
 import { useListing, useListingLifecycle, useTransitionListing, type ListingDetail, type ListingTransitionRow } from "./api";
 import { lifecycleOptions, PUBLISH_FIELDS, type LifecycleOption } from "./lifecycle";
 import { InsightsTab, SimilarTab, VerificationTab } from "./ListingInsights";
+import { AttributeFacts } from "./ListingAttributes";
 import { ListingPhotos } from "./ListingPhotos";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
 
@@ -178,6 +181,8 @@ export function statusLabel(t: T, status: string): string {
 /* ── Overview ─────────────────────────────────────────────────────────────── */
 
 export function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
+  const market = useMarketConfig(p.country);
   const facts: Array<[string, ReactNode]> = [];
   const add = (label: string, value: ReactNode | null | undefined | false) => {
     if (value != null && value !== false && value !== "") facts.push([label, value]);
@@ -187,16 +192,21 @@ export function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: App
   add(t("detail.facts.size"), <bdi>{listingSize(p, { locale })}</bdi>);
   add(t("detail.facts.bedrooms"), p.bedrooms != null ? formatNumber(p.bedrooms, { locale }) : null);
   add(t("detail.facts.bathrooms"), p.bathrooms != null ? formatNumber(p.bathrooms, { locale }) : null);
+  const money = (v: number | string | null | undefined) => (v == null || v === "" ? null : <bdi>{formatMoney(v, p.currency, { locale })}</bdi>);
+  add(t("form.deposit"), money(p.deposit));
+  add(t("form.serviceCharge"), money(p.service_charge));
   add(t("detail.facts.floor"), p.floor != null ? (p.total_floors ? t("detail.floorOf", { floor: p.floor, total: p.total_floors }) : String(p.floor)) : null);
   add(t("detail.facts.parking"), p.parking_spaces != null ? formatNumber(p.parking_spaces, { locale }) : null);
   add(t("detail.facts.yearBuilt"), p.year_built ? String(p.year_built) : null);
   add(t("detail.facts.verification"), t.has(`verification.${p.legal_status}`) ? t(`verification.${p.legal_status}`) : p.legal_status);
   add(t("detail.facts.aiScore"), p.ai_score != null ? formatNumber(p.ai_score, { locale }) : null);
-  add(t("detail.facts.published"), p.published_at ? formatDate(p.published_at, { locale }) : null);
-  add(t("detail.facts.expires"), p.expires_at ? formatDate(p.expires_at, { locale }) : null);
-  add(t("detail.facts.added"), formatDate(p.created_at, { locale }));
+  add(t("form.agent"), p.listing_agent?.name ? <bdi>{p.listing_agent.name}</bdi> : null);
+  add(t("detail.facts.published"), p.published_at ? formatDate(p.published_at, { locale, timeZone }) : null);
+  add(t("detail.facts.expires"), p.expires_at ? formatDate(p.expires_at, { locale, timeZone }) : null);
+  add(t("detail.facts.added"), formatDate(p.created_at, { locale, timeZone }));
 
-  const price = p.price_on_request ? t("priceOnRequest") : p.price == null || p.price === "" ? "—" : formatMoney(p.price, p.currency, { locale });
+  const attributes = (p.attributes ?? {}) as Record<string, unknown>;
+  const price = p.price_on_request ? t("priceOnRequest") : (listingPrice(p, { locale }) ?? "—");
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -211,6 +221,12 @@ export function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: App
             <p className="text-sm text-muted">{t("detail.noDescription")}</p>
           )}
         </Card>
+        {Object.values(attributes).some((v) => v != null && v !== "") && (
+          <Card className="p-4">
+            <h2 className="mb-2 text-base font-semibold text-default">{t("attributes.title", { market: marketName(market.code, market.name, locale) })}</h2>
+            <AttributeFacts attributes={attributes} schema={market.schema} locale={locale} />
+          </Card>
+        )}
       </div>
       <aside className="space-y-4">
         <Card className="p-4">
@@ -260,6 +276,7 @@ function Gallery({ p, t }: { p: ListingDetail; t: T }) {
 /* ── Activity ─────────────────────────────────────────────────────────────── */
 
 export function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   if (rows.length === 0) return <Card><EmptyState title={t("detail.noActivity")} /></Card>;
   return (
     <Card className="p-0">
@@ -277,7 +294,7 @@ export function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t:
                 {r.reason ? <> · <bdi>{r.reason}</bdi></> : null}
               </p>
             </div>
-            <time dateTime={r.created_at} className="shrink-0 text-xs text-muted">{formatDateTime(r.created_at, { locale })}</time>
+            <time dateTime={r.created_at} className="shrink-0 text-xs text-muted">{formatDateTime(r.created_at, { locale, timeZone })}</time>
           </li>
         ))}
       </ol>

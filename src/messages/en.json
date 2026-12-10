@@ -485,7 +485,8 @@
       "performance": "Performance",
       "funnel": "Funnel",
       "listings": "Listings",
-      "ai": "AI assistant"
+      "ai": "AI assistant",
+      "reports": "Reports"
     },
     "funnel": {
       "title": "Funnel",
@@ -712,6 +713,63 @@
         "tokens": "Tokens",
         "empty": "No WhatsApp AI tokens in the last six months."
       }
+    },
+    "reports": {
+      "title": "Reports",
+      "subtitle": "Ask for a report, download your organization's data and read its monthly reports.",
+      "noAccess": {
+        "title": "Reports aren't available to you",
+        "body": "The organization's owners, admins, managers and viewers use them."
+      },
+      "listing": {
+        "placeholder": "Choose a listing",
+        "search": "Search by title, reference or place",
+        "none": "No listings found.",
+        "clear": "Clear the listing"
+      },
+      "export": {
+        "title": "Export data",
+        "help": "Download the organization's leads or listings as a CSV file you can open in a spreadsheet.",
+        "what": "Data",
+        "type": {
+          "leads_csv": "Leads",
+          "listings_csv": "Listings"
+        },
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "from": "Created from",
+        "to": "Created until",
+        "daysHelp": "Days in UTC. Leave empty for all.",
+        "privacyLeads": "The file has people's names and phone numbers (not of those who asked to hide them). It is made now and goes only to you; every download is recorded in the organization's log.",
+        "privacyListings": "The file is made now and goes only to you; every download is recorded in the organization's log.",
+        "submit": "Download CSV",
+        "done": "{type} downloaded. You can download it again from your reports.",
+        "error": {
+          "day": "Enter a date.",
+          "order": "Choose a day on or after the first day.",
+          "refused": "Only the organization's owners and admins can export its data.",
+          "throttled": "Too many requests. Try again in a little while."
+        }
+      },
+      "mine": {
+        "title": "Your reports",
+        "help": "Reports you asked for, in every organization you belong to, newest first (up to 50). The list refreshes while a report is being made.",
+        "empty": "No reports yet",
+        "emptyHelp": "Reports you ask for appear here."
+      },
+      "monthly": {
+        "title": "Monthly reports",
+        "help": "A summary of the organization's month, made at the start of each month for the month before.",
+        "empty": "No monthly reports yet",
+        "emptyHelp": "The first one is made at the start of next month.",
+        "col": {
+          "month": "Month",
+          "state": "State",
+          "file": "File"
+        },
+        "open": "Open PDF",
+        "openOf": "for {month}"
+      }
     }
   },
   "login": {
@@ -774,7 +832,8 @@
       "routing": "Routing",
       "ai": "AI assistant",
       "settings": "Settings",
-      "billing": "Billing"
+      "billing": "Billing",
+      "reports": "Reports"
     },
     "navGroup": {
       "insights": "Insights",
@@ -1169,7 +1228,8 @@
         "price": "Price",
         "city": "City",
         "location": "Area",
-        "price_type": "Rent period"
+        "price_type": "Rent period",
+        "assigned_agent": "Agent"
       },
       "conflictTitle": "This change isn't possible now",
       "conflictHint": "The available options have been refreshed.",
@@ -1288,7 +1348,10 @@
         "floorAboveTotal": "Can't be above the number of floors.",
         "salePeriodic": "A sale price can't be per month or per year.",
         "invalid": "Check this value."
-      }
+      },
+      "agent": "Agent",
+      "agentHelp": "The person responsible for this listing. In the UAE, their licence number is needed to publish.",
+      "agentGone": "An agent no longer in the team"
     },
     "wizard": {
       "title": "New listing",
@@ -6383,6 +6446,14 @@
         "fraud_check": {
           "name": "Fraud check",
           "help": "Risk and fraud signs for a listing."
+        },
+        "leads_csv": {
+          "name": "Leads (CSV)",
+          "help": "The organization's leads as a spreadsheet file."
+        },
+        "listings_csv": {
+          "name": "Listings (CSV)",
+          "help": "The organization's listings as a spreadsheet file."
         }
       },
       "generate": {
@@ -6418,8 +6489,15 @@
         "purchase": "Purchase price",
         "purchaseHelp": "What the seller paid, to work out tax on the gain. Optional.",
         "years": "Years held",
-        "yearsHelp": "Whole years since it was bought. Optional (1 if left out)."
-      }
+        "yearsHelp": "Whole years since it was bought. Optional (1 if left out).",
+        "pick": {
+          "label": "Listing",
+          "help": "One of the organization's listings. Required.",
+          "optional": "One of the organization's listings. Optional.",
+          "notFound": "You can't report on this listing."
+        }
+      },
+      "csvGone": "This file is no longer available."
     },
     "orgPicker": {
       "idHelp": "Organization ID (UUID).",
@@ -7315,5 +7393,81 @@
     "contactNoNumber": "If you think this is a mistake, contact RealTron support and give them the number you sign in with.",
     "whatsapp": "Contact support on WhatsApp",
     "signIn": "Back to sign in"
+  },
+  "knowledge": {
+    "title": "Knowledge base",
+    "subtitle": "Documents the AI assistant answers from, such as your FAQs and project notes. It uses them only in your organization's conversations and says where an answer came from.",
+    "link": "Knowledge base",
+    "back": "AI assistant",
+    "add": "Add document",
+    "usage": "{sources} of {maxSources} documents · {passages} of {maxPassages} passages",
+    "full": "Your knowledge base is full. Delete a document to add another.",
+    "passageCount": "{count, plural, one {# passage} other {# passages}}",
+    "replace": "Replace",
+    "replaceOf": "Replace {title}",
+    "deleteOf": "Delete {title}",
+    "noAccess": {
+      "title": "The knowledge base isn't available to you",
+      "body": "The organization's owners and admins manage it."
+    },
+    "empty": {
+      "title": "No documents yet",
+      "body": "Add your FAQs, payment plans or project notes, and the assistant can answer from them."
+    },
+    "col": {
+      "title": "Document",
+      "state": "Status",
+      "passages": "Passages",
+      "updated": "Updated",
+      "actions": "Actions"
+    },
+    "state": {
+      "ready": "Ready",
+      "preparing": "Being prepared",
+      "wordsOnly": "Found by exact words only",
+      "outdated": "May be outdated"
+    },
+    "passages": {
+      "help": "The passages the assistant reads. Text may repeat from one to the next."
+    },
+    "delete": {
+      "title": "Delete this document?",
+      "body": "The assistant will stop using “{title}” at once. This can't be undone.",
+      "confirm": "Delete",
+      "done": "Document deleted"
+    },
+    "form": {
+      "addTitle": "Add a document",
+      "replaceTitle": "Replace a document",
+      "replaceHelp": "The new content replaces all of the old content.",
+      "title": "Title",
+      "titleHelp": "The assistant shows it as the source of an answer.",
+      "content": "Content",
+      "modeText": "Paste text",
+      "modeFile": "Upload a file",
+      "text": "Text",
+      "textHelp": "Up to {max} characters. Headings (# Heading) help the assistant find the right part.",
+      "file": "File",
+      "fileHelp": "Text (.txt), Markdown (.md) or PDF, up to {max} characters. Scanned PDFs can't be read.",
+      "privacy": "The assistant can quote everything here to customers, including phone numbers and email addresses. Leave out anything private.",
+      "language": "Language",
+      "reviewBy": "Check again by",
+      "reviewByHelp": "After this day, answers say the information may be outdated.",
+      "add": "Add document",
+      "replace": "Replace document",
+      "added": "Document added",
+      "replaced": "Document replaced",
+      "error": {
+        "required": "Required.",
+        "tooLong": "Too long: at most {max} characters.",
+        "fileType": "Choose a .txt, .md or .pdf file.",
+        "fileSize": "This file is too large.",
+        "fileEmpty": "This file is empty.",
+        "day": "Enter a valid date.",
+        "region": "Your organization keeps its data in its own region, where the knowledge base isn't available yet.",
+        "throttled": "Too many documents saved in the last hour. Try again later.",
+        "titleTaken": "You already have a document with this title. Choose another title, or replace that document."
+      }
+    }
   }
 }

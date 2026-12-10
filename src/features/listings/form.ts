@@ -17,9 +17,26 @@ export const CONSTRUCTION = ["ready", "under_construction", "builder"] as const;
 export const PRICE_TYPES = ["total", "per_month", "per_year", "per_sqm"] as const;
 const PERIODIC = ["per_month", "per_year"];
 
-/** Price types that make sense for a purpose (the backend refuses periodic prices for sale). */
-export function priceTypesFor(purpose: string): Array<(typeof PRICE_TYPES)[number]> {
-  return purpose === "sale" ? ["total", "per_sqm"] : ["per_month", "per_year", "total"];
+type PriceType = (typeof PRICE_TYPES)[number];
+
+/**
+ * Price types that make sense for a purpose, the market's usual one first (rents are quoted per year
+ * in the UAE). The backend refuses periodic prices for sale, and won't publish a long-term rent that
+ * isn't per month or per year.
+ */
+export function priceTypesFor(purpose: string, rentPeriod: "month" | "year" = "month"): PriceType[] {
+  if (purpose === "sale") return ["total", "per_sqm"];
+  if (purpose === "rent_short") return ["per_month", "per_year", "total"]; // short stays aren't quoted per year anywhere
+  const periods: PriceType[] = rentPeriod === "year" ? ["per_year", "per_month"] : ["per_month", "per_year"];
+  return purpose === "rent_long" ? periods : [...periods, "total"];
+}
+
+/** The price type after the purpose changes: kept when it still fits, else the market's usual one. */
+export function priceTypeAfter(from: string, to: string, current: PriceType, rentPeriod: "month" | "year"): PriceType {
+  const types = priceTypesFor(to, rentPeriod);
+  // "Total" from a sale says nothing about how the rent is paid.
+  if (from === "sale" && to !== "sale") return types[0];
+  return types.includes(current) ? current : types[0];
 }
 
 const count = z.number().int().min(0).max(32767).nullable();
@@ -62,6 +79,7 @@ export function makeListingFormSchema(getAttributeSchema: () => ListingSchema | 
     price_on_request: z.boolean(),
     deposit: z.number().min(0).nullable(),
     service_charge: z.number().min(0).nullable(),
+    assigned_agent: z.number().int().nullable(),
     attributes: z.record(z.string(), attributeValue),
   })
   .superRefine((v, ctx) => {
@@ -85,7 +103,7 @@ export const SECTION_FIELDS = {
   location: ["city", "location", "location_id"],
   details: [
     "description", "size", "bedrooms", "bathrooms", "floor", "total_floors", "year_built",
-    "parking_spaces", "furnished_status", "construction_status", "pets_allowed", "amenities", "attributes",
+    "parking_spaces", "furnished_status", "construction_status", "pets_allowed", "amenities", "attributes", "assigned_agent",
   ],
   price: ["price", "currency", "price_type", "price_negotiable", "price_on_request", "deposit", "service_charge"],
 } as const satisfies Record<string, ReadonlyArray<keyof ListingFormValues>>;
@@ -124,7 +142,7 @@ export function emptyListingForm(market: { currency: string; defaultAreaUnit: st
     bedrooms: null, bathrooms: null, floor: null, total_floors: null, year_built: null, parking_spaces: null,
     furnished_status: null, construction_status: null, pets_allowed: null, amenities: [],
     price: null, currency: market.currency, price_type: "total", price_negotiable: false, price_on_request: false,
-    deposit: null, service_charge: null, attributes: {},
+    deposit: null, service_charge: null, assigned_agent: null, attributes: {},
   };
 }
 
@@ -159,6 +177,7 @@ export function listingToForm(d: ListingDetail, fallback: ListingFormValues): Li
     price_on_request: Boolean(d.price_on_request),
     deposit: num(d.deposit),
     service_charge: num(d.service_charge),
+    assigned_agent: d.assigned_agent ?? null,
     attributes: { ...(d.attributes ?? {}) },
   };
 }
@@ -196,6 +215,7 @@ export function formToPayload(v: ListingFormValues): ListingPayload {
     price_on_request: v.price_on_request,
     deposit: rent ? v.deposit : null,
     service_charge: v.service_charge,
+    assigned_agent: v.assigned_agent,
     attributes: cleanAttributes(v.attributes),
   };
 }

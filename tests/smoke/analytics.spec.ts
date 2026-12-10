@@ -169,3 +169,25 @@ test("an owner reads the AI assistant: budget, period cost, leads and WhatsApp t
   await expectNoHorizontalScroll(p);
   errors.expectClean();
 });
+
+test("an owner reads reports: the AI report form, data export, own reports and monthly reports", async ({ page: p }, info) => {
+  const errors = watchErrors(p);
+  await signIn(p, {
+    routes: {
+      "reports/mine/": [
+        { id: "r1", report_type: "property_analysis", status: "ready", file_url: "https://files.example/r1.pdf", created_at: "2026-12-09T10:00:00Z", ready_at: "2026-12-09T10:01:00Z" },
+        { id: "r2", report_type: "leads_csv", status: "ready", file_url: null, created_at: "2026-12-08T10:00:00Z", ready_at: "2026-12-08T10:00:00Z" },
+      ],
+      "reports/monthly/": [{ id: "m1", organization: ORG_ID, period_start: "2026-11-01", period_end: "2026-11-30", status: "ready", pdf_url: "https://files.example/nov.pdf", created_at: "2026-12-01T00:10:00Z", ready_at: "2026-12-01T00:11:00Z" }],
+    },
+  });
+  await p.goto(`/w/${ORG_ID}/reports`);
+  await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.reports.title") })).toBeVisible();
+  await expect(p.getByRole("heading", { name: msg(info, "admin.reports.generate.title") })).toBeVisible();
+  await expect(p.getByRole("form", { name: msg(info, "analytics.reports.export.title") })).toBeVisible();
+  await expect(p.getByRole("link", { name: new RegExp(msg(info, "admin.reports.download")) }).first()).toHaveAttribute("href", "https://files.example/r1.pdf");
+  await expect(p.getByRole("link", { name: new RegExp(msg(info, "analytics.reports.monthly.open")) })).toHaveAttribute("href", "https://files.example/nov.pdf");
+  await expectDirection(p, info);
+  await expectNoHorizontalScroll(p);
+  errors.expectClean();
+});

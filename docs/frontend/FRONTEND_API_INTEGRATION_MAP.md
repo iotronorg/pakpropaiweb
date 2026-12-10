@@ -130,6 +130,7 @@
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
 | List listings | SCR‑ORG‑060, SCR‑ADM‑010 | `properties/` | GET | filters incl. `status`, `purpose`, `category`, `subtype`, `amenities`, `location_id`, `min_price/max_price`, `min_bedrooms`, `min_bathrooms`, `near`+`radius_km`, `bbox`, `ordering` (incl. `distance_km`), `search`, `ref_no`, `type` (legacy), `legal_status`, `min_score` | Ready — **Used s39 (console)**: without `status` only public listings come back, admins included, so the console names every status | FBG‑036 (`expires_before`) |
+| Listing's agent | SCR‑ORG‑061/063 | `leads/tasks/assignees/` → `properties/{id}/` | GET, PATCH | `assigned_agent` (agent id or null); the UAE refuses to publish a listing whose agent has no BRN | Ready · **used s56** (the backend does not check the agent's organization) | FBG‑144 |
 | My listings | SCR‑ORG‑060 | `properties/mine/` | GET | owner/listing agent | Ready | — |
 | Create | SCR‑ORG‑061 | `properties/` | POST | v2 fields: `purpose, category, subtype, title, description, location_id, latitude/longitude, location_precision, size_value, size_unit, plot_size_m2, bedrooms, bathrooms, floor, total_floors, year_built, parking_spaces, pets_allowed, furnished_status, construction_status, price, currency, price_type, price_negotiable, price_on_request, deposit, service_charge, amenities[], attributes{}, status (draft/pending_review/published)`; **`country`** (frontend s12 sends the organization's market — the backend otherwise uses the platform default, FBG‑071) | **Integrated (s12)** — `attributes` rendered from `markets/{code}/` `listing_schema`, replaced whole on PATCH (unknown values left out); 400 `{attributes: {key: [msg]}}` lands on the field | FBG‑071 |
 | Detail / update / delete | SCR‑ORG‑062/063 | `properties/{id}/` | GET/PATCH/DELETE | full detail incl. `status_changed_at`, `published_at`, `expires_at`, `images[]` | Ready | — |
@@ -208,8 +209,8 @@
 | Listing performance | SCR‑ORG‑082 | `reports/listing-performance/?from&to&sort&limit=25&offset` (+ `reports/properties/` for report readers) | GET | **Used** (FE‑ANL‑003, s53) — typed `ListingPerformanceReport` | FBG‑138 |
 | Leads / agents / properties / deals / revenue / bot reports | SCR‑ADM‑042, SCR‑ORG‑083 | `reports/leads/`, `agents/`, `properties/`, `deals/`, `revenue/`, `bot/` | GET | Ready | scope mixes `User.role` and membership (FBG‑009) |
 | WhatsApp token usage | SCR‑ORG‑083 | `reports/wa-tokens/` | GET | **Used** (FE‑ANL‑004, s54) — months kept once each | FBG‑141 |
-| Monthly reports | SCR‑ORG‑084 | `reports/monthly/` | GET | Ready | — |
-| Generate / mine / status / download | SCR‑ORG‑084 | `reports/generate/`, `reports/mine/`, `reports/{id}/`, `…/download/` | POST/GET | Ready | async; poll status |
+| Monthly reports | SCR‑ORG‑084 | `reports/monthly/` | GET | **Used** (FE‑ANL‑005, s55) — report readers; CRM operators and agents 403 | — |
+| Generate / mine / status / download | SCR‑ORG‑084 | `reports/generate/`, `reports/mine/`, `reports/{id}/`, `…/download/` | POST/GET | **Used** (FE‑ANL‑005, s55; console s48) — `mine/` refreshed every 15 s while a report is pending; CSV exports (`leads_csv`, `listings_csv`; owners/org admins, else 403) downloaded through the API as a file; 5 an hour shared with AI reports (429 explained) | FBG‑142, FBG‑143 |
 | AI costs | SCR‑ORG‑120, SCR‑ADM‑026 | `ai/costs/` | GET | **Used** (FE‑ANL‑004, s54) — owners and org admins only (FBG‑139), UTC days | per conversation & qualified lead by day |
 | Token usage / budget | SCR‑ORG‑120 | `ai/token-usage/`, `ai/token-budget/` | GET | **Used** (FE‑ANL‑004, s54) — `token-usage` asked to 23:59:59 of the last day; only its saved‑answer reuse is shown (tokens come from `ai/costs/`) | FBG‑139, FBG‑140 |
 
@@ -251,7 +252,7 @@
 | Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Used s42 (FE‑ADMIN‑007; FBG‑121, 123) | — |
 | Audit | SCR‑ADM‑039/040 | `audit-events/`, `audit-events/verify/`, `audit-log/` | GET | Used s42 (FE‑ADMIN‑007: `audit-events/` + `verify/`; `audit-log/` still the legacy page; FBG‑121) | — |
 | Audit PDFs & benchmarks | SCR‑ADM‑045/046 | `audit/`, `audit/download/{id}/`, `audit/benchmarks/`, `…/{id}/` | GET/POST/PATCH/DELETE | Ready | — |
-| Org knowledge (admin) | SCR‑ORG‑121 | `ai/knowledge/`, `ai/knowledge/{source}/` | GET/POST/DELETE | Ready | — |
+| Org knowledge (admin) | SCR‑ORG‑121 | `ai/knowledge/`, `ai/knowledge/{source}/` | GET/POST/DELETE | Ready · **used s57** (text is kept as written, contact details included — backend KI‑142) | — |
 | External API keys | SCR‑ORG‑107 | `external/keys/`, `…/{key_id}/` | GET/POST/DELETE | Ready | — |
 | Inventory integrations | SCR‑ORG‑108 | `inventory/connections/` (+ `{id}/test/`, `sync/`, `logs/`), `inventory/conflicts/` (+ `{id}/resolve/`) | CRUD | Ready | — |
 | Campaigns | SCR‑ORG‑096…098 | `campaigns/`, `…/{id}/`, `send/`, `cancel/`, `schedule/`, `progress/`, `campaigns/templates/` | CRUD | Ready | — |

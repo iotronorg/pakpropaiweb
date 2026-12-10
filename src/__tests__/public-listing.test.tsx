@@ -89,7 +89,7 @@ const LISTING = {
   latitude: 31.4,
   longitude: 74.4,
   location_precision: "approximate",
-  location_path: "DHA Phase 5, Lahore",
+  location_path: "pk/punjab/lahore/dha-phase-5",
   lister: { type: "organization", name: "Crescent Homes", slug: "crescent", licences: null },
   published_at: "2026-11-01T10:00:00Z",
   updated_at: "2026-12-01T10:00:00Z",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { getMyReports, generateReport, downloadReport, getMonthlyReports } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -41,7 +42,16 @@ function formatPeriod(periodStart: string): string {
   return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
-export default function OrgReportsPage() {
+/** FE-ANL-005: members go to the Reports page in /w; anyone without an organization keeps this page. */
+export default function OrgReportsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/reports`}>
+      <OrgReportsPage />
+    </LegacyRedirect>
+  );
+}
+
+function OrgReportsPage() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["org-reports"],
     queryFn: () => getMyReports().then((r) => r.data),

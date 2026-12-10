@@ -12,7 +12,7 @@
  * - Saved keys the schema doesn't know (market changed, old data) are listed read-only so they aren't
  *   silently dropped; the server decides whether they may stay.
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -20,7 +20,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
 import { formatNumber, type AppLocale } from "@/lib/format";
-import { requiredAttributeKeys, type AttributeSpec, type ListingSchema, type MarketConfig } from "@/lib/market/api";
+import { licenceLabelKey, marketName, requiredAttributeKeys, type AttributeSpec, type LicenceField, type ListingSchema, type MarketConfig } from "@/lib/market/api";
 import type { ListingFormValues } from "./form";
 
 type Form = UseFormReturn<ListingFormValues>;
@@ -69,6 +69,8 @@ export function AttributeFacts({ attributes, schema, locale }: { attributes: Rec
 
 export function ListingAttributes({ form, market }: { form: Form; market: MarketConfig & { isPending?: boolean } }) {
   const t = useTranslations("listings.attributes");
+  const root = useTranslations();
+  const locale = useLocale() as AppLocale;
   const { label, valueLabel } = useAttributeText();
   const values = useWatch({ control: form.control, name: "attributes" }) ?? {};
 
@@ -85,14 +87,19 @@ export function ListingAttributes({ form, market }: { form: Form; market: Market
   const unknown = Object.keys(values).filter((k) => !(market.schema?.fields ?? {})[k] && values[k] != null && values[k] !== "");
   const licenceProfiles = market.licence?.required_for_publish ? market.licence.fields.filter((f) => !f.field.startsWith("attributes.")) : [];
   if (fields.length === 0 && unknown.length === 0) return null;
+  const name = marketName(market.code, market.name, locale);
+  const licenceLabel = (f: LicenceField) => {
+    const key = licenceLabelKey(market.code, f.kind);
+    return locale !== "en" && key && root.has(key as never) ? root(key as never) : f.label;
+  };
 
   return (
     <fieldset className="space-y-4 rounded-card border border-default p-4">
-      <legend className="px-1 text-sm font-medium text-default">{t("title", { market: market.name })}</legend>
+      <legend className="px-1 text-sm font-medium text-default">{t("title", { market: name })}</legend>
       <p className="text-sm text-muted">{t("body")}</p>
       {licenceProfiles.length > 0 && (
-        <Alert tone="info" title={t("licenceTitle", { market: market.name })}>
-          {t("licenceBody", { items: licenceProfiles.map((f) => f.label).join(" · ") })}
+        <Alert tone="info" title={t("licenceTitle", { market: name })}>
+          {t("licenceBody", { items: licenceProfiles.map(licenceLabel).join(" · ") })}
         </Alert>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

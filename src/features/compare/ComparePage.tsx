@@ -13,6 +13,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Surface";
 import { PublicHeader } from "@/features/public-listing/PublicHeader";
 import { formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { sizeText } from "@/lib/listings";
 import { cn } from "@/lib/utils";
 import { amenityLabel, readRunningCosts, type Comparison, type ComparedListing, type ComparedMoney, type CostMoney } from "./data";
 
@@ -38,7 +39,7 @@ export async function ComparePage({ comparison: c, amenityLabels }: { comparison
   const rows: Row[] = [
     { key: "price", label: t("row.price"), best: c.best.lowest_price ?? undefined, cells: items.map((i) => (i.price_on_request ? t("onRequest") : money(i.price))) },
     { key: "per_m2", label: t("row.pricePerM2"), best: c.best.lowest_price_per_m2 ?? undefined, cells: items.map((i) => money(i.price_per_m2)) },
-    { key: "size", label: t("row.size"), best: c.best.largest ?? undefined, cells: items.map((i) => (i.listing.size ? <bdi key={i.listing.id}>{i.listing.size}</bdi> : i.size_m2 != null ? t("m2", { n: n(i.size_m2) }) : dash)) },
+    { key: "size", label: t("row.size"), best: c.best.largest ?? undefined, cells: items.map((i) => (i.listing.size ? <bdi key={i.listing.id}>{sizeText(i.listing.size, locale)}</bdi> : i.size_m2 != null ? t("m2", { n: n(i.size_m2) }) : dash)) },
     { key: "bedrooms", label: t("row.bedrooms"), cells: items.map((i) => num(i.listing.bedrooms)) },
     { key: "bathrooms", label: t("row.bathrooms"), cells: items.map((i) => num(i.listing.bathrooms)) },
     { key: "place", label: t("row.place"), cells: items.map((i) => <bdi key={i.listing.id}>{[i.listing.location, i.listing.city].filter(Boolean).join(", ")}</bdi>) },

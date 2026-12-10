@@ -26,6 +26,8 @@ const defaultHandlers = [
   http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])),
   // The console header has a bell (FE-ADMIN-019): nothing to show unless a test says otherwise.
   http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 0, results: [] })),
+  // Owners and admins choose a listing's agent (FE-ANL-007): nobody to choose unless a test says otherwise.
+  http.get(apiUrl("/leads/tasks/assignees/"), () => HttpResponse.json([])),
   http.get(apiUrl("/markets/:code/"), ({ params }) => {
     const m = MARKETS[String(params.code).toUpperCase()];
     return m

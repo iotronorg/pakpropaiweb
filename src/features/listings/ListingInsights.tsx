@@ -16,7 +16,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { isRTL } from "@/i18n/config";
 import { toApiError } from "@/lib/api/errors";
 import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
-import { listingSize } from "@/lib/listings";
+import { listingPrice, listingSize } from "@/lib/listings";
 import { useCan } from "@/lib/permissions/react";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { useSession } from "@/lib/session/use-session";
@@ -257,13 +257,12 @@ function PriceHistoryCard({ orgId, id }: { orgId: WorkspaceOrgId; id: string }) 
   const t = useTranslations("listings.insights");
   const l = useTranslations("listings");
   const locale = useLocale() as AppLocale;
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const q = usePriceHistory(orgId, id);
   const price = (r: PriceHistoryRow) =>
     r.price_on_request
       ? l("priceOnRequest")
-      : r.price == null
-        ? "—"
-        : formatMoney(r.price, r.currency, { locale, period: r.price_type === "per_month" ? "month" : r.price_type === "per_year" ? "year" : undefined });
+      : (listingPrice(r, { locale }) ?? "—");
 
   return (
     <Card className="p-4 md:p-6">
@@ -290,7 +289,7 @@ function PriceHistoryCard({ orgId, id }: { orgId: WorkspaceOrgId; id: string }) 
               const prev = q.data[i + 1]; // newest first
               return (
                 <tr key={`${r.changed_at}-${i}`} className="border-b border-default last:border-0">
-                  <td className="py-2 text-muted">{formatDate(r.changed_at, { locale })}</td>
+                  <td className="py-2 text-muted">{formatDate(r.changed_at, { locale, timeZone })}</td>
                   <td className="py-2 font-medium tabular-nums text-default"><bdi>{price(r)}</bdi></td>
                   <td className="py-2"><Change now={r} prev={prev} t={t} locale={locale} /></td>
                   <td className="hidden py-2 text-muted sm:table-cell">{t.has(`history.sources.${r.source}` as never) ? t(`history.sources.${r.source}` as never) : r.source}</td>
@@ -427,7 +426,7 @@ export function SimilarTab({ orgId, listingId }: { orgId: WorkspaceOrgId; listin
 }
 
 function SimilarCard({ r, l, locale }: { r: ListingRow; l: ReturnType<typeof useTranslations<"listings">>; locale: AppLocale }) {
-  const price = r.price_on_request ? l("priceOnRequest") : r.price == null || r.price === "" ? "—" : formatMoney(r.price, r.currency, { locale });
+  const price = r.price_on_request ? l("priceOnRequest") : (listingPrice(r, { locale }) ?? "—");
   return (
     <li>
       <Card className="overflow-hidden p-0">

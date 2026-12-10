@@ -11,7 +11,7 @@ import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 
-jest.mock("server-only", () => ({}), { virtual: true });
+jest.mock("server-only", () => ({}));
 
 setupMswServer();
 

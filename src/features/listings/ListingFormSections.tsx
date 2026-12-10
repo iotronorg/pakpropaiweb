@@ -14,10 +14,12 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { AreaInput, MoneyInput } from "@/components/ui/MarketInputs";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useAssignees } from "@/features/leads/api";
+import { useCan } from "@/lib/permissions/react";
 import type { MarketConfig } from "@/lib/market/api";
 import { useLocationSearch, type ListingTaxonomy, type LocationNode } from "./api";
 import { ListingAttributes } from "./ListingAttributes";
-import { CONSTRUCTION, FORM_CATEGORIES, FORM_PURPOSES, FURNISHED, priceTypesFor, type ListingFormValues } from "./form";
+import { CONSTRUCTION, FORM_CATEGORIES, FORM_PURPOSES, FURNISHED, priceTypeAfter, priceTypesFor, type ListingFormValues } from "./form";
 
 type Form = UseFormReturn<ListingFormValues>;
 type T = ReturnType<typeof useTranslations<"listings.form">>;
@@ -61,7 +63,7 @@ function NumberField({ form, name, label, min, allowNegative = false }: { form: 
 
 /* ── Type ─────────────────────────────────────────────────────────────── */
 
-export function TypeSection({ form, taxonomy }: { form: Form; taxonomy: ListingTaxonomy | undefined }) {
+export function TypeSection({ form, taxonomy, rentPeriod }: { form: Form; taxonomy: ListingTaxonomy | undefined; rentPeriod: "month" | "year" }) {
   const t = useTranslations("listings");
   const f = useTranslations("listings.form");
   const msg = useFieldError();
@@ -80,10 +82,10 @@ export function TypeSection({ form, taxonomy }: { form: Form; taxonomy: ListingT
               orientation="horizontal"
               value={field.value}
               onValueChange={(v) => {
+                const current = form.getValues("price_type");
+                const next = priceTypeAfter(field.value, v, current, rentPeriod);
                 field.onChange(v);
-                // Sale can't be priced per month/year (backend rule): move to a fitting type.
-                const types = priceTypesFor(v);
-                if (!types.includes(form.getValues("price_type") as never)) form.setValue("price_type", types[0], { shouldDirty: true });
+                if (next !== current) form.setValue("price_type", next, { shouldDirty: true });
               }}
               options={FORM_PURPOSES.map((p) => ({ value: p, label: t(`purpose.${p}`) }))}
             />
@@ -250,7 +252,8 @@ export function LocationSection({ form, market }: { form: Form; market: string }
 
 /* ── Details ──────────────────────────────────────────────────────────── */
 
-export function DetailsSection({ form, taxonomy, market }: { form: Form; taxonomy: ListingTaxonomy | undefined; market?: MarketConfig & { isPending?: boolean } }) {
+export function DetailsSection({ orgId, form, taxonomy, market }: { orgId: string; form: Form; taxonomy: ListingTaxonomy | undefined; market?: MarketConfig & { isPending?: boolean } }) {
+  const canChooseAgent = useCan("listings.manage_org");
   const f = useTranslations("listings.form");
   const msg = useFieldError();
   const category = useWatch({ control: form.control, name: "category" });
@@ -331,6 +334,7 @@ export function DetailsSection({ form, taxonomy, market }: { form: Form; taxonom
           </Field>
         )}
       />
+      {canChooseAgent && <AgentField orgId={orgId} form={form} />}
       {market && <ListingAttributes form={form} market={market} />}
       <Controller
         control={form.control}
@@ -345,12 +349,52 @@ export function DetailsSection({ form, taxonomy, market }: { form: Form; taxonom
   );
 }
 
+/**
+ * The agent responsible for the listing, chosen by owners and admins from the organization's agents.
+ * Some markets (UAE) publish a listing only when its agent has a licence number.
+ */
+function AgentField({ orgId, form }: { orgId: string; form: Form }) {
+  const f = useTranslations("listings.form");
+  const msg = useFieldError();
+  const agents = useAssignees(orgId, true);
+  return (
+    <Controller
+      control={form.control}
+      name="assigned_agent"
+      render={({ field, fieldState }) => {
+        const rows = agents.data ?? [];
+        // The saved agent may have left the team: keep the choice readable.
+        const gone = field.value != null && agents.isSuccess && !rows.some((a) => a.id === field.value);
+        return (
+          <Field label={f("agent")} name="assigned_agent" helper={f("agentHelp")} error={msg(fieldState.error)}>
+            {agents.isPending ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <Select
+                value={field.value == null ? NONE : String(field.value)}
+                onValueChange={(v) => field.onChange(v === NONE ? null : Number(v))}
+                disabled={agents.isError}
+                options={[
+                  { value: NONE, label: f("notSet") },
+                  ...rows.map((a) => ({ value: String(a.id), label: a.name })),
+                  ...(gone || (agents.isError && field.value != null) ? [{ value: String(field.value), label: f("agentGone") }] : []),
+                ]}
+              />
+            )}
+          </Field>
+        );
+      }}
+    />
+  );
+}
+
 /* ── Price ────────────────────────────────────────────────────────────── */
 
-export function PriceSection({ form }: { form: Form }) {
+export function PriceSection({ form, rentPeriod }: { form: Form; rentPeriod: "month" | "year" }) {
   const f = useTranslations("listings.form");
   const msg = useFieldError();
   const [purpose, currency, onRequest] = useWatch({ control: form.control, name: ["purpose", "currency", "price_on_request"] });
+  const priceTypes = priceTypesFor(purpose, rentPeriod);
   const rent = purpose !== "sale";
   return (
     <div className="space-y-5">
@@ -375,7 +419,7 @@ export function PriceSection({ form }: { form: Form }) {
             name="price_type"
             render={({ field, fieldState }) => (
               <Field label={f("priceType")} error={msg(fieldState.error)}>
-                <Select value={field.value} onValueChange={field.onChange} options={priceTypesFor(purpose).map((p) => ({ value: p, label: f(`priceTypeOpt.${p}`) }))} />
+                <Select value={field.value} onValueChange={field.onChange} options={(priceTypes.includes(field.value) ? priceTypes : [...priceTypes, field.value]).map((p) => ({ value: p, label: f(`priceTypeOpt.${p}`) }))} />
               </Field>
             )}
           />

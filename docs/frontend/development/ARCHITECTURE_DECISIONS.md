@@ -478,3 +478,21 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** two pages (the same figures twice, two places to keep in step); the stats under `/analytics/ai` only (the backend's alert path and the side navigation point at `/ai`).
 - **Consequences:** SCR‑ORG‑083 has no page of its own; anything specific to it (hand‑offs per period, FBG‑141) lands on `/w/[orgId]/ai`. The analytics tabs include a page outside `/analytics`.
 - **Modules:** `src/features/analytics/{AiAssistantPage.tsx,ai-api.ts,AnalyticsNav.tsx}`, `src/app/w/[orgId]/{ai,analytics/ai}/page.tsx`, `src/features/notifications/links.ts`
+
+## FE‑ADR‑067 · Reports shared by the console and the workspace (`features/reports`)
+
+- **Date:** 2026‑12‑10 (session 55, FE‑ANL‑005)
+- **Context:** the workspace Reports page (SCR‑ORG‑084) asks for the same AI reports as the console's (SCR‑ADM‑043, s48), with the same inputs and checks, and lists the same `reports/mine/` rows; only the way the listing is chosen differs (the console types an id; members pick one of their organization's listings). CSV exports (`leads_csv`, `listings_csv`) are new to both.
+- **Decision:** a `src/features/reports` module holds the contract (`api.ts`: my reports, generate, exports, monthly, safe file addresses), the inputs and checks (`generate.ts`), the form (`GenerateReportForm`, with a `propertyControl` slot) and the file cell (`ReportFile`: a PDF link from a checked `https` address, or a CSV downloaded through the API). The console's `reports-api.ts` re‑exports and keys them; messages stay under `admin.reports.*` for the shared parts, `analytics.reports.*` for the workspace page. Query keys are passed in (console `["admin","reports","mine"]`, workspace `orgKey(org, "reports", "mine")`).
+- **Alternatives:** a copy of the form in the workspace (two sets of checks to keep in step with the backend); the workspace importing the console's page module (the console's layout and keys in the workspace).
+- **Consequences:** a change to the report inputs is made once. Moving the shared messages to a neutral namespace is possible later without code changes outside `features/reports`.
+- **Modules:** `src/features/reports/*`, `src/features/admin/{ReportsPage.tsx,reports-api.ts}`, `src/features/analytics/ReportsPage.tsx`
+
+## FE‑ADR‑068 · Market wording lives in the formatting layer
+
+- **Date:** 2026‑12‑10 (session 56, FE‑ANL‑007)
+- **Context:** prices, sizes, phone numbers and market names were worded by each screen: rents showed without their period (a UAE rent is yearly), units and "lakh/crore" stayed English in ar/ur, and date‑only values moved a day in zones behind UTC.
+- **Decision:** `src/lib/format` words rent periods, area units and compact amounts per locale and treats "YYYY‑MM‑DD" as a calendar day; `listingPrice` and `sizeText` in `src/lib/listings.ts` are the only way a listing's price or size is shown; market names come from `Intl.DisplayNames`, licence labels from `licenceLabelKey` with the backend's text as the fallback. The rent price types a form offers come from the market's `rent_period`.
+- **Alternatives:** waiting for the backend to localize (its labels are English only); keys in the messages files for units (the formatters run outside React).
+- **Consequences:** a new market needs its attribute labels in ar/ur and, if it has licence rules, a licence key. Period and unit words are in code, so a translator must be pointed at them (ARABIC_COPY_REVIEW does).
+- **Modules:** `src/lib/{format/index.ts,listings.ts,market/api.ts}`, `src/components/ui/MarketInputs.tsx`, `src/features/listings/*`

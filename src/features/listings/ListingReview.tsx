@@ -10,7 +10,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Surface";
 import type { ApiError } from "@/lib/api/errors";
-import { formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { formatArea, formatNumber, type AppLocale } from "@/lib/format";
+import { listingPrice } from "@/lib/listings";
 import { dedupeAttributeErrors, sectionOfServerField, type FormSection, type ListingFormValues } from "./form";
 import { actionFor } from "./lifecycle";
 
@@ -40,7 +41,7 @@ export function ListingReview({
   const f = useTranslations("listings.form");
   const locale = useLocale() as AppLocale;
   const targets = SUBMIT_TARGETS.filter((s) => allowed.includes(s));
-  const price = v.price_on_request ? t("priceOnRequest") : v.price != null ? formatMoney(v.price, v.currency, { locale }) : null;
+  const price = v.price_on_request ? t("priceOnRequest") : listingPrice(v, { locale });
 
   const sections: Array<{ id: FormSection | "photos"; rows: Array<[string, ReactNode | null]> }> = [
     { id: "type", rows: [[f("title"), v.title], [f("purpose"), t(`purpose.${v.purpose}`)], [f("category"), [t(`category.${v.category}`), v.subtype?.replace(/_/g, " ")].filter(Boolean).join(" · ")]] },
@@ -48,7 +49,7 @@ export function ListingReview({
     {
       id: "details",
       rows: [
-        [f("size"), v.size.value != null ? `${formatNumber(v.size.value, { locale })} ${v.size.unit}` : null],
+        [f("size"), v.size.value != null ? formatArea(v.size.value, v.size.unit, { locale }) : null],
         [f("bedrooms"), v.bedrooms != null ? formatNumber(v.bedrooms, { locale }) : null],
         [f("bathrooms"), v.bathrooms != null ? formatNumber(v.bathrooms, { locale }) : null],
         [f("description"), v.description.trim() ? w("descriptionChars", { count: v.description.trim().length }) : null],

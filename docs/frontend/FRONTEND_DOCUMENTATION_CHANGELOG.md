@@ -9,6 +9,24 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 57: FE‑AI‑002 Knowledge base
+
+- Screen inventory: SCR‑ORG‑121 built. API map: organization knowledge used.
+- Trackers: FE‑AI‑002 completed; KI‑FE‑161 added. No new backend gap.
+
+## 2026-12-10 — Frontend session 56: FE‑ANL‑007 market launch checks
+
+- New `ARABIC_COPY_REVIEW.md`: 453 Arabic texts for the owner's reviewer.
+- Screen inventory: SCR‑ORG‑061 and 063 have the listing's agent. API map: listing's agent row.
+- Gap analysis v1.30: **FBG‑144** (a listing accepts another organization's agent — security bug, P2, confirmed live), **FBG‑145** (moderation item without price type, P3), **FBG‑146** (English licence refusals and sizes, P3).
+- Trackers: FE‑ANL‑007 waits only for the Arabic sign‑off; Phase 5 split into FE‑AI‑002…007; KI‑FE‑077 and 083 fixed, KI‑FE‑158…160 added; FE‑ADR‑068.
+
+## 2026-12-10 — Frontend session 55: FE‑ANL‑005 Reports
+
+- Screen inventory: SCR‑ORG‑084 built. API map: monthly reports, generate/mine/download used in the workspace.
+- Gap analysis v1.29: **FBG‑142** (reports list and notifications without organization or target; export filters not in the schema, P3), **FBG‑143** (export days unchecked hang the download; phones prefixed with `'`; exports share the AI report limit — bug, P2).
+- Trackers: FE‑ANL‑005 completed; KI‑FE‑155…157 added; FE‑ADR‑067.
+
 ## 2026-12-10 — Frontend session 54: FE‑ANL‑004 AI assistant
 
 - Screen inventory: SCR‑ORG‑120 built, SCR‑ORG‑083 built on the same page. API map: AI budget, costs, token usage, org AI stats and WhatsApp tokens used.

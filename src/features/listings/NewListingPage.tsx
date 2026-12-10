@@ -294,10 +294,10 @@ function Wizard({ orgId }: { orgId: string }) {
             if (stepId !== "review") void next();
           }}
         >
-          {stepId === "type" && <TypeSection form={form} taxonomy={taxonomy.data} />}
+          {stepId === "type" && <TypeSection form={form} taxonomy={taxonomy.data} rentPeriod={market.rentPeriod} />}
           {stepId === "location" && <LocationSection form={form} market={market.code} />}
-          {stepId === "details" && <DetailsSection form={form} taxonomy={taxonomy.data} market={market} />}
-          {stepId === "price" && <PriceSection form={form} />}
+          {stepId === "details" && <DetailsSection orgId={orgId} form={form} taxonomy={taxonomy.data} market={market} />}
+          {stepId === "price" && <PriceSection form={form} rentPeriod={market.rentPeriod} />}
           {stepId === "photos" && draftId && <ListingPhotos orgId={orgId} listingId={draftId} images={draft.data?.images ?? []} />}
           {stepId === "review" && draftId && (
             <WizardReview orgId={orgId} listingId={draftId} values={form.getValues()} onEdit={(s) => goTo(STEPS.indexOf(s))} beforeSubmit={save} onSubmitting={setSubmitting} />

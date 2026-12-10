@@ -140,6 +140,14 @@ for (const role of ROLES) {
         else await expect(table.getByText(other)).toHaveCount(0);
       });
 
+      // FE-AI-002: the knowledge base is for owners and org admins (`ai.configure`).
+      test(`knowledge base ${ORG_ADMINS.includes(role.code) ? "opens" : "is refused"}`, async ({ page }) => {
+        const path = `${W}/ai/knowledge`;
+        if (!ORG_ADMINS.includes(role.code)) return expectRefused(page, path, en.knowledge.noAccess.title);
+        await expectOpens(page, path, [en.knowledge.noAccess.title]);
+        await expect(page.getByRole("button", { name: en.knowledge.add })).toBeVisible();
+      });
+
       test("listings show the organization's listings", async ({ page }) => {
         await expectOpens(page, `${W}/listings`, []);
         await expect(page.getByText(SEED.agentListing).first()).toBeVisible();

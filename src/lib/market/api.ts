@@ -160,3 +160,20 @@ export function requiredAttributeKeys(licence: Market["licence"] | null): string
   if (!licence?.required_for_publish) return [];
   return licence.fields.filter((f) => f.field.startsWith("attributes.")).map((f) => f.field.slice("attributes.".length));
 }
+
+/** The market's name in the reader's language; English keeps the market's own name. */
+export function marketName(code: string, fallback: string, locale: string): string {
+  if (locale === "en") return fallback;
+  try {
+    return new Intl.DisplayNames([locale], { type: "region", fallback: "none" }).of(code) ?? fallback;
+  } catch {
+    return fallback; // not a region code
+  }
+}
+
+/** Licence kinds → our translated labels (`publicListing.licence.*`), for the one market that has rules. */
+const AE_LICENCE_LABEL: Record<string, string> = { permit: "permit", agent: "brn", org: "orn" };
+
+export function licenceLabelKey(market: string, kind: string): string | null {
+  return market === "AE" && AE_LICENCE_LABEL[kind] ? `publicListing.licence.${AE_LICENCE_LABEL[kind]}` : null;
+}

@@ -24,6 +24,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { ownMessage, toApiError } from "@/lib/api/errors";
 import { formatDateTime, formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
+import { sizeText } from "@/lib/listings";
 import { AttributeFacts } from "@/features/listings/ListingAttributes";
 import { useMarket } from "@/lib/market/api";
 import { nextOpenItemId, useDecide, useModerationItem, type ModerationDetail } from "./api";
@@ -171,7 +172,7 @@ function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }
   add(t("review.place"), [f.location, f.city].filter(Boolean).join(", "));
   add(tl("detail.facts.purpose"), f.purpose ? (tl.has(`purpose.${f.purpose}`) ? tl(`purpose.${f.purpose}`) : words(f.purpose)) : null);
   add(tl("detail.facts.type"), [f.category && (tl.has(`category.${f.category}`) ? tl(`category.${f.category}`) : words(f.category)), f.subtype && words(f.subtype)].filter(Boolean).join(" · "));
-  add(tl("detail.facts.size"), f.size);
+  add(tl("detail.facts.size"), f.size ? sizeText(f.size, locale) : null);
   add(tl("detail.facts.bedrooms"), f.bedrooms != null ? formatNumber(f.bedrooms, { locale }) : null);
   add(tl("detail.facts.bathrooms"), f.bathrooms != null ? formatNumber(f.bathrooms, { locale }) : null);
   const attributes = f.attributes && typeof f.attributes === "object" && !Array.isArray(f.attributes) ? (f.attributes as Record<string, unknown>) : {};

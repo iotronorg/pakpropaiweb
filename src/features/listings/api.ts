@@ -27,6 +27,8 @@ export type ListingRow = {
   size_m2: string | number | null;
   price: number | string | null;
   currency: string;
+  /** "total", "per_month", "per_year", "per_sqm". */
+  price_type?: string | null;
   purpose: ListingPurpose | null;
   price_on_request?: boolean;
   bedrooms: number | null;
@@ -62,7 +64,6 @@ export type ListingDetail = ListingRow & {
   allowed_transitions?: string[];
   description: string;
   legal_status: "unverified" | "verified" | "disputed" | "pending" | string;
-  price_type: string | null;
   price_negotiable: boolean | null;
   deposit: number | string | null;
   service_charge: number | string | null;
@@ -74,6 +75,10 @@ export type ListingDetail = ListingRow & {
   construction_status: string | null;
   amenities: string[];
   pets_allowed?: boolean | null;
+  /** The agent responsible (agent id); the UAE needs their licence number to publish. */
+  assigned_agent?: number | null;
+  /** The agent shown for the listing: who listed it, else the assigned one. */
+  listing_agent?: { id: number; name: string } | null;
   country?: string;
   /** Market‑specific attributes, validated by the market's listing schema (FBG‑004). */
   attributes?: Record<string, string | number | boolean | null>;

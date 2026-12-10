@@ -5,7 +5,7 @@
  * backend T-1070g-2 and must not appear in listing code (guarded by
  * `listing-v2-guard.test.ts`).
  */
-import { formatArea, formatNumber, type AppLocale } from "@/lib/format";
+import { areaUnitLabel, formatArea, formatMoney, formatNumber, type AppLocale, type PricePeriod } from "@/lib/format";
 import type { ListingCategory, Property, SizeUnit } from "@/types";
 
 /** Backend `Property.Category` (apps/properties/models.py), in form order. */
@@ -48,7 +48,30 @@ export function listingSize(
 ): string {
   if (p.size_value != null && p.size_value !== "" && p.size_unit) return formatArea(p.size_value, p.size_unit, opts);
   if (p.size_m2 != null && p.size_m2 !== "" && Number(p.size_m2) > 0) {
-    return `${formatNumber(p.size_m2, { locale: opts.locale, maximumFractionDigits: 1 })} m²`;
+    return `${formatNumber(p.size_m2, { locale: opts.locale, maximumFractionDigits: 1 })} ${areaUnitLabel("sqm", opts.locale)}`;
   }
   return "—";
+}
+
+const PRICE_PERIOD: Record<string, PricePeriod> = { per_month: "month", per_year: "year", per_sqm: "sqm" };
+
+/**
+ * A listing's price with what it is for ("AED 120,000 / year"): rents are quoted per year in some
+ * markets and per month in others, so the bare amount is ambiguous. Null when there is no price.
+ */
+export function listingPrice(
+  p: { price?: number | string | null; currency: string; price_type?: string | null },
+  opts: { locale?: AppLocale } = {},
+): string | null {
+  if (p.price == null || p.price === "") return null;
+  return formatMoney(p.price, p.currency, { locale: opts.locale, period: PRICE_PERIOD[p.price_type ?? ""] ?? null });
+}
+
+/**
+ * The size text the public, comparison and moderation endpoints send ("850 sqft": the number and the
+ * unit's key, apps/properties/listing_search.size_text) in the reader's language; anything else as sent.
+ */
+export function sizeText(text: string, locale?: AppLocale): string {
+  const m = /^([\d.]+(?:e\+?\d+)?) ([a-z]+)$/.exec(text.trim());
+  return m && SIZE_UNITS.some((u) => u.value === m[2]) ? formatArea(m[1], m[2], { locale }) : text;
 }

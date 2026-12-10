@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Performance · Funnel · Listings · AI assistant (FE-ANL-003/004). Each link only for those who may read that screen: the funnel
+ * Performance · Funnel · Listings · AI assistant · Reports (FE-ANL-003/004/005). Each link only for those who may read that screen: the funnel
  * is the organization's (`reports.view_org`); performance and listings also show agents their own figures.
  * The period in the address goes along, so switching screens keeps it.
  */
@@ -35,6 +35,8 @@ export function AnalyticsNav({ orgId }: { orgId: string }) {
     { key: "listings", href: `${base}/listings`, show: team || self, active: pathname.startsWith(`${base}/listings`) },
     // FE-ANL-004: the AI assistant page lives at /w/[orgId]/ai (also linked from the side navigation).
     { key: "ai", href: `/w/${orgId}/ai`, show: caps.has("ai.usage_view"), active: pathname.startsWith(`/w/${orgId}/ai`) },
+    // FE-ANL-005: reports have no period.
+    { key: "reports", href: `/w/${orgId}/reports`, show: caps.has("reports.generate"), active: pathname.startsWith(`/w/${orgId}/reports`), period: false },
   ].filter((i) => i.show);
   if (items.length < 2) return null;
   return (

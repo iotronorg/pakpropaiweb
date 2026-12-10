@@ -17,10 +17,11 @@
  * Replaces the legacy `organization/ai-monitor`. No banner for a platform AI stop: the organization can't read
  * it (FBG-140).
  */
-import { Bot, Lock } from "lucide-react";
+import { BookOpen, Bot, Lock } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -41,6 +42,7 @@ const BUDGET_TONE: Record<BudgetState, Tone> = { ok: "success", warning: "warnin
 
 export function AiAssistantPage({ orgId }: { orgId: string }) {
   const t = useTranslations("analytics.ai");
+  const tk = useTranslations("knowledge");
   const caps = useCapabilities();
   if (!caps.has("ai.usage_view")) {
     return (
@@ -54,12 +56,20 @@ export function AiAssistantPage({ orgId }: { orgId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
       <header className="space-y-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-default">
-            <Bot aria-hidden className="size-6 text-muted" />
-            {t("title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-2 text-2xl font-semibold text-default">
+              <Bot aria-hidden className="size-6 text-muted" />
+              {t("title")}
+            </h1>
+            <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+          </div>
+          {admin && (
+            <Link href={`/w/${orgId}/ai/knowledge`} className={buttonClasses("secondary")}>
+              <BookOpen aria-hidden className="size-4" />
+              {tk("link")}
+            </Link>
+          )}
         </div>
         <AnalyticsNav orgId={orgId} />
       </header>
