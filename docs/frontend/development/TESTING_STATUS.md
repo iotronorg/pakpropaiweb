@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 57; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 58; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1144,3 +1144,18 @@ Backend `pakpropai` @ `38f8bf6` (unchanged). Sessions 55 and 56 uncommitted on `
 | Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=4` | 1133 passed, 1 skipped, **6 failed** (9.1 min): timeouts on six pages this work does not touch. Every accessibility test and the failed smoke file rerun on the same build: ✔ 819/819, the six included — intermittent, cause not found |
 | Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id | ✔ owner's own containers untouched |
 | Not covered | — | The "Ready" state live (the stack has no AI key, so passages stay "found by exact words only"); the assistant answering from a document; 409 and 429 live (mocks only) |
+
+### Session 58 — FE‑AI‑003 Find listings for a client (SCR‑ORG‑068)
+
+Backend `pakpropai` @ `6b40a04`. Start: `c035365`, tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| New suite | `npx jest src/__tests__/find-listings.test.tsx` | ✔ 25/25 (descriptions in four languages, URL and request, lead link, reasons, page states, 422, 429, paging, form; axe ×3) |
+| Unit/component tests | `npx jest` | ✔ 91 suites, 1036/1036 |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| Contract and live UI, real backend | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45, plus `seed_staging --market all`); `live.mjs` (scratchpad), real sign‑in | ✔ 10/10 in the last run: description, ambiguous place, nothing found, unsupported requests, place picker, sort, public page and Back, lead link; ar and ur at 375 px. Earlier runs found the bugs in IMPLEMENTATION_LOG s58 |
+| Role suites, real backend | `E2E_ROLES=1 E2E_API_URL=http://localhost:8001/api/v1 npx playwright test --workers=4` (`next dev`) | 312 of 321 passed: the 8 new checks (wrong expectation, corrected) and a timeout on "R‑OAD home opens" (page rendered). Rerun of those: the 8 ✔, R‑OAD home ✔ — **all 321 have passed, not in a single run** |
+| Full E2E (mocks) incl. a11y sweep (+1 route), production server | `E2E_SERVER=start npx playwright test --workers=4` | 1147 passed, 1 skipped, **5 failed** (10.8 min): pages still loading at the 15 s limit (`leads/42`, `listings`, three console pages), none on the new page. Rerun on the same build, five times in all three projects with 2 workers: ✔ 90/90 — intermittent under 4 workers, as in session 57; cause not found |
+| Teardown | `docker rm -f fecheck-web fecheck-db fecheck-redis; docker network rm fecheck`; dev server stopped by task id | ✔ owner's own containers untouched |
+| Not covered | — | More than one page of results and copies of a listing live (mocks only); a market with map data (`near`); Arabic and Urdu wording read by a native speaker |

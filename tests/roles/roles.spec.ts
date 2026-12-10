@@ -148,6 +148,14 @@ for (const role of ROLES) {
         await expect(page.getByRole("button", { name: en.knowledge.add })).toBeVisible();
       });
 
+      // FE-AI-003: every organization role can search the market for a client (`listings.view_org`).
+      test("find listings opens and searches the market", async ({ page }) => {
+        await expectOpens(page, `${W}/listings/search?place=Lahore`, [en.listings.noAccess.title]);
+        // Live listings of the market: a private seller's, but not the organization's own until it goes live (sandbox).
+        await expect(page.getByRole("heading", { name: SEED.privateListing })).toBeVisible();
+        await expect(page.getByRole("heading", { name: SEED.agentListing })).toHaveCount(0);
+      });
+
       test("listings show the organization's listings", async ({ page }) => {
         await expectOpens(page, `${W}/listings`, []);
         await expect(page.getByText(SEED.agentListing).first()).toBeVisible();

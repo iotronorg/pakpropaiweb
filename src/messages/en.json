@@ -1613,7 +1613,8 @@
         "max": "Must be at most {max}.",
         "invalid": "Check this value."
       }
-    }
+    },
+    "find": "Find for a client"
   },
   "calendar": {
     "title": "Calendar",
@@ -7468,6 +7469,141 @@
         "throttled": "Too many documents saved in the last hour. Try again later.",
         "titleTaken": "You already have a document with this title. Choose another title, or replace that document."
       }
+    }
+  },
+  "listingSearch": {
+    "back": "All listings",
+    "title": "Find listings for a client",
+    "subtitle": "Search the live listings of every agency and seller in your market, best match first.",
+    "fromLead": "Find listings for this lead",
+    "describe": {
+      "label": "What does the client want?",
+      "help": "Say the place, the type of property, bedrooms, size and budget.",
+      "placeholder": "e.g. 3 bed house in DHA Phase 5 Lahore under 5 crore",
+      "submit": "Find listings",
+      "nothing": "We couldn't read a search in that. Try a place, a type of property or a budget, or use the form below.",
+      "unread": "Not used in the search: {text}",
+      "unreadBody": "Add it in the form below if it matters.",
+      "asPlace": "Search it as a place"
+    },
+    "form": {
+      "title": "Or choose what to look for",
+      "place": "City or area",
+      "maxPrice": "Max price",
+      "beds": "Bedrooms",
+      "baths": "Bathrooms",
+      "any": "Any",
+      "atLeast": "{count}+",
+      "rentPer": {
+        "month": "Rent prices are per month.",
+        "year": "Rent prices are per year."
+      },
+      "subtypeHelp": "Choose a category first.",
+      "listed": "Listed",
+      "anyTime": "Any time",
+      "lastDays": "{count, plural, one {Last # day} other {Last # days}}",
+      "minSize": "Min size",
+      "maxSize": "Max size",
+      "sizeRangeError": "Min size can't be more than max size.",
+      "near": "Close to",
+      "nearHelp": "Up to three, where we have map data.",
+      "words": "Words in the listing",
+      "wordsHelp": "Only listings that contain all of these words.",
+      "verified": "Verified documents only",
+      "installments": "Can be paid in installments",
+      "pets": "Pets allowed",
+      "submit": "Search",
+      "more": "More options",
+      "less": "Fewer options"
+    },
+    "near": {
+      "school": "School",
+      "hospital": "Hospital",
+      "metro": "Metro station",
+      "train_station": "Train station",
+      "bus_stop": "Bus stop",
+      "mosque": "Mosque",
+      "park": "Park",
+      "mall": "Mall",
+      "supermarket": "Supermarket",
+      "airport": "Airport"
+    },
+    "chip": {
+      "list": "What you're looking for",
+      "remove": "Remove: {name}",
+      "upTo": "Up to {value}",
+      "from": "From {value}",
+      "beds": "{count, plural, one {#+ bedroom} other {#+ bedrooms}}",
+      "baths": "{count, plural, one {#+ bathroom} other {#+ bathrooms}}",
+      "near": "Close to: {place}"
+    },
+    "sort": {
+      "label": "Sort by",
+      "relevance": "Best match",
+      "newest": "Newest",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low"
+    },
+    "start": {
+      "title": "What are you looking for?",
+      "body": "Describe what your client wants, or choose a place, type or budget to see matching listings."
+    },
+    "results": {
+      "title": "Results",
+      "count": "{count, plural, =0 {No listings found} one {# listing found} other {# listings found}}",
+      "searching": "Searching…",
+      "more": "Show more",
+      "badRange": "A minimum in this search is more than its maximum. Change it in the form."
+    },
+    "ambiguous": {
+      "title": "Several places are called “{place}”. Which one?"
+    },
+    "unsupported": {
+      "title": "Not used in the search: {text}",
+      "protected": "We don't search by who lives in an area or by judgements like “safe”.",
+      "noData": "We don't have map data for this here."
+    },
+    "none": {
+      "title": "No listings match",
+      "body": "Remove a condition, or try another place.",
+      "relax": "Leave out one condition:",
+      "drop": "{what} ({count})",
+      "without": {
+        "price": "Any price",
+        "bedrooms": "Any bedrooms",
+        "bathrooms": "Any bathrooms",
+        "size": "Any size",
+        "amenities": "Any amenities",
+        "subtypes": "Any property type",
+        "furnishing": "Any furnishing",
+        "completion": "Any construction stage",
+        "keywords": "Without the words",
+        "area": "A wider area"
+      }
+    },
+    "card": {
+      "match": "{score}% match",
+      "beds": "{count, plural, one {# bedroom} other {# bedrooms}}",
+      "baths": "{count, plural, one {# bathroom} other {# bathrooms}}",
+      "why": "Why it fits",
+      "alsoListed": "{count, plural, one {Also listed by # other lister} other {Also listed by # other listers}}",
+      "otherLister": "Another lister"
+    },
+    "reason": {
+      "withinBudget": "Within the budget",
+      "topOfBudget": "Near the top of the budget",
+      "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}} (asked for {asked}+)",
+      "size": "Fits the size",
+      "amenity": "Has: {name}",
+      "listedToday": "Listed today",
+      "listedDays": "{count, plural, one {Listed # day ago} other {Listed # days ago}}",
+      "place": "In {place}",
+      "verified": "Documents verified",
+      "notVerified": "Documents not verified",
+      "disputed": "Legal status is disputed",
+      "underOffer": "Already under offer",
+      "priceOnRequest": "Price on request",
+      "areaText": "Area as the lister wrote it, not matched on our map"
     }
   }
 }

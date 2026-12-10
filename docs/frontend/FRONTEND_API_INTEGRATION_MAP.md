@@ -153,7 +153,7 @@
 | Compare (v2) | SCR‑ORG‑067 | `compare/` | GET | normalised table + running costs | Ready | — |
 | Compare narrative | SCR‑ORG‑067 | `compare/narrative/` | GET | sentences with cell citations, unknowns | Ready (flag on, 30/h) | — |
 | Compare (legacy) | — | `properties/compare/` | GET | agent‑only | Legacy | Use `compare/` |
-| NL search | SCR‑ORG‑068 | `search/` | POST | criteria or text → `{results:[{listing, match_score, reasons, tradeoffs, sponsored, also_listed, also_listed_count}], total, next_cursor, sort, facets?}`; 422 `location.ambiguous` with candidates | Ready | — |
+| Listing search | SCR‑ORG‑068 | `search/` | POST | criteria (text is refused, FBG‑147) · **used s58** → `{results:[{listing, match_score, reasons, tradeoffs, sponsored, also_listed, also_listed_count}], total, next_cursor, sort, facets?}`; 422 `location.ambiguous` with candidates | Ready | — |
 | Market trends | SCR‑ADM‑044 | `properties/market-trends/` | GET | asking‑price trend (label required) | Ready | — |
 | Market config | SCR‑ORG‑061/063, globalization | `markets/{code}/` | GET | public, `Cache-Control: max-age=3600`; see §15.2. Used: `default_currency`, `currencies`, `area_units`, `default_area_unit`, `time_zones[0]`, `number_format.grouping`, `rent_period`, `listing_schema`, `licence`. Labels English only | **Integrated (s12)** — `lib/market/api.ts` (`useMarketConfig`, staleTime 1 h; built‑in conventions while loading/failed). `markets/` list, `disclaimers`, `phone` not used yet | — |
 

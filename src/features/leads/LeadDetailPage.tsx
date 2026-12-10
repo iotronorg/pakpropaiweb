@@ -28,9 +28,12 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage, toApiError } from "@/lib/api/errors";
+import { leadSearchPath } from "@/features/listing-search/criteria";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPhone, type AppLocale } from "@/lib/format";
+import { useMarketConfig } from "@/lib/market/api";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
+import { cn } from "@/lib/utils";
 import { statusLabel } from "@/features/calendar/CalendarPage";
 import { Bubble, MessageLog, WhatsAppReply, oldestFirst, useLeadMessages } from "@/features/inbox";
 import {
@@ -318,10 +321,26 @@ function Overview({ orgId, lead }: { orgId: string; lead: Lead }) {
             <Detail label={t("created")}>{formatDate(lead.created_at, { locale, timeZone })}</Detail>
             <Detail label={t("lastContact")}>{lead.last_contacted_at ? formatDateTime(lead.last_contacted_at, { locale, timeZone }) : t("never")}</Detail>
           </dl>
+          <FindListingsLink orgId={orgId} lead={lead} />
         </Card>
         {factors && <Factors factors={factors} />}
       </div>
     </div>
+  );
+}
+
+/** Search the market's listings for what this lead wants (FE-AI-003). */
+function FindListingsLink({ orgId, lead }: { orgId: string; lead: Lead }) {
+  const t = useTranslations("listingSearch");
+  const caps = useCapabilities();
+  const session = useSession().data;
+  const market = useMarketConfig(session?.memberships.find((m) => m.organization.id === orgId)?.organization.market);
+  const href = caps.has("listings.view_org") ? leadSearchPath(orgId, lead, market.currency) : null;
+  if (!href) return null;
+  return (
+    <Link href={href} className={cn(buttonClasses("secondary", "sm"), "mt-4 w-full")}>
+      {t("fromLead")}
+    </Link>
   );
 }
 

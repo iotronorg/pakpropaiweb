@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-10 — Frontend session 58: FE‑AI‑003 Find listings for a client
+
+- Screen inventory: SCR‑ORG‑068 built. API map: `search/` takes criteria only (it said "criteria or text"). Gaps FBG‑147, FBG‑148.
+
 ## 2026-12-10 — Frontend session 57: FE‑AI‑002 Knowledge base
 
 - Screen inventory: SCR‑ORG‑121 built. API map: organization knowledge used.

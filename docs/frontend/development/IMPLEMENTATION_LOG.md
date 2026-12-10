@@ -754,3 +754,12 @@ Meaningful implementation changes, newest last.
 - **Privacy:** the form says that everything can be quoted to customers, contact details included (backend KI‑142, the owner's decision).
 - **UI/UX:** en/ar/ur; cards on phones; focus goes to the first wrong field, and to the heading after a delete.
 - **Files:** see SESSION_HISTORY session 57. **Verification:** TESTING_STATUS session 57.
+
+## 2026‑12‑10 · Session 58 · FE‑AI‑003 Find listings for a client (SCR‑ORG‑068)
+
+- **Feature:** `/w/[orgId]/listings/search` (`listings.view_org`) — describe what the client wants or fill in a form; chips to take a condition away; ranked results with the match, why it fits, what doesn't and other listings of the same property; sort, more results; choose between places of the same name; when nothing matches, which condition to leave out. Opened from Listings and from a lead (place, purpose, budget).
+- **API integration:** `POST search/` (criteria only; currency and rent period left to the market), `locations/`, `properties/taxonomy/`. Nothing is asked until there is something to look for, and not again on focus: each answer counts as "shown" in listing performance.
+- **UI/UX:** the backend's English reasons are shown in the reader's language (unknown ones as sent); rents said per month become the market's yearly rent and back; the URL holds the search, so Back works; focus moves to the results when a chip or suggestion goes away.
+- **Bugs found while testing live and fixed:** an amenity name with a hyphen ("Built‑in wardrobes") crashed the page; only one of two kinds of unsupported request was explained; "wider area" kept leftovers of the place name; a price chip read in the wrong order in Urdu.
+- **Architecture:** FE‑ADR‑069. **Gaps:** FBG‑147, FBG‑148 (KI‑FE‑162…163).
+- **Files:** see SESSION_HISTORY session 58. **Verification:** TESTING_STATUS session 58.

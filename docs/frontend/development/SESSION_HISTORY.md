@@ -1576,3 +1576,17 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** FE‑AI‑002 complete; nothing half‑built. Uncommitted: sessions 55–57 (owner commits).
 
 **Next session starts with:** FE‑AI‑003 Find listings for a client (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 58 — 2026‑12‑10 — FE‑AI‑003 Find listings for a client (SCR‑ORG‑068)
+
+- **Objective:** the next Phase 5 task, FE‑AI‑003.
+- **Starting state:** branch `development` @ `c035365` (owner committed s55–s57), tree clean. Backend moved to `6b40a04` (one change, in `apps/whatsapp/tasks.py`; no API change).
+- **Completed:** FE‑AI‑003 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/listing-search/{FindListingsPage.tsx,api.ts,criteria.ts,describe.ts,reasons.ts,index.ts}`, `src/app/w/[orgId]/listings/search/page.tsx`, `src/__tests__/find-listings.test.tsx`, `tests/smoke/find-listings.spec.ts`.
+- **Files modified:** `src/features/listings/ListingsPage.tsx` and `src/features/leads/LeadDetailPage.tsx` (links), `src/messages/{en,ar,ur}.json` (`listingSearch`, `listings.find`), `tests/support/routes.ts`, `tests/roles/{roles.ts,roles.spec.ts}`.
+- **Tests:** TESTING_STATUS session 58.
+- **Decisions:** FE‑ADR‑069.
+- **Problems:** two wrong assumptions in the new role check (an organization that hasn't gone live has sandbox listings, which the search leaves out) — the check was corrected, not the page. Owner's stack untouched; isolated stack removed, dev server stopped.
+- **Stopped at:** FE‑AI‑003 complete; nothing half‑built. Uncommitted: session 58 (owner commits).
+
+**Next session starts with:** FE‑AI‑004 Compare listings in the workspace (see DEVELOPMENT_STATUS "Exact next action").

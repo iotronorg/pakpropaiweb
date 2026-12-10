@@ -19,6 +19,7 @@ export const SEED = {
   unassignedLead: "Walkin Waleed",
   agentListing: "E2E 10 Marla House, DHA Phase 6",
   freelanceListing: "E2E Shop, Gulberg III",
+  privateListing: "E2E Private Flat, Bahria Town",
 };
 
 /** Ready WS-ORG items (nav.ts `ready: true`); unbuilt AI assistant and Billing aren't checked. */

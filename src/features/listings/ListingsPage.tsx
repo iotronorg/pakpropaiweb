@@ -125,6 +125,7 @@ function ListingsScreen({ orgId }: { orgId: string }) {
   // Backend: owners/org admins see every status; others see live listings plus the ones they manage.
   const orgWide = useCan("listings.manage_org");
   const canCreate = useCan("listings.manage_own");
+  const canFind = useCan("listings.view_org");
 
   // Any change except paging returns to page 1.
   const update = useCallback(
@@ -194,12 +195,20 @@ function ListingsScreen({ orgId }: { orgId: string }) {
             {orgWide ? t("subtitleOrg") : t("subtitleOwn")}
           </p>
         </div>
-        {canCreate && (
-          <Link href={`/w/${orgId}/listings/new`} className={buttonClasses("primary")}>
-            <Plus aria-hidden className="size-4" />
-            {t("new")}
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canFind && (
+            <Link href={`/w/${orgId}/listings/search`} className={buttonClasses("secondary")}>
+              <Search aria-hidden className="size-4" />
+              {t("find")}
+            </Link>
+          )}
+          {canCreate && (
+            <Link href={`/w/${orgId}/listings/new`} className={buttonClasses("primary")}>
+              <Plus aria-hidden className="size-4" />
+              {t("new")}
+            </Link>
+          )}
+        </div>
       </header>
 
       <Tabs

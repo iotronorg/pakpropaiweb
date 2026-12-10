@@ -1,0 +1,231 @@
+/**
+ * FE-AI-003 Find listings for a client (SCR-ORG-068), against `pakpropai@6b40a04` `apps/properties/{search_views,criteria,listing_search}.py`.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { axe } from "jest-axe";
+import { http, HttpResponse } from "msw";
+import { FindListingsPage } from "@/features/listing-search";
+import { EMPTY_SEARCH, checkSearch, hasCriteria, leadSearchPath, parseSearch, relaxed, searchBody, searchToQuery } from "@/features/listing-search/criteria";
+import { describe as read } from "@/features/listing-search/describe";
+import { readReason } from "@/features/listing-search/reasons";
+import type { OrgRole } from "@/lib/session/types";
+import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
+import { renderWithProviders } from "@/test/render";
+import { apiUrl, page, server, setupMswServer } from "@/test/server";
+
+let mockSearch = "";
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  usePathname: () => "/w/org/listings/search",
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
+setupMswServer();
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = jest.fn(() => false);
+  Element.prototype.releasePointerCapture = jest.fn();
+  Element.prototype.scrollIntoView = jest.fn();
+});
+beforeEach(() => {
+  mockSearch = "";
+  mockPush.mockReset();
+});
+
+const PK = { rentPeriod: "month" as const, amenities: [{ key: "garden", label: "Garden" }, { key: "swimming_pool", label: "Swimming pool" }, { key: "wardrobes", label: "Built-in wardrobes" }, { key: "odd", label: "A/C (24/7) [+]" }] };
+const AE = { ...PK, rentPeriod: "year" as const };
+
+describe("reading a description", () => {
+  it.each([
+    ["3 bed house in DHA Phase 5 Lahore under 5 crore", { beds: 3, category: "residential", subtype: "house", place: "DHA Phase 5 Lahore", loc: null, maxPrice: 50_000_000 }, ""],
+    ["Client wants to buy a 10 marla house in DHA Phase 5, Lahore", { purpose: "sale", minSize: 9, maxSize: 11, unit: "marla", category: "residential", subtype: "house", place: "DHA Phase 5, Lahore", loc: null }, ""],
+    ["two bedroom flat for rent in Gulberg with a swimming pool, 80k to 1.5 lakh", { beds: 2, category: "residential", subtype: "apartment", purpose: "rent_long", place: "Gulberg", loc: null, amenities: ["swimming_pool"], minPrice: 80_000, maxPrice: 150_000 }, ""],
+    ["flat in Gulberg with built-in wardrobes", { category: "residential", subtype: "apartment", place: "Gulberg", loc: null, amenities: ["wardrobes"] }, ""],
+    ["plot in Garden Town 1-2 crore", { category: "land", subtype: null, place: "Garden Town", loc: null, minPrice: 10_000_000, maxPrice: 20_000_000 }, ""],
+    ["house in Lahore 1 crore 50 lakh max", { category: "residential", subtype: "house", place: "Lahore", loc: null, maxPrice: 15_000_000 }, ""],
+    ["unfurnished villa near a school in Islamabad, verified, installments", { near: ["school"], category: "residential", subtype: "villa", furnishing: "unfurnished", place: "Islamabad", loc: null, verified: true, installments: true }, ""],
+    ["لاہور میں ۵ مرلہ کا گھر ۲ کروڑ تک", { minSize: 4.5, maxSize: 5.5, unit: "marla", category: "residential", subtype: "house", maxPrice: 20_000_000, place: "لاہور", loc: null }, ""],
+    ["lahore mein 2 kanal ki kothi", { minSize: 1.8, maxSize: 2.2, unit: "kanal", category: "residential", subtype: "house", place: "lahore", loc: null }, ""],
+  ])("%s", (text, found, unread) => {
+    expect(read(text, PK)).toEqual({ found, unread });
+  });
+
+  it("Arabic: a flat to rent up to an amount", () => {
+    expect(read("شقة ٢ غرف للإيجار في دبي مارينا حتى 120 ألف", AE)).toEqual({
+      found: { beds: 2, category: "residential", subtype: "apartment", purpose: "rent_long", place: "دبي مارينا", loc: null, maxPrice: 120_000 },
+      unread: "",
+    });
+  });
+
+  it("a rent said per month becomes the market's yearly rent, and back", () => {
+    expect(read("rent up to 10k per month", AE).found.maxPrice).toBe(120_000);
+    expect(read("rent up to 120k per year", PK).found.maxPrice).toBe(10_000);
+    expect(read("rent up to 10k monthly", PK).found.maxPrice).toBe(10_000);
+  });
+
+  it("gives back what it couldn't read, and never takes a bare number for a price", () => {
+    expect(read("3 bed apartment Dubai Marina", PK)).toEqual({ found: { beds: 3, category: "residential", subtype: "apartment" }, unread: "Dubai Marina" });
+    expect(read("sea view 2024", PK)).toEqual({ found: {}, unread: "sea view 2024" });
+    expect(read("from 2 crore", PK).found).toEqual({ minPrice: 20_000_000 });
+    expect(read("   ", PK)).toEqual({ found: {}, unread: "" });
+  });
+});
+
+describe("search ↔ URL ↔ request", () => {
+  const parse = (s: string) => parseSearch(new URLSearchParams(s));
+  it("round-trips", () => {
+    const s = "place=DHA%2C+Lahore&loc=12&purpose=sale&category=residential&subtype=house&min_price=100&max_price=900&beds=3&baths=2&min_size=4.5&max_size=10&unit=marla&furnishing=furnished&completion=ready&amenities=garden%2Cpool&near=school&pets=1&installments=1&verified=1&days=30&words=corner&sort=newest";
+    expect(searchToQuery(parse(s))).toBe(s);
+    expect(searchBody(parse(s), "PK", "marla")).toEqual({
+      market: "PK", purpose: "sale", category: "residential", subtypes: ["house"], location: { location_ids: [12] }, price: { min: 100, max: 900 },
+      bedrooms: { min: 3 }, bathrooms: { min: 2 }, size: { min: 4.5, max: 10, unit: "marla" }, furnishing: "furnished", completion: "ready",
+      amenities_required: ["garden", "pool"], near: [{ kind: "school" }], pets_allowed: true, installments: true, verified_only: true,
+      listed_within_days: 30, keywords: "corner",
+    });
+  });
+  it("drops what the backend would refuse", () => {
+    expect(parse("loc=4&purpose=swap&beds=99&max_price=0&near=beach&unit=foot&days=999&amenities=<x>&sort=score")).toEqual(EMPTY_SEARCH);
+    expect(hasCriteria(parse("sort=newest"))).toBe(false);
+    expect(checkSearch(parse("min_price=9&max_price=1&min_size=9&max_size=1"))).toEqual(["priceRange", "sizeRange"]);
+    expect(searchBody(parse("place=DHA&max_size=5"), "AE", "sqft")).toEqual({ market: "AE", location: { free_text: "DHA" }, size: { max: 5, unit: "sqft" } });
+  });
+  it("leaves out the condition the backend names", () => {
+    const s = parse("place=Xyz%2C+Lahore&min_price=1&max_price=2&beds=3");
+    expect(relaxed(s, "price", null)).toMatchObject({ minPrice: null, maxPrice: null, beds: 3 });
+    expect(relaxed(s, "area", { location: { location_ids: [7], free_text: "Xyz" } })).toMatchObject({ loc: 7, place: "Lahore" });
+    expect(relaxed({ ...s, place: "safe area, Lahore" }, "area", { location: { location_ids: [7], free_text: "area" }, unsupported_requests: [{ text: "safe" }] })).toMatchObject({ loc: 7, place: "Lahore" });
+    expect(relaxed(s, "area", {})).toBeNull();
+    expect(relaxed(s, "something_new", {})).toBeNull();
+  });
+  it("starts from what a lead wants", () => {
+    const lead = { intent: "rent", location_interest: "DHA", budget_min: "50000.00", budget_max: 90000, budget_currency: "PKR" };
+    expect(leadSearchPath("o", lead, "PKR")).toBe("/w/o/listings/search?place=DHA&purpose=rent_long&min_price=50000&max_price=90000");
+    expect(leadSearchPath("o", { ...lead, budget_currency: "USD", intent: null }, "PKR")).toBe("/w/o/listings/search?place=DHA");
+    expect(leadSearchPath("o", { ...lead, intent: "sell" }, "PKR")).toBeNull();
+    expect(leadSearchPath("o", { ...lead, intent: null, location_interest: "", budget_min: null, budget_max: null }, "PKR")).toBeNull();
+  });
+  it("reads every explanation the backend writes", () => {
+    for (const text of ["Within your budget (PKR 45,000,000)", "Near the top of your budget", "In DHA, Lahore", "4 bedrooms (you asked for 3+)", "10 marla fits the size you asked for", "Garden listed in amenities", "Listed today", "Listed 3 days ago", "Documents verified", "Documents not verified", "Legal status is disputed", "Already under offer", "Price on request"])
+      expect(readReason(text)).not.toBeNull();
+    expect(readReason("Something new")).toBeNull();
+  });
+});
+
+/* ── The page ───────────────────────────────────────────────────────────── */
+
+const HIT = {
+  listing: { id: "l1", ref_no: "RT-1", title: "Corner house", city: "Lahore", location: "DHA Phase 5", price: 45_000_000, currency: "PKR", price_type: "total", purpose: "sale", category: "residential", subtype: "house", size: "10 marla", bedrooms: 4, bathrooms: 3, verified: true },
+  match_score: 92, reasons: ["Within your budget (PKR 45,000,000)", "Something new"], tradeoffs: ["Already under offer"], sponsored: false,
+  also_listed: [{ id: "l2", ref_no: "RT-2", slug: "x", price: 46_000_000, currency: "PKR", price_type: "total", lister_type: "client", lister_name: null, verified: false }], also_listed_count: 1,
+};
+const answer = (p: object = {}) => ({ results: [HIT], total: 1, facets: null, relaxations: [], next_cursor: null, criteria_echo: {}, assumed: [], ranking_version: "v1", sort: "relevance", ...p });
+
+function show(search = "", reply: (body: Record<string, unknown>) => Response | object = () => answer(), role: OrgRole = "agent") {
+  mockSearch = search;
+  const sent: Array<Record<string, unknown>> = [];
+  server.use(
+    http.post(apiUrl("/search/"), async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      sent.push(body);
+      const r = reply(body);
+      return r instanceof Response ? r : HttpResponse.json(r as never);
+    }),
+    http.get(apiUrl("/properties/taxonomy/"), () => HttpResponse.json({ categories: [{ key: "residential", label: "Residential", subtypes: [{ key: "house", label: "House" }] }], amenities: [{ key: "garden", label: "Garden", group: "x" }] })),
+    http.get(apiUrl("/locations/"), () => HttpResponse.json(page([]))),
+  );
+  return { sent, ...renderWithProviders(<FindListingsPage orgId={TEST_ORG_ID} />, { session: makeSession({ account: "agent", role }), orgId: TEST_ORG_ID }) };
+}
+
+describe("FindListingsPage", () => {
+  it("asks for nothing until there's something to look for; a description becomes the search", async () => {
+    const { sent, container } = show();
+    expect(await screen.findByText("What are you looking for?")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.change(screen.getByLabelText(/What does the client want/), { target: { value: "3 bed house in Lahore under 5 crore, sea view" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find listings" }));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("place=Lahore&category=residential&subtype=house&max_price=50000000&beds=3"), { scroll: false });
+    expect(screen.getByText("Not used in the search: sea view")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+  });
+
+  it("says when nothing could be read; unread words can be searched as a place", async () => {
+    show();
+    const box = await screen.findByLabelText(/What does the client want/);
+    fireEvent.change(box, { target: { value: "please find some" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByText(/couldn't read a search/)).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "apartment Dubai Marina" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(mockPush).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Search it as a place" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/w/org/listings/search?place=Dubai+Marina&category=residential&subtype=apartment", { scroll: false });
+  });
+
+  it("shows the matches with why, the other copies and the chips, accessibly", async () => {
+    const { sent, container } = show("place=Lahore&max_price=50000000");
+    expect(await screen.findByRole("link", { name: "Corner house" })).toHaveAttribute("href", "/listings/l1");
+    expect(sent).toEqual([{ market: "PK", location: { free_text: "Lahore" }, price: { max: 50_000_000 }, sort: "relevance", limit: 20 }]);
+    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("1 listing found");
+    const why = screen.getByRole("list", { name: "Why it fits" });
+    expect(within(why).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["Within the budget", "Something new", "Already under offer"]);
+    expect(screen.getByText("92% match")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Another lister/ })).toHaveAttribute("href", "/listings/l2");
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Lahore" }));
+    expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?max_price=50000000", { scroll: false });
+    expect(screen.getByRole("heading", { name: "Results" })).toHaveFocus();
+  });
+
+  it("loads the next page with the cursor", async () => {
+    const { sent } = show("beds=2", (b) => (b.cursor ? answer({ results: [{ ...HIT, listing: { ...HIT.listing, id: "l9", title: "Second" } }], total: 2 }) : answer({ total: 2, next_cursor: "c1" })));
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
+    expect(await screen.findByRole("link", { name: "Second" })).toBeInTheDocument();
+    expect(sent[1]).toMatchObject({ cursor: "c1", bedrooms: { min: 2 } });
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("several places with the name: choose one", async () => {
+    show("place=DHA", () => HttpResponse.json({ detail: "x", code: "location.ambiguous", candidates: [{ id: 5, label: "DHA, Lahore", level: "locality" }, { id: 6, label: "DHA, Karachi", level: "locality" }] }, { status: 422 }));
+    expect(await screen.findByText("Several places are called “DHA”. Which one?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "DHA, Karachi" }));
+    expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?place=DHA%2C+Karachi&loc=6", { scroll: false });
+  });
+
+  it("nothing found: offers what to leave out; says what isn't searched by", async () => {
+    show("beds=9&max_price=5", () => answer({ results: [], total: 0, relaxations: [{ drop: "bedrooms", count: 4 }, { drop: "unheard_of", count: 2 }], criteria_echo: { unsupported_requests: [{ text: "safe area", reason: "subjective_or_protected" }, { text: "near metro", reason: "no_data" }] } }));
+    fireEvent.click(await screen.findByRole("button", { name: "Any bedrooms (4)" }));
+    expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?max_price=5", { scroll: false });
+    expect(screen.getByText("Not used in the search: “safe area”, “near metro”")).toBeInTheDocument();
+    expect(screen.getByText(/don't search by who lives/)).toBeInTheDocument();
+    expect(screen.getByText(/don't have map data/)).toBeInTheDocument();
+    expect(screen.queryByText(/unheard_of/)).toBeNull();
+  });
+
+  it("too many searches: says so and can try again; a bad range isn't sent", async () => {
+    let n = 0;
+    const view = show("beds=2", () => (n++ === 0 ? HttpResponse.json({ detail: "Request was throttled." }, { status: 429 }) : answer()));
+    fireEvent.click(await screen.findByRole("button", { name: /again|retry/i }));
+    expect(await screen.findByRole("link", { name: "Corner house" })).toBeInTheDocument();
+    view.unmount();
+    const bad = show("min_price=9&max_price=1");
+    expect(await screen.findByText(/A minimum in this search is more/)).toBeInTheDocument();
+    expect(bad.sent).toHaveLength(0);
+  });
+
+  it("the form checks and searches; every field opens accessibly", async () => {
+    const { container } = show("max_price=100");
+    fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+    expect(await axe(container)).toHaveNoViolations();
+    const min = screen.getByLabelText("Min price");
+    fireEvent.change(min, { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByText("Min price can't be more than max price.")).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+    fireEvent.change(min, { target: { value: "50" } });
+    fireEvent.click(screen.getByLabelText("Verified documents only"));
+    fireEvent.change(screen.getByLabelText("Words in the listing"), { target: { value: "corner" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?min_price=50&max_price=100&verified=1&words=corner", { scroll: false }));
+  });
+});

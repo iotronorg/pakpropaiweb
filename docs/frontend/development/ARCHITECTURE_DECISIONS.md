@@ -496,3 +496,12 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Alternatives:** waiting for the backend to localize (its labels are English only); keys in the messages files for units (the formatters run outside React).
 - **Consequences:** a new market needs its attribute labels in ar/ur and, if it has licence rules, a licence key. Period and unit words are in code, so a translator must be pointed at them (ARABIC_COPY_REVIEW does).
 - **Modules:** `src/lib/{format/index.ts,listings.ts,market/api.ts}`, `src/components/ui/MarketInputs.tsx`, `src/features/listings/*`
+
+## FE‑ADR‑069 · A client's wish in words is read in the browser
+
+- **Date:** 2026‑12‑10 (session 58, FE‑AI‑003)
+- **Context:** SCR‑ORG‑068 asks for a text box that becomes editable criteria. The documents said `POST search/` takes text; it takes `SearchCriteria` only (an unknown field is 400). The backend turns words into criteria only inside the WhatsApp assistant.
+- **Decision:** `features/listing-search/describe.ts` matches the words against short lists (English, Roman Urdu, Urdu, Arabic; amenities by the market's own names). What was read becomes chips in the URL; what wasn't is shown to the person, never dropped silently. Place names are left to the backend to resolve.
+- **Alternatives:** no text box until a backend endpoint exists (loses the screen's main input); sending the words as `keywords` (a listing must contain all of them, so nearly always nothing).
+- **Consequences:** it reads common phrasings, not any sentence. When FBG‑147 is closed, `describe()` is the one place to replace.
+- **Modules:** `src/features/listing-search/*`

@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑10 · end of session 57 · branch `development` @ `404cf0a`. Everything through session 54 is committed by the owner (`404cf0a`). Uncommitted: sessions 55 (FE‑ANL‑005 Reports), 56 (FE‑ANL‑007 market launch checks) and 57 (FE‑AI‑002 Knowledge base).
+Last updated: 2026‑12‑10 · end of session 58 · branch `development` @ `c035365` (the owner committed everything through session 57). Uncommitted: session 58 (FE‑AI‑003 Find listings for a client).
 
 ## Snapshot
 
@@ -19,13 +19,15 @@ Last updated: 2026‑12‑10 · end of session 57 · branch `development` @ `404
 | **Phase 4 progress** | **7 of 7 Completed** (FE‑PUB‑001 s30; FE‑MOD‑001, FE‑MOD‑002 s32; FE‑PUB‑002 s33; FE‑PUB‑003 s34; FE‑PUB‑004 s35; FE‑PUB‑005 s47) — M‑FE‑4 done |
 | **Phase 7b progress (Post‑MVP)** | 7 of 8 Completed (FE‑ADMIN‑013…017 — s48; FE‑ADMIN‑019 — s49; FE‑ADMIN‑020 — s49–s50). FE‑ADMIN‑018 **Blocked** on backend invoice APIs (FBG‑040, owner decision s50). Not counted in the MVP figure |
 | **Phase 6 progress (Post‑MVP)** | 6 of 7 (FE‑ANL‑002 s51; FE‑ANL‑008 s52; FE‑ANL‑003 s53; FE‑ANL‑004 and FE‑ANL‑006 s54; FE‑ANL‑005 s55). FE‑ANL‑007 is built and tested (s56) but **Blocked** on the Arabic sign‑off. Not counted in the MVP figure |
-| **Phase 5 progress (Post‑MVP)** | 1 of 6 (FE‑AI‑002 s57). Not counted in the MVP figure |
+| **Phase 5 progress (Post‑MVP)** | 2 of 6 (FE‑AI‑002 s57; FE‑AI‑003 s58). Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 57: FE‑AI‑002 — Knowledge base (SCR‑ORG‑121, `/w/[orgId]/ai/knowledge`): owners and org admins add, read, replace and delete the documents the AI assistant answers from. Verified: Jest 1011/1011, full E2E 1133 + 1 skip, 6 timeouts that passed on rerun, role suites 313/313, live UI (TESTING_STATUS s57) |
-| **Current task** | None in progress. Next: **FE‑AI‑003** Find listings for a client. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Post‑MVP Phase 5 (`src/features/knowledge`): 1 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Last completed task** | Session 58: FE‑AI‑003 — Find listings for a client (SCR‑ORG‑068, `/w/[orgId]/listings/search`). Verified: Jest 1036/1036, live UI 10/10, role suites (see TESTING_STATUS s58), full E2E 1147 + 1 skip, 5 loading timeouts that passed on rerun |
+| **Current task** | None in progress. Next: **FE‑AI‑004** Compare listings in the workspace. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
+| **Current module** | Post‑MVP Phase 5 (`src/features/listing-search`): 2 of 6. Phase 6: 6 of 7. Phase 7b 7 of 8. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
+
+- Find listings for a client (s58, FE‑AI‑003): every organization role searches the market's live listings by a description or a form, changes the search with chips, sees why each listing fits and what doesn't, shares it or opens its public page; opened from Listings and from a lead with its place and budget. In en/ar/ur, phones and RTL. Verified live.
 
 - Knowledge base (s57, FE‑AI‑002): owners and org admins give the AI assistant documents to answer from — pasted text or a text, Markdown or PDF file — read its passages, replace or delete it, and see the limits. In en/ar/ur, phones and RTL. Verified live.
 
@@ -178,7 +180,7 @@ None.
 
 ## Exact next action
 
-1. **Owner:** review and commit sessions 55, 56 and 57; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md`. Backend team: **FBG‑144** (P2, security: a listing accepts another organization's agent) and FBG‑143 (P2: an export with a bad day hangs its download).
-2. **Next for Claude — FE‑AI‑003** (P2): Find listings for a client, `/w/[orgId]/listings/search` (SCR‑ORG‑068). Read `SearchView` (`search/` in the backend's `config/urls.py`) and how the consumer saved‑search page already calls it (`src/features/consumer`); text box → editable criteria chips → ranked results with reasons and trade‑offs; 422 `location.ambiguous` offers the candidates.
-3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…142, 145, 146 (P3), FBG‑143 and 144 (P2) and the Future items (003, 019, 029, 031–033).
+1. **Owner:** review and commit session 58; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch` messages to it). Backend team: **FBG‑144** (P2, security: a listing accepts another organization's agent), FBG‑143 (P2: an export with a bad day hangs its download).
+2. **Next for Claude — FE‑AI‑004** (P2): Compare listings in the workspace with the AI narrative (SCR‑ORG‑067). Read `apps/properties/comparison_views.py` (`CompareView`, `CompareNarrativeView`: flag, 30 an hour) and `src/features/compare` (the public comparison page, built s35); natural entry: choose 2–4 results on `/w/[orgId]/listings/search`.
+3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Backend gaps open: FBG‑136…142, 145…148 (P3), FBG‑143 and 144 (P2) and the Future items (003, 019, 029, 031–033).
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.
