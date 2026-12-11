@@ -4,14 +4,17 @@
  * FE-AI-003 Find listings for a client (SCR-ORG-068, `/w/[orgId]/listings/search`, `listings.view_org`).
  *
  *  - Describe what the client wants, or fill in the form; both become chips (the URL holds them, so the search can
- *    be bookmarked and Back works). The words are read in the browser (`describe.ts`): the API takes criteria only.
+ *    be bookmarked and Back works). The backend reads the words (`search/parse/`, backend session 51, FBG-147); on
+ *    an older backend, or when the AI is stopped or busy, they are read in the browser (`describe.ts`).
+ *  - Opened from a lead (`?lead=`): results can be kept for it (`features/leads/kept.ts`, FBG-148).
  *  - Results are live listings of the organization's market from every lister, best match first, with why each fits
  *    and what doesn't; copies of one property are shown once. They open the public listing page.
  *  - Nothing found: what to drop, with how many listings that gives. A place name with several meanings: choose.
  *  - Choose 2–4 to compare (FE-AI-004): the choice is in the URL (`?compare=`), so it outlives a changed search.
- *  - "Add to the lead's matches" and the photos have no API (FBG-148).
+ *  - Backend session 51 (FBG-148): each result's cover photo, and its reasons as codes (said in the page language;
+ *    before it, the English sentences are matched in `reasons.ts`).
  */
-import { AlertCircle, Check, Search, Sparkles, X } from "lucide-react";
+import { AlertCircle, Bookmark, BookmarkCheck, Check, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -40,13 +43,18 @@ import { areaUnitLabel, formatMoney, formatNumber, type AppLocale, type PricePer
 import { LISTING_CATEGORIES, listingPrice, sizeText } from "@/lib/listings";
 import type { MarketConfig } from "@/lib/market/api";
 import { useCan } from "@/lib/permissions/react";
-import { AmbiguousPlaceError, relaxationsOf, unsupportedOf, useListingSearch, type SearchHit } from "./api";
+import { AmbiguousPlaceError, parseDescription, relaxationsOf, unsupportedOf, useListingSearch, type SearchHit } from "./api";
 import {
-  COMPLETION, EMPTY_SEARCH, FURNISHING, NEAR_KINDS, NEAR_MAX, SEARCH_SORTS, TEXT_MAX, checkSearch, hasCriteria, parseSearch, relaxed, searchBody, searchToQuery,
+  COMPLETION, EMPTY_SEARCH, FURNISHING, NEAR_KINDS, NEAR_MAX, SEARCH_SORTS, TEXT_MAX, checkSearch, fromCriteria, hasCriteria, parseSearch, relaxed, searchBody, searchToQuery,
   type ListingSearch, type SearchSort,
 } from "./criteria";
 import { describe } from "./describe";
-import { readReason } from "./reasons";
+import { codedReason, readReason } from "./reasons";
+import { useToast } from "@/components/ui/Toast";
+import { useLead } from "@/features/leads/api";
+import { errorMessage } from "@/lib/api/errors";
+import type { WorkspaceOrgId } from "@/lib/session/types";
+import { useKeepListing, useKeptListings, useUnkeepListing } from "@/features/leads/kept";
 
 const ANY = "__any";
 const DESCRIBE_MAX = 300;
@@ -75,9 +83,11 @@ function FindListings({ orgId }: { orgId: string }) {
   const search = useMemo(() => parseSearch(new URLSearchParams(searchKey)), [searchKey]);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // Opened from a lead (FBG-148): results can be kept for it. The lead stays in the address as the search changes.
+  const leadId = LEAD_ID.test(params.get("lead") ?? "") ? params.get("lead") : null;
 
   const address = (next: ListingSearch, ids: string[]) => {
-    const qs = [searchToQuery(next), ids.length && `compare=${ids.join(",")}`].filter(Boolean).join("&");
+    const qs = [searchToQuery(next), ids.length && `compare=${ids.join(",")}`, leadId && `lead=${leadId}`].filter(Boolean).join("&");
     return qs ? `${pathname}?${qs}` : pathname;
   };
   const go = (next: ListingSearch) => router.push(address(next, chosen), { scroll: false });
@@ -103,11 +113,12 @@ function FindListings({ orgId }: { orgId: string }) {
           {t("title")}
         </h1>
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+        {leadId && <ForLead orgId={orgId} leadId={leadId} />}
       </header>
       <DescribeBox market={market} taxonomy={taxonomy} onSearch={go} />
       <CriteriaForm search={search} market={market} taxonomy={taxonomy} onSearch={go} />
       {searching ? (
-        <Results orgId={orgId} search={search} market={market} taxonomy={taxonomy} headingRef={resultsRef} chosen={chosen} onChoose={choose} onSearch={goFromResults} onSort={(sort) => go({ ...search, sort })} />
+        <Results orgId={orgId} leadId={leadId} search={search} market={market} taxonomy={taxonomy} headingRef={resultsRef} chosen={chosen} onChoose={choose} onSearch={goFromResults} onSort={(sort) => go({ ...search, sort })} />
       ) : (
         <Card>
           <EmptyState icon={<Search />} title={t("start.title")} description={t("start.body")} />
@@ -115,6 +126,51 @@ function FindListings({ orgId }: { orgId: string }) {
       )}
       {chosen.length > 0 && <CompareBar orgId={orgId} ids={chosen} onClear={() => (titleRef.current?.focus({ preventScroll: true }), choose([]))} />}
     </div>
+  );
+}
+
+const LEAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Which lead the search is for, and the way back to it. */
+function ForLead({ orgId, leadId }: { orgId: string; leadId: string }) {
+  const t = useTranslations("listingSearch.lead");
+  const lead = useLead(orgId as WorkspaceOrgId, leadId);
+  const kept = useKeptListings(orgId as WorkspaceOrgId, leadId);
+  if (!lead.data) return null;
+  const name = lead.data.name || t("unnamed");
+  return (
+    <p className="mt-2 text-sm text-default">
+      {t("for")}{" "}
+      <Link href={`/w/${orgId}/leads/${encodeURIComponent(leadId)}`} className="font-medium text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+        <bdi>{name}</bdi>
+      </Link>
+      {kept.data && <span className="text-muted"> · {t("keptCount", { count: kept.data.length })}</span>}
+    </p>
+  );
+}
+
+/** Keep a result for the lead, or stop keeping it. Not shown on a backend before session 51 (no list: null). */
+function KeepButton({ orgId, leadId, listingId, title }: { orgId: string; leadId: string; listingId: string; title: string }) {
+  const t = useTranslations("listingSearch.lead");
+  const toast = useToast();
+  const kept = useKeptListings(orgId as WorkspaceOrgId, leadId);
+  const keep = useKeepListing(orgId as WorkspaceOrgId, leadId);
+  const unkeep = useUnkeepListing(orgId as WorkspaceOrgId, leadId);
+  if (!kept.data) return null;
+  const isKept = kept.data.some((k) => k.property_id === listingId);
+  const fail = (e: unknown) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
+  return (
+    <Button
+      size="sm"
+      variant={isKept ? "secondary" : "ghost"}
+      aria-pressed={isKept}
+      loading={keep.isPending || unkeep.isPending}
+      icon={isKept ? <BookmarkCheck aria-hidden className="size-4" /> : <Bookmark aria-hidden className="size-4" />}
+      onClick={() => (isKept ? unkeep.mutate(listingId, { onError: fail }) : keep.mutate(listingId, { onError: fail }))}
+    >
+      {isKept ? t("kept") : t("keep")}
+      <span className="sr-only">: {title}</span>
+    </Button>
   );
 }
 
@@ -146,13 +202,31 @@ function CompareBar({ orgId, ids, onClear }: { orgId: string; ids: string[]; onC
 
 function DescribeBox({ market, taxonomy, onSearch }: { market: MarketConfig; taxonomy: Taxonomy; onSearch: (s: ListingSearch) => void }) {
   const t = useTranslations("listingSearch.describe");
+  const locale = useLocale();
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState<{ search: ListingSearch; unread: string } | "nothing" | null>(null);
+  const [reading, setReading] = useState(false);
 
-  function submit(e: FormEvent) {
+  /** The backend reads it (FBG-147); without it — an older backend, the AI stopped or busy — the browser does. */
+  async function read(words: string): Promise<{ found: Partial<ListingSearch>; unread: string }> {
+    const local = () => describe(words, { rentPeriod: market.rentPeriod, amenities: taxonomy?.amenities ?? [] });
+    try {
+      const parsed = await parseDescription(words, market.code, locale);
+      if (!parsed) return local();
+      const found = fromCriteria(parsed.criteria, market);
+      // A place with several meanings: searched as said, so the search asks which one.
+      if (parsed.ambiguous_location?.text && !found.place) found.place = parsed.ambiguous_location.text.slice(0, TEXT_MAX);
+      return { found, unread: parsed.not_understood.join(", ") };
+    } catch {
+      return local();
+    }
+  }
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
-    const { found, unread } = describe(text, { rentPeriod: market.rentPeriod, amenities: taxonomy?.amenities ?? [] });
+    if (!text.trim() || reading) return;
+    setReading(true);
+    const { found, unread } = await read(text).finally(() => setReading(false));
     const next = { ...EMPTY_SEARCH, ...found };
     if (!hasCriteria(next)) return setAnswer(unread ? { search: EMPTY_SEARCH, unread } : "nothing");
     setAnswer(unread ? { search: next, unread } : null);
@@ -172,11 +246,11 @@ function DescribeBox({ market, taxonomy, onSearch }: { market: MarketConfig; tax
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // Enter searches; Shift+Enter is a new line. Not while an input method is composing.
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) void submit(e);
             }}
           />
         </Field>
-        <Button type="submit" icon={<Sparkles aria-hidden className="size-4" />} disabled={!text.trim()}>
+        <Button type="submit" icon={<Sparkles aria-hidden className="size-4" />} disabled={!text.trim()} loading={reading}>
           {t("submit")}
         </Button>
       </form>
@@ -393,6 +467,7 @@ function useChips(s: ListingSearch, market: MarketConfig, taxonomy: Taxonomy): C
 
 function Results({
   orgId,
+  leadId,
   search,
   market,
   taxonomy,
@@ -403,6 +478,7 @@ function Results({
   onSort,
 }: {
   orgId: string;
+  leadId: string | null;
   search: ListingSearch;
   market: MarketConfig;
   taxonomy: Taxonomy;
@@ -509,6 +585,7 @@ function Results({
                     disabled={chosen.length >= MAX_IDS && !chosen.includes(h.listing.id)}
                     onChange={(e) => onChoose(e.target.checked ? [...chosen, h.listing.id] : chosen.filter((x) => x !== h.listing.id))}
                   />
+                  {leadId && <KeepButton orgId={orgId} leadId={leadId} listingId={h.listing.id} title={h.listing.title} />}
                 </ResultCard>
               </li>
             ))}
@@ -565,7 +642,15 @@ function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHi
   const t = useTranslations("listingSearch");
   const l = useTranslations("listings");
   const p = hit.listing;
-  const reason = (text: string) => {
+  const amenityName = (key: string) => taxonomy?.amenities.find((a) => a.key === key)?.label ?? key.replace(/_/g, " ");
+  // The coded reason when the backend sends one for each sentence (FBG-148), else the sentence read here.
+  const reason = (text: string, i: number, codes: SearchHit["reason_codes"] | undefined) => {
+    const coded = codes && codes.length > i ? codedReason(codes[i]) : null;
+    if (coded) {
+      const values = { ...coded.values };
+      if ("amenity" in values) values.name = amenityName(String(values.amenity));
+      return t(`reason.${coded.key}` as never, values as never);
+    }
     const r = readReason(text);
     if (!r) return <span lang="en">{text}</span>;
     const values = { ...r.values };
@@ -585,6 +670,16 @@ function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHi
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        {p.image && (
+          // Backend session 51 (FBG-148): the cover photo; the title next to it names the listing.
+          // eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage)
+          <img
+            src={p.image.thumbnail_url || p.image.url}
+            alt=""
+            loading="lazy"
+            className="aspect-[4/3] w-28 shrink-0 rounded-control bg-subtle object-cover"
+          />
+        )}
         <div className="min-w-0 flex-1 basis-60">
           <p className="text-lg font-semibold tabular-nums text-default">
             <bdi>{listingPrice(p, { locale }) ?? l("priceOnRequest")}</bdi>
@@ -614,16 +709,16 @@ function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHi
       </p>
       {(hit.reasons.length > 0 || hit.tradeoffs.length > 0) && (
         <ul aria-label={t("card.why")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {hit.reasons.map((r) => (
+          {hit.reasons.map((r, i) => (
             <li key={r} className="flex items-start gap-1.5 text-default">
               <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success-fg" />
-              <span>{reason(r)}</span>
+              <span>{reason(r, i, hit.reason_codes?.length === hit.reasons.length ? hit.reason_codes : undefined)}</span>
             </li>
           ))}
-          {hit.tradeoffs.map((r) => (
+          {hit.tradeoffs.map((r, i) => (
             <li key={r} className="flex items-start gap-1.5 text-muted">
               <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning-fg" />
-              <span>{reason(r)}</span>
+              <span>{reason(r, i, hit.tradeoff_codes?.length === hit.tradeoffs.length ? hit.tradeoff_codes : undefined)}</span>
             </li>
           ))}
         </ul>

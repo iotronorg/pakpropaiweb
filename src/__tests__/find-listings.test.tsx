@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
 import { FindListingsPage } from "@/features/listing-search";
-import { EMPTY_SEARCH, checkSearch, hasCriteria, leadSearchPath, parseSearch, relaxed, searchBody, searchToQuery } from "@/features/listing-search/criteria";
+import { EMPTY_SEARCH, checkSearch, fromCriteria, hasCriteria, leadSearchPath, parseSearch, relaxed, searchBody, searchToQuery } from "@/features/listing-search/criteria";
 import { describe as read } from "@/features/listing-search/describe";
 import { readReason } from "@/features/listing-search/reasons";
 import type { OrgRole } from "@/lib/session/types";
@@ -97,6 +97,12 @@ describe("search ↔ URL ↔ request", () => {
     expect(relaxed(s, "area", {})).toBeNull();
     expect(relaxed(s, "something_new", {})).toBeNull();
   });
+  it("carries the lead, so results can be kept for it (backend s51, FBG-148)", () => {
+    const lead = { id: "00000000-0000-4000-8000-0000000000aa", intent: null, location_interest: "", budget_min: null, budget_max: null, budget_currency: null };
+    expect(leadSearchPath("o", lead, "PKR")).toBe("/w/o/listings/search?lead=00000000-0000-4000-8000-0000000000aa");
+    expect(leadSearchPath("o", { ...lead, location_interest: "DHA" }, "PKR")).toBe("/w/o/listings/search?place=DHA&lead=00000000-0000-4000-8000-0000000000aa");
+  });
+
   it("starts from what a lead wants", () => {
     const lead = { intent: "rent", location_interest: "DHA", budget_min: "50000.00", budget_max: 90000, budget_currency: "PKR" };
     expect(leadSearchPath("o", lead, "PKR")).toBe("/w/o/listings/search?place=DHA&purpose=rent_long&min_price=50000&max_price=90000");
@@ -124,6 +130,8 @@ function show(search = "", reply: (body: Record<string, unknown>) => Response | 
   mockSearch = search;
   const sent: Array<Record<string, unknown>> = [];
   server.use(
+    // A backend before session 51 has no reader: the words are read in the browser (tests below override it).
+    http.post(apiUrl("/search/parse/"), () => new HttpResponse(null, { status: 404 })),
     http.post(apiUrl("/search/"), async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       sent.push(body);
@@ -143,9 +151,39 @@ describe("FindListingsPage", () => {
     expect(await axe(container)).toHaveNoViolations();
     fireEvent.change(screen.getByLabelText(/What does the client want/), { target: { value: "3 bed house in Lahore under 5 crore, sea view" } });
     fireEvent.click(screen.getByRole("button", { name: "Find listings" }));
-    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("place=Lahore&category=residential&subtype=house&max_price=50000000&beds=3"), { scroll: false });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("place=Lahore&category=residential&subtype=house&max_price=50000000&beds=3"), { scroll: false }));
     expect(screen.getByText("Not used in the search: sea view")).toBeInTheDocument();
     expect(sent).toHaveLength(0);
+  });
+
+  it("the backend reads the description when it can (s51, FBG-147); a monthly rent becomes the market's", async () => {
+    const asked: unknown[] = [];
+    show();
+    server.use(
+      http.post(apiUrl("/search/parse/"), async ({ request }) => {
+        asked.push(await request.json());
+        return HttpResponse.json({
+          criteria: { market: "PK", purpose: "rent_long", category: "residential", subtypes: ["apartment"], location: { free_text: "Gulberg", location_ids: [] },
+            price: { max: 150000, currency: "PKR", period: "month" }, bedrooms: { min: 2 }, amenities_required: ["parking"], amenities_preferred: ["gym"] },
+          assumed: [], missing_required: [], not_understood: ["near my office"], unsupported: [], ambiguous_location: null, left_out_fields: [],
+        });
+      }),
+    );
+    const box = await screen.findByLabelText(/What does the client want/);
+    fireEvent.change(box, { target: { value: "2 bed flat in Gulberg, 1.5 lakh a month, parking, near my office" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find listings" }));
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?place=Gulberg&purpose=rent_long&category=residential&subtype=apartment&max_price=150000&beds=2&amenities=parking", { scroll: false }),
+    );
+    expect(asked).toEqual([{ text: "2 bed flat in Gulberg, 1.5 lakh a month, parking, near my office", market: "PK", language: "en" }]);
+    expect(screen.getByText("Not used in the search: near my office")).toBeInTheDocument();
+  });
+
+  it("criteria from the backend: another currency is left out; a monthly amount becomes yearly where rents are yearly", () => {
+    expect(fromCriteria({ price: { max: 1000, currency: "USD" }, bedrooms: { min: 3 } }, { currency: "PKR", rentPeriod: "month" })).toEqual({ beds: 3 });
+    expect(fromCriteria({ price: { max: 10000, currency: "AED", period: "month" } }, { currency: "AED", rentPeriod: "year" })).toEqual({ maxPrice: 120000 });
+    expect(fromCriteria({ location: { free_text: " DHA ", location_ids: [7] }, near: [{ kind: "school" }, { kind: "casino" }] }, { currency: "PKR", rentPeriod: "month" })).toEqual({ place: "DHA", loc: 7, near: ["school"] });
+    expect(fromCriteria(null, { currency: "PKR", rentPeriod: "month" })).toEqual({});
   });
 
   it("says when nothing could be read; unread words can be searched as a place", async () => {
@@ -153,12 +191,12 @@ describe("FindListingsPage", () => {
     const box = await screen.findByLabelText(/What does the client want/);
     fireEvent.change(box, { target: { value: "please find some" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    expect(screen.getByText(/couldn't read a search/)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't read a search/)).toBeInTheDocument();
     fireEvent.change(box, { target: { value: "apartment Dubai Marina" } });
     fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
     expect(mockPush).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "Search it as a place" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Search it as a place" }));
     expect(mockPush).toHaveBeenLastCalledWith("/w/org/listings/search?place=Dubai+Marina&category=residential&subtype=apartment", { scroll: false });
   });
 
@@ -175,6 +213,56 @@ describe("FindListingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove: Lahore" }));
     expect(mockPush).toHaveBeenCalledWith("/w/org/listings/search?max_price=50000000", { scroll: false });
     expect(screen.getByRole("heading", { name: "Results" })).toHaveFocus();
+  });
+
+  it("says coded reasons in the page language and shows the cover photo (backend s51, FBG-148)", async () => {
+    const coded = {
+      ...HIT,
+      listing: { ...HIT.listing, image: { url: "https://media.example/c.jpg", thumbnail_url: "https://media.example/c_t.jpg", alt_text: "", width: null, height: null } },
+      reasons: ["Within your budget (PKR 45,000,000)", "2.4 km away", "Swimming pool listed in amenities"],
+      reason_codes: [{ code: "within_budget", values: {} }, { code: "distance", values: { km: 2.4 } }, { code: "amenity_missing", values: { amenity: "gym" } }],
+      tradeoffs: ["Listed 40 days ago"],
+      tradeoff_codes: [{ code: "listed_long_ago", values: { days: 40 } }],
+    };
+    const { container } = show("place=Lahore", () => answer({ results: [coded] }));
+    await screen.findByRole("link", { name: "Corner house" });
+    const why = screen.getByRole("list", { name: "Why it fits" });
+    expect(within(why).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["Within the budget", "2.4 km away", "No gym listed", "Listed 40 days ago"]);
+    expect(container.querySelector('img[src="https://media.example/c_t.jpg"]')).not.toBeNull();
+  });
+
+  it("opened from a lead: says for whom, keeps a result and stops keeping it (backend s51, FBG-148)", async () => {
+    const LEAD = "00000000-0000-4000-8000-0000000000aa";
+    let kept: Array<Record<string, unknown>> = [];
+    const calls: string[] = [];
+    server.use(
+      http.get(apiUrl(`/leads/${LEAD}/`), () => HttpResponse.json({ id: LEAD, name: "Sara Khan" })),
+      http.get(apiUrl(`/leads/${LEAD}/listings/`), () => HttpResponse.json(kept)),
+      http.post(apiUrl(`/leads/${LEAD}/listings/`), async ({ request }) => {
+        const { property } = (await request.json()) as { property: string };
+        calls.push(`keep ${property}`);
+        kept = [{ id: "k1", property_id: property, note: "", added_by_name: "Agent", created_at: "2026-12-11T10:00:00Z", listing: null, status: "published" }];
+        return HttpResponse.json(kept[0], { status: 201 });
+      }),
+      http.delete(apiUrl(`/leads/${LEAD}/listings/:pid/`), ({ params }) => {
+        calls.push(`unkeep ${params.pid}`);
+        kept = [];
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    show(`place=Lahore&lead=${LEAD}`);
+    expect(await screen.findByRole("link", { name: "Sara Khan" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads/${LEAD}`);
+    expect(await screen.findByText(/none kept yet/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /^Keep for the lead\s?: Corner house$/ }));
+    const pressed = await screen.findByRole("button", { name: /^Kept for the lead\s?: Corner house$/ });
+    expect(pressed).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText(/1 kept/)).toBeInTheDocument();
+    fireEvent.click(pressed);
+    expect(await screen.findByRole("button", { name: /^Keep for the lead\s?: Corner house$/ })).toHaveAttribute("aria-pressed", "false");
+    expect(calls).toEqual(["keep l1", "unkeep l1"]);
+    // A new search keeps the lead in the address.
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Lahore" }));
+    expect(mockPush).toHaveBeenCalledWith(`/w/org/listings/search?lead=${LEAD}`, { scroll: false });
   });
 
   it("loads the next page with the cursor", async () => {

@@ -7,6 +7,7 @@ import { axe } from "jest-axe";
 import { PendingActions, PendingActionsBanner } from "@/features/pending-actions";
 import { promptParts } from "@/features/pending-actions/api";
 import type { PendingAction } from "@/lib/api/generated/model/pendingAction";
+import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
 
@@ -90,6 +91,18 @@ it("shows what waits and, once confirmed, what came of it", async () => {
   expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
   expect(calls).toEqual(["confirm a1"]);
   expect(await axe(container)).toHaveNoViolations();
+});
+
+it("uses the question and summary the backend sends, and says the organization to someone in two (s51, FBG-152)", async () => {
+  backend([make({ organization_id: TEST_ORG_ID, question: "Book this viewing?", summary: "Corner house, Sat 15:00", prompt: "ignored" })]);
+  const base = makeSession({ role: "agent" });
+  const session = { ...base, memberships: [...base.memberships, { ...base.memberships[0], organization: { id: "o-2", name: "Other Realty" }, isPrimary: false }] };
+  renderWithProviders(<PendingActions />, { session });
+  const c = await card();
+  expect(within(c).getByText("Book this viewing?")).toBeInTheDocument();
+  expect(within(c).getByText("Corner house, Sat 15:00")).toBeInTheDocument();
+  expect(within(c).getByText("For Acme Realty")).toBeInTheDocument();
+  expect(within(c).getByText("Book this viewing?").closest("[lang]")).toHaveAttribute("lang", "en");
 });
 
 it("sends one confirmation however often it is pressed", async () => {

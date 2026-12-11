@@ -198,7 +198,7 @@ const LEAD_PURPOSE: Record<string, ListingPurpose> = { buy: "sale", invest: "sal
  */
 export function leadSearchPath(
   orgId: string,
-  lead: { intent: string | null; location_interest: string; budget_min: number | string | null; budget_max: number | string | null; budget_currency: string | null },
+  lead: { id?: string; intent: string | null; location_interest: string; budget_min: number | string | null; budget_max: number | string | null; budget_currency: string | null },
   currency: string,
 ): string | null {
   if (lead.intent && !LEAD_PURPOSE[lead.intent]) return null;
@@ -213,5 +213,69 @@ export function leadSearchPath(
     minPrice: min != null && (max == null || min <= max) ? min : null,
     maxPrice: max,
   });
-  return qs ? `/w/${orgId}/listings/search?${qs}` : null;
+  // With the lead's id (backend session 51, FBG-148) results can be kept for it, so the page opens even when the
+  // lead has said nothing to search by yet.
+  const all = [qs, lead.id && `lead=${encodeURIComponent(lead.id)}`].filter(Boolean).join("&");
+  return all ? `/w/${orgId}/listings/search?${all}` : null;
+}
+
+/**
+ * Backend session 51 (FBG-147): `POST search/parse/` reads a description into `SearchCriteria`. This takes what the
+ * page can show as chips; what it can't (preferred amenities, accessibility, a map area, at most N rooms, cheques)
+ * is left out. A price in another currency is left out; one said per month or per year becomes the market's.
+ */
+export function fromCriteria(raw: unknown, market: { currency: string; rentPeriod: "month" | "year" }): Partial<ListingSearch> {
+  const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const o = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const out: Partial<ListingSearch> = {};
+  const purpose = oneOf(typeof c.purpose === "string" ? c.purpose : null, PURPOSES);
+  if (purpose) out.purpose = purpose;
+  const category = oneOf(typeof c.category === "string" ? c.category : null, LISTING_CATEGORIES.map((x) => x.value));
+  if (category) out.category = category;
+  const subtype = strs(c.subtypes)[0];
+  if (subtype && /^[a-z0-9_]{1,50}$/.test(subtype)) out.subtype = subtype;
+  const place = o(c.location);
+  const text = typeof place.free_text === "string" ? place.free_text.trim().slice(0, TEXT_MAX) : "";
+  if (text) {
+    out.place = text;
+    const id = Array.isArray(place.location_ids) ? n(place.location_ids[0]) : null;
+    if (id != null) out.loc = id;
+  }
+  const price = o(c.price);
+  if (!price.currency || price.currency === market.currency) {
+    const factor = price.period === "month" && market.rentPeriod === "year" ? 12 : price.period === "year" && market.rentPeriod === "month" ? 1 / 12 : 1;
+    const at = (v: unknown) => (n(v) == null ? null : Math.round(n(v)! * factor));
+    const min = at(price.min);
+    const max = at(price.max);
+    if (min != null && min > 0) out.minPrice = min;
+    if (max != null && max > 0) out.maxPrice = max;
+  }
+  const beds = n(o(c.bedrooms).min);
+  if (beds) out.beds = beds;
+  const baths = n(o(c.bathrooms).min);
+  if (baths) out.baths = baths;
+  const size = o(c.size);
+  if (n(size.min) || n(size.max)) {
+    if (n(size.min)) out.minSize = n(size.min);
+    if (n(size.max)) out.maxSize = n(size.max);
+    const unit = oneOf(typeof size.unit === "string" ? size.unit : null, SIZE_UNIT_KEYS);
+    if (unit) out.unit = unit;
+  }
+  const furnishing = oneOf(typeof c.furnishing === "string" ? c.furnishing : null, FURNISHING);
+  if (furnishing) out.furnishing = furnishing;
+  const completion = oneOf(typeof c.completion === "string" ? c.completion : null, COMPLETION);
+  if (completion) out.completion = completion;
+  const amenities = strs(c.amenities_required).filter((k) => /^[a-z0-9_]{1,50}$/.test(k));
+  if (amenities.length) out.amenities = [...new Set(amenities)];
+  const near = (Array.isArray(c.near) ? c.near : []).map((x) => o(x).kind).filter((k): k is string => typeof k === "string" && (NEAR_KINDS as readonly string[]).includes(k));
+  if (near.length) out.near = [...new Set(near)].slice(0, NEAR_MAX);
+  if (c.pets_allowed === true) out.pets = true;
+  if (c.installments === true) out.installments = true;
+  if (c.verified_only === true) out.verified = true;
+  const days = n(c.listed_within_days);
+  if (days) out.days = days;
+  if (typeof c.keywords === "string" && c.keywords.trim()) out.words = c.keywords.trim().slice(0, TEXT_MAX);
+  return out;
 }

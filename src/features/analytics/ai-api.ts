@@ -25,7 +25,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { orgKey } from "@/lib/api/query-keys";
 import { aiCostsRetrieve, aiTokenBudgetRetrieve, aiTokenUsageRetrieve } from "@/lib/api/generated/endpoints/ai/ai";
 import { organizationsMeAiStatsRetrieve } from "@/lib/api/generated/endpoints/organizations/organizations";
-import { reportsWaTokensRetrieve } from "@/lib/api/generated/endpoints/reports/reports";
+import { reportsBotRetrieve, reportsWaTokensRetrieve } from "@/lib/api/generated/endpoints/reports/reports";
+import type { BotReportPeriod } from "@/lib/api/generated/model/botReportPeriod";
+import { toApiError } from "@/lib/api/errors";
 import type { AICostReport } from "@/lib/api/generated/model/aICostReport";
 import type { OrganizationAIStats } from "@/lib/api/generated/model/organizationAIStats";
 import type { TokenBudgetStatus } from "@/lib/api/generated/model/tokenBudgetStatus";
@@ -48,6 +50,27 @@ export function useAiBudget(orgId: string) {
 }
 
 /** Cost report for the period's days (UTC on the backend). */
+/**
+ * The organization's WhatsApp chats in the period (`reports/bot/?from&to` → `period`, backend session 51, FBG-141):
+ * messages, chats, hand-offs asked for and chats a person took over. Null when the backend has no period for the
+ * organization (before session 51 the report was the platform's only: 403).
+ */
+export function useAiChatActivity(orgId: string, range: DayRange, enabled: boolean) {
+  return useQuery<BotReportPeriod | null>({
+    queryKey: orgKey(orgId, "reports", "bot", range.from, range.to),
+    queryFn: ({ signal }) =>
+      reportsBotRetrieve({ from: range.from, to: range.to }, { signal })
+        .then((d) => (d as { period?: BotReportPeriod }).period ?? null)
+        .catch((e: unknown) => {
+          if (toApiError(e).kind === "forbidden") return null;
+          throw e;
+        }),
+    enabled,
+    staleTime: STALE,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useAiCostReport(orgId: string, range: DayRange, enabled: boolean) {
   return useQuery<AICostReport>({
     queryKey: orgKey(orgId, "ai", "costs", range.from, range.to),

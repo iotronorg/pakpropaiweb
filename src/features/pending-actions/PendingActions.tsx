@@ -17,6 +17,7 @@ import { plainMessage } from "@/features/notifications/links";
 import { ownMessage } from "@/lib/api/errors";
 import type { PendingAction } from "@/lib/api/generated/model/pendingAction";
 import { formatRelative, type AppLocale } from "@/lib/format";
+import { useSession } from "@/lib/session/use-session";
 import { answer, promptParts, toolKey, usePendingActions, useRefreshAll, type Outcome } from "./api";
 
 type Settled = { action: PendingAction; outcome: Exclude<Outcome, { kind: "open" }> };
@@ -63,7 +64,11 @@ function Waiting({ action, onSettled }: { action: PendingAction; onSettled: (o: 
   const [busy, setBusy] = useState<"confirm" | "decline" | null>(null);
   const [problem, setProblem] = useState<Extract<Outcome, { kind: "open" }> | null>(null);
   const now = useNow();
-  const { question, summary } = promptParts(action.prompt);
+  // Backend session 51 (FBG-152) sends the question and summary apart; before it, they're cut from the prompt.
+  const { question, summary } = action.question ? { question: action.question, summary: action.summary ?? "" } : promptParts(action.prompt);
+  // Which organization it is about, for someone in more than one (FBG-152).
+  const memberships = useSession().data?.memberships ?? [];
+  const org = memberships.length > 1 ? memberships.find((m) => m.organization.id === action.organization_id)?.organization.name : undefined;
 
   const respond = async (yes: boolean) => {
     setBusy(yes ? "confirm" : "decline");
@@ -78,16 +83,19 @@ function Waiting({ action, onSettled }: { action: PendingAction; onSettled: (o: 
   return (
     <Card role="group" aria-labelledby={id} className="space-y-3 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id={id} className="font-semibold text-default">
-          {t(`tool.${toolKey(action)}`)}
-        </h3>
+        <div>
+          <h3 id={id} className="font-semibold text-default">
+            {t(`tool.${toolKey(action)}`)}
+          </h3>
+          {org && <p className="text-xs text-muted">{t("forOrg", { org })}</p>}
+        </div>
         {/* The server decides when it has expired: this device's clock may be wrong, so the card stays until it says so. */}
         <p className="text-xs text-muted">
           {expires.getTime() - now > 45_000 ? t("expires", { when: formatRelative(expires, { locale, now: new Date(now) }) }) : t("expiring")}
         </p>
       </div>
-      {/* The backend's own words: they are what the person agrees to. */}
-      <div className="space-y-2 text-sm text-default">
+      {/* The backend's own words, English in every language (FBG-152): they are what the person agrees to. */}
+      <div className="space-y-2 text-sm text-default" lang="en">
         <p dir="auto" className="break-words">
           {plainMessage(question)}
         </p>

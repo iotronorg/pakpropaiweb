@@ -9,6 +9,8 @@ import type { RealtimeEvent } from "./manager";
 type Key = readonly unknown[];
 
 const NOTIFICATIONS: Key = ["me", "notifications"];
+/** `features/pending-actions` (FBG-152): the person's own, of every organization. */
+const PENDING_ACTIONS: Key = ["me", "pending-actions"];
 
 /** Domains whose screens show live state; all refetched after a reconnect. */
 export function liveKeys(orgId: string): Key[] {
@@ -46,6 +48,9 @@ export function keysForEvent(orgId: string, event: RealtimeEvent): Key[] {
       return sameOrg ? [orgKey(orgId, "appointments"), orgKey(orgId, "leads", "detail")] : [];
     case "notification.created":
       return [NOTIFICATIONS];
+    case "pending_action.created":
+      // Personal: whatever organization it is about.
+      return [PENDING_ACTIONS];
     default:
       // presence.changed and the legacy agent-room messages are for screens that subscribe themselves.
       return [];

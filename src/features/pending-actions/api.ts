@@ -18,7 +18,11 @@ import { meKey } from "@/lib/api/query-keys";
 const KEY = meKey("pending-actions");
 const fetchOpen = (signal?: AbortSignal) => pendingActionsList(undefined, { signal }).then((p) => p.results);
 
-/** `poll`: where the cards are shown. The banner only looks again when the person comes back to the tab. */
+/**
+ * `poll`: where the cards are shown. The banner only looks again when the person comes back to the tab. A new one
+ * also arrives with the personal live event `pending_action.created` (backend session 51, FBG-152) when the socket
+ * is up (`lib/realtime/routes.ts`); the poll stays as the fallback.
+ */
 export function usePendingActions({ poll = false }: { poll?: boolean } = {}) {
   return useQuery({
     queryKey: KEY,

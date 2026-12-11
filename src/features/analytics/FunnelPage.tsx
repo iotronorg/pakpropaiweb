@@ -3,15 +3,20 @@
 /**
  * FE-ANL-003 Funnel (SCR-ORG-081, `/w/[orgId]/analytics/funnel`), for report readers (`reports.view_org`).
  *
+ *  - From lead to won for a period (`reports/funnel/?from&to` → `period`, backend session 51, FBG-137): leads
+ *    created in the period and how far each got; the steps nest, so each is a share of the one before. Hidden on
+ *    an older backend (no `period`).
  *  - The backend's six-stage funnel (`reports/funnel/`): **all time**, refreshed every few minutes, each stage's
  *    count and its share of all leads. The stages are the backend's fixed definitions — statuses, routing and
  *    token deals — not the organization's pipeline, and they are not nested (a later stage can be larger), so
- *    no step-to-step rate is shown; each stage says in words what it counts (FBG-137).
+ *    no step-to-step rate is shown; each stage says in words what it counts.
  *  - The organization's leads by status, intent and source (`reports/leads/`, all time) and its token deals
  *    (`reports/deals/`) — moved here from the legacy `/organization/analytics` (KI-FE-146).
  */
 import { Filter, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Alert } from "@/components/ui/Surface";
+import { toApiError } from "@/lib/api/errors";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -29,12 +34,16 @@ import {
   isFunnelStage,
   ordered,
   useDealTotals,
+  PERIOD_STEPS,
   useFunnel,
+  useFunnelPeriod,
   useLeadTotals,
   type Funnel,
+  type FunnelPeriod,
 } from "./api";
 import { Breakdown } from "./Chart";
 import { useFigures } from "./figures";
+import { RangeBar, useFormatRange, useRangeState } from "./RangeBar";
 
 export function FunnelPage({ orgId }: { orgId: string }) {
   const t = useTranslations("analytics.funnel");
@@ -58,6 +67,7 @@ export function FunnelPage({ orgId }: { orgId: string }) {
         </div>
         <AnalyticsNav orgId={orgId} />
       </header>
+      <Period orgId={orgId} />
       <Stages orgId={orgId} />
       <Leads orgId={orgId} />
       <Deals orgId={orgId} />
@@ -70,6 +80,88 @@ function Loaded<T>({ q, children, tall = false }: { q: UseQueryResult<T>; childr
   if (q.isPending) return <Skeleton className={tall ? "h-80 w-full" : "h-40 w-full"} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   return <>{children(q.data)}</>;
+}
+
+function Period({ orgId }: { orgId: string }) {
+  const t = useTranslations("analytics.funnel.period");
+  const ta = useTranslations("analytics");
+  const state = useRangeState();
+  const formatRange = useFormatRange();
+  const q = useFunnelPeriod(orgId, state.range, !state.problem);
+  // A backend before session 51 sends no period: the section isn't shown.
+  if (q.isSuccess && q.data === null) return null;
+  return (
+    <section aria-labelledby="funnel-period" className="space-y-3">
+      <div>
+        <h2 id="funnel-period" className="text-lg font-semibold text-default">{t("title")}</h2>
+        <p className="text-sm text-muted">{t("help")}</p>
+      </div>
+      <RangeBar key={`${state.preset}-${state.range.from}-${state.range.to}`} state={state} compareLabel={false} />
+      {q.data && (
+        <p className="text-sm text-muted" aria-live="polite">
+          {t("range", { range: formatRange({ from: q.data.from, to: q.data.to }) })}
+        </p>
+      )}
+      {state.problem ? null : q.isError ? (
+        toApiError(q.error).status === 400 ? (
+          <Alert tone="warning" title={ta("badPeriod")} />
+        ) : (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        )
+      ) : !q.data ? (
+        <Skeleton className="h-64 w-full" />
+      ) : q.data.steps.every((s) => s.count === 0) ? (
+        <Card className="p-4">
+          <p className="py-4 text-center text-sm text-muted">{t("empty")}</p>
+        </Card>
+      ) : (
+        <StepTable period={q.data} />
+      )}
+    </section>
+  );
+}
+
+function StepTable({ period }: { period: FunnelPeriod }) {
+  const t = useTranslations("analytics.funnel.period");
+  const f = useFigures();
+  const first = Math.max(1, period.steps[0]?.count ?? 0);
+  return (
+    <Card className="min-w-0">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{t("caption")}</caption>
+        <thead>
+          <tr className="border-b border-default text-xs text-muted">
+            <th scope="col" className="px-4 py-2 text-start font-medium">{t("col.step")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.count")}</th>
+            <th scope="col" className="px-3 py-2 text-end font-medium">{t("col.ofPrevious")}</th>
+            <th scope="col" className="hidden px-3 py-2 text-end font-medium sm:table-cell">{t("col.ofFirst")}</th>
+            <th scope="col" className="hidden w-1/4 px-4 py-2 md:table-cell"><span className="sr-only">{t("col.bar")}</span></th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-default">
+          {period.steps.map((s, i) => {
+            const known = (PERIOD_STEPS as readonly string[]).includes(s.key);
+            return (
+              <tr key={s.key}>
+                <th scope="row" className="px-4 py-2.5 text-start font-normal">
+                  <span className="block font-medium text-default">{known ? t(`step.${s.key}` as never) : s.key}</span>
+                  {known && <span className="block text-xs text-muted">{t(`about.${s.key}` as never)}</span>}
+                </th>
+                <td className="px-3 py-2.5 text-end tabular-nums">{f.n(s.count)}</td>
+                <td className="px-3 py-2.5 text-end tabular-nums text-muted">{i === 0 ? "—" : f.pct(s.ofPrevious)}</td>
+                <td className="hidden px-3 py-2.5 text-end tabular-nums text-muted sm:table-cell">{f.pct(s.ofFirst)}</td>
+                <td className="hidden px-4 py-2.5 md:table-cell" aria-hidden>
+                  <span className="block h-2.5 rounded-full bg-subtle">
+                    <span className="block h-2.5 rounded-full bg-brand-solid" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%` }} />
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
 }
 
 function Stages({ orgId }: { orgId: string }) {

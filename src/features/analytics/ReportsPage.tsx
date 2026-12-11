@@ -142,6 +142,15 @@ function ExportCard({ mineKey }: { mineKey: readonly unknown[] }) {
       const apiErr = toApiError(err);
       if (apiErr.status === 403) return setFormError(t("error.refused"));
       if (apiErr.status === 429) return setFormError(t("error.throttled"));
+      // Backend session 51 (FBG-143): a bad day or status is refused at once, by field.
+      if (apiErr.kind === "validation") {
+        const byField = {
+          ...(apiErr.fields.created_after && { from: t("error.day") }),
+          ...(apiErr.fields.created_before && { to: t("error.day") }),
+        };
+        if (Object.keys(byField).length > 0) return setErrors(byField);
+        if (apiErr.fields.status) return setFormError(t("error.status"));
+      }
       setFormError(ownMessage(err) ?? tu(`error.message.${apiErr.kind}`));
     }
   }

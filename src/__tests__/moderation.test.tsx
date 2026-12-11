@@ -232,6 +232,13 @@ describe("review", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("a rent shows its period and the size as entered (backend s51, FBG-145/146)", async () => {
+    mockItem({ ...DETAIL, price: 120000, facts: { ...FACTS, purpose: "rent_long", price_type: "per_month", size_value: 850, size_unit: "sqft" } });
+    renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
+    expect(await screen.findByText("PKR 1,20,000 / month")).toBeInTheDocument();
+    expect(screen.getByText("850 sq ft")).toBeInTheDocument();
+  });
+
   it("an answer without photos and facts (backend before s48) still renders", async () => {
     const { photos: _p, facts: _f, ...old } = DETAIL;
     void _p;

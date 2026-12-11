@@ -51,14 +51,19 @@ const NARRATIVE = {
   left_out: [{ problems: ["judgement_or_advice"] }], unknowns: [{ row: "year_built", label: "year built", not_specified_for: ["B"] }, { row: "purchase_costs", not_specified_for: ["B"] }], listings: { A, B }, label: "x",
 };
 
-function show({ ids = [A, B].join(","), compare = () => HttpResponse.json(COMPARISON), narrative = () => HttpResponse.json({ narrative: NARRATIVE }), role = "agent" as OrgRole }: { ids?: string; compare?: () => Response; narrative?: () => Response; role?: OrgRole } = {}) {
+function show({ ids = [A, B].join(","), compare = () => HttpResponse.json(COMPARISON), narrative = () => HttpResponse.json({ narrative: NARRATIVE }), role = "agent" as OrgRole, locale }: { ids?: string; compare?: () => Response; narrative?: () => Response; role?: OrgRole; locale?: "en" | "ar" | "ur" } = {}) {
   mockSearch = ids ? `ids=${ids}` : "";
-  const asked = { compare: [] as string[], narrative: [] as string[] };
+  const asked = { compare: [] as string[], narrative: [] as string[], lang: [] as string[] };
   server.use(
     http.get(apiUrl("/compare/"), ({ request }) => (asked.compare.push(new URL(request.url).searchParams.get("ids") ?? ""), compare())),
-    http.get(apiUrl("/compare/narrative/"), ({ request }) => (asked.narrative.push(new URL(request.url).searchParams.get("ids") ?? ""), narrative())),
+    http.get(apiUrl("/compare/narrative/"), ({ request }) => {
+      const q = new URL(request.url).searchParams;
+      asked.narrative.push(q.get("ids") ?? "");
+      asked.lang.push(q.get("lang") ?? "");
+      return narrative();
+    }),
   );
-  return { asked, ...renderWithProviders(<CompareListingsPage orgId={TEST_ORG_ID} />, { session: makeSession({ account: "agent", role }), orgId: TEST_ORG_ID }) };
+  return { asked, ...renderWithProviders(<CompareListingsPage orgId={TEST_ORG_ID} />, { session: makeSession({ account: "agent", role }), orgId: TEST_ORG_ID, ...(locale && { locale }) }) };
 }
 const write = async () => fireEvent.click(await screen.findByRole("button", { name: "Write a comparison" }));
 
@@ -81,7 +86,7 @@ describe("CompareListingsPage", () => {
   it("shows the listings side by side without asking the AI; accessible", async () => {
     const { asked, container } = show();
     expect(await screen.findByRole("link", { name: "Alpha" })).toHaveAttribute("href", "/listings/s-Alpha");
-    expect(asked).toEqual({ compare: [`${A},${B}`], narrative: [] });
+    expect(asked).toEqual({ compare: [`${A},${B}`], narrative: [], lang: [] });
     expect(screen.getByText("Lowest price")).toBeInTheDocument();
     expect(screen.getByText("Garden")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a listing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/listings/search?compare=${A},${B}`);
@@ -136,6 +141,15 @@ describe("CompareListingsPage", () => {
     await write();
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Alpha" })).toBeInTheDocument();
+  });
+
+  it("asks in the reader's language and marks the sentences with it (backend s51, FBG-149)", async () => {
+    const { asked } = show({ locale: "ur", narrative: () => HttpResponse.json({ narrative: { ...NARRATIVE, language: "ur", sentences: [{ text: "مکان A سستا ہے۔", cells: ["A.price"] }] } }) });
+    fireEvent.click(await screen.findByRole("button", { name: "موازنہ لکھیں" }));
+    const sentence = await screen.findByText("مکان A سستا ہے۔");
+    expect(sentence).toHaveAttribute("lang", "ur");
+    expect(sentence).toHaveAttribute("dir", "rtl");
+    expect(asked.lang).toEqual(["ur"]);
   });
 
   it("nothing usable written; and a listing gone since: no letters on the wrong columns", async () => {

@@ -162,14 +162,56 @@ describe("Funnel", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("from lead to won for the chosen period (backend s51, FBG-137); hidden when the backend sends no period", async () => {
+    mockSearch = new URLSearchParams("from=2026-11-01&to=2026-11-30");
+    const asked: string[] = [];
+    funnelMocks();
+    server.use(
+      http.get(apiUrl("/reports/funnel/"), ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json({
+          ...FUNNEL,
+          period: {
+            from: "2026-11-01", to: "2026-11-30",
+            steps: [
+              { key: "leads", count: 40, pct_of_previous: 100, pct_of_first: 100 },
+              { key: "qualified", count: 20, pct_of_previous: 50, pct_of_first: 50 },
+              { key: "viewing", count: 10, pct_of_previous: 50, pct_of_first: 25 },
+              { key: "offer", count: 4, pct_of_previous: 40, pct_of_first: 10 },
+              { key: "won", count: 1, pct_of_previous: 25, pct_of_first: 2.5 },
+            ],
+          },
+        });
+      }),
+    );
+    const { container } = renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
+    const table = await screen.findByRole("table", { name: "Leads of the period by step" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(6);
+    expect(within(rows[3]).getByRole("rowheader")).toHaveTextContent("Viewing");
+    expect(within(rows[3]).getByRole("rowheader")).toHaveTextContent("Had a visit that wasn't cancelled");
+    expect(rows[5]).toHaveTextContent("25 %");
+    expect(rows[5]).toHaveTextContent("2.5 %");
+    expect(asked).toContain("?from=2026-11-01&to=2026-11-30");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("an older backend's funnel has no period: only the all-time stages show", async () => {
+    funnelMocks();
+    renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
+    await screen.findByRole("table", { name: "Funnel stages" });
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "From lead to won" })).toBeNull());
+  });
+
   it("an unknown stage is shown as sent; a failing funnel leaves the rest", async () => {
     funnelMocks({ funnelStatus: 500 });
     renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
-    expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
+    // The period and the stages both read the funnel: each offers a retry.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /try again/i })).toHaveLength(2));
     expect(await screen.findByRole("table", { name: "Leads by status" })).toBeInTheDocument();
 
     server.use(http.get(apiUrl("/reports/funnel/"), () => HttpResponse.json({ stages: [{ stage: "Mystery", count: 1, conversion: 100 }], total_leads: 1, overall_conversion: 0 })));
-    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    screen.getAllByRole("button", { name: /try again/i }).forEach((b) => fireEvent.click(b));
     const table = await screen.findByRole("table", { name: "Funnel stages" });
     expect(within(table).getByRole("rowheader")).toHaveTextContent("Mystery");
   });

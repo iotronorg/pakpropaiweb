@@ -34,7 +34,8 @@ import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
-import { readBudgetState, useAiBudget, useAiCostReport, useAiLeadStats, useAiTokenUsage, useWaTokens, waMonths, type BudgetState } from "./ai-api";
+import { readBudgetState, useAiBudget, useAiChatActivity,
+  useAiCostReport, useAiLeadStats, useAiTokenUsage, useWaTokens, waMonths, type BudgetState } from "./ai-api";
 import { AnalyticsNav } from "./AnalyticsNav";
 import { TrendChart } from "./Chart";
 import { useBucketLabel, useFigures } from "./figures";
@@ -167,6 +168,7 @@ function Period({ orgId }: { orgId: string }) {
   const formatRange = useFormatRange();
   const cost = useAiCostReport(orgId, state.range, true);
   const usage = useAiTokenUsage(orgId, state.range, true);
+  const chats = useAiChatActivity(orgId, state.range, !state.problem);
   const share = (n: number, of: number) => (of > 0 ? t("share", { pct: f.pct((n / of) * 100) }) : undefined);
   // A backend before session 51 refuses viewers these figures (FBG-139).
   if (cost.isError && toApiError(cost.error).kind === "forbidden") return <Alert tone="info" title={t("adminsOnly")} />;
@@ -239,6 +241,18 @@ function Period({ orgId }: { orgId: string }) {
             </>
           );
         })()
+      )}
+      {chats.data && (
+        // Backend session 51 (FBG-141): the organization's chats in the same period.
+        <Card>
+          <CardHeader title={t("chats.title")} description={t("chats.help")} level={3} />
+          <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4">
+            <StatTile label={t("chats.conversations")} value={f.n(chats.data.conversations)} />
+            <StatTile label={t("chats.messages")} value={f.n(chats.data.messages)} hint={t("chats.inOut", { in: f.n(chats.data.inbound), out: f.n(chats.data.outbound) })} />
+            <StatTile label={t("chats.handoffs")} value={f.n(chats.data.handoffs_requested)} hint={t("chats.handoffsSince")} />
+            <StatTile label={t("chats.takenOver")} value={f.n(chats.data.taken_over)} />
+          </div>
+        </Card>
       )}
       <Card>
         <CardHeader title={t("tokens.title")} description={t("tokens.help")} level={3} />

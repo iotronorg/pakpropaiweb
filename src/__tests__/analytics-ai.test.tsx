@@ -43,7 +43,7 @@ const COSTS = {
   by_day: [{ date: "2026-12-09", currency: "USD", turns: 10, cost: "0.09" }, { date: "2026-12-09", currency: "", turns: 2, cost: null }, { date: "2026-12-10", currency: "USD", turns: 5, cost: "0.04" }],
 };
 
-function mocks({ budget = { used: 42000, limit: 50000, percent: 84, state: "warning" }, costStatus = 200, viewer = false } = {}) {
+function mocks({ budget = { used: 42000, limit: 50000, percent: 84, state: "warning" }, costStatus = 200, viewer = false, bot = false } = {}) {
   const asked: Array<{ path: string; q: Record<string, string> }> = [];
   const log = (path: string, request: Request) => asked.push({ path, q: Object.fromEntries(new URL(request.url).searchParams) });
   server.use(
@@ -62,6 +62,11 @@ function mocks({ budget = { used: 42000, limit: 50000, percent: 84, state: "warn
         summary: { total_leads: 50, hot_leads: 8, routing_queue: 5, agent_assigned: 30, qualified_leads: 9, new_this_week: 6, leads_with_convos: 20, chat_success_rate: 35 },
         recent_conversations: viewer ? [] : [{ lead_id: "00000000-0000-4000-8000-000000000042", lead_phone: "+92 300 ••• 4567", lead_name: null, lead_score: 72, lead_status: "warm", message_preview: "Is the DHA house still available?", channel: "whatsapp", created_at: "2026-12-10T09:30:00Z" }],
       });
+    }),
+    http.get(apiUrl("/reports/bot/"), ({ request }) => {
+      log("bot", request);
+      // A backend before session 51 keeps this report for the platform's staff (403).
+      return bot ? HttpResponse.json({ organization_id: TEST_ORG_ID, period: { from: "2026-11-11", to: "2026-12-10", messages: 120, inbound: 70, outbound: 50, conversations: 18, handoffs_requested: 4, taken_over: 3, daily: [] } }) : apiError(403, "permission_denied", "No");
     }),
     http.get(apiUrl("/reports/wa-tokens/"), ({ request }) => {
       log("wa", request);
@@ -137,6 +142,16 @@ describe("AI assistant page", () => {
     expect(screen.queryByText("Conversations, costs and tokens for a period are shown to the organization's owners and admins.")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Latest messages" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Knowledge/ })).toBeNull();
+  });
+
+  it("the organization's chats in the period (backend s51, FBG-141); hidden when the backend refuses them", async () => {
+    const asked = mocks({ bot: true });
+    renderWithProviders(<AiAssistantPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
+    expect(await screen.findByText("Asked for a person")).toBeInTheDocument();
+    expect(screen.getByText("70 from clients · 50 sent")).toBeInTheDocument();
+    expect(screen.getByText("Counted from 10 December 2026")).toBeInTheDocument();
+    const q = asked.find((a) => a.path === "bot")!.q;
+    expect(Object.keys(q).sort()).toEqual(["from", "to"]);
   });
 
   it("an older backend refusing a viewer the period (403) says who sees it, not an error", async () => {

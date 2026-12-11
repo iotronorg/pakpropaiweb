@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑11 · end of session 64 · branch `development` @ `0fe891d` (the owner committed everything through session 61). Uncommitted: session 62 (FE‑CRM‑015, FE‑CRM‑016), session 63 (FE‑CRM‑017) and session 64 (FE‑ORG‑007). Backend `pakpropai` @ `f07cff4` (session 101 = backend session 51 committed; FBG‑136…156 closed; most adopted in FE‑FOUND‑025).
+Last updated: 2026‑12‑11 · end of session 64 · branch `development` @ `f45c97e` (the owner committed sessions 62–63 and session 64 through the first FE‑FOUND‑025 round). Uncommitted: the rest of FE‑FOUND‑025 (funnel period, AI chats, export checks, moderation facts, narrative language, pending actions, find listings reader/photos/kept listings) and these docs. Backend `pakpropai` @ `f07cff4` (session 101 = backend session 51 committed; FBG‑136…156 closed; adopted in FE‑FOUND‑025; new backend bug FBG‑159).
 
 ## Snapshot
 
@@ -23,8 +23,8 @@ Last updated: 2026‑12‑11 · end of session 64 · branch `development` @ `0fe
 | **Post‑MVP screens from the inventory** | FE‑CRM‑015…017 and FE‑ORG‑007 Completed (s62–s64); FE‑ORG‑008, FE‑CRM‑018 Pending. Post‑MVP leaf tasks: 23 of 28 Completed, 2 Blocked, 3 Pending (DEVELOPMENT_TASKS summary, recounted s64). Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
 | **Last completed task** | Session 64: FE‑ORG‑007 My agent profile (`/w/[orgId]/profile`, profile‑menu item, legacy `/agent/profile` redirect). Verified: Jest 1118/1118 (98 suites), tsc, lint, build, api:check, full smoke + a11y on the production server (1124/1128 before the last fixes; the failed ones re‑run green, agent‑profile smoke 48/48 under load), live contract 20/20 on an isolated backend (`6b40a04` snapshot). Sessions 62–63 re‑checked at start (tsc, their tests 33/33) |
-| **Current task** | **FE‑FOUND‑025** adopt backend session 51 (FBG‑136…156) — In Progress (s64: client regenerated; adopted FBG‑136, 139, 140, 142, 146, 150, 151, 153, 155, 156 — KI‑FE‑148, 152, 153, 155, 160, 165, 167, 168, 169 fixed. Left: KI‑FE‑149, 151, 154, 156, 157, 162, 163, 164, 166). Then FE‑ORG‑008 Agent profile & stats. FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Backend session 51 adoption (FE‑FOUND‑025). Post‑MVP leaf tasks 23 of 28 Completed. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Current task** | **FE‑ORG‑008** Agent profile & stats — next. FE‑FOUND‑025 Completed (s64). FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
+| **Current module** | Workspace screens from the inventory (FE‑ORG‑008, then FE‑CRM‑018). Post‑MVP leaf tasks 24 of 28 Completed. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
 
@@ -193,7 +193,7 @@ None.
 
 ## Exact next action
 
-1. **Owner:** review and commit frontend sessions 62–64; appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare`, `listings.investment`, `pendingActions`, `inbox.copilot`, `contacts`, `offers` and `agentProfile` messages to it). Backend team (when convenient): FBG‑157, FBG‑158 (P3, agent profile).
-2. **Next for Claude — finish FE‑FOUND‑025** (P1). Done s64: client regenerated from the session‑51 schema; KI‑FE‑148, 152, 153, 155, 160, 165, 167, 168, 169. Left, one by one from the API map section "Contracts shipped in backend session 51": KI‑FE‑149 funnel period (FBG‑137), 151 listing‑performance scope text (FBG‑138), 154 AI activity per period (FBG‑141), 156/157 CSV export (FBG‑143), 162 search parse endpoint (FBG‑147), 163 search photos and keeping a result for a lead (FBG‑148), 164 comparison narrative language (FBG‑149), 166 pending actions texts/organization/live event (FBG‑152); also FBG‑145 (moderation price type). Keep new fields optional. Then FE‑ORG‑008 Agent profile & stats, then FE‑CRM‑018.
-3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Open backend gaps: FBG‑157, FBG‑158 (P3) and the Future items (003, 019, 029, 031–033); FBG‑152 partly.
+1. **Owner:** review and commit the rest of session 64 (FE‑FOUND‑025 round 2); appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare`, `listings.investment`, `pendingActions`, `inbox.copilot`, `contacts`, `offers` and `agentProfile` messages to it). Backend team (when convenient): FBG‑157, FBG‑158 (P3, agent profile).
+2. **Next for Claude — FE‑ORG‑008** Agent profile & stats (SCR‑ORG‑085, `/w/[orgId]/team/agents/[agentId]`, replaces legacy `/organization/agents/[id]`), then FE‑CRM‑018 Duplicates in the workspace. FE‑FOUND‑025 is done; what stayed outside the backend's fixes is in KI‑FE‑154 (UTC cost days), 163 (sandbox listings, type filter), 164 (public link) and KI‑FE‑171 (FBG‑159).
+3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Open backend gaps: FBG‑157, FBG‑158, FBG‑159 (P3) and the Future items (003, 019, 029, 031–033); FBG‑152 partly.
 4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.

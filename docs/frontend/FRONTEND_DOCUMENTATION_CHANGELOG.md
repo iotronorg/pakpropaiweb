@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-11 — Frontend session 64 (continued): FE‑FOUND‑025 backend session 51 adopted
+
+- API map: the "Contracts shipped in backend session 51" section is marked adopted; the typed client is generated from that schema (backend committed as `f07cff4`). Gap register 1.38: FBG‑159 added (an impossible export day → 500). Known issues: KI‑FE‑148, 149, 151, 152, 153, 155, 156, 160, 162, 165, 166, 167, 168, 169 fixed; 154, 163, 164 partly (what is left was not in the backend's fixes); KI‑FE‑171 added.
+
 ## 2026-12-11 — Frontend session 64: FE‑ORG‑007 My agent profile
 
 - Screen inventory: SCR‑ORG‑005 built. API map: `agents/me/`, `agents/me/availability/` used. Permission matrix: `profile.manage_own` (§4.1) and "My agent profile (profile menu)" (§5.1). Gaps FBG‑157, FBG‑158 (gap register 1.37).

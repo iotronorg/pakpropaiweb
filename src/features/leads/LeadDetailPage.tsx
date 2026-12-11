@@ -56,6 +56,9 @@ import {
   type ScoreFactors,
 } from "./api";
 import { NotesTimeline } from "./NotesTimeline";
+import { listingPrice } from "@/lib/listings";
+import type { WorkspaceOrgId } from "@/lib/session/types";
+import { useKeptListings, useUnkeepListing } from "./kept";
 
 const TABS = ["overview", "conversation", "tasks", "viewings", "offers", "activity", "score"] as const;
 
@@ -334,6 +337,7 @@ function Overview({ orgId, lead }: { orgId: string; lead: Lead }) {
           </dl>
           <FindListingsLink orgId={orgId} lead={lead} />
         </Card>
+        <KeptListings orgId={orgId} leadId={lead.id} />
         {factors && <Factors factors={factors} />}
       </div>
     </div>
@@ -352,6 +356,61 @@ function FindListingsLink({ orgId, lead }: { orgId: string; lead: Lead }) {
     <Link href={href} className={cn(buttonClasses("secondary", "sm"), "mt-4 w-full")}>
       {t("fromLead")}
     </Link>
+  );
+}
+
+/** Listings kept for this lead from the search (backend session 51, FBG-148); nothing on an older backend. */
+function KeptListings({ orgId, leadId }: { orgId: string; leadId: string }) {
+  const t = useTranslations("lead.kept");
+  const l = useTranslations("listings");
+  const locale = useLocale() as AppLocale;
+  const toast = useToast();
+  const q = useKeptListings(orgId as WorkspaceOrgId, leadId);
+  const unkeep = useUnkeepListing(orgId as WorkspaceOrgId, leadId);
+  if (!q.data) return null;
+  return (
+    <Card className="p-4">
+      <h2 className="text-sm font-semibold text-default">{t("title")}</h2>
+      {q.data.length === 0 ? (
+        <p className="mt-1 text-sm text-muted">{t("empty")}</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {q.data.map((k) => (
+            <li key={k.id} className="flex items-start gap-3">
+              {k.listing?.image && (
+                // eslint-disable-next-line @next/next/no-img-element -- photo hosts vary (media host, object storage)
+                <img src={k.listing.image.thumbnail_url || k.listing.image.url} alt="" loading="lazy" className="aspect-[4/3] w-16 shrink-0 rounded-control bg-subtle object-cover" />
+              )}
+              <div className="min-w-0 flex-1 text-sm">
+                {k.listing ? (
+                  <>
+                    <Link href={`/listings/${encodeURIComponent(k.property_id)}`} className="font-medium text-default hover:underline">
+                      <bdi>{k.listing.title}</bdi>
+                    </Link>
+                    <p className="text-xs text-muted">
+                      <bdi>{listingPrice(k.listing, { locale }) ?? l("priceOnRequest")}</bdi>
+                      {k.listing.location || k.listing.city ? <> · <bdi>{[k.listing.location, k.listing.city].filter(Boolean).join(", ")}</bdi></> : null}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-muted">{t("hidden")}</p>
+                )}
+                {k.added_by_name && <p className="text-xs text-subtle">{t("by", { name: k.added_by_name })}</p>}
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={unkeep.isPending && unkeep.variables === k.property_id}
+                onClick={() => unkeep.mutate(k.property_id, { onError: (e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }) })}
+              >
+                {t("remove")}
+                <span className="sr-only">: {k.listing?.title ?? t("hidden")}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

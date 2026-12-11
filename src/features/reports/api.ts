@@ -50,7 +50,16 @@ export function useGenerateReport(mineKey: QueryKey) {
 
 export type ExportInput = { type: CsvType; status: string; from: string; to: string };
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar day: the backend answers 500 for 2026-02-31 or 2026-13-01 (FBG-159), so they are never sent. */
+const DAY = {
+  test(v: string) {
+    if (!DAY_PATTERN.test(v)) return false;
+    const [y, m, d] = v.split("-").map(Number);
+    const at = new Date(Date.UTC(y, m - 1, d));
+    return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
+  },
+};
 const nextDay = (d: string) => {
   const t = new Date(`${d}T00:00:00Z`);
   t.setUTCDate(t.getUTCDate() + 1);

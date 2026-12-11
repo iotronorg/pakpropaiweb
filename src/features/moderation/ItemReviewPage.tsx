@@ -24,7 +24,8 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { ownMessage, toApiError } from "@/lib/api/errors";
 import { formatDateTime, formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
-import { sizeText } from "@/lib/listings";
+import { SIZE_UNITS, listingPrice, listingSize, sizeText } from "@/lib/listings";
+import type { SizeUnit } from "@/types";
 import { AttributeFacts } from "@/features/listings/ListingAttributes";
 import { useMarket } from "@/lib/market/api";
 import { nextOpenItemId, useDecide, useModerationItem, type ModerationDetail } from "./api";
@@ -167,12 +168,20 @@ function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }
   const add = (label: string, value: string | null | undefined) => {
     if (value) facts.push([label, value]);
   };
-  add(t("review.price"), item.price != null ? formatMoney(item.price, item.currency, { locale }) : null);
+  // Backend s51 (FBG-145): the price's period ("/ year" for a yearly rent); without it, the bare amount.
+  add(t("review.price"), item.price != null ? (listingPrice({ price: item.price, currency: item.currency, price_type: f.price_type }, { locale }) ?? formatMoney(item.price, item.currency, { locale })) : null);
   // `location_path` is a slug path (pk/punjab/lahore/…), not words: the place is shown as buyers see it.
   add(t("review.place"), [f.location, f.city].filter(Boolean).join(", "));
   add(tl("detail.facts.purpose"), f.purpose ? (tl.has(`purpose.${f.purpose}`) ? tl(`purpose.${f.purpose}`) : words(f.purpose)) : null);
   add(tl("detail.facts.type"), [f.category && (tl.has(`category.${f.category}`) ? tl(`category.${f.category}`) : words(f.category)), f.subtype && words(f.subtype)].filter(Boolean).join(" · "));
-  add(tl("detail.facts.size"), f.size ? sizeText(f.size, locale) : null);
+  // FBG-146: the size as entered (`size_value` + `size_unit`) when sent; otherwise the market-unit text.
+  add(
+    tl("detail.facts.size"),
+    (f.size_value != null && SIZE_UNITS.some((u) => u.value === f.size_unit)
+      ? listingSize({ size_value: f.size_value, size_unit: f.size_unit as SizeUnit, size_m2: null }, { locale })
+      : null) ??
+      (f.size ? sizeText(f.size, locale) : null),
+  );
   add(tl("detail.facts.bedrooms"), f.bedrooms != null ? formatNumber(f.bedrooms, { locale }) : null);
   add(tl("detail.facts.bathrooms"), f.bathrooms != null ? formatNumber(f.bathrooms, { locale }) : null);
   const attributes = f.attributes && typeof f.attributes === "object" && !Array.isArray(f.attributes) ? (f.attributes as Record<string, unknown>) : {};

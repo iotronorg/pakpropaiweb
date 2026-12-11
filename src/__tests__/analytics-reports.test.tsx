@@ -64,6 +64,7 @@ function mocks({ exportStatus = 202 } = {}) {
       const body = (await request.json()) as Record<string, unknown>;
       posted.push(body);
       if (String(body.report_type).endsWith("_csv")) {
+        if (exportStatus === 400) return apiError(400, "validation_error", "Enter a valid date.", { created_after: ["Enter a valid date."] });
         if (exportStatus !== 202) return apiError(exportStatus, "permission_denied", "Only the organization's owners and admins export its data.");
         return HttpResponse.json({ id: "x1", report_type: body.report_type, status: "ready", created_at: "2026-12-10T10:00:00Z", download: "/api/v1/reports/x1/download/" }, { status: 202 });
       }
@@ -82,6 +83,9 @@ describe("helpers", () => {
   it("export days: checked, UTC, last day included; file names; safe file addresses", () => {
     expect(checkExport({ type: "leads_csv", status: "", from: "2026-12-10", to: "2026-12-01" })).toEqual({ to: "order" });
     expect(checkExport({ type: "listings_csv", status: "", from: "x", to: "" })).toEqual({});
+    // Days that don't exist are refused here: the backend fails on them (FBG-159).
+    expect(checkExport({ type: "leads_csv", status: "", from: "2026-02-31", to: "2026-13-01" })).toEqual({ from: "day", to: "day" });
+    expect(checkExport({ type: "leads_csv", status: "", from: "2024-02-29", to: "" })).toEqual({});
     expect(exportBody({ type: "leads_csv", status: "warm", from: "2026-12-01", to: "2026-12-31" })).toEqual({ report_type: "leads_csv", status: "warm", created_after: "2026-12-01", created_before: "2027-01-01" });
     expect(exportBody({ type: "listings_csv", status: "", from: "2026-12-01", to: "" })).toEqual({ report_type: "listings_csv" });
     expect(exportFileName("listings_csv", new Date(2026, 11, 9))).toBe("listings-20261209.csv");
@@ -148,6 +152,14 @@ describe("Reports page", () => {
     renderWithProviders(<ReportsPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
     fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
     expect(await screen.findByText("Only the organization's owners and admins can export its data.")).toBeInTheDocument();
+  });
+
+  it("a day the backend refuses is marked on its field (backend s51, FBG-143)", async () => {
+    mocks({ exportStatus: 400 });
+    renderWithProviders(<ReportsPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
+    const form = screen.getByRole("form", { name: "Export data" });
+    fireEvent.click(within(form).getByRole("button", { name: "Download CSV" }));
+    expect(await within(form).findByText("Enter a date.")).toBeInTheDocument();
   });
 
   it("managers and viewers ask for reports but don't export data", async () => {

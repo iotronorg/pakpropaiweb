@@ -150,6 +150,32 @@ describe("Lead detail", () => {
     expect(await screen.findByRole("link", { name: "All about this person" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/contacts/u-77`);
   });
 
+  it("lists the listings kept for the lead and removes one (backend s51, FBG-148)", async () => {
+    mockApi();
+    let kept = [
+      { id: "k1", property_id: "p1", note: "", added_by_name: "Sara Agent", created_at: "2026-12-11T10:00:00Z", status: "published",
+        listing: { id: "p1", title: "Corner house", city: "Lahore", location: "DHA", price: 45000000, currency: "PKR", price_type: "total", image: null } },
+      { id: "k2", property_id: "p2", note: "", added_by_name: null, created_at: "2026-12-10T10:00:00Z", status: "archived", listing: null },
+    ];
+    const removed: string[] = [];
+    server.use(
+      http.get(apiUrl("/leads/L1/listings/"), () => HttpResponse.json(kept)),
+      http.delete(apiUrl("/leads/L1/listings/:pid/"), ({ params }) => {
+        removed.push(String(params.pid));
+        kept = kept.filter((k) => k.property_id !== params.pid);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderLead();
+    expect(await screen.findByRole("heading", { name: "Kept listings" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Corner house" })).toHaveAttribute("href", "/listings/p1");
+    expect(screen.getByText("Kept by Sara Agent")).toBeInTheDocument();
+    expect(screen.getByText("A listing that isn't shown any more")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Remove\s?: Corner house$/ }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Corner house" })).toBeNull());
+    expect(removed).toEqual(["p1"]);
+  });
+
   it("summarizes on request, and says so when the model is unavailable (503)", async () => {
     mockApi();
     renderLead();

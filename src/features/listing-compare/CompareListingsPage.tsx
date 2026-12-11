@@ -248,8 +248,8 @@ function NarrativeCard({
   onReload: () => void;
 }) {
   const t = useTranslations("listingCompare.ai");
-  const ask = useNarrative(ids);
   const locale = useLocale();
+  const ask = useNarrative(ids, locale);
   const n = ask.data;
   const error = ask.error ? toApiError(ask.error) : null;
   if (error?.kind === "feature_disabled") return <Alert tone="info" title={t("off")} />;
@@ -268,7 +268,7 @@ function NarrativeCard({
             <StatusBadge tone="ai" variant="solid" label={t("chip")} />
             {t("title")}
           </h2>
-          <p className="text-sm text-muted">{n ? t("check") : t("intro")}</p>
+          <p className="text-sm text-muted">{n ? (n.language === locale ? t("check") : t("checkEnglish")) : t("intro")}</p>
         </div>
         <Button variant="secondary" icon={<Sparkles aria-hidden className="size-4 text-ai-fg" />} loading={ask.isPending} onClick={() => ask.mutate()}>
           {n ? t("again") : t("write")}
@@ -305,7 +305,7 @@ function NarrativeCard({
               <ul className="space-y-2">
                 {n.sentences.map((s, i) => (
                   <li key={i} className="text-sm text-default" onMouseEnter={() => onCite(s.cells.filter(known))} onMouseLeave={() => onCite([])}>
-                    <p lang="en" dir="ltr">
+                    <p lang={n.language} dir={n.language === "ar" || n.language === "ur" ? "rtl" : "ltr"}>
                       {s.text}
                     </p>
                     <ul aria-label={t("sources")} className="mt-1 flex flex-wrap gap-1.5">

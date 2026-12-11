@@ -228,6 +228,35 @@ export function readFunnel(v: unknown): Funnel {
   };
 }
 
+/**
+ * Backend session 51 (FBG-137): `reports/funnel/?from&to` adds `period` — leads created in the period and how far
+ * each got (`leads` → `qualified` → `viewing` → `offer` → `won`). The steps nest: a lead counts at every step up
+ * to the furthest it reached. Null from a backend before session 51 (no `period`). 400 `period` for bad days.
+ */
+export const PERIOD_STEPS = ["leads", "qualified", "viewing", "offer", "won"] as const;
+export type PeriodStep = (typeof PERIOD_STEPS)[number];
+export type FunnelPeriod = { from: string; to: string; steps: Array<{ key: string; count: number; ofPrevious: number; ofFirst: number }> };
+
+export function readFunnelPeriod(v: unknown): FunnelPeriod | null {
+  const p = obj(obj(v).period);
+  if (!Array.isArray(p.steps)) return null;
+  return {
+    from: String(p.from ?? ""),
+    to: String(p.to ?? ""),
+    steps: p.steps.map((s) => ({ key: String(obj(s).key ?? ""), count: num(obj(s).count), ofPrevious: num(obj(s).pct_of_previous), ofFirst: num(obj(s).pct_of_first) })),
+  };
+}
+
+export function useFunnelPeriod(orgId: string, range: { from: string; to: string }, enabled: boolean) {
+  return useQuery<FunnelPeriod | null>({
+    queryKey: orgKey(orgId, "reports", "funnel", range.from, range.to),
+    queryFn: ({ signal }) => reportsFunnelRetrieve({ from: range.from, to: range.to }, { signal }).then((d: SalesFunnel) => readFunnelPeriod(d)),
+    staleTime: STALE,
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useFunnel(orgId: string) {
   return useQuery<Funnel>({
     queryKey: orgKey(orgId, "reports", "funnel"),

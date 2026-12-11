@@ -309,6 +309,7 @@ describe("event → query routing", () => {
     expect(ev("lead.assigned")).toEqual([orgKey(ORG, "leads"), orgKey(ORG, "pipeline"), orgKey(ORG, "inbox")]);
     expect(ev("viewing.changed")).toEqual([orgKey(ORG, "appointments"), orgKey(ORG, "leads", "detail")]);
     expect(ev("notification.created", {}, "another-org")).toEqual([["me", "notifications"]]);
+    expect(ev("pending_action.created", {}, "another-org")).toEqual([["me", "pending-actions"]]);
     expect(ev("presence.changed")).toEqual([]);
     // another organization's org event never touches this workspace's cache
     expect(ev("lead.created", {}, "another-org")).toEqual([]);

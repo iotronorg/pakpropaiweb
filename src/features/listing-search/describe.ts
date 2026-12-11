@@ -1,8 +1,8 @@
 /**
  * Reads a client's wish in words ("3 bed house in DHA Lahore under 5 crore") into search criteria (FE-AI-003).
  *
- * The backend has no endpoint for this — `POST search/` takes criteria only (FBG-147) — so the words are matched
- * here against short lists in English, Roman Urdu, Urdu and Arabic. Nothing is guessed: what was read becomes
+ * The fallback for the backend's reader (`search/parse/`, backend session 51, FBG-147): used on an older backend,
+ * or when the AI is stopped or busy. The words are matched here against short lists in English, Roman Urdu, Urdu and Arabic. Nothing is guessed: what was read becomes
  * chips the person can change, and what wasn't is handed back as `unread`.
  */
 import type { ListingCategory } from "@/types";

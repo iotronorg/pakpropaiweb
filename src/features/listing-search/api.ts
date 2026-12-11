@@ -10,6 +10,7 @@ import { isAxiosError } from "axios";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { SearchHit } from "@/lib/api/generated/model/searchHit";
+import type { SearchParse } from "@/lib/api/generated/model/searchParse";
 import type { SearchResponse } from "@/lib/api/generated/model/searchResponse";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -60,3 +61,17 @@ export const unsupportedOf = (r: SearchResponse | undefined): UnsupportedRequest
   const u = (r?.criteria_echo as { unsupported_requests?: UnsupportedRequest[] } | null | undefined)?.unsupported_requests;
   return Array.isArray(u) ? u : [];
 };
+
+/**
+ * Backend session 51 (FBG-147): `POST search/parse/ {text ≤ 1000, market, language}` reads a description into
+ * criteria (a model call; signed in, 60 an hour; 503 `ai.stopped`/`ai.unavailable`). Nothing is searched or kept.
+ * Null when this backend has no such endpoint (404, before session 51): the words are then read here (`describe.ts`).
+ */
+export async function parseDescription(text: string, market: string, language: string): Promise<SearchParse | null> {
+  try {
+    return (await api.post<SearchParse>("/search/parse/", { text: text.slice(0, 1000), market, language })).data;
+  } catch (e) {
+    if (isAxiosError(e) && e.response?.status === 404) return null;
+    throw e;
+  }
+}

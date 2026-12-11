@@ -559,6 +559,34 @@
           "disputed": "Disputed",
           "expired": "Expired"
         }
+      },
+      "period": {
+        "title": "From lead to won",
+        "help": "Leads created in the period and how far each one got. A lead counts at every step up to the furthest it reached, so each step is part of the one before.",
+        "range": "Leads created {range}",
+        "empty": "No leads were created in this period.",
+        "caption": "Leads of the period by step",
+        "col": {
+          "step": "Step",
+          "count": "Leads",
+          "ofPrevious": "Of the step before",
+          "ofFirst": "Of all leads",
+          "bar": "Share"
+        },
+        "step": {
+          "leads": "Leads",
+          "qualified": "Qualified",
+          "viewing": "Viewing",
+          "offer": "Offer",
+          "won": "Won"
+        },
+        "about": {
+          "leads": "Created in the period",
+          "qualified": "Marked warm or qualified",
+          "viewing": "Had a visit that wasn't cancelled",
+          "offer": "Received an offer",
+          "won": "Reached a won stage of the pipeline"
+        }
       }
     },
     "listings": {
@@ -691,6 +719,16 @@
           "saved": "Saved by reused answers",
           "cached": "Cached tokens",
           "reuseUnavailable": "How often saved answers were reused can't be shown right now."
+        },
+        "chats": {
+          "title": "Chats",
+          "help": "The organization's WhatsApp chats in the same period.",
+          "conversations": "Chats with a message",
+          "messages": "Messages",
+          "inOut": "{in} from clients · {out} sent",
+          "handoffs": "Asked for a person",
+          "handoffsSince": "Counted from 10 December 2026",
+          "takenOver": "Taken over by the team"
         }
       },
       "leads": {
@@ -754,7 +792,8 @@
           "day": "Enter a date.",
           "order": "Choose a day on or after the first day.",
           "refused": "Only the organization's owners and admins can export its data.",
-          "throttled": "Too many requests. Try again in a little while."
+          "throttled": "Too many requests. Try again in a little while.",
+          "status": "That status can't be exported. Choose another one."
         }
       },
       "mine": {
@@ -2162,7 +2201,15 @@
       "someone": "Former team member",
       "showAll": "Show all {count} notes"
     },
-    "person": "All about this person"
+    "person": "All about this person",
+    "kept": {
+      "title": "Kept listings",
+      "empty": "None yet. Find listings for this lead and keep the ones to show them.",
+      "hidden": "A listing that isn't shown any more",
+      "by": "Kept by {name}",
+      "remove": "Remove",
+      "failed": "Couldn't remove it"
+    }
   },
   "pipeline": {
     "noAccess": {
@@ -7953,7 +8000,17 @@
       "disputed": "Legal status is disputed",
       "underOffer": "Already under offer",
       "priceOnRequest": "Price on request",
-      "areaText": "Area as the lister wrote it, not matched on our map"
+      "areaText": "Area as the lister wrote it, not matched on our map",
+      "distance": "{km, number} km away",
+      "amenityMissing": "No {name} listed"
+    },
+    "lead": {
+      "for": "Finding listings for",
+      "unnamed": "an unnamed lead",
+      "keptCount": "{count, plural, =0 {none kept yet} one {# kept} other {# kept}}",
+      "keep": "Keep for the lead",
+      "kept": "Kept for the lead",
+      "failed": "Couldn't change the lead's kept listings"
     }
   },
   "listingCompare": {
@@ -7985,7 +8042,8 @@
       "chip": "AI",
       "title": "Written comparison",
       "intro": "A few neutral sentences about the differences, written only from the table below.",
-      "check": "Written from the table below, in English. Check the details with the listers.",
+      "check": "Written from the table below. Check the details with the listers.",
+      "checkEnglish": "Written from the table below, in English. Check the details with the listers.",
       "write": "Write a comparison",
       "again": "Write again",
       "working": "Writing…",
@@ -8042,7 +8100,8 @@
       "text": "The AI assistant is waiting for your answer on {count, plural, one {# action} other {# actions}}.",
       "review": "Review",
       "later": "Hide for now"
-    }
+    },
+    "forOrg": "For {org}"
   },
   "agentProfile": {
     "title": "My agent profile",

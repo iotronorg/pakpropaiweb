@@ -450,7 +450,7 @@ These override older notes above that mention the same gap.
 
 ## Contracts shipped in backend session 51 (2026‑12‑10)
 
-**Frontend:** adopted in s64 (FE‑FOUND‑025) for FBG‑136, 139, 140, 142, 146, 150, 151 (investment), 153 (copilot), 155, 156 and the report notifications; FBG‑144 and 154 need nothing from the frontend; still to adopt: FBG‑137, 138, 141, 143, 145, 147, 148, 149, 152 (KI rows say which). The typed client is generated from this schema. Backend committed as `f07cff4` (session 101) — first seen uncommitted on `6b40a04`; migrations `reports 0004_report_organization`, `leads 0033_lead_saved_listings`. Additive except where noted. These override older notes on the same gaps below. Cross‑cutting:
+**Frontend:** **adopted in s64** (FE‑FOUND‑025) — every gap below; FBG‑138, 144 and 154 needed no frontend change. Found live: FBG‑159 (an impossible export day → 500). The typed client is generated from this schema. Backend committed as `f07cff4` (session 101) — first seen uncommitted on `6b40a04`; migrations `reports 0004_report_organization`, `leads 0033_lead_saved_listings`. Additive except where noted. These override older notes on the same gaps below. Cross‑cutting:
 - **`error_info.field_codes {field: code}`** is on every validation error (FBG‑144, 146) — match codes, not English text.
 - **Notifications:** `report.ready`, new `report.failed` → `/w/{orgId}/reports`. Add `reports` to the workspace path list so the link opens.
 - **Live event:** `pending_action.created` on the personal channel (FBG‑152).
