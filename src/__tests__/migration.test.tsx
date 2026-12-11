@@ -19,6 +19,7 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   usePathname: () => "/agent/appointments",
   useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ id: "lead-1" }),
 }));
 setupMswServer();
 beforeEach(() => mockReplace.mockReset());
@@ -108,6 +109,26 @@ describe("LegacyRedirect", () => {
     const { default: AgentAnalyticsRoute } = await import("@/app/agent/analytics/page");
     renderWithProviders(<AgentAnalyticsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics`));
+  });
+
+  it.each([
+    ["@/app/organization/page", ""],
+    ["@/app/agent/page", ""],
+    ["@/app/organization/inventory/page", "/listings"],
+    ["@/app/organization/inventory/analytics/page", "/analytics/listings"],
+    ["@/app/agent/listings/page", "/listings"],
+    ["@/app/organization/leads/[id]/page", "/leads/lead-1"],
+    ["@/app/agent/leads/[id]/page", "/leads/lead-1"],
+    ["@/app/agent/leads/[id]/live-chat/page", "/leads/lead-1?tab=conversation"],
+    ["@/app/organization/onboarding/page", "/onboarding"],
+    ["@/app/organization/onboarding/go-live/page", "/onboarding/go-live"],
+    ["@/app/agent/onboarding/page", "/profile"],
+    ["@/app/agent/notifications/page", "/notifications"],
+    ["@/app/organization/notifications/page", "/notifications"],
+  ])("FE-LEG-001: %s redirects members to /w%s", async (mod, path) => {
+    const { default: Route } = await import(mod);
+    renderWithProviders(<Route />, { session: makeSession({ account: "developer", role: "owner" }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}${path}`));
   });
 
   it("without an organization the legacy page stays", async () => {

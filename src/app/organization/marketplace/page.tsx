@@ -4,12 +4,11 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSession } from '@/lib/session/use-session'
-import { getMyOrganization } from '@/lib/api'
 import {
-  getSyndicationListings, syndicateListing, withdrawListing,
+  getSyndicationListings, withdrawListing,
   getPartnerships, invitePartner, revokePartnership,
   getSubmissions, acceptSubmission, rejectSubmission,
-  getLedger, verifyLedgerChain,
+  getLedger,
 } from '@/lib/api'
 
 const TABS = ['Syndicate Inventory', 'Partner Network', 'Inbound Submissions', 'Commission Ledger'] as const
@@ -44,15 +43,9 @@ function Badge({ label }: { label: string }) {
 
 function SyndicateInventoryTab() {
   const qc = useQueryClient()
-  const [publishId, setPublishId] = useState<string | null>(null)
-  const [form, setForm] = useState({ commission_type: 'percentage', commission_value: '', commission_currency: 'USD', syndication_scope: 'platform_wide', description: '', expires_at: '' })
 
   const { data: listings = [] } = useQuery({ queryKey: ['syndication-listings'], queryFn: () => getSyndicationListings() })
 
-  const syndicate = useMutation({
-    mutationFn: (id: string) => syndicateListing(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['syndication-listings'] }); setPublishId(null) },
-  })
   const withdraw = useMutation({
     mutationFn: (id: string) => withdrawListing(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['syndication-listings'] }),
@@ -80,11 +73,8 @@ function SyndicateInventoryTab() {
               </td>
               <td className="px-4 py-3 capitalize">{l.syndication_scope.replace('_', ' ')}</td>
               <td className="px-4 py-3 text-right space-x-2">
-                {l.status === 'draft' && (
-                  <button type="button" onClick={() => setPublishId(l.id)} className="text-xs bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">
-                    Publish to Network
-                  </button>
-                )}
+                {/* FE-LEG-001 (KI-FE-175): "Publish to Network" dropped the commission, scope and description it
+                    asked for; removed with its dialog. Syndication is frozen (ADR-006). */}
                 {l.status === 'syndicated' && (
                   <button type="button" onClick={() => withdraw.mutate(l.id)} className="text-xs bg-amber-500 text-white px-3 py-1 rounded hover:bg-amber-600">
                     Withdraw
@@ -99,43 +89,6 @@ function SyndicateInventoryTab() {
         </tbody>
       </table>
 
-      <AnimatePresence>
-        {publishId && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-            <div className="bg-[var(--bg-surface)] rounded-xl shadow-xl p-6 w-full max-w-md space-y-4">
-              <h3 className="text-lg font-semibold">Publish to Broker Network</h3>
-              <div className="space-y-3">
-                <div className="flex gap-3">
-                  <select value={form.commission_type} onChange={e => setForm(f => ({ ...f, commission_type: e.target.value }))}
-                    className="border rounded px-3 py-2 text-sm w-1/2">
-                    <option value="percentage">Percentage %</option>
-                    <option value="fixed">Fixed Amount</option>
-                  </select>
-                  <input type="number" placeholder="Value" value={form.commission_value}
-                    onChange={e => setForm(f => ({ ...f, commission_value: e.target.value }))}
-                    className="border rounded px-3 py-2 text-sm w-1/2" />
-                </div>
-                <select value={form.syndication_scope} onChange={e => setForm(f => ({ ...f, syndication_scope: e.target.value }))}
-                  className="border rounded px-3 py-2 text-sm w-full">
-                  <option value="platform_wide">Platform-wide (all brokers)</option>
-                  <option value="selected_partners">Selected Partners only</option>
-                </select>
-                <textarea placeholder="Description (optional)" value={form.description}
-                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  className="border rounded px-3 py-2 text-sm w-full h-20 resize-none" />
-              </div>
-              <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setPublishId(null)} className="text-sm text-[var(--text-muted)] hover:underline">Cancel</button>
-                <button type="button" onClick={() => syndicate.mutate(publishId!)}
-                  className="bg-green-600 text-white text-sm px-4 py-2 rounded hover:bg-green-700">
-                  Syndicate
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }
@@ -288,29 +241,11 @@ function InboundSubmissionsTab() {
 // ── Commission Ledger Tab ─────────────────────────────────────────────────────
 
 function CommissionLedgerTab() {
-  const [verifyResult, setVerifyResult] = useState<{ valid: boolean; errors: string[] } | null>(null)
   const { data: entries = [] } = useQuery({ queryKey: ['ledger'], queryFn: () => getLedger() })
-  const { data: org } = useQuery({ queryKey: ['my-org'], queryFn: () => getMyOrganization() })
-
-  const handleVerify = async () => {
-    const orgId = (org as { id?: string } | undefined)?.id
-    if (!orgId) return
-    const result = await verifyLedgerChain(orgId)
-    setVerifyResult(result)
-  }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end items-center gap-3">
-        <button type="button" onClick={handleVerify} className="bg-[var(--bg-subtle)] text-[var(--text-primary)] text-sm px-4 py-2 rounded hover:bg-[var(--bg-muted)]">
-          Verify Chain Integrity
-        </button>
-        {verifyResult && (
-          <span className={`text-sm font-medium ${verifyResult.valid ? 'text-green-600' : 'text-red-600'}`}>
-            {verifyResult.valid ? `✓ Chain intact (${entries.length} entries)` : `✗ ${verifyResult.errors.length} integrity error(s)`}
-          </span>
-        )}
-      </div>
+      {/* FE-LEG-001 (KI-FE-175): "Verify Chain Integrity" was refused by the backend; removed. */}
       <table className="w-full text-sm border rounded-lg overflow-hidden">
         <thead className="bg-[var(--bg-muted)] text-[var(--text-muted)] uppercase text-xs">
           <tr>

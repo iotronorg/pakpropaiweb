@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useSession } from "@/lib/session/use-session";
+import { primaryOrgId } from "@/lib/session/workspaces";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
-import { getOrgConfig, updateOrgConfig, resetOrgConfigKey, getBillingUsage, getOrgPaymentSettings, updateOrgPaymentSettings, getBillingPortal, getMyOrganization, updateMyOrganization, getOrgMembers, inviteOrgMember, removeOrgMember } from "@/lib/api";
+import { getBillingUsage, getOrgPaymentSettings, updateOrgPaymentSettings, getBillingPortal, getMyOrganization, updateMyOrganization, getOrgMembers, inviteOrgMember, removeOrgMember } from "@/lib/api";
 import { NotificationPreferencesPanel } from "@/components/notifications/NotificationPreferencesPanel";
 import { PasswordChangeCard } from "@/components/settings/PasswordChangeCard";
 import { WhatsAppIntegrationCard } from "@/components/settings/WhatsAppIntegrationCard";
 import { ThemeCustomizationCard } from "@/components/settings/ThemeCustomizationCard";
 import { useTokenBudget as _useTokenBudget } from "@/hooks/useTokenBudget";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { PricingModal } from "@/components/ui/PricingModal";
 import { LOCALE_LABELS, locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
@@ -53,21 +55,6 @@ function UsageMeter({ label, dim }: { label: string; dim: BillingDimension }) {
     </div>
   );
 }
-
-const FEATURE_LABELS: Record<string, { label: string; desc: string }> = {
-  feature_property_search:       { label: "Property Search",       desc: "AI-powered natural language property search via WhatsApp" },
-  feature_property_listing:      { label: "Property Listing",      desc: "Allow clients to list properties via WhatsApp conversation" },
-  feature_tax_advice:            { label: "Tax Advisory",          desc: "AI tax guidance for buyers and sellers" },
-  feature_loan_eligibility:      { label: "Loan Eligibility",      desc: "Mortgage, EMI, and financing eligibility checks" },
-  feature_scam_check:            { label: "Scam Check",            desc: "AI fraud and scam risk scoring for listings" },
-  feature_document_verification: { label: "Document Verification", desc: "OCR-based document tampering and ownership verification" },
-  feature_talk_to_agent:         { label: "Talk to Agent",         desc: "AI routing to connect clients with agents" },
-  feature_deal_lock:             { label: "Deal Lock",             desc: "Token payment and inventory reservation system" },
-  feature_property_audit:        { label: "Property Audit",        desc: "AI-generated audit reports with investment scores" },
-  feature_voice_messages:        { label: "Voice Messages",        desc: "Transcribe and process voice notes from WhatsApp users" },
-  feature_follow_up_automation:  { label: "Follow-up Automation",  desc: "AI-driven automated follow-up messages for leads" },
-  feature_auto_assign:           { label: "Auto Assign",           desc: "Automatically assign new leads to available agents" },
-};
 
 const SENTINEL = "__configured__";
 
@@ -160,25 +147,13 @@ export default function OrgSettingsPage() {
   const [invitePhone, setInvitePhone] = useState('');
   const [inviteRole, setInviteRole] = useState<OrgMembership['role']>('agent');
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["org-config"],
-    queryFn: () => getOrgConfig(),
-  });
+  const { data: session } = useSession();
+  const workspaceOrgId = primaryOrgId(session ?? null);
 
   const { data: billingData } = useQuery<BillingUsage>({
     queryKey: ["billing-usage"],
     queryFn: () => getBillingUsage().then((r) => r.data),
     staleTime: 60_000,
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: (payload: Record<string, boolean>) => updateOrgConfig(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["org-config"] }),
-  });
-
-  const resetMutation = useMutation({
-    mutationFn: (key: string) => resetOrgConfigKey(key),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["org-config"] }),
   });
 
   const portalMutation = useMutation({
@@ -280,21 +255,6 @@ export default function OrgSettingsPage() {
     },
   });
 
-  const features: Record<string, string> = data?.features ?? {};
-  const overrides: string[] = data?.overrides ?? [];
-
-  function toggle(key: string, current: boolean) {
-    updateMutation.mutate({ [key]: !current });
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-32">
-        <LoadingSpinner />
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-2xl space-y-8 pb-10">
       <div>
@@ -365,60 +325,21 @@ export default function OrgSettingsPage() {
         </div>
       )}
 
-      {/* Feature flags */}
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
-        <div className="border-b border-[var(--border)] px-6 py-4">
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">AI Feature Flags</h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Override platform defaults for your organization. Greyed-out keys use the platform default.
-          </p>
-        </div>
-        <div className="divide-y divide-[var(--border)]">
-          {Object.entries(FEATURE_LABELS).map(([key, { label, desc }]) => {
-            const isEnabled  = features[key] === "true";
-            const isOverride = overrides.includes(key);
-
-            return (
-              <div key={key} className="flex items-center justify-between px-6 py-4">
-                <div className="flex-1 min-w-0 pe-4">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-                    {isOverride && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 uppercase tracking-wide">
-                        Override
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{desc}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isOverride && (
-                    <button
-                      onClick={() => resetMutation.mutate(key)}
-                      disabled={resetMutation.isPending}
-                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text-muted)] hover:underline transition-colors"
-                    >
-                      Reset
-                    </button>
-                  )}
-                  <button
-                    onClick={() => toggle(key, isEnabled)}
-                    disabled={updateMutation.isPending}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
-                      isEnabled ? "bg-blue-600" : "bg-[var(--bg-subtle)]"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform duration-200 mt-0.5 ${
-                        isEnabled ? "translate-x-4" : "translate-x-0.5"
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {/* Feature flags — FE-LEG-001 (KI-FE-082): this card compared the flags with the string "true", so every
+          switch showed off. Feature switches live in the workspace (FE-ORG-002), which reads them correctly. */}
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-6 py-4">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">AI Feature Flags</h2>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+          Feature switches have moved to the workspace settings.
+        </p>
+        {workspaceOrgId && (
+          <Link
+            href={`/w/${workspaceOrgId}/settings/features`}
+            className="mt-2 inline-block text-sm font-medium text-blue-600 hover:underline"
+          >
+            Open feature settings
+          </Link>
+        )}
       </div>
 
       {/* AI Response Language */}

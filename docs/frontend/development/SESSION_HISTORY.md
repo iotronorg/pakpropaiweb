@@ -1757,3 +1757,16 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 66–69 (owner commits).
 
 **Next session starts with:** DEVELOPMENT_STATUS "Exact next action".
+
+## Session 70 — 2026‑12‑11 — FE‑LEG‑001; backend session 56 adopted
+
+- **Objective:** master audit follow‑up (workspace `docs/project-management/`): retire legacy pages (owner approval 2026‑12‑11), adopt the KI‑145 schema change.
+- **Starting state:** `development` @ `01d9487`, clean (sessions up to 69 committed by the owner). Backend `a474dbc` + uncommitted session 56.
+- **Completed:** FE‑LEG‑001. **Fixed:** KI‑FE‑082, KI‑FE‑175; KI‑FE‑052 narrowed. **Added:** KI‑FE‑177, FBG‑170.
+- **Files modified:** 13 legacy `page.tsx` files (redirects), `src/app/organization/{settings,marketplace}/page.tsx`, `openapi/openapi.yaml`, `src/lib/api/generated/model/agent*.ts` (7), `src/__tests__/migration.test.tsx`, `tests/agent-handover.spec.ts`; docs and trackers.
+- **Tests:** TESTING_STATUS session 70. **Decisions:** owner approvals recorded in the workspace master ADR log and backend DEVELOPMENT_STATUS.
+- **Problems:** none open. No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 70 (owner commits).
+
+**Next session starts with:** FE‑BILL‑001…003 after backend FBG‑170.
+

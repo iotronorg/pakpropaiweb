@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -180,7 +181,7 @@ const RISK_COLOR: Record<string, string> = {
   high:   "text-red-600 bg-red-50",
 };
 
-export default function OrgInventoryPage() {
+function OrgInventoryPage() {
   const [search,    setSearch]    = useState("");
   const [typeFilter, setType]     = useState("");
   const [legalFilter, setLegal]   = useState("");
@@ -442,5 +443,14 @@ export default function OrgInventoryPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w Listings screens (trust certificate and analytics in the listing page) replaces this page for members of an organization. */
+export default function OrgInventoryPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/listings`}>
+      <OrgInventoryPage />
+    </LegacyRedirect>
   );
 }

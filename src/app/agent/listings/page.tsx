@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -331,7 +332,7 @@ function DealLockInitiateModal({
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-export default function AgentListingsPage() {
+function AgentListingsPage() {
   const qc = useQueryClient();
   const [filter,            setFilter]            = useState<Filter>("all");
   const [editProperty,      setEditProperty]      = useState<Property | null>(null);
@@ -611,5 +612,14 @@ export default function AgentListingsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w Listings screens (Deal Lock is frozen) replaces this page for members of an organization. */
+export default function AgentListingsPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/listings`}>
+      <AgentListingsPage />
+    </LegacyRedirect>
   );
 }

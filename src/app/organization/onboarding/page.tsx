@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -96,7 +97,7 @@ const stepVariants = {
   exit:   (dir: number) => ({ opacity: 0, x: dir > 0 ? -24 :  24 }),
 };
 
-export default function OrgOnboardingPage() {
+function OrgOnboardingPage() {
   const router        = useRouter();
   const prefersReduced = useReducedMotion();
   const [step, setStep] = useState(0);
@@ -390,5 +391,14 @@ function SelectField({
         {children}
       </select>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w setup guide (FE-ORG-006) replaces this page for members of an organization. */
+export default function OrgOnboardingPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/onboarding`}>
+      <OrgOnboardingPage />
+    </LegacyRedirect>
   );
 }

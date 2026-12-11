@@ -885,3 +885,11 @@ Meaningful implementation changes, newest last.
 - **API:** `threads/{id}/sharing/`, `messages/` (multipart), `attachments/{id}/`, `report/`, `block/`. An open thread is re‑read every 30 s, since the other side can share or close.
 - **Architecture:** the photo and report parts of the consumer's thread moved to `features/consumer/{ThreadPhotos,ThreadReport}.tsx`, used by both sides.
 - **Verification:** TESTING_STATUS session 69.
+
+### 2026‑12‑11 · FE‑LEG‑001 · Legacy pages retired; backend session 56 adopted (session 70)
+- **Why:** the master audit (workspace `docs/project-management/`, UG‑010) found ~25 legacy pages still live, two with broken actions; the owner approved retiring those a `/w` screen replaces.
+- **Details:** 13 pages wrapped in `LegacyRedirect` (list in DEVELOPMENT_TASKS FE‑LEG‑001). Legacy settings: the flag card links to `/w/{org}/settings/features`; dead flag code and the `org-config` query removed. Legacy marketplace: publish dialog and chain check removed.
+- **API:** backend session 56 (KI‑145): `Agent` no longer has `national_id_number`/`tax_id_number` (`AgentSelf`, `AgentAdmin` keep them); snapshot and generated client refreshed. Nothing outside the console read them.
+- **Found:** FBG‑170 (billing endpoints not ready for `/w`), registered.
+- **Verification:** TESTING_STATUS session 70.
+

@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useQuery } from "@tanstack/react-query";
 import { getOrgDashboard, getOrgAIStats, getMyOrganization, getBillingUsage } from "@/lib/api";
@@ -38,7 +39,7 @@ function TrialBanner({ usage }: { usage: BillingUsage | undefined }) {
   );
 }
 
-export default function OrgOverviewPage() {
+function OrgOverviewPage() {
   const { data: dash, isLoading: l1 } = useQuery({
     queryKey: ["org-dashboard"],
     queryFn: () => getOrgDashboard().then((r) => r.data as OrgDashboardStats),
@@ -260,5 +261,14 @@ export default function OrgOverviewPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w home (SCR-ORG-001) replaces this page for members of an organization. */
+export default function OrgOverviewPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}`}>
+      <OrgOverviewPage />
+    </LegacyRedirect>
   );
 }

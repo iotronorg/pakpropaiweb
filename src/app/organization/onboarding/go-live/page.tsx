@@ -1,4 +1,5 @@
 'use client';
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ function stepState(
   return 'pending';
 }
 
-export default function GoLivePage() {
+function GoLivePage() {
   const qc = useQueryClient();
   const prefersReduced = useReducedMotion();
   const { record, status, isPolling } = useProvisioningStatus();
@@ -191,5 +192,14 @@ export default function GoLivePage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w go-live checklist (FE-ORG-006) replaces this page for members of an organization. */
+export default function GoLivePageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/onboarding/go-live`}>
+      <GoLivePage />
+    </LegacyRedirect>
   );
 }

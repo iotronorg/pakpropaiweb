@@ -1359,3 +1359,14 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Not covered | — | — | Delivery by Meta; Arabic and Urdu wording not read by a native speaker |
 
 **Recipe note:** with dev settings tasks run inside the web container, so a queued WhatsApp message is sent at once. Start it with `--add-host graph.facebook.com:127.0.0.1` so test data never reaches Meta.
+
+## Session 70 — 2026‑12‑11 — FE‑LEG‑001; backend session 56 adopted (master session 1)
+
+| Check | How | Result | Notes |
+|---|---|---|---|
+| Types, lint, build, API client | `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run api:check` | ✔ | Snapshot from backend session 56 (`manage.py spectacular`): only the agent id fields moved; 7 generated models changed |
+| Jest | `npx jest` | ✔ **1198/1198** before the new cases; `migration.test.tsx` **22/22** with 13 new redirect cases | |
+| Full Playwright | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **1278 passed**, 1 legacy skip, 0 failed | `agent-handover.spec.ts` live‑chat test now mocks `agents/me/` (the page reads the session) |
+| Playwright on `next dev` | `npx playwright test` | 1254 passed, 24 failed | All in `a11y/keyboard.spec.ts` (+1 RTL inbox‑thread): Next's dev‑tools portal takes a Tab stop. Same 24 fail with this session's changes stashed → KI‑FE‑177; all pass on `next start` |
+| Not covered | — | — | Live role suite not re‑run (no isolated stack this session) |
+

@@ -15160,15 +15160,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -15350,15 +15341,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -15457,6 +15439,15 @@ components:
           type: string
           format: date-time
           readOnly: true
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
       required:
       - closed_deals
       - id
@@ -15524,15 +15515,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -15597,6 +15579,15 @@ components:
           - string
           - 'null'
           format: binary
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
       required:
       - name
       - phone
@@ -16172,15 +16163,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -16287,6 +16269,15 @@ components:
           type: string
           format: date-time
           readOnly: true
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
       required:
       - agent_type
       - availability_status
@@ -16356,15 +16347,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -16387,6 +16369,15 @@ components:
           - string
           - 'null'
           format: binary
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
       required:
       - name
       - phone
@@ -25308,15 +25299,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -25381,6 +25363,15 @@ components:
           - string
           - 'null'
           format: binary
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
     PatchedAgentAvailabilityRequestRequest:
       type: object
       properties:
@@ -25435,15 +25426,6 @@ components:
           type: string
           description: Main city of operation (used for priority matching)
           maxLength: 100
-        national_id_number:
-          type: string
-          description: 'National identity document number. Format varies by country:
-            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
-            etc.'
-        tax_id_number:
-          type: string
-          description: 'Tax registration number. Format varies by country: NTN (PK),
-            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
         license_number:
           type: string
           description: REAP / PBTE / local authority registration number
@@ -25466,6 +25448,15 @@ components:
           - string
           - 'null'
           format: binary
+        national_id_number:
+          type: string
+          description: 'National identity document number. Format varies by country:
+            CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US),
+            etc.'
+        tax_id_number:
+          type: string
+          description: 'Tax registration number. Format varies by country: NTN (PK),
+            TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc.'
     PatchedAppointmentRequest:
       type: object
       properties:

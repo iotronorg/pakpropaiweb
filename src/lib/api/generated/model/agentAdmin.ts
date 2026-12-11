@@ -56,10 +56,6 @@ export interface AgentAdmin {
      * @maxLength 100
      */
   primary_city?: string;
-  /** National identity document number. Format varies by country: CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US), etc. */
-  national_id_number?: string;
-  /** Tax registration number. Format varies by country: NTN (PK), TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc. */
-  tax_id_number?: string;
   /**
      * REAP / PBTE / local authority registration number
      * @maxLength 100
@@ -126,4 +122,8 @@ export interface AgentAdmin {
   profile_photo?: string | null;
   readonly joined_at: string;
   readonly updated_at: string;
+  /** National identity document number. Format varies by country: CNIC (PK), Emirates ID (AE), National Insurance (GB), SSN last-4 (US), etc. */
+  national_id_number?: string;
+  /** Tax registration number. Format varies by country: NTN (PK), TRN (AE), UTR/VAT number (GB), EIN/TIN (US), etc. */
+  tax_id_number?: string;
 }

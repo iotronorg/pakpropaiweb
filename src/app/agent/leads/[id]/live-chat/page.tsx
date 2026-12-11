@@ -1,4 +1,5 @@
 'use client'
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +11,7 @@ import { AgentChatDesktop } from '@/components/agent/AgentChatDesktop'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import type { Lead } from '@/types'
 
-export default function LiveChatPage() {
+function LiveChatPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const user = useSession().data?.user
@@ -109,4 +110,14 @@ export default function LiveChatPage() {
       </div>
     </div>
   )
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w lead's Conversation tab (take over, reply) replaces this page for members of an organization. */
+export default function LiveChatPageRoute() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/leads/${encodeURIComponent(id)}?tab=conversation`}>
+      <LiveChatPage />
+    </LegacyRedirect>
+  );
 }

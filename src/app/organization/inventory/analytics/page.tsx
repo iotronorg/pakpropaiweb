@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ function formatPrice(n: number): string {
   return n.toLocaleString();
 }
 
-export default function PropertyAnalyticsPage() {
+function PropertyAnalyticsPage() {
   const [period, setPeriod] = useState<Period>("monthly");
   const [city,   setCity]   = useState("");
 
@@ -187,5 +188,14 @@ export default function PropertyAnalyticsPage() {
           : <p className="text-xs text-[var(--text-muted)] text-center py-4">No data</p>}
       </div>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w listing performance screen (FE-ANL-003) replaces this page for members of an organization. */
+export default function PropertyAnalyticsPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/analytics/listings`}>
+      <PropertyAnalyticsPage />
+    </LegacyRedirect>
   );
 }

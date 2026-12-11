@@ -1,4 +1,5 @@
 'use client';
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ const stepVariants = {
 
 const STEPS = ['Welcome', 'Your Details', 'Done'] as const;
 
-export default function FreelanceOnboardingPage() {
+function FreelanceOnboardingPage() {
   const [step, setStep] = useState(0);
   const [dir,  setDir]  = useState(1);
   const [licenseNumber, setLicenseNumber] = useState('');
@@ -228,5 +229,14 @@ export default function FreelanceOnboardingPage() {
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): My agent profile, where the licence is kept (FE-ORG-007; freelance profile retired, FBG-158) replaces this page for members of an organization. */
+export default function FreelanceOnboardingPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/profile`}>
+      <FreelanceOnboardingPage />
+    </LegacyRedirect>
   );
 }

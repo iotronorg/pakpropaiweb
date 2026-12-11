@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ function fmtBudget(min: number | null, max: number | null, currency: string | nu
 
 // ── main component ────────────────────────────────────────────────────────────
 
-export default function LeadDetailPage() {
+function LeadDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
@@ -470,5 +471,15 @@ export default function LeadDetailPage() {
 
       </div>
     </div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w lead page (FE-CRM-002) replaces this page for members of an organization. */
+export default function LeadDetailPageRoute() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/leads/${encodeURIComponent(id)}`}>
+      <LeadDetailPage />
+    </LegacyRedirect>
   );
 }

@@ -100,6 +100,10 @@ test("live-chat page renders AI-managed state with Take Control button", async (
   await page.route(`**/api/v1/leads/${LEAD_ID}/`, (route) => {
     route.fulfill({ json: makeLead(), status: 200 });
   });
+  // FE-LEG-001: the page now reads the session (legacy redirect), which probes agents/me/ for agent accounts.
+  await page.route(`**/api/v1/agents/me/`, (route) =>
+    route.fulfill({ json: { id: 1, name: "Agent Smith" }, status: 200 }),
+  );
 
   // The page will attempt a WebSocket connection which will fail in test — that's fine;
   // we verify the UI renders with AI_MANAGED state (default before any WS event)

@@ -1,4 +1,5 @@
 "use client";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useQuery } from "@tanstack/react-query";
 import { motion, type Variants } from "framer-motion";
@@ -20,7 +21,7 @@ const fadeUp: Variants = {
   show:   { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.25, 0.1, 0.25, 1] } },
 };
 
-export default function AgentOverview() {
+function AgentOverview() {
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["agent-profile"],
     queryFn: () => getAgentProfile().then((r) => r.data as AgentProfile),
@@ -190,5 +191,14 @@ export default function AgentOverview() {
         </>
       )}
     </motion.div>
+  );
+}
+
+/** FE-LEG-001 (owner 2026-12-11): the /w home (SCR-ORG-001) replaces this page for members of an organization. */
+export default function AgentOverviewRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}`}>
+      <AgentOverview />
+    </LegacyRedirect>
   );
 }
