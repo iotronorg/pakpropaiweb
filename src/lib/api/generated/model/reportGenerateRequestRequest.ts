@@ -40,4 +40,19 @@ export interface ReportGenerateRequestRequest {
      * @minimum 0
      */
   purchase_price?: number;
+  /**
+     * leads_csv: a lead status; listings_csv: a listing status
+     * @minLength 1
+     */
+  status?: string;
+  /**
+     * leads_csv: ISO 8601 day or date-time
+     * @minLength 1
+     */
+  created_after?: string;
+  /**
+     * leads_csv: ISO 8601 day or date-time
+     * @minLength 1
+     */
+  created_before?: string;
 }

@@ -8,15 +8,22 @@
  *    Connected, the backend prepares suggestions (an AI reply costs tokens) after each message from the client, so
  *    the socket is open only while the panel is. Nothing is sent on connect and pings aren't answered.
  *  - `{type: "copilot_update", recommendations: [{id, type, payload}]}` per client message, possibly empty.
- *    Read here: `ai_response` (a draft from what the message seems to be about) and `inventory_card` (the
- *    organization's three highest-scored listings, whatever the client asked). Not read: `tax_sheet` (an amount
- *    with no currency, side or source) and `doc_link` (the backend never sends one) — FBG-153.
+ *    Read here: `ai_response` and `inventory_card`. Since backend session 51 (FBG-153) the reply is drafted from
+ *    the client's message, with `alternatives` (no item when the model fails), and the cards are the organization's
+ *    listings matching the chat's last search (`basis: conversation_search`; none without a search). An older
+ *    backend sends a draft from what the message seems to be about and the three highest-scored listings whatever
+ *    was asked (no `basis`) — the panel says which. Not read: `tax_sheet` and `doc_link`.
  */
 import { useCallback, useEffect, useState } from "react";
 import { backoffDelay, realtimeBase } from "@/lib/realtime/manager";
 
 export type CopilotStatus = "connecting" | "live" | "reconnecting" | "unavailable";
-export type CopilotUpdate = { replies: string[]; listings: Array<{ id: string; title: string }> };
+export type CopilotUpdate = {
+  replies: string[];
+  listings: Array<{ id: string; title: string }>;
+  /** The listings match the chat's last search (backend s51); false: the highest‑scored, not chosen for the client. */
+  matched: boolean;
+};
 
 /** Connections in a row that failed (a refusal looks like this) or didn't last, after which it stops trying. */
 const GIVE_UP_AFTER = 4;
@@ -34,14 +41,20 @@ export function readUpdate(raw: unknown): CopilotUpdate | null {
     return null;
   }
   if (frame.type !== "copilot_update" || !Array.isArray(frame.recommendations)) return null;
-  const out: CopilotUpdate = { replies: [], listings: [] };
+  const out: CopilotUpdate = { replies: [], listings: [], matched: false };
   for (const item of frame.recommendations.map(record)) {
     const p = record(item.payload);
     const reply = text(p.suggested_reply);
     const id = text(p.property_id);
     const title = text(p.title);
-    if (item.type === "ai_response" && reply && !out.replies.includes(reply)) out.replies.push(reply);
-    if (item.type === "inventory_card" && id && title && !out.listings.some((l) => l.id === id)) out.listings.push({ id, title });
+    if (item.type === "ai_response") {
+      const alternatives = Array.isArray(p.alternatives) ? p.alternatives.map(text) : [];
+      for (const r of [reply, ...alternatives]) if (r && !out.replies.includes(r)) out.replies.push(r);
+    }
+    if (item.type === "inventory_card" && id && title && !out.listings.some((l) => l.id === id)) {
+      out.listings.push({ id, title });
+      if (p.basis === "conversation_search") out.matched = true;
+    }
   }
   return out;
 }

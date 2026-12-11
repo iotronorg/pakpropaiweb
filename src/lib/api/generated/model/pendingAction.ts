@@ -7,7 +7,16 @@ export interface PendingAction {
   readonly id: string;
   readonly tool: string;
   readonly side_effect: string;
+  /**
+     * FBG-152: the organization it acts for; null: none
+     * @nullable
+     */
+  readonly organization_id: string | null;
   readonly prompt: string;
+  /** FBG-152: the question, without the WhatsApp "Reply YES" line (English; translate by `tool`) */
+  readonly question: string;
+  /** FBG-152: what will be done (English) */
+  readonly summary: string;
   readonly status: PendingActionStatusEnum;
   readonly created_at: string;
   readonly expires_at: string;

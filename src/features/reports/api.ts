@@ -2,8 +2,10 @@
  * Reports, shared by the console (FE-ADMIN-017) and the workspace (FE-ANL-005, SCR-ORG-084). Contracts in
  * `apps/reports/{views,exports}.py` @ 38f8bf6:
  *
- *  GET  reports/mine/              the caller's last 50 reports, every organization (no organization field —
- *                                  FBG-142); PDFs carry `file_url` when ready, CSV exports never do
+ *  GET  reports/mine/?organization the caller's last 50 reports; since backend session 51 (FBG-142)
+ *                                  `organization=<uuid>|none` keeps those made in one organization (an older
+ *                                  backend ignores it and answers every organization's); PDFs carry `file_url`
+ *                                  when ready, CSV exports never do
  *  POST reports/generate/          AI report: 202 queued (pending → generating → ready|failed); 400 type/required,
  *                                  404 listing, 429 throttled. `leads_csv`/`listings_csv`: owners and org admins of
  *                                  the active organization (403 otherwise), 202 already "ready"; optional filters
@@ -28,10 +30,10 @@ export const isCsv = (type: string): type is CsvType => (CSV_TYPES as readonly s
 const busy = (r: { status: string }) => r.status === "pending" || r.status === "generating";
 
 /** Generated reports: refreshed every 15 s while one is still being made. */
-export function useMyReports(queryKey: QueryKey) {
+export function useMyReports(queryKey: QueryKey, organization?: string) {
   return useQuery({
     queryKey,
-    queryFn: ({ signal }) => reportsMineList({ signal }),
+    queryFn: ({ signal }) => reportsMineList(organization ? { organization } : undefined, { signal }),
     refetchInterval: (q) => (q.state.data?.some(busy) ? 15_000 : false),
   });
 }

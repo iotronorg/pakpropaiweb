@@ -16,6 +16,16 @@ export interface ComparedListing {
   service_charge: number | null;
   /** @nullable */
   size_m2: number | null;
+  /**
+     * FBG-146: the size as entered, in `size_unit`
+     * @nullable
+     */
+  size_value: number | null;
+  /**
+     * FBG-146: sqft, sqm, marla, kanal, …
+     * @nullable
+     */
+  size_unit: string | null;
   /** @nullable */
   floor: number | null;
   /** @nullable */

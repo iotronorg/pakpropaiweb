@@ -117,9 +117,9 @@ export function useDocuments(f: DocumentFilters) {
 }
 
 /**
- * Documents not linked to any request, for "Link a document" on the review (waiting for review first). The
- * backend can't filter on "no request" (FBG-136), so this reads the newest UNLINKED_SCAN_LIMIT scans, 100 a page,
- * and keeps the unlinked ones; `more` says older scans weren't looked at.
+ * Documents not linked to any request, for "Link a document" on the review (waiting for review first). Asks for
+ * `verification=none` (backend session 51, FBG-136) and still keeps only unlinked rows, since an older backend
+ * ignores the filter; reads at most UNLINKED_SCAN_LIMIT, 100 a page; `more` says older ones weren't looked at.
  */
 export function useUnlinkedDocuments(enabled: boolean) {
   return useQuery({
@@ -129,7 +129,7 @@ export function useUnlinkedDocuments(enabled: boolean) {
       const rows: DocumentScan[] = [];
       let more = false;
       for (let page = 1; page <= UNLINKED_SCAN_LIMIT / size; page++) {
-        const r = await verificationDocumentsList({ page, page_size: size }, { signal });
+        const r = await verificationDocumentsList({ page, page_size: size, verification: "none" }, { signal });
         rows.push(...r.results);
         more = !!r.next;
         if (!r.next) break;

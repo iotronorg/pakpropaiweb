@@ -11,4 +11,14 @@ export interface ReportHistoryItem {
   created_at: string;
   /** @nullable */
   ready_at: string | null;
+  /**
+     * FBG-142: the organization it was made in
+     * @nullable
+     */
+  organization_id: string | null;
+  /**
+     * CSV exports: the address that streams the file
+     * @nullable
+     */
+  download: string | null;
 }

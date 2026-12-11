@@ -22,6 +22,7 @@ import type {
   ReportsLeaderboardListParams,
   ReportsLeadsRetrieveParams,
   ReportsListingPerformanceRetrieveParams,
+  ReportsMineListParams,
   ReportsMonthlyListParams,
   ReportsMyStatsRetrieveParams,
   ReportsPropertiesRetrieveParams,
@@ -89,7 +90,7 @@ export const reportsAgentsRetrieve = (
       options);
     }
   /**
- * GET /reports/bot/ — WhatsApp bot activity analytics. Admin only.
+ * Platform report admins: the platform, or `org`. Report readers of an organization (owner, admins, managers, viewer): their active organization only (FBG-141).
  */
 export const reportsBotRetrieve = (
     params?: ReportsBotRetrieveParams,
@@ -124,7 +125,7 @@ export const reportsFunnelRetrieve = (
       options);
     }
   /**
- * POST /reports/generate/ — create a report and queue async generation.
+ * AI reports: 5 an hour (`report_generate`). FBG-143: CSV exports (`leads_csv`, `listings_csv`) have their own limit (`report_export`, default 30 an hour) and bad filters are refused here with field errors (400), never in the download.
  */
 export const reportsGenerateCreate = (
     reportGenerateRequestRequest: BodyType<ReportGenerateRequestRequest>,
@@ -179,13 +180,14 @@ export const reportsListingPerformanceRetrieve = (
       options);
     }
   /**
- * The 50 most recent.
+ * The caller's 50 most recent.
  */
 export const reportsMineList = (
-
+    params?: ReportsMineListParams,
  options?: SecondParameter<typeof apiRequest<ReportHistoryItem[]>>,) => {
       return apiRequest<ReportHistoryItem[]>(
-      {url: `/api/v1/reports/mine/`, method: 'GET'
+      {url: `/api/v1/reports/mine/`, method: 'GET',
+        params
     },
       options);
     }
@@ -238,7 +240,7 @@ export const reportsRevenueRetrieve = (
       options);
     }
   /**
- * The last six months.
+ * The last six calendar months, oldest first, each once.
  */
 export const reportsWaTokensRetrieve = (
     params?: ReportsWaTokensRetrieveParams,

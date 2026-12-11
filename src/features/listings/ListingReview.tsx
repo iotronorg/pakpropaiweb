@@ -14,6 +14,7 @@ import { formatArea, formatNumber, type AppLocale } from "@/lib/format";
 import { listingPrice } from "@/lib/listings";
 import { dedupeAttributeErrors, sectionOfServerField, type FormSection, type ListingFormValues } from "./form";
 import { actionFor } from "./lifecycle";
+import { licenceCodeKey } from "./licence-codes";
 
 const SUBMIT_TARGETS = ["published", "pending_review"] as const;
 
@@ -114,8 +115,11 @@ function SubmitError({ error, onEdit }: { error: ApiError; onEdit: (s: FormSecti
           return (
             <li key={field} className="flex flex-wrap items-baseline gap-x-2">
               <span>
-                {/* Dotted keys (attributes.rera_permit_number, organization.license_number) come with a full sentence. */}
-                {field.includes(".") && messages[0] ? (
+                {/* Licence refusals by code (backend s51, FBG-146) in the reader's language; otherwise dotted keys
+                    (attributes.rera_permit_number, organization.license_number) come with a full sentence. */}
+                {licenceCodeKey(error, field) ? (
+                  t(licenceCodeKey(error, field) as never)
+                ) : field.includes(".") && messages[0] ? (
                   messages[0]
                 ) : (
                   <>

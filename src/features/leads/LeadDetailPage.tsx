@@ -171,6 +171,12 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
               <span className="text-muted">{lead.contact_withheld ? t("phoneWithheld") : t("noPhone")}</span>
             )}
           </p>
+          {lead.contact_id && caps.has("contacts.view") && (
+            // FBG-155: everything about this person in the organization — their other leads and messages.
+            <Link href={`/w/${orgId}/contacts/${encodeURIComponent(lead.contact_id)}`} className="mt-1 inline-block text-sm font-medium text-default hover:underline">
+              {t("person")}
+            </Link>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {score != null && <StatusBadge tone={scoreTone(score)} label={t("score", { score })} />}

@@ -60,12 +60,14 @@ beforeEach(() => {
 
 describe("inputs", () => {
   it("reads numbers as people type them", () => {
-    expect([" 8.5 % ", "٨٫٥", "۸", ".5", "", "8,5", "abc", "-1", "."].map(readNumber)).toEqual([8.5, 8.5, 8, 0.5, null, NaN, NaN, NaN, NaN]);
+    expect([" 8.5 % ", "٨٫٥", "۸", ".5", "", "8,5", "abc", "-1", "−2.5", "-", "."].map(readNumber)).toEqual([8.5, 8.5, 8, 0.5, null, NaN, NaN, -1, -2.5, NaN, NaN]);
   });
   it("keeps to the backend's limits; a loan needs all its numbers", () => {
     expect(checkInputs(EMPTY_INPUTS)).toEqual([]);
     expect(checkInputs({ ...EMPTY_INPUTS, price: 0, vacancy: "101", holding: "2.5", growth: ["51", "x", "3"] }).map((p) => p.field)).toEqual(["price", "vacancy", "holding", "growth0", "growth1"]);
     expect(checkInputs({ ...EMPTY_INPUTS, loan: true, down: "20" }).map((p) => p.field)).toEqual(["rate", "years"]);
+    // A fall in price is a scenario (backend s51, FBG-151: −50 to 50); other fields stay 0 or more.
+    expect(checkInputs({ ...EMPTY_INPUTS, vacancy: "-1", growth: ["-2", "-51", "50"] }).map((p) => p.field)).toEqual(["vacancy", "growth1"]);
   });
   it("sends only what was typed, zero included; loan numbers only with a loan", () => {
     const v = { ...EMPTY_INPUTS, rent: 0, vacancy: "5", down: "20", rate: "12", years: "15", growth: ["3", "", "3"] as [string, string, string] };
@@ -140,6 +142,24 @@ describe("the tab", () => {
     expect(within(table).getByRole("columnheader", { name: "Loan left" })).toBeInTheDocument();
     expect(within(table).getAllByRole("cell").at(-1)).toHaveTextContent("—");
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("backend s51: says the disclaimer and fixed notes in the reader's terms, counts the loan paid off, takes a fall in price (FBG-150/151)", async () => {
+    const scenario = { appreciation_pct: -2, holding_years: 10, value_at_end: 20425000, loan_balance_at_end: 0, total_return: 900000, roi_pct: 3.6,
+      cash_flow_total: 5000000, price_change: -4575000, principal_repaid: 750000, purchase_costs: 250000 };
+    const { sent } = show(() => ({
+      ...RESULT, scenarios: [scenario],
+      notes: ["Tax advice text from the market.", "Advance tax on purchase (section 236K) is not included; it depends on filer status.", "The loan is paid off after 8 years; no loan payments are counted after that."],
+      note_codes: [{ code: "market_tax_advice", values: { country: "PK" } }, { code: "pk_236k_not_included", values: {} }, { code: "loan_paid_off", values: { tenure_years: 8 } }],
+      disclaimer: "English disclaimer from the backend.", disclaimer_code: "investment.disclaimer",
+    }));
+    expect(await screen.findByText(/Check figures with a licensed adviser\./)).toBeInTheDocument();
+    expect(screen.queryByText("English disclaimer from the backend.")).not.toBeInTheDocument();
+    expect(screen.getByText("The loan is paid off after 8 years; no loan payments are counted after that.")).toBeInTheDocument();
+    expect(screen.getByText("Tax advice text from the market.")).toHaveAttribute("lang", "en");
+    expect(screen.getByText(/plus the part of the loan paid off/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Price growth, scenario 1"), { target: { value: "-2" } });
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ appreciation_pct: [-2] }));
   });
 
   it("too many calculations: says so and can try again", async () => {

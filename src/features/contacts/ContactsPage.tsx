@@ -2,8 +2,8 @@
 
 /**
  * SCR-ORG-050 Contacts (FE-CRM-015): one row per person among the caller's leads, the newest lead first.
- * Search, tag and page live in the URL. A tag is chosen by pressing it in a row: the API has no list of them
- * (FBG-155). Consent shows as "Phone not shared".
+ * Search, tag and page live in the URL. A tag is chosen from the tags in use (backend session 51, FBG-155) or by
+ * pressing it in a row (the only way on an older backend). Consent shows as "Phone not shared".
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { Lock, Search, Tag, UsersRound, X } from "lucide-react";
@@ -19,7 +19,8 @@ import { formatNumber, formatPhone, formatRelative, type AppLocale } from "@/lib
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
-import { CONTACTS_PAGE_SIZE, contactHref, useContacts, type ContactQuery, type ContactRow } from "./api";
+import { Select } from "@/components/ui/Select";
+import { CONTACTS_PAGE_SIZE, contactHref, useContactTags, useContacts, type ContactQuery, type ContactRow } from "./api";
 
 export function ContactsPage({ orgId }: { orgId: string }) {
   const allowed = useCan("contacts.view");
@@ -84,6 +85,9 @@ function ContactsScreen({ orgId }: { orgId: string }) {
 
   const contacts = useContacts(orgId, query);
   const rows = contacts.data?.items ?? [];
+  const tags = useContactTags(orgId);
+  // FBG-155: a backend from session 51 on sends each person's newest message.
+  const withMessages = rows.some((r) => r.last_message_at !== undefined);
   const total = contacts.data?.total ?? rows.length;
   const pages = Math.max(1, Math.ceil(total / CONTACTS_PAGE_SIZE));
   const filtered = Boolean(query.search || query.tag);
@@ -124,6 +128,18 @@ function ContactsScreen({ orgId }: { orgId: string }) {
         meta: { label: t("col.lastLead") },
         cell: ({ row }) => <span className="whitespace-nowrap">{formatRelative(row.original.last_lead_at, { locale, timeZone })}</span>,
       },
+      ...(withMessages
+        ? [
+            {
+              id: "last_message_at",
+              header: t("col.lastMessage"),
+              enableSorting: false,
+              meta: { label: t("col.lastMessage") },
+              cell: ({ row: { original: r } }: { row: { original: ContactRow } }) =>
+                r.last_message_at ? <span className="whitespace-nowrap">{formatRelative(r.last_message_at, { locale, timeZone })}</span> : <span className="text-muted">{t("never")}</span>,
+            } satisfies ColumnDef<ContactRow>,
+          ]
+        : []),
       {
         id: "last_contacted_at",
         header: t("col.lastContact"),
@@ -133,7 +149,7 @@ function ContactsScreen({ orgId }: { orgId: string }) {
           r.last_contacted_at ? <span className="whitespace-nowrap">{formatRelative(r.last_contacted_at, { locale, timeZone })}</span> : <span className="text-muted">{t("never")}</span>,
       },
     ],
-    [t, orgId, locale, timeZone, update],
+    [t, orgId, locale, timeZone, update, withMessages],
   );
 
   return (
@@ -159,6 +175,20 @@ function ContactsScreen({ orgId }: { orgId: string }) {
           startAdornment={<Search aria-hidden className="size-4" />}
           className="w-full sm:w-80"
         />
+        {tags.data && tags.data.length > 0 && (
+          // FBG-155: choose from the tags in use (a tag in the address that is no longer used stays offered).
+          <Select
+            aria-label={t("tagFilter")}
+            placeholder={t("tagFilter")}
+            value={query.tag || undefined}
+            onValueChange={(tag) => update({ tag })}
+            options={[
+              ...(query.tag && !tags.data.some((x) => x.tag === query.tag) ? [{ value: query.tag, label: query.tag }] : []),
+              ...tags.data.map((x) => ({ value: x.tag, label: t("tagOption", { tag: x.tag, count: x.contacts }) })),
+            ]}
+            className="w-full sm:w-56"
+          />
+        )}
         {query.tag && (
           <Button variant="secondary" size="sm" onClick={() => update({ tag: "" })} aria-label={t("clearTag", { tag: query.tag })} className="max-w-full">
             <Tag aria-hidden className="size-4 shrink-0" />

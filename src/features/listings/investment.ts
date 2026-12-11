@@ -7,6 +7,11 @@
  *     400 {monthly_rent} when the rent isn't given and fewer than 5 similar rent listings exist
  *     404 the listing is neither public nor managed by the caller
  * `investment/commentary/` (AI text) isn't used: its flag is off until the disclaimer has legal sign-off.
+ *
+ * Backend session 51 (FBG-150, FBG-151): scenarios add `cash_flow_total`, `price_change`, `principal_repaid`,
+ * `purchase_costs` (total return = cash flows + price change + loan paid off − purchase costs; loan payments stop
+ * after the tenure); growth takes −50 to 50; `note_codes` and `disclaimer_code` let the page say them in the reader's
+ * language. On an older backend those fields are absent and the page keeps the English texts.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -16,14 +21,34 @@ import type { WorkspaceOrgId } from "@/lib/session/types";
 import type { ListingDetail } from "./api";
 
 export type Figure = { name: string; value: number; unit: "money" | "pct"; formula: string };
-export type Scenario = { appreciation_pct: number; holding_years: number; value_at_end: number; loan_balance_at_end: number; total_return: number; roi_pct: number };
+export type Scenario = {
+  appreciation_pct: number;
+  holding_years: number;
+  value_at_end: number;
+  loan_balance_at_end: number;
+  total_return: number;
+  roi_pct: number;
+  /** Backend session 51 (FBG-150): present when the total includes the loan paid off. */
+  principal_repaid?: number;
+};
+export type NoteCode = { code: "market_tax_advice" | "pk_236k_not_included" | "loan_paid_off" | string; values: Record<string, string | number> };
 export type Assumption = {
   name: string;
   value: number | string;
   source: "user" | "listing" | "platform_median" | "market_calculator" | "platform_default" | string;
   detail?: { n?: number; p25?: number; p75?: number; note?: string };
 };
-export type Investment = { currency: string; figures: Figure[]; scenarios: Scenario[]; assumptions: Assumption[]; notes: string[]; disclaimer: string };
+export type Investment = {
+  currency: string;
+  figures: Figure[];
+  scenarios: Scenario[];
+  assumptions: Assumption[];
+  notes: string[];
+  disclaimer: string;
+  /** Backend session 51 (FBG-151): `notes` as codes, same order. */
+  note_codes?: NoteCode[];
+  disclaimer_code?: string;
+};
 
 /** What the person typed; empty = the backend's own assumption. Percentages and years stay text so "8." can be typed. */
 export type InvestmentInputs = {
@@ -51,15 +76,16 @@ export const EMPTY_INPUTS: InvestmentInputs = {
 export const canInvest = (p: Pick<ListingDetail, "purpose" | "price" | "price_type" | "price_on_request">): boolean =>
   p.purpose === "sale" && p.price_type === "total" && !p.price_on_request && Number(p.price) > 0;
 
-/** "8.5", "٨٫٥", "8.5%" → 8.5; "" → null; anything else → NaN. */
+/** "8.5", "٨٫٥", "8.5%", "-2" (a fall: growth only — other fields reject it by range) → number; "" → null; else NaN. */
 export function readNumber(raw: string): number | null {
   const s = raw
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace("٫", ".")
-    .replace(/[%٪\s]/g, "");
+    .replace(/[−–]/g, "-")
+    .replace(/[%٪\s\u200e\u200f\u061c]/g, "");
   if (!s) return null;
-  return /^\d*\.?\d*$/.test(s) && s !== "." ? Number(s) : NaN;
+  return /^-?\d*\.?\d*$/.test(s) && /\d/.test(s) ? Number(s) : NaN;
 }
 
 type Field = "price" | "rent" | "other" | "purchase" | "tax" | "vacancy" | "maintenance" | "management" | "down" | "rate" | "years" | "holding" | "growth0" | "growth1" | "growth2";
@@ -81,7 +107,7 @@ export function checkInputs(v: InvestmentInputs): Problem[] {
     range("years", readNumber(v.years), 1, 40, true, true);
   }
   range("holding", readNumber(v.holding), 1, 40, true);
-  v.growth.forEach((g, i) => range(`growth${i}` as Field, readNumber(g), 0, 50));
+  v.growth.forEach((g, i) => range(`growth${i}` as Field, readNumber(g), -50, 50));
   return out;
 }
 

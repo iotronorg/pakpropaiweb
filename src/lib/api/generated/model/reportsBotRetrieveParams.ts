@@ -4,6 +4,12 @@
 import type { ReportsBotRetrievePeriod } from './reportsBotRetrievePeriod';
 
 export type ReportsBotRetrieveParams = {
+  /** FBG-141: first local day of `period`, YYYY-MM-DD (default: 30 days before `to`) */
+  from?: string;
+  /** Platform admins only: one organization (UUID) */
+  org?: string;
   /** Adds `trend`: 8 weeks or 6 months, in the viewer's time zone */
   period?: ReportsBotRetrievePeriod;
+  /** Last local day, YYYY-MM-DD (default: today) */
+  to?: string;
 };

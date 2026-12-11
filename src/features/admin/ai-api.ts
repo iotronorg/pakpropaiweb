@@ -49,7 +49,7 @@ import type { AIOpsOverview } from "@/lib/api/generated/model/aIOpsOverview";
 import type { AIOpsTrace } from "@/lib/api/generated/model/aIOpsTrace";
 import type { AIOpsTraceList } from "@/lib/api/generated/model/aIOpsTraceList";
 import type { KillSwitch } from "@/lib/api/generated/model/killSwitch";
-import type { ScopeEnum } from "@/lib/api/generated/model/scopeEnum";
+import type { KillSwitchScopeEnum as ScopeEnum } from "@/lib/api/generated/model/killSwitchScopeEnum";
 import { toApiError } from "@/lib/api/errors";
 
 export type { AICostReport, KillSwitch, ScopeEnum };

@@ -120,10 +120,15 @@ describe("ListingDetailPage", () => {
     server.use(
       http.post(apiUrl(`/properties/${ID}/transitions/`), async ({ request }) => {
         body = await request.json();
-        return apiError(400, "validation_error", "The listing is not complete enough to publish.", {
+        const res = apiError(400, "validation_error", "The listing is not complete enough to publish.", {
           price: ["Set a price or mark it price on request."],
           licence_number: ["Required in this market."],
+          assigned_agent: ["Broker Registration Number (BRN) is required to publish in AE."],
         });
+        // Backend s51 (FBG-146): a code per field; the licence one is said in the reader's language.
+        return res.json().then((b: Record<string, Record<string, unknown>>) =>
+          HttpResponse.json({ ...b, error_info: { ...b.error_info, field_codes: { price: "required", assigned_agent: "licence.agent_required" } } }, { status: 400 }),
+        );
       }),
     );
     renderDetail();
@@ -137,6 +142,7 @@ describe("ListingDetailPage", () => {
     expect(await within(dialog).findByText("Add these details first")).toBeInTheDocument();
     expect(within(dialog).getByText("Price: Set a price or mark it price on request.")).toBeInTheDocument();
     expect(within(dialog).getByText("licence number: Required in this market.")).toBeInTheDocument();
+    expect(within(dialog).getByText("The listing's agent needs their licence number in their agent profile to publish in this market.")).toBeInTheDocument();
     expect(body).toEqual({ to: "published", reason: "ready" });
   });
 

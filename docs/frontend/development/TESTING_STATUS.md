@@ -1249,3 +1249,15 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Teardown | `docker rm -f` the `fecheck-*` containers, network removed; production servers ended with each run | ✔ owner's containers untouched |
 | Not covered | — | Browser pass against the live backend (contract checked instead); role suite not re‑run (sidebar unchanged; the profile item is in the account menu); the two console skip‑link failures were not reproduced (passed on re‑run) — watch for flakiness; Arabic and Urdu wording by a native speaker; FE‑FOUND‑025 parts not live‑checked against backend s51 |
 
+
+### Session 64 (continued) — FE‑FOUND‑025 backend session 51 adoption
+
+| Check | Result | Notes |
+|---|---|---|
+| Unit (Jest) | **1125/1125** (98 suites) | New/changed: analytics‑ai (viewers' period, older backend 403, stopped banner), analytics‑reports (`organization=`), api‑core (`fieldCodes`), listing‑detail (licence code translated), lead‑detail (person link), contacts (last message, tag picker), admin‑documents (`verification=none`), listing‑investment, inbox‑copilot, offers, notifications |
+| Type check / lint | Pass / pass (0 warnings) | |
+| `api:check` | Pass (985 files) | Client regenerated from the backend session‑51 schema |
+| Build | Pass | |
+| Smoke + a11y (production server) | **1128/1128** | Then, after the tag picker and the `licence.permit_format` code: rebuilt and re‑ran contacts, listing, admin‑leads smoke and the matching a11y routes, **462/462** |
+| Live contract (isolated `fecheck-*` stack, backend working tree read‑only, test data) | **17/18** | Reports per organization; lead `contact_id`; contacts `last_message_at`; offers `lead_name`; investment `principal_repaid`, −2 % growth, `note_codes`, `disclaimer_code`, −51 refused; `stopped: null`; viewers read `ai/costs` and `ai/token-usage`; `field_codes` on a validation error; `verification=none`. Not reproduced: an AE licence refusal — that database's AE market has no licence rule, so publishing succeeded (covered by unit test; codes checked against `apps/markets/licensing.py`). Stack removed; backend tree unchanged |
+| Not covered | — | Tag list endpoint not called live; stopped banner only with mocks (no stop set on the stack); no screen‑reader pass |

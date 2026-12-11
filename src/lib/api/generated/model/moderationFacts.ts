@@ -22,6 +22,21 @@ export interface ModerationFacts {
   size: string | null;
   /** @nullable */
   size_m2: number | null;
+  /**
+     * FBG-146: the size as entered, in `size_unit`
+     * @nullable
+     */
+  size_value: number | null;
+  /**
+     * FBG-146: sqft, sqm, marla, kanal, …
+     * @nullable
+     */
+  size_unit: string | null;
+  /**
+     * FBG-145: total, per_month or per_year, for the item's `price`
+     * @nullable
+     */
+  price_type: string | null;
   /** @nullable */
   bedrooms: number | null;
   /** @nullable */

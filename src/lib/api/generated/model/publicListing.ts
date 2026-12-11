@@ -23,6 +23,16 @@ export interface PublicListing {
   /** @nullable */
   subtype: string | null;
   size: string;
+  /**
+     * FBG-146: the size as entered, in `size_unit`
+     * @nullable
+     */
+  size_value: number | null;
+  /**
+     * FBG-146: sqft, sqm, marla, kanal, …
+     * @nullable
+     */
+  size_unit: string | null;
   /** @nullable */
   bedrooms: number | null;
   /** @nullable */

@@ -3,9 +3,15 @@
  */
 import type { BotDailyTrend } from './botDailyTrend';
 import type { BotReportByMessageType } from './botReportByMessageType';
+import type { BotReportPeriod } from './botReportPeriod';
 import type { BotReportTrend } from './botReportTrend';
 
 export interface BotReport {
+  /**
+     * null: the whole platform
+     * @nullable
+     */
+  organization_id: string | null;
   total_messages: number;
   inbound: number;
   outbound: number;
@@ -17,4 +23,5 @@ export interface BotReport {
   /** Last 14 days */
   daily_trend: BotDailyTrend[];
   trend?: BotReportTrend[];
+  period: BotReportPeriod;
 }

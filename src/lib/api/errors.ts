@@ -30,6 +30,8 @@ export class ApiError extends Error {
   readonly status: number;            // 0 when there was no response
   readonly code: string;              // stable machine code, e.g. "validation_error"
   readonly fields: Record<string, string[]>;
+  /** Backend session 51 (FBG-146): the first error's code per field (`required`, `licence.permit_required`, …). */
+  readonly fieldCodes: Record<string, string>;
   readonly requestId: string | null;
   readonly retryAfterSeconds: number | null;
   readonly kind: ApiErrorKind;
@@ -39,6 +41,7 @@ export class ApiError extends Error {
     code: string;
     message: string;
     fields?: Record<string, string[]>;
+    fieldCodes?: Record<string, string>;
     requestId?: string | null;
     retryAfterSeconds?: number | null;
     /** Override the status-derived kind (client-side errors have no status). */
@@ -49,6 +52,7 @@ export class ApiError extends Error {
     this.status = init.status;
     this.code = init.code;
     this.fields = init.fields ?? {};
+    this.fieldCodes = init.fieldCodes ?? {};
     this.requestId = init.requestId ?? null;
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
     this.kind = init.kind ?? classify(init.status, init.code, this.fields);
@@ -91,7 +95,7 @@ const FALLBACK_MESSAGES: Record<ApiErrorKind, string> = {
 };
 
 type Envelope = {
-  error_info?: { status?: number; code?: string; message?: string; fields?: unknown };
+  error_info?: { status?: number; code?: string; message?: string; fields?: unknown; field_codes?: unknown };
   request_id?: string;
   detail?: unknown;
   error?: unknown;
@@ -161,6 +165,10 @@ export function toApiError(error: unknown): ApiError {
     const code =
       (typeof info.code === "string" && info.code) || (typeof data.code === "string" && data.code) || `http_${status}`;
     const fields = normaliseFields(info.fields);
+    const fieldCodes =
+      info.field_codes && typeof info.field_codes === "object" && !Array.isArray(info.field_codes)
+        ? Object.fromEntries(Object.entries(info.field_codes as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"))
+        : {};
     const kind = classify(status, code, fields);
     const serverMessage =
       (typeof info.message === "string" && info.message) ||
@@ -176,6 +184,7 @@ export function toApiError(error: unknown): ApiError {
       code,
       message: serverMessage || FALLBACK_MESSAGES[kind],
       fields,
+      fieldCodes,
       requestId,
       // The header needs CORS exposure; the body copy (FBG-088) is always readable.
       retryAfterSeconds: parseRetryAfter(headerValue(response.headers, "retry-after")) ?? parseRetryAfter(data.retry_after),

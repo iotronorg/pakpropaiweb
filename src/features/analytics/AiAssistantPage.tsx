@@ -30,6 +30,8 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
 import { costDays, formatCost } from "@/lib/format/cost";
+import { formatDateTime, type AppLocale } from "@/lib/format";
+import { useSession } from "@/lib/session/use-session";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
 import { readBudgetState, useAiBudget, useAiCostReport, useAiLeadStats, useAiTokenUsage, useWaTokens, waMonths, type BudgetState } from "./ai-api";
@@ -51,7 +53,8 @@ export function AiAssistantPage({ orgId }: { orgId: string }) {
       </div>
     );
   }
-  // The backend lets only owners and org admins read costs, token usage and conversations (FBG-139).
+  // Knowledge base and the latest conversations are for owners and org admins. The period's figures are for every
+  // `ai.usage_view` role since backend session 51 (FBG-139); an older backend refuses viewers, and Period says so.
   const admin = caps.has("ai.configure");
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
@@ -74,7 +77,7 @@ export function AiAssistantPage({ orgId }: { orgId: string }) {
         <AnalyticsNav orgId={orgId} />
       </header>
       <Budget orgId={orgId} />
-      {admin ? <Period orgId={orgId} /> : <Alert tone="info" title={t("period.adminsOnly")} />}
+      <Period orgId={orgId} />
       <Leads orgId={orgId} admin={admin} />
       {caps.has("reports.view_org") && <WhatsAppTokens orgId={orgId} />}
     </div>
@@ -102,6 +105,8 @@ function Budget({ orgId }: { orgId: string }) {
   const t = useTranslations("analytics.ai.budget");
   const f = useFigures();
   const q = useAiBudget(orgId);
+  const locale = useLocale() as AppLocale;
+  const timeZone = useSession().data?.timeZone ?? undefined;
   return (
     <Section id="ai-budget" title={t("title")} help={t("help")}>
       {q.isPending ? (
@@ -136,6 +141,12 @@ function Budget({ orgId }: { orgId: string }) {
                 <span className="text-sm tabular-nums text-default">{f.pct(pct)}</span>
               </div>
               <p className={cn("text-sm", state === "ok" ? "text-muted" : "text-default")}>{t(`about.${state}`)}</p>
+              {q.data.stopped && (
+                // Backend session 51 (FBG-140): the platform has stopped the assistant; no reason is given.
+                <Alert tone="danger" title={t(`stopped.${q.data.stopped.scope}`)}>
+                  {t("stopped.since", { when: formatDateTime(q.data.stopped.since, { locale, timeZone }) })}
+                </Alert>
+              )}
             </Card>
           );
         })()
@@ -157,6 +168,8 @@ function Period({ orgId }: { orgId: string }) {
   const cost = useAiCostReport(orgId, state.range, true);
   const usage = useAiTokenUsage(orgId, state.range, true);
   const share = (n: number, of: number) => (of > 0 ? t("share", { pct: f.pct((n / of) * 100) }) : undefined);
+  // A backend before session 51 refuses viewers these figures (FBG-139).
+  if (cost.isError && toApiError(cost.error).kind === "forbidden") return <Alert tone="info" title={t("adminsOnly")} />;
   return (
     <Section id="ai-period" title={t("title")} help={t("help")}>
       <RangeBar key={`${state.preset}-${state.range.from}-${state.range.to}`} state={state} compareLabel={false} />

@@ -8,6 +8,11 @@ import type { PartyEnum } from './partyEnum';
 export interface Offer {
   readonly id: string;
   lead: string;
+  /**
+     * FBG-156: the lead's person (as tasks, FBG-056); never the phone
+     * @nullable
+     */
+  readonly lead_name: string | null;
   /** @nullable */
   property?: string | null;
   /** @nullable */

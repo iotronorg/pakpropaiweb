@@ -281,7 +281,9 @@ describe("verification review extras", () => {
       http.get(apiUrl(`/verification/queue/${VID}/`), () => HttpResponse.json(v)),
       http.get(apiUrl("/verification/documents/"), ({ request }) => {
         const q = new URL(request.url).searchParams;
-        if (q.get("verification")) return HttpResponse.json({ count: docs.length, next: null, previous: null, results: docs });
+        if (q.get("verification") && q.get("verification") !== "none") return HttpResponse.json({ count: docs.length, next: null, previous: null, results: docs });
+        // "Link a document" asks for unlinked scans (backend s51, FBG-136); a linked row is still left out (older backend).
+        expect(q.get("verification")).toBe("none");
         expect(q.get("page_size")).toBe("100");
         return HttpResponse.json({ count: 2, next: null, previous: null, results: [scan({ id: 7, verification: VID2, owner_name: "Linked elsewhere" }), scan({ id: 8, owner_name: "Sara Ahmed" })] });
       }),

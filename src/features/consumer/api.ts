@@ -27,7 +27,7 @@ import {
   viewingsRescheduleCreate,
   viewingsRetrieve,
 } from "@/lib/api/generated/endpoints/viewings/viewings";
-import type { ListingSummary } from "@/lib/api/generated/model/listingSummary";
+import type { SearchListing } from "@/lib/api/generated/model/searchListing";
 import type { Feedback } from "@/lib/api/generated/model/feedback";
 import type { FeedbackRequest } from "@/lib/api/generated/model/feedbackRequest";
 import type { PatchedSavedSearchEditRequest } from "@/lib/api/generated/model/patchedSavedSearchEditRequest";
@@ -178,7 +178,7 @@ export function useEditSavedSearch(id: string) {
 
 export const stopAlerts = (token: string) => savedSearchStopCreate({ token });
 
-export type MatchCard = ListingSummary;
+export type MatchCard = SearchListing;
 export const MATCH_LIMIT = 12;
 
 /** The search's current public matches (the saved criteria as they are). */

@@ -4,7 +4,8 @@
 import type {
   CompareNarrativeParams,
   CompareRetrieveParams,
-  Comparison
+  Comparison,
+  ComparisonNarrative
 } from '../../model';
 
 import { apiRequest } from '../../../generated-client';
@@ -33,8 +34,8 @@ export const compareRetrieve = (
  */
 export const compareNarrative = (
     params: CompareNarrativeParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ComparisonNarrative>>,) => {
+      return apiRequest<ComparisonNarrative>(
       {url: `/api/v1/compare/narrative/`, method: 'GET',
         params
     },

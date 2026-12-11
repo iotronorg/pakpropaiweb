@@ -6,6 +6,8 @@ import type {
   SearchCreateBodyThree,
   SearchCreateBodyTwo,
   SearchGlobalRetrieveParams,
+  SearchParse,
+  SearchParseRequestRequest,
   SearchResponse
 } from '../../model';
 
@@ -41,5 +43,21 @@ export const searchCreate = (
     },
       options);
     }
+  /**
+ * ``POST /search/parse/`` (FBG-147): a client's wish in one sentence → ``SearchCriteria`` for
+ * ``POST search/``. Signed in; nothing is searched or stored. 503 ``ai.stopped``/``ai.unavailable``
+ * when no model can answer.
+ */
+export const searchParse = (
+    searchParseRequestRequest: BodyType<SearchParseRequestRequest>,
+ options?: SecondParameter<typeof apiRequest<SearchParse>>,) => {
+      return apiRequest<SearchParse>(
+      {url: `/api/v1/search/parse/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: searchParseRequestRequest
+    },
+      options);
+    }
   export type SearchCreateResult = NonNullable<Awaited<ReturnType<typeof searchCreate>>>
 export type SearchGlobalRetrieveResult = NonNullable<Awaited<ReturnType<typeof searchGlobalRetrieve>>>
+export type SearchParseResult = NonNullable<Awaited<ReturnType<typeof searchParse>>>

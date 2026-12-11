@@ -1673,3 +1673,6 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** FE‑FOUND‑025 — regenerate the client from the backend session‑51 schema, then the remaining gaps (see DEVELOPMENT_STATUS "Exact next action").
 
+
+- **Continued (same day, after "continue"):** FE‑FOUND‑025 — client regenerated from backend session 51 (the owner has since committed it as `f07cff4`); KI‑FE‑148, 152, 153, 155, 160, 165, 167, 168 fixed (169 earlier). Verified: Jest 1125/1125, tsc, lint, build, api:check, smoke + a11y 1128/1128 then 462/462 after the last two changes, live contract 17/18 (the one not reproducible is explained in TESTING_STATUS). Left in FE‑FOUND‑025: KI‑FE‑149, 151, 154, 156, 157, 162, 163, 164, 166.
+**Next session starts with:** finish FE‑FOUND‑025 (see DEVELOPMENT_STATUS "Exact next action"), then FE‑ORG‑008.

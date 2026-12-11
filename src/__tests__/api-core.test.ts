@@ -36,6 +36,12 @@ describe("toApiError", () => {
     expect(e.fields.address).toEqual(["Unknown city."]);
     expect(e.fields["address.city"]).toEqual(["Unknown city."]);
     expect(e.requestId).toBe("abc12345");
+    expect(e.fieldCodes).toEqual({});
+  });
+
+  it("reads the field codes of backend session 51 (FBG-146)", () => {
+    const e = toApiError(axiosError(400, { error_info: { status: 400, code: "validation_error", message: "x", fields: { phone: ["Required."] }, field_codes: { phone: "required", bad: 3 } } }));
+    expect(e.fieldCodes).toEqual({ phone: "required" });
   });
 
   it("classifies feature_disabled separately from forbidden", () => {

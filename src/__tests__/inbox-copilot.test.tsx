@@ -88,8 +88,17 @@ const UPDATE = {
 };
 
 it("reads an update, leaving out what it doesn't know", () => {
-  expect(readUpdate(JSON.stringify(UPDATE))).toEqual({ replies: ["Yes, it is still available."], listings: [{ id: "p1", title: "Corner house" }] });
-  expect(readUpdate(JSON.stringify({ type: "copilot_update", recommendations: [null, 3, { type: "ai_response", payload: null }] }))).toEqual({ replies: [], listings: [] });
+  expect(readUpdate(JSON.stringify(UPDATE))).toEqual({ replies: ["Yes, it is still available."], listings: [{ id: "p1", title: "Corner house" }], matched: false });
+  expect(readUpdate(JSON.stringify({ type: "copilot_update", recommendations: [null, 3, { type: "ai_response", payload: null }] }))).toEqual({ replies: [], listings: [], matched: false });
+  // Backend s51 (FBG-153): alternatives are replies too; cards matching the chat's search say so.
+  const s51 = {
+    type: "copilot_update",
+    recommendations: [
+      { id: "r1", type: "ai_response", payload: { suggested_reply: "Yes, Saturday works.", alternatives: ["Would Sunday suit you?", "Yes, Saturday works.", ""], confidence: 0.8 } },
+      { id: "r2", type: "inventory_card", payload: { property_id: "p9", title: "3-bed, DHA", basis: "conversation_search", reasons: ["Within budget"] } },
+    ],
+  };
+  expect(readUpdate(JSON.stringify(s51))).toEqual({ replies: ["Yes, Saturday works.", "Would Sunday suit you?"], listings: [{ id: "p9", title: "3-bed, DHA" }], matched: true });
   for (const x of ["not json", "null", JSON.stringify({ type: "other" }), JSON.stringify({ type: "copilot_update" })]) expect(readUpdate(x)).toBeNull();
 });
 

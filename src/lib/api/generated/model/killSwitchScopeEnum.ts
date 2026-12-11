@@ -7,10 +7,10 @@
  * * `market` - Market
  * * `organization` - Organization
  */
-export type ScopeEnum = typeof ScopeEnum[keyof typeof ScopeEnum];
+export type KillSwitchScopeEnum = typeof KillSwitchScopeEnum[keyof typeof KillSwitchScopeEnum];
 
 
-export const ScopeEnum = {
+export const KillSwitchScopeEnum = {
   platform: 'platform',
   market: 'market',
   organization: 'organization',

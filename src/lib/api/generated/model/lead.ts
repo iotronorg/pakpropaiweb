@@ -90,4 +90,9 @@ export interface Lead {
      * @nullable
      */
   readonly conversation: LeadConversation;
+  /**
+     * FBG-155: the person, as `leads/contacts/{contact_id}/`
+     * @nullable
+     */
+  readonly contact_id: string | null;
 }

@@ -65,6 +65,8 @@ export type Lead = {
   wa_session_id?: string | null;
   /** Lead detail only (FBG-016): the WhatsApp chat's control, window and opt-out; null = no chat. */
   conversation?: ConversationState | null;
+  /** Backend session 51 (FBG-155): the person, as `leads/contacts/{contact_id}/`; null for a lead without an account. */
+  contact_id?: string | null;
 };
 
 /** A `GET leads/` row: the lead plus the list annotations (FBG-015/016). */

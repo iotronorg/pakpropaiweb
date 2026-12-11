@@ -645,6 +645,12 @@
           "warning": "Over 80 % of the limit. From 95 % the assistant answers with a short standard message instead of a full reply.",
           "throttled": "Over 95 % of the limit: the assistant answers with a short standard message until usage drops.",
           "hard_limit": "The limit is reached: the assistant answers with a short standard message until usage drops. Your team can still reply in the inbox."
+        },
+        "stopped": {
+          "organization": "The platform has stopped the assistant for your organization",
+          "market": "The platform has stopped the assistant in your market",
+          "platform": "The platform has stopped the assistant everywhere",
+          "since": "Since {when}. Contact support to ask why."
         }
       },
       "period": {
@@ -753,7 +759,7 @@
       },
       "mine": {
         "title": "Your reports",
-        "help": "Reports you asked for, in every organization you belong to, newest first (up to 50). The list refreshes while a report is being made.",
+        "help": "Reports you asked for in this organization, newest first (up to 50). The list refreshes while a report is being made.",
         "empty": "No reports yet",
         "emptyHelp": "Reports you ask for appear here."
       },
@@ -1237,7 +1243,15 @@
       },
       "conflictTitle": "This change isn't possible now",
       "conflictHint": "The available options have been refreshed.",
-      "failedTitle": "Couldn't change the status"
+      "failedTitle": "Couldn't change the status",
+      "licenceCode": {
+        "permit_required": "The listing's permit number is needed to publish in this market.",
+        "agent_required": "The listing's agent needs their licence number in their agent profile to publish in this market.",
+        "agency_required": "Your organization's licence number is needed in its profile to publish in this market.",
+        "agent_format": "The agent's licence number isn't in this market's format.",
+        "org_format": "Your organization's licence number isn't in this market's format.",
+        "permit_format": "The listing's permit number isn't in this market's format."
+      }
     },
     "photos": {
       "add": "Add photos",
@@ -1640,7 +1654,7 @@
         "growthN": "Price growth, scenario {n}",
         "holding": "Years before selling"
       },
-      "growthHelp": "Up to three rates of your own. We don't forecast prices.",
+      "growthHelp": "Up to three rates of your own, from −50 to 50; a negative rate is a fall in price. We don't forecast prices.",
       "reset": "Clear all",
       "needed": "Needed for a loan.",
       "range": "Enter a number from {min} to {max}.",
@@ -1695,7 +1709,13 @@
         "value": "Value",
         "loan": "Loan left",
         "total": "Total return",
-        "roi": "Return on cash"
+        "roi": "Return on cash",
+        "helpFull": "With your own growth rates; not a forecast. Total return is the cash flow over the years, plus the change in price, plus the part of the loan paid off, less the buying costs. Selling costs aren't counted."
+      },
+      "disclaimer": "General information, not financial advice. Rents are asking prices of listings on this platform, not achieved rents; taxes and fees are estimates. Check figures with a licensed adviser.",
+      "note": {
+        "pk_236k_not_included": "Advance tax on purchase (section 236K) is not included; it depends on filer status.",
+        "loan_paid_off": "{years, plural, one {The loan is paid off after # year;} other {The loan is paid off after # years;}} no loan payments are counted after that."
       }
     }
   },
@@ -2141,7 +2161,8 @@
       "empty": "No notes yet.",
       "someone": "Former team member",
       "showAll": "Show all {count} notes"
-    }
+    },
+    "person": "All about this person"
   },
   "pipeline": {
     "noAccess": {
@@ -2403,7 +2424,9 @@
       "check": "Written by AI. Check it and change it before you send.",
       "listings": "Your highest-rated listings",
       "listingsHelp": "Not chosen for this client.",
-      "newTab": "(opens in a new tab)"
+      "newTab": "(opens in a new tab)",
+      "listingsMatched": "Listings for their search",
+      "listingsMatchedHelp": "Your listings that match what the client last searched for in this chat."
     }
   },
   "routing": {
@@ -2601,7 +2624,8 @@
       "leads": "Leads",
       "tags": "Tags",
       "lastLead": "Newest lead",
-      "lastContact": "Last contacted"
+      "lastContact": "Last contacted",
+      "lastMessage": "Last message"
     },
     "leads": "{count, plural, one {# lead} other {# leads}}, {open} open",
     "lastLead": "newest lead {when}",
@@ -2652,7 +2676,9 @@
       "cancel": "Cancel",
       "save": "Save",
       "saved": "Contact saved"
-    }
+    },
+    "tagFilter": "Show a tag",
+    "tagOption": "{tag} ({count, number})"
   },
   "offers": {
     "title": "Offers",

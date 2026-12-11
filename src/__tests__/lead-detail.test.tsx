@@ -144,6 +144,12 @@ describe("Lead detail", () => {
     ]);
   });
 
+  it("links to the person's page when the backend names them (s51, FBG-155)", async () => {
+    mockApi({ ...LEAD, contact_id: "u-77" });
+    renderLead();
+    expect(await screen.findByRole("link", { name: "All about this person" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/contacts/u-77`);
+  });
+
   it("summarizes on request, and says so when the model is unavailable (503)", async () => {
     mockApi();
     renderLead();

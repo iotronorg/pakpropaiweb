@@ -663,8 +663,8 @@ paths:
   /api/v1/ai/costs/:
     get:
       operationId: ai_costs_retrieve
-      description: 'Org owner/admin: the active org. Platform admin: everything, or
-        ?org=<uuid>. Days are UTC.'
+      description: 'Org owner/admin/viewer: the active org (FBG-139). Platform admin:
+        everything, or ?org=<uuid>. Days are UTC.'
       parameters:
       - in: query
         name: end
@@ -3307,6 +3307,15 @@ paths:
           type: string
         description: 2–4 listing ids, comma-separated
         required: true
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - ar
+          - en
+          - ur
+        description: 'FBG-149: the language of the sentences (default en)'
       tags:
       - compare
       security:
@@ -3314,14 +3323,23 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Comparison plus `narrative` (cited sentences, unknowns, left
-            out)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonNarrative'
+          description: ''
+        '400':
+          description: Field errors
         '403':
           description: Feature off
         '404':
           description: Fewer than two listings
         '503':
-          description: No model available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonNarrative'
+          description: 'No model available: `narrative` null, `code` says why'
   /api/v1/compliance/consent/:
     get:
       operationId: compliance_consent_retrieve
@@ -5180,23 +5198,24 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
           multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
       - {}
       responses:
         '200':
-          description: Figures with formulas; assumptions with sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestmentResult'
+          description: ''
         '400':
           description: Invalid or missing input
         '404':
@@ -5204,32 +5223,50 @@ paths:
   /api/v1/investment/commentary/:
     post:
       operationId: investment_commentary
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - ar
+          - en
+          - ur
+        description: 'FBG-151: language of the paragraphs (or `lang` in the body);
+          default en'
       tags:
       - investment
       requestBody:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
           multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/InvestmentRequestRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
       responses:
         '200':
-          description: The calculation plus labelled commentary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestmentCommentary'
+          description: ''
+        '400':
+          description: Invalid or missing input
         '403':
           description: Feature off
         '503':
-          description: No model available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestmentCommentary'
+          description: 'No model available: `commentary` null'
   /api/v1/leads/:
     get:
       operationId: leads_list
@@ -5617,6 +5654,99 @@ paths:
               schema:
                 $ref: '#/components/schemas/Lead'
           description: ''
+  /api/v1/leads/{id}/listings/:
+    get:
+      operationId: leads_listings_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - leads
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KeptListing'
+          description: ''
+    post:
+      operationId: leads_listings_keep
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - leads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeepListingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KeepListingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeepListingRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeptListing'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeptListing'
+          description: ''
+        '400':
+          description: Field errors
+        '404':
+          description: Lead or listing not found
+  /api/v1/leads/{id}/listings/{property_id}/:
+    delete:
+      operationId: leads_listings_remove
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: property_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - leads
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          description: Not kept for this lead
   /api/v1/leads/{id}/messages/:
     get:
       operationId: leads_messages_retrieve
@@ -6594,6 +6724,15 @@ paths:
         schema:
           type: integer
       - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - -last_lead_at
+          - -last_message_at
+        description: 'FBG-155: newest lead first (default) or newest message first
+          (people with no message last)'
+      - in: query
         name: organization
         schema:
           type: string
@@ -6613,7 +6752,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: People with lead counts, newest activity first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactPage'
+          description: ''
   /api/v1/leads/contacts/{user_id}/:
     get:
       operationId: leads_contacts_retrieve
@@ -6706,6 +6849,31 @@ paths:
       responses:
         '200':
           description: Messages newest first, with a `next` cursor
+  /api/v1/leads/contacts/tags/:
+    get:
+      operationId: leads_contacts_tags
+      description: 'FBG-155: ``GET contacts/tags/`` — the tags in use on the people
+        the caller sees, most used first.'
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Platform admins only
+      tags:
+      - leads
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactTag'
+          description: ''
   /api/v1/leads/duplicates/:
     get:
       operationId: leads_duplicates_retrieve
@@ -10149,7 +10317,9 @@ paths:
                 $ref: '#/components/schemas/ConfirmResult'
           description: ''
         '409':
-          description: Not pending any more
+          description: 'Not pending any more: `status` is expired, executing, executed,
+            failed, declined, superseded or paused (the assistant is stopped; the
+            action stays pending), `error_info.code` action_not_pending'
   /api/v1/pending-actions/{id}/decline/:
     post:
       operationId: pending_actions_decline_create
@@ -10174,7 +10344,9 @@ paths:
                 $ref: '#/components/schemas/PendingAction'
           description: ''
         '409':
-          description: Not pending any more
+          description: 'Not pending any more: `status` is expired, executing, executed,
+            failed, declined, superseded or paused (the assistant is stopped; the
+            action stays pending), `error_info.code` action_not_pending'
   /api/v1/price-context/:
     get:
       operationId: price_context
@@ -11677,8 +11849,21 @@ paths:
   /api/v1/reports/bot/:
     get:
       operationId: reports_bot_retrieve
-      description: GET /reports/bot/ — WhatsApp bot activity analytics. Admin only.
+      description: 'Platform report admins: the platform, or `org`. Report readers
+        of an organization (owner, admins, managers, viewer): their active organization
+        only (FBG-141).'
       parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: 'FBG-141: first local day of `period`, YYYY-MM-DD (default: 30
+          days before `to`)'
+      - in: query
+        name: org
+        schema:
+          type: string
+        description: 'Platform admins only: one organization (UUID)'
       - in: query
         name: period
         schema:
@@ -11687,6 +11872,11 @@ paths:
           - monthly
           - weekly
         description: 'Adds `trend`: 8 weeks or 6 months, in the viewer''s time zone'
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: 'Last local day, YYYY-MM-DD (default: today)'
       tags:
       - reports
       security:
@@ -11699,6 +11889,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/BotReport'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/reports/deals/:
     get:
       operationId: reports_deals_retrieve
@@ -11721,10 +11917,21 @@ paths:
       description: GET /reports/funnel/ — 6-stage sales funnel conversion rates.
       parameters:
       - in: query
+        name: from
+        schema:
+          type: string
+        description: 'FBG-137: first local day of `period`, YYYY-MM-DD (default: 30
+          days before `to`)'
+      - in: query
         name: org
         schema:
           type: string
         description: 'Required for platform admins: the organization (UUID)'
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: 'Last local day, YYYY-MM-DD (default: today)'
       tags:
       - reports
       security:
@@ -11746,7 +11953,10 @@ paths:
   /api/v1/reports/generate/:
     post:
       operationId: reports_generate_create
-      description: POST /reports/generate/ — create a report and queue async generation.
+      description: 'AI reports: 5 an hour (`report_generate`). FBG-143: CSV exports
+        (`leads_csv`, `listings_csv`) have their own limit (`report_export`, default
+        30 an hour) and bad filters are refused here with field errors (400), never
+        in the download.'
       tags:
       - reports
       requestBody:
@@ -11773,7 +11983,11 @@ paths:
           description: ''
         '400':
           description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
         '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '429':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/reports/leaderboard/:
     get:
@@ -11923,7 +12137,13 @@ paths:
   /api/v1/reports/mine/:
     get:
       operationId: reports_mine_list
-      description: The 50 most recent.
+      description: The caller's 50 most recent.
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: 'FBG-142: only reports made in this organization (UUID), or `none`'
       tags:
       - reports
       security:
@@ -11938,6 +12158,8 @@ paths:
                 items:
                   $ref: '#/components/schemas/ReportHistoryItem'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/reports/monthly/:
     get:
       operationId: reports_monthly_list
@@ -12048,7 +12270,7 @@ paths:
   /api/v1/reports/wa-tokens/:
     get:
       operationId: reports_wa_tokens_retrieve
-      description: The last six months.
+      description: The last six calendar months, oldest first, each once.
       parameters:
       - in: query
         name: org
@@ -12163,6 +12385,43 @@ paths:
       responses:
         '200':
           description: '{q, results: {leads, listings, threads, conversations}}'
+  /api/v1/search/parse/:
+    post:
+      operationId: search_parse
+      description: |-
+        ``POST /search/parse/`` (FBG-147): a client's wish in one sentence → ``SearchCriteria`` for
+        ``POST search/``. Signed in; nothing is searched or stored. 503 ``ai.stopped``/``ai.unavailable``
+        when no model can answer.
+      tags:
+      - search
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchParseRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SearchParseRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SearchParseRequestRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchParse'
+          description: ''
+        '400':
+          description: Field errors
+        '429':
+          description: Too many
+        '503':
+          description: No model available
   /api/v1/security/chain-verify/:
     get:
       operationId: security_chain_verify_retrieve
@@ -12695,6 +12954,7 @@ paths:
         name: verification
         schema:
           type: string
+        description: A request id, or `none` for scans linked to no request (FBG-136)
       tags:
       - verification
       security:
@@ -14692,6 +14952,35 @@ components:
       - from
       - results
       - to
+    AIStopState:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/AIStopStateScopeEnum'
+        since:
+          type: string
+          format: date-time
+      required:
+      - scope
+      - since
+    AIStopStateScopeEnum:
+      enum:
+      - platform
+      - market
+      - organization
+      type: string
+      description: |-
+        * `platform` - platform
+        * `market` - market
+        * `organization` - organization
+    AIUnavailableCodeEnum:
+      enum:
+      - ai.stopped
+      - ai.unavailable
+      type: string
+      description: |-
+        * `ai.stopped` - ai.stopped
+        * `ai.unavailable` - ai.unavailable
     ActivityRequest:
       type: object
       properties:
@@ -17084,6 +17373,12 @@ components:
     BotReport:
       type: object
       properties:
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'null: the whole platform'
         total_messages:
           type: integer
         inbound:
@@ -17110,15 +17405,73 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BotReportTrend'
+        period:
+          $ref: '#/components/schemas/BotReportPeriod'
       required:
       - active_users_30d
       - active_users_7d
       - by_message_type
       - daily_trend
       - inbound
+      - organization_id
       - outbound
+      - period
       - total_messages
       - total_sessions
+    BotReportDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        messages:
+          type: integer
+        conversations:
+          type: integer
+      required:
+      - conversations
+      - date
+      - messages
+    BotReportPeriod:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        messages:
+          type: integer
+        inbound:
+          type: integer
+        outbound:
+          type: integer
+        conversations:
+          type: integer
+          description: WhatsApp chats with a message in the period
+        handoffs_requested:
+          type: integer
+          description: Times a client asked for a person (or the assistant handed
+            over); counted from 2026-12-10
+        taken_over:
+          type: integer
+          description: Times a team member took a chat over from the assistant
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotReportDay'
+          description: Every day of the period, zeros included
+      required:
+      - conversations
+      - daily
+      - from
+      - handoffs_requested
+      - inbound
+      - messages
+      - outbound
+      - taken_over
+      - to
     BotReportTrend:
       type: object
       properties:
@@ -17616,6 +17969,20 @@ components:
       description: |-
         * `auto` - auto
         * `confirmed` - confirmed
+    CodedReason:
+      type: object
+      description: 'FBG-148: one reason or trade-off as a code with its values, for
+        the reader''s language.'
+      properties:
+        code:
+          $ref: '#/components/schemas/SearchReasonCodeEnum'
+        values:
+          description: within_budget {price, currency, price_type} · distance {km}
+            · in_area {location, city} · bedrooms {bedrooms, asked} · size_fits {size_value,
+            size_unit} · amenity_* {amenity} · listed_* {days} · others {}
+      required:
+      - code
+      - values
     CommissionLedgerEntry:
       type: object
       properties:
@@ -17781,6 +18148,17 @@ components:
           - number
           - 'null'
           format: double
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
         floor:
           type:
           - integer
@@ -17850,6 +18228,8 @@ components:
       - running_costs
       - service_charge
       - size_m2
+      - size_unit
+      - size_value
       - status
       - verification
       - year_built
@@ -17923,6 +18303,57 @@ components:
       - items
       - shared_amenities
       - unavailable
+    ComparisonNarrative:
+      type: object
+      description: 'FBG-149: what ``compare/narrative/`` answers (the raw comparison,
+        not the card form, plus the text).'
+      properties:
+        currency:
+          type: string
+        fx:
+          oneOf:
+          - $ref: '#/components/schemas/FxBasis'
+          - type: 'null'
+        items:
+          type: array
+          items: {}
+          description: As `compare/` items, without `listing`
+        shared_amenities:
+          type: array
+          items:
+            type: string
+        amenity_labels:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+        best:
+          type: object
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+        narrative:
+          oneOf:
+          - $ref: '#/components/schemas/Narrative'
+          - type: 'null'
+        code:
+          allOf:
+          - $ref: '#/components/schemas/AIUnavailableCodeEnum'
+          description: |-
+            503 only: why there is no narrative
+
+            * `ai.stopped` - ai.stopped
+            * `ai.unavailable` - ai.unavailable
+      required:
+      - amenity_labels
+      - best
+      - currency
+      - fx
+      - items
+      - narrative
+      - shared_amenities
     ConfirmResult:
       type: object
       properties:
@@ -17930,9 +18361,18 @@ components:
           $ref: '#/components/schemas/PendingAction'
         message:
           type: string
+          description: The result as written for WhatsApp (English)
+        ok:
+          type: boolean
+          description: 'FBG-152: the action ran and succeeded (`action.status` executed)'
+        outcome:
+          description: 'FBG-152: ids of what was made or changed (listing_id, appointment_id,
+            …); no personal data'
       required:
       - action
       - message
+      - ok
+      - outcome
     ConflictResolutionEnum:
       enum:
       - internal_wins
@@ -18010,6 +18450,85 @@ components:
         * `builder` - Builder / New
         * `ready` - Ready
         * `under_construction` - Under Construction
+    ContactPage:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactRow'
+      required:
+      - count
+      - organization
+      - results
+    ContactRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The person (`contact_id` on leads)
+        name:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        contact_withheld:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        leads:
+          type: integer
+        open_leads:
+          type: integer
+        last_lead_at:
+          type: string
+          format: date-time
+        last_contacted_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The team's last message
+        last_message_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'FBG-155: the newest message either way (CRM log or WhatsApp
+            chat)'
+      required:
+      - contact_withheld
+      - id
+      - last_contacted_at
+      - last_lead_at
+      - last_message_at
+      - leads
+      - name
+      - open_leads
+      - phone
+      - tags
+    ContactTag:
+      type: object
+      properties:
+        tag:
+          type: string
+        contacts:
+          type: integer
+          description: People with this tag that the caller sees
+      required:
+      - contacts
+      - tag
     Conversation:
       type: object
       properties:
@@ -19559,6 +20078,246 @@ components:
         * `day` - day
         * `week` - week
         * `month` - month
+    InvestmentCommentary:
+      type: object
+      properties:
+        currency:
+          type: string
+        country:
+          type: string
+        price:
+          type: integer
+        listing_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Figure'
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Scenario'
+        assumptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Assumption'
+        notes:
+          type: array
+          items:
+            type: string
+          description: English
+        note_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Coded'
+          description: 'FBG-151: `notes` as codes, same order'
+        disclaimer:
+          type: string
+          description: English
+        disclaimer_code:
+          type: string
+          description: 'FBG-151: investment.disclaimer'
+        commentary:
+          oneOf:
+          - $ref: '#/components/schemas/_Commentary'
+          - type: 'null'
+        code:
+          allOf:
+          - $ref: '#/components/schemas/AIUnavailableCodeEnum'
+          description: |-
+            503 only
+
+            * `ai.stopped` - ai.stopped
+            * `ai.unavailable` - ai.unavailable
+      required:
+      - assumptions
+      - commentary
+      - country
+      - currency
+      - disclaimer
+      - disclaimer_code
+      - figures
+      - listing_id
+      - note_codes
+      - notes
+      - price
+      - scenarios
+    InvestmentNoteCodeEnum:
+      enum:
+      - market_tax_advice
+      - pk_236k_not_included
+      - loan_paid_off
+      type: string
+      description: |-
+        * `market_tax_advice` - market_tax_advice
+        * `pk_236k_not_included` - pk_236k_not_included
+        * `loan_paid_off` - loan_paid_off
+    InvestmentRequestRequest:
+      type: object
+      properties:
+        listing:
+          type: string
+          minLength: 1
+          description: Id, reference or slug of a public listing, or one you manage;
+            fills price, currency, country and rent
+        price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        country:
+          type: string
+          minLength: 1
+          maxLength: 2
+        monthly_rent:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        vacancy_pct:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: 0–100
+        maintenance_pct:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: 0–100
+        management_pct:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: 0–100
+        other_annual_costs:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        purchase_costs:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: 'Default: the market calculator''s estimate'
+        annual_property_tax:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        down_payment_pct:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: 'Below 100 means a loan: give the rate and tenure'
+        interest_rate_pct:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: 0–50
+        tenure_years:
+          type:
+          - integer
+          - 'null'
+          description: 1–40
+        holding_years:
+          type:
+          - integer
+          - 'null'
+          description: 1–40, default 5
+        appreciation_pct:
+          type: array
+          items:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Up to 3 yearly rates, −50 to 50 (a fall is negative)
+          maxItems: 3
+        lang:
+          allOf:
+          - $ref: '#/components/schemas/WebLanguageEnum'
+          description: |-
+            commentary/ only: the language of the paragraphs (default en)
+
+            * `en` - en
+            * `ur` - ur
+            * `ar` - ar
+    InvestmentResult:
+      type: object
+      properties:
+        currency:
+          type: string
+        country:
+          type: string
+        price:
+          type: integer
+        listing_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Figure'
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Scenario'
+        assumptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Assumption'
+        notes:
+          type: array
+          items:
+            type: string
+          description: English
+        note_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Coded'
+          description: 'FBG-151: `notes` as codes, same order'
+        disclaimer:
+          type: string
+          description: English
+        disclaimer_code:
+          type: string
+          description: 'FBG-151: investment.disclaimer'
+      required:
+      - assumptions
+      - country
+      - currency
+      - disclaimer
+      - disclaimer_code
+      - figures
+      - listing_id
+      - note_codes
+      - notes
+      - price
+      - scenarios
     InvoiceCreateRequest:
       type: object
       properties:
@@ -19599,6 +20358,17 @@ components:
       - organization_id
       - plan
       - reference
+    KeepListingRequest:
+      type: object
+      properties:
+        property:
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 300
+      required:
+      - property
     KeepRequest:
       type: object
       properties:
@@ -19614,6 +20384,55 @@ components:
           maxLength: 500
       required:
       - listing_id
+    KeptListing:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        property_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        added_by_name:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        listing:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: The public card (as search results); null when the listing
+            is no longer shown to consumers
+        status:
+          type: string
+          description: The listing status now
+      required:
+      - added_by_name
+      - created_at
+      - id
+      - listing
+      - note
+      - property_id
+      - status
+    KeyEnum:
+      enum:
+      - leads
+      - qualified
+      - viewing
+      - offer
+      - won
+      type: string
+      description: |-
+        * `leads` - leads
+        * `qualified` - qualified
+        * `viewing` - viewing
+        * `offer` - offer
+        * `won` - won
     KillSwitch:
       type: object
       properties:
@@ -19622,7 +20441,7 @@ components:
           format: uuid
           readOnly: true
         scope:
-          $ref: '#/components/schemas/ScopeEnum'
+          $ref: '#/components/schemas/KillSwitchScopeEnum'
         market:
           type:
           - string
@@ -19670,7 +20489,7 @@ components:
       type: object
       properties:
         scope:
-          $ref: '#/components/schemas/ScopeEnum'
+          $ref: '#/components/schemas/KillSwitchScopeEnum'
         market:
           type:
           - string
@@ -19689,6 +20508,16 @@ components:
       required:
       - reason
       - scope
+    KillSwitchScopeEnum:
+      enum:
+      - platform
+      - market
+      - organization
+      type: string
+      description: |-
+        * `platform` - Platform
+        * `market` - Market
+        * `organization` - Organization
     KnowledgeLimits:
       type: object
       properties:
@@ -20046,12 +20875,20 @@ components:
             FBG-016 (lead detail only): the WhatsApp conversation's controller (``ai``/``agent``),
             ``controlled_by``, ``handoff_requested_at``, ``window_expires_at``/``window_open`` and ``opted_out``.
           readOnly: true
+        contact_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+          description: 'FBG-155: the person, as `leads/contacts/{contact_id}/`'
       required:
       - assigned_agent_id
       - assigned_agent_name
       - budget_currency
       - budget_max
       - budget_min
+      - contact_id
       - contact_withheld
       - conversation
       - created_at
@@ -20424,6 +21261,17 @@ components:
           - 'null'
         size:
           type: string
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
         bedrooms:
           type:
           - integer
@@ -20461,6 +21309,8 @@ components:
       - reasons
       - ref_no
       - size
+      - size_unit
+      - size_value
       - subtype
       - title
       - tradeoffs
@@ -20707,66 +21557,6 @@ components:
       required:
       - key
       - label
-    ListingSummary:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        ref_no:
-          type: string
-        title:
-          type: string
-        city:
-          type: string
-        location:
-          type: string
-        price:
-          type:
-          - integer
-          - 'null'
-        currency:
-          type: string
-        price_type:
-          type: string
-        purpose:
-          type: string
-        category:
-          type:
-          - string
-          - 'null'
-        subtype:
-          type:
-          - string
-          - 'null'
-        size:
-          type: string
-        bedrooms:
-          type:
-          - integer
-          - 'null'
-        bathrooms:
-          type:
-          - integer
-          - 'null'
-        verified:
-          type: boolean
-      required:
-      - bathrooms
-      - bedrooms
-      - category
-      - city
-      - currency
-      - id
-      - location
-      - price
-      - price_type
-      - purpose
-      - ref_no
-      - size
-      - subtype
-      - title
-      - verified
     ListingTaxonomy:
       type: object
       properties:
@@ -21621,6 +22411,22 @@ components:
           - number
           - 'null'
           format: double
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
+        price_type:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-145: total, per_month or per_year, for the item''s `price`'
         bedrooms:
           type:
           - integer
@@ -21638,9 +22444,12 @@ components:
       - city
       - location
       - location_path
+      - price_type
       - purpose
       - size
       - size_m2
+      - size_unit
+      - size_value
       - subtype
     ModerationItem:
       type: object
@@ -21845,6 +22654,79 @@ components:
         * `document` - Document
         * `template` - Template
         * `interactive` - Interactive
+    Narrative:
+      type: object
+      properties:
+        sentences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NarrativeSentence'
+          description: In `language`; each checked against the table
+        left_out:
+          type: array
+          items:
+            $ref: '#/components/schemas/NarrativeLeftOut'
+        unknowns:
+          type: array
+          items:
+            $ref: '#/components/schemas/NarrativeUnknown'
+        listings:
+          type: object
+          additionalProperties:
+            type: string
+            format: uuid
+          description: Letter → listing id
+        language:
+          $ref: '#/components/schemas/WebLanguageEnum'
+        label:
+          type: string
+          description: English; the client shows its own text
+      required:
+      - label
+      - language
+      - left_out
+      - listings
+      - sentences
+      - unknowns
+    NarrativeLeftOut:
+      type: object
+      properties:
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProblemsEnum'
+      required:
+      - problems
+    NarrativeSentence:
+      type: object
+      properties:
+        text:
+          type: string
+        cells:
+          type: array
+          items:
+            type: string
+          description: The table cells it uses, e.g. A.price
+      required:
+      - cells
+      - text
+    NarrativeUnknown:
+      type: object
+      properties:
+        row:
+          type: string
+        label:
+          type: string
+          description: English; translate by `row`
+        not_specified_for:
+          type: array
+          items:
+            type: string
+          description: Letters A–D
+      required:
+      - label
+      - not_specified_for
+      - row
     Nearby:
       type: object
       properties:
@@ -22008,6 +22890,13 @@ components:
         lead:
           type: string
           format: uuid
+        lead_name:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: 'FBG-156: the lead''s person (as tasks, FBG-056); never the
+            phone'
         property:
           type:
           - string
@@ -22078,6 +22967,7 @@ components:
       - decision_note
       - id
       - lead
+      - lead_name
       - property_title
       - status
       - updated_at
@@ -25245,9 +26135,25 @@ components:
         side_effect:
           type: string
           readOnly: true
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+          description: 'FBG-152: the organization it acts for; null: none'
         prompt:
           type: string
           readOnly: true
+        question:
+          type: string
+          readOnly: true
+          description: 'FBG-152: the question, without the WhatsApp "Reply YES" line
+            (English; translate by `tool`)'
+        summary:
+          type: string
+          readOnly: true
+          description: 'FBG-152: what will be done (English)'
         status:
           allOf:
           - $ref: '#/components/schemas/PendingActionStatusEnum'
@@ -25277,10 +26183,13 @@ components:
       - created_at
       - expires_at
       - id
+      - organization_id
       - prompt
+      - question
       - resolved_at
       - side_effect
       - status
+      - summary
       - tool
     PendingActionStatusEnum:
       enum:
@@ -25479,6 +26388,18 @@ components:
       - jurisdiction
       - regulation
       - subject_identifier
+    ProblemsEnum:
+      enum:
+      - no_cell
+      - unknown_cell
+      - judgement_or_advice
+      - number_not_in_cells
+      type: string
+      description: |-
+        * `no_cell` - no_cell
+        * `unknown_cell` - unknown_cell
+        * `judgement_or_advice` - judgement_or_advice
+        * `number_not_in_cells` - number_not_in_cells
     Profile:
       type: object
       properties:
@@ -27010,6 +27931,17 @@ components:
           - 'null'
         size:
           type: string
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
         bedrooms:
           type:
           - integer
@@ -27040,6 +27972,8 @@ components:
       - purpose
       - ref_no
       - size
+      - size_unit
+      - size_value
       - slug
       - subtype
       - title
@@ -27081,6 +28015,16 @@ components:
           type: array
           items:
             type: string
+        reason_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodedReason'
+          description: 'FBG-148: `reasons` as codes with values, same order'
+        tradeoff_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodedReason'
+          description: 'FBG-148: `tradeoffs` as codes with values'
         also_listed:
           type: array
           items:
@@ -27092,7 +28036,9 @@ components:
       - also_listed_count
       - listing
       - match_score
+      - reason_codes
       - reasons
+      - tradeoff_codes
       - tradeoffs
     PublicImage:
       type: object
@@ -27151,6 +28097,17 @@ components:
           - 'null'
         size:
           type: string
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
         bedrooms:
           type:
           - integer
@@ -27310,6 +28267,8 @@ components:
       - service_charge
       - size
       - size_m2
+      - size_unit
+      - size_value
       - slug
       - status
       - subtype
@@ -27528,6 +28487,18 @@ components:
           type: integer
           minimum: 0
           description: tax_advisory (capital gains)
+        status:
+          type: string
+          minLength: 1
+          description: 'leads_csv: a lead status; listings_csv: a listing status'
+        created_after:
+          type: string
+          minLength: 1
+          description: 'leads_csv: ISO 8601 day or date-time'
+        created_before:
+          type: string
+          minLength: 1
+          description: 'leads_csv: ISO 8601 day or date-time'
       required:
       - report_type
     ReportHistoryItem:
@@ -27553,10 +28524,23 @@ components:
           - string
           - 'null'
           format: date-time
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'FBG-142: the organization it was made in'
+        download:
+          type:
+          - string
+          - 'null'
+          description: 'CSV exports: the address that streams the file'
       required:
       - created_at
+      - download
       - file_url
       - id
+      - organization_id
       - ready_at
       - report_type
       - status
@@ -27573,6 +28557,9 @@ components:
         created_at:
           type: string
           format: date-time
+        download:
+          type: string
+          description: 'CSV exports only: the address that streams the file'
       required:
       - created_at
       - id
@@ -28101,15 +29088,39 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SalesFunnelStage'
+          description: All time, not nested (legacy; cached 5 minutes)
         total_leads:
           type: integer
         overall_conversion:
           type: number
           format: double
+        period:
+          allOf:
+          - $ref: '#/components/schemas/SalesFunnelPeriod'
+          description: 'FBG-137: leads created in the period; each step is a part
+            of the one before'
       required:
       - overall_conversion
+      - period
       - stages
       - total_leads
+    SalesFunnelPeriod:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesFunnelStep'
+      required:
+      - from
+      - steps
+      - to
     SalesFunnelStage:
       type: object
       properties:
@@ -28126,6 +29137,26 @@ components:
       - conversion
       - count
       - stage
+    SalesFunnelStep:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/KeyEnum'
+        count:
+          type: integer
+          description: Leads created in the period that reached this step or a later
+            one
+        pct_of_previous:
+          type: number
+          format: double
+        pct_of_first:
+          type: number
+          format: double
+      required:
+      - count
+      - key
+      - pct_of_first
+      - pct_of_previous
     SanctionRecord:
       type: object
       properties:
@@ -28295,16 +29326,6 @@ components:
       required:
       - alert_consent
       - criteria
-    ScopeEnum:
-      enum:
-      - platform
-      - market
-      - organization
-      type: string
-      description: |-
-        * `platform` - Platform
-        * `market` - Market
-        * `organization` - Organization
     ScreeningResult:
       type: object
       properties:
@@ -28495,7 +29516,7 @@ components:
       type: object
       properties:
         listing:
-          $ref: '#/components/schemas/ListingSummary'
+          $ref: '#/components/schemas/SearchListing'
         match_score:
           type: integer
         reasons:
@@ -28506,6 +29527,16 @@ components:
           type: array
           items:
             type: string
+        reason_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodedReason'
+          description: 'FBG-148: `reasons` as codes with values, same order'
+        tradeoff_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodedReason'
+          description: 'FBG-148: `tradeoffs` as codes with values'
         sponsored:
           type: boolean
         also_listed:
@@ -28519,9 +29550,199 @@ components:
       - also_listed_count
       - listing
       - match_score
+      - reason_codes
       - reasons
       - sponsored
+      - tradeoff_codes
       - tradeoffs
+    SearchListing:
+      type: object
+      description: 'FBG-148: a hit''s listing with its public address, cover photo
+        and lister.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        ref_no:
+          type: string
+        title:
+          type: string
+        city:
+          type: string
+        location:
+          type: string
+        price:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type: string
+        price_type:
+          type: string
+        purpose:
+          type: string
+        category:
+          type:
+          - string
+          - 'null'
+        subtype:
+          type:
+          - string
+          - 'null'
+        size:
+          type: string
+        size_value:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: 'FBG-146: the size as entered, in `size_unit`'
+        size_unit:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-146: sqft, sqm, marla, kanal, …'
+        bedrooms:
+          type:
+          - integer
+          - 'null'
+        bathrooms:
+          type:
+          - integer
+          - 'null'
+        verified:
+          type: boolean
+        slug:
+          type: string
+        image:
+          oneOf:
+          - $ref: '#/components/schemas/PublicImage'
+          - type: 'null'
+        lister:
+          $ref: '#/components/schemas/Lister'
+      required:
+      - bathrooms
+      - bedrooms
+      - category
+      - city
+      - currency
+      - id
+      - image
+      - lister
+      - location
+      - price
+      - price_type
+      - purpose
+      - ref_no
+      - size
+      - size_unit
+      - size_value
+      - slug
+      - subtype
+      - title
+      - verified
+    SearchParse:
+      type: object
+      properties:
+        criteria:
+          description: SearchCriteria, ready for POST search/ (send it back as the
+            body)
+        assumed:
+          type: array
+          items:
+            type: string
+          description: Fields filled by default (price.currency, …)
+        missing_required:
+          type: array
+          items:
+            type: string
+        not_understood:
+          type: array
+          items:
+            type: string
+          description: Parts of the text that went into no field
+        unsupported:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Unsupported'
+          description: Wishes the platform cannot judge or has no data for
+        ambiguous_location:
+          oneOf:
+          - $ref: '#/components/schemas/_Ambiguous'
+          - type: 'null'
+          description: The place matched several; it was left out
+        left_out_fields:
+          type: array
+          items:
+            type: string
+          description: Fields read from the text but not valid, left out
+      required:
+      - ambiguous_location
+      - assumed
+      - criteria
+      - left_out_fields
+      - missing_required
+      - not_understood
+      - unsupported
+    SearchParseRequestRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        market:
+          type: string
+          minLength: 1
+          description: 'Default: the active organization''s'
+          maxLength: 2
+        language:
+          allOf:
+          - $ref: '#/components/schemas/WebLanguageEnum'
+          description: |-
+            The reader's language (the text may be in any of these, or Roman Urdu); the answer has no sentences to translate
+
+            * `en` - en
+            * `ur` - ur
+            * `ar` - ar
+      required:
+      - text
+    SearchReasonCodeEnum:
+      enum:
+      - within_budget
+      - near_budget_top
+      - distance
+      - in_area
+      - area_from_text
+      - bedrooms
+      - size_fits
+      - amenity_listed
+      - amenity_missing
+      - listed_recently
+      - listed_long_ago
+      - documents_verified
+      - legal_disputed
+      - documents_unverified
+      - under_offer
+      - price_on_request
+      type: string
+      description: |-
+        * `within_budget` - within_budget
+        * `near_budget_top` - near_budget_top
+        * `distance` - distance
+        * `in_area` - in_area
+        * `area_from_text` - area_from_text
+        * `bedrooms` - bedrooms
+        * `size_fits` - size_fits
+        * `amenity_listed` - amenity_listed
+        * `amenity_missing` - amenity_missing
+        * `listed_recently` - listed_recently
+        * `listed_long_ago` - listed_long_ago
+        * `documents_verified` - documents_verified
+        * `legal_disputed` - legal_disputed
+        * `documents_unverified` - documents_unverified
+        * `under_offer` - under_offer
+        * `price_on_request` - price_on_request
     SearchResponse:
       type: object
       properties:
@@ -29817,10 +31038,17 @@ components:
         state:
           type: string
           description: ok | warning | throttled | hard_limit
+        stopped:
+          oneOf:
+          - $ref: '#/components/schemas/AIStopState'
+          - type: 'null'
+          description: 'FBG-140: the stop of the assistant in force for this organization,
+            or null'
       required:
       - limit
       - percent
       - state
+      - stopped
       - used
     TokenRefreshed:
       type: object
@@ -29918,6 +31146,14 @@ components:
         * `document_scan` - document_scan
         * `verification` - verification
         * `property` - property
+    UnitEnum:
+      enum:
+      - money
+      - pct
+      type: string
+      description: |-
+        * `money` - money
+        * `pct` - pct
     User:
       type: object
       properties:
@@ -30589,6 +31825,16 @@ components:
       - current_period
       - monthly
       - total_6m
+    WebLanguageEnum:
+      enum:
+      - en
+      - ur
+      - ar
+      type: string
+      description: |-
+        * `en` - en
+        * `ur` - ur
+        * `ar` - ar
     WhatsAppCheckResult:
       type: object
       properties:
@@ -30810,6 +32056,45 @@ components:
       required:
       - id
       - name
+    _Ambiguous:
+      type: object
+      properties:
+        text:
+          type: string
+        candidates:
+          description: 'As the 422 of search/: send the chosen location_ids'
+      required:
+      - candidates
+      - text
+    _Assumption:
+      type: object
+      properties:
+        name:
+          type: string
+        value: {}
+        source:
+          $ref: '#/components/schemas/_AssumptionSourceEnum'
+        detail:
+          description: 'platform_median: {median, n, p25, p75, as_of, filters}; a
+            note has `note_code`'
+      required:
+      - name
+      - source
+      - value
+    _AssumptionSourceEnum:
+      enum:
+      - user
+      - listing
+      - platform_median
+      - market_calculator
+      - platform_default
+      type: string
+      description: |-
+        * `user` - user
+        * `listing` - listing
+        * `platform_median` - platform_median
+        * `market_calculator` - market_calculator
+        * `platform_default` - platform_default
     _ChallengeCodeRequest:
       type: object
       properties:
@@ -30892,6 +32177,57 @@ components:
           maxLength: 20
       required:
       - code
+    _Coded:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/InvestmentNoteCodeEnum'
+        values: {}
+      required:
+      - code
+      - values
+    _Commentary:
+      type: object
+      properties:
+        label:
+          type: string
+          description: English
+        label_code:
+          type: string
+        language:
+          $ref: '#/components/schemas/WebLanguageEnum'
+        paragraphs:
+          type: array
+          items:
+            type: string
+        left_out:
+          type: array
+          items: {}
+      required:
+      - label
+      - label_code
+      - language
+      - left_out
+      - paragraphs
+    _Figure:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Stable key; translate by it
+        value:
+          type: number
+          format: double
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        formula:
+          type: string
+          description: English
+      required:
+      - formula
+      - name
+      - unit
+      - value
     _LastMessage:
       type: object
       properties:
@@ -30955,6 +32291,53 @@ components:
       required:
       - id
       - name
+    _Scenario:
+      type: object
+      properties:
+        appreciation_pct:
+          type: number
+          format: double
+        holding_years:
+          type: integer
+        value_at_end:
+          type: integer
+        loan_balance_at_end:
+          type: integer
+        cash_flow_total:
+          type: integer
+          description: 'FBG-150: loan payments only while the loan runs'
+        price_change:
+          type: integer
+        principal_repaid:
+          type: integer
+          description: 'FBG-150: loan − loan_balance_at_end'
+        purchase_costs:
+          type: integer
+        total_return:
+          type: integer
+          description: cash_flow_total + price_change + principal_repaid − purchase_costs
+            (FBG-150)
+        roi_pct:
+          type: number
+          format: double
+          description: total_return ÷ cash_invested × 100
+        formula:
+          type: string
+        source:
+          type: string
+      required:
+      - appreciation_pct
+      - cash_flow_total
+      - formula
+      - holding_years
+      - loan_balance_at_end
+      - price_change
+      - principal_repaid
+      - purchase_costs
+      - roi_pct
+      - source
+      - total_return
+      - value_at_end
     _SubscriptionState:
       type: object
       properties:
@@ -30977,6 +32360,24 @@ components:
       - plan
       - status
       - stripe
+    _Unsupported:
+      type: object
+      properties:
+        text:
+          type: string
+        reason:
+          $ref: '#/components/schemas/_UnsupportedReasonEnum'
+      required:
+      - reason
+      - text
+    _UnsupportedReasonEnum:
+      enum:
+      - subjective_or_protected
+      - no_data
+      type: string
+      description: |-
+        * `subjective_or_protected` - subjective_or_protected
+        * `no_data` - no_data
   securitySchemes:
     jwtBearer:
       type: http

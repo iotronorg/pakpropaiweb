@@ -139,7 +139,8 @@ function Inputs({ listing, v, onChange, problems, used }: { listing: ListingDeta
         <div className="grid grid-cols-3 gap-2">
           {v.growth.map((g, i) => (
             <Field key={i} label={<span className="sr-only">{t("field.growthN", { n: i + 1 })}</span>} name={`inv-growth${i}`} error={error(`growth${i}` as Problem["field"], false)}>
-              <Input dir="ltr" inputMode="decimal" autoComplete="off" maxLength={8} value={g} onChange={(e) => set({ growth: v.growth.map((x, k) => (k === i ? e.target.value : x)) as InvestmentInputs["growth"] })} />
+              {/* "text": phone number pads have no minus key, and a fall in price is allowed (FBG-151). */}
+              <Input dir="ltr" inputMode="text" autoComplete="off" maxLength={8} value={g} onChange={(e) => set({ growth: v.growth.map((x, k) => (k === i ? e.target.value : x)) as InvestmentInputs["growth"] })} />
             </Field>
           ))}
         </div>
@@ -194,7 +195,11 @@ function Figures({ d, waiting, loan }: { d: Investment; waiting: boolean; loan: 
         </div>
         {/* The backend's own words, next to the figures (English; KI-FE-041). */}
         <Alert tone="info" title={t("notAdvice")}>
-          <span lang="en" dir="ltr" className="block">{d.disclaimer}</span>
+          {d.disclaimer_code === "investment.disclaimer" ? (
+            <span className="block">{t("disclaimer")}</span>
+          ) : (
+            <span lang="en" dir="ltr" className="block">{d.disclaimer}</span>
+          )}
         </Alert>
         <Card className="p-4">
           <h3 className="mb-2 text-base font-semibold text-default">{t("how")}</h3>
@@ -214,8 +219,14 @@ function Figures({ d, waiting, loan }: { d: Investment; waiting: boolean; loan: 
         </Card>
         {d.scenarios.length > 0 && <Scenarios d={d} t={t} text={text} noCash={noCash} />}
         {d.notes.length > 0 && (
-          <ul className="list-disc space-y-1 ps-5 text-xs text-muted" lang="en" dir="ltr">
-            {d.notes.map((n) => <li key={n}>{n}</li>)}
+          <ul className="list-disc space-y-1 ps-5 text-xs text-muted">
+            {d.notes.map((n, i) => {
+              // FBG-151: notes we can say in the reader's language; the market's tax advice stays the backend's English.
+              const c = d.note_codes?.[i];
+              if (c?.code === "pk_236k_not_included") return <li key={n}>{t("note.pk_236k_not_included")}</li>;
+              if (c?.code === "loan_paid_off") return <li key={n}>{t("note.loan_paid_off", { years: Number(c.values.tenure_years) })}</li>;
+              return <li key={n} lang="en" dir="ltr">{n}</li>;
+            })}
           </ul>
         )}
       </div>
@@ -234,7 +245,8 @@ function Scenarios({ d, t, text, noCash }: { d: Investment; t: ReturnType<typeof
   return (
     <Card className="p-4">
       <h3 className="text-base font-semibold text-default">{t("scenario.title", { years: d.scenarios[0].holding_years })}</h3>
-      <p className="mt-0.5 text-xs text-muted">{t("scenario.help")}</p>
+      {/* Backend session 51 counts the loan paid off (FBG-150); an older backend doesn't. */}
+      <p className="mt-0.5 text-xs text-muted">{d.scenarios.some((s) => s.principal_repaid !== undefined) ? t("scenario.helpFull") : t("scenario.help")}</p>
       {/* Scrolls sideways on phones: focusable and named (FE-QA-003). */}
       <div role="group" aria-label={t("scenario.title", { years: d.scenarios[0].holding_years })} tabIndex={0} className="mt-2 overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus">
         <table className="w-full min-w-[30rem] text-sm">

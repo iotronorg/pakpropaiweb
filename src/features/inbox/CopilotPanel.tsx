@@ -59,8 +59,8 @@ export function CopilotPanel({ id, orgId, sessionId, onPick }: { id: string; org
       ))}
       {update && update.listings.length > 0 && (
         <div className="space-y-1">
-          <h3 className="text-xs font-semibold text-default">{t("listings")}</h3>
-          <p className="text-[11px] text-muted">{t("listingsHelp")}</p>
+          <h3 className="text-xs font-semibold text-default">{update.matched ? t("listingsMatched") : t("listings")}</h3>
+          <p className="text-[11px] text-muted">{update.matched ? t("listingsMatchedHelp") : t("listingsHelp")}</p>
           <ul className="space-y-1 text-sm">
             {update.listings.map((l) => (
               <li key={l.id}>

@@ -40,6 +40,7 @@ import { InsightsTab, SimilarTab, VerificationTab } from "./ListingInsights";
 import { AttributeFacts } from "./ListingAttributes";
 import { ListingPhotos } from "./ListingPhotos";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
+import { licenceCodeKey } from "./licence-codes";
 
 type T = ReturnType<typeof useTranslations<"listings">>;
 
@@ -413,8 +414,14 @@ function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toAp
         <ul className="mt-1 list-disc ps-5">
           {missing.map(([field, messages]) => (
             <li key={field}>
-              {(PUBLISH_FIELDS as readonly string[]).includes(field) ? t(`lifecycle.fields.${field as (typeof PUBLISH_FIELDS)[number]}`) : field.replace(/_/g, " ")}
-              {messages[0] ? `: ${messages[0]}` : ""}
+              {licenceCodeKey(error, field) ? (
+                t(`lifecycle.${licenceCodeKey(error, field)}` as never)
+              ) : (
+                <>
+                  {(PUBLISH_FIELDS as readonly string[]).includes(field) ? t(`lifecycle.fields.${field as (typeof PUBLISH_FIELDS)[number]}`) : field.replace(/_/g, " ")}
+                  {messages[0] ? `: ${messages[0]}` : ""}
+                </>
+              )}
             </li>
           ))}
         </ul>

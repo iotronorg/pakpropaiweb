@@ -71,6 +71,23 @@ describe("contacts list", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("shows each person's last message when the backend sends it (s51, FBG-155)", async () => {
+    list([row("u1", { last_message_at: new Date(Date.now() - 2 * 3600_000).toISOString() } as Partial<ContactRow>)]);
+    openList();
+    await screen.findAllByRole("link", { name: "Ali Khan" });
+    expect(screen.getByRole("columnheader", { name: "Last message" })).toBeInTheDocument();
+  });
+
+  it("offers the tags in use to choose from (s51, FBG-155)", async () => {
+    list([row("u1")]);
+    server.use(http.get(apiUrl("/leads/contacts/tags/"), () => HttpResponse.json([{ tag: "investor", contacts: 3 }, { tag: "vip", contacts: 1 }])));
+    openList();
+    const pick = await screen.findByRole("combobox", { name: "Show a tag" });
+    fireEvent.click(pick);
+    fireEvent.click(await screen.findByRole("option", { name: "investor (3)" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(expect.stringContaining("tag=investor"), expect.anything()));
+  });
+
   it("asks for the search, tag and page in the address", async () => {
     mockSearch = "q=ali&tag=VIP&page=2";
     const calls = list([row("u1")], 60);

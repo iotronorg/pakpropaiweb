@@ -6,9 +6,13 @@ import type {
   AppointmentRequest,
   BulkAssignLeadsRequestRequest,
   BulkAssignLeadsResult,
+  ContactPage,
+  ContactTag,
   ConversationMessage,
   DuplicateLeadGroups,
   FeedbackRequest,
+  KeepListingRequest,
+  KeptListing,
   Lead,
   LeadActivity,
   LeadNoteRequest,
@@ -33,6 +37,7 @@ import type {
   LeadsContactsListParams,
   LeadsContactsMessagesParams,
   LeadsContactsRetrieveParams,
+  LeadsContactsTagsParams,
   LeadsContactsUpdateBodyOne,
   LeadsContactsUpdateBodyThree,
   LeadsContactsUpdateBodyTwo,
@@ -203,6 +208,34 @@ export const leadsConversationsRetrieve = (
  options?: SecondParameter<typeof apiRequest<Lead>>,) => {
       return apiRequest<Lead>(
       {url: `/api/v1/leads/${id}/conversations/`, method: 'GET'
+    },
+      options);
+    }
+  export const leadsListingsList = (
+    id: string,
+ options?: SecondParameter<typeof apiRequest<KeptListing[]>>,) => {
+      return apiRequest<KeptListing[]>(
+      {url: `/api/v1/leads/${id}/listings/`, method: 'GET'
+    },
+      options);
+    }
+  export const leadsListingsKeep = (
+    id: string,
+    keepListingRequest: BodyType<KeepListingRequest>,
+ options?: SecondParameter<typeof apiRequest<KeptListing>>,) => {
+      return apiRequest<KeptListing>(
+      {url: `/api/v1/leads/${id}/listings/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: keepListingRequest
+    },
+      options);
+    }
+  export const leadsListingsRemove = (
+    id: string,
+    propertyId: string,
+ options?: SecondParameter<typeof apiRequest<void>>,) => {
+      return apiRequest<void>(
+      {url: `/api/v1/leads/${id}/listings/${propertyId}/`, method: 'DELETE'
     },
       options);
     }
@@ -554,8 +587,8 @@ export const leadsBulkAssignCreate = (
     }
   export const leadsContactsList = (
     params?: LeadsContactsListParams,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ContactPage>>,) => {
+      return apiRequest<ContactPage>(
       {url: `/api/v1/leads/contacts/`, method: 'GET',
         params
     },
@@ -589,6 +622,18 @@ export const leadsBulkAssignCreate = (
  options?: SecondParameter<typeof apiRequest<void>>,) => {
       return apiRequest<void>(
       {url: `/api/v1/leads/contacts/${userId}/messages/`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * FBG-155: ``GET contacts/tags/`` — the tags in use on the people the caller sees, most used first.
+ */
+export const leadsContactsTags = (
+    params?: LeadsContactsTagsParams,
+ options?: SecondParameter<typeof apiRequest<ContactTag[]>>,) => {
+      return apiRequest<ContactTag[]>(
+      {url: `/api/v1/leads/contacts/tags/`, method: 'GET',
         params
     },
       options);
@@ -808,6 +853,9 @@ export type LeadsAssignCreateResult = NonNullable<Awaited<ReturnType<typeof lead
 export type LeadsAutoAssignCreateResult = NonNullable<Awaited<ReturnType<typeof leadsAutoAssignCreate>>>
 export type LeadsClientContextRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsClientContextRetrieve>>>
 export type LeadsConversationsRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsConversationsRetrieve>>>
+export type LeadsListingsListResult = NonNullable<Awaited<ReturnType<typeof leadsListingsList>>>
+export type LeadsListingsKeepResult = NonNullable<Awaited<ReturnType<typeof leadsListingsKeep>>>
+export type LeadsListingsRemoveResult = NonNullable<Awaited<ReturnType<typeof leadsListingsRemove>>>
 export type LeadsMessagesRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsMessagesRetrieve>>>
 export type LeadsMoveStageCreateResult = NonNullable<Awaited<ReturnType<typeof leadsMoveStageCreate>>>
 export type LeadsScoreHistoryRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsScoreHistoryRetrieve>>>
@@ -841,6 +889,7 @@ export type LeadsContactsListResult = NonNullable<Awaited<ReturnType<typeof lead
 export type LeadsContactsRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsContactsRetrieve>>>
 export type LeadsContactsUpdateResult = NonNullable<Awaited<ReturnType<typeof leadsContactsUpdate>>>
 export type LeadsContactsMessagesResult = NonNullable<Awaited<ReturnType<typeof leadsContactsMessages>>>
+export type LeadsContactsTagsResult = NonNullable<Awaited<ReturnType<typeof leadsContactsTags>>>
 export type LeadsDuplicatesRetrieveResult = NonNullable<Awaited<ReturnType<typeof leadsDuplicatesRetrieve>>>
 export type LeadsMergeCreateResult = NonNullable<Awaited<ReturnType<typeof leadsMergeCreate>>>
 export type LeadsOffersListResult = NonNullable<Awaited<ReturnType<typeof leadsOffersList>>>

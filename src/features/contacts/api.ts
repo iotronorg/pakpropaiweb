@@ -18,6 +18,7 @@ import { adaptLimitOffset, type Page } from "@/lib/api/pagination";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import type { Stage } from "@/features/leads";
+import { toApiError } from "@/lib/api/errors";
 
 export const CONTACTS_PAGE_SIZE = 25;
 /** `contacts.py` MAX_TAGS, MAX_TAG; `annotate` name length; the list view's cut of `search`. */
@@ -39,6 +40,8 @@ export type ContactRow = {
   last_lead_at: string;
   /** The team's last message, not the person's. */
   last_contacted_at: string | null;
+  /** Backend session 51 (FBG-155): the newest message with them; absent on an older backend. */
+  last_message_at?: string | null;
 };
 
 export type ContactLead = {
@@ -92,6 +95,26 @@ export function useContacts(orgId: WorkspaceOrgId, { search, tag, page }: Contac
         .then((r) => adaptLimitOffset(r.data, CONTACTS_PAGE_SIZE, offset)),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+  });
+}
+
+/**
+ * The tags in use on the people this person sees, most used first (backend session 51, FBG-155). Null when the
+ * backend has no such list (older than session 51): the page then lets a tag be chosen from a row only.
+ */
+export function useContactTags(orgId: WorkspaceOrgId) {
+  return useQuery<Array<{ tag: string; contacts: number }> | null>({
+    // Under the list key, so a tag change on a person refreshes it too.
+    queryKey: [...listKey(orgId), "tags"],
+    queryFn: ({ signal }) =>
+      api
+        .get<Array<{ tag: string; contacts: number }>>("/leads/contacts/tags/", { signal })
+        .then((r) => r.data)
+        .catch((e: unknown) => {
+          if (toApiError(e).status === 404) return null;
+          throw e;
+        }),
+    staleTime: 60_000,
   });
 }
 

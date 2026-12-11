@@ -5,5 +5,10 @@ import type { PendingAction } from './pendingAction';
 
 export interface ConfirmResult {
   action: PendingAction;
+  /** The result as written for WhatsApp (English) */
   message: string;
+  /** FBG-152: the action ran and succeeded (`action.status` executed) */
+  ok: boolean;
+  /** FBG-152: ids of what was made or changed (listing_id, appointment_id, …); no personal data */
+  outcome: unknown;
 }

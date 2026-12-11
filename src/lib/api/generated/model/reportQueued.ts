@@ -7,4 +7,6 @@ export interface ReportQueued {
   report_type: string;
   status: string;
   created_at: string;
+  /** CSV exports only: the address that streams the file */
+  download?: string;
 }

@@ -10,5 +10,6 @@ export type VerificationDocumentsListParams = {
   /** Review queue state (T-4070) */
   review_status?: string;
   status?: string;
+  /** A request id, or `none` for scans linked to no request (FBG-136) */
   verification?: string;
 };

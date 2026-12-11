@@ -3,6 +3,10 @@
  */
 
 export type ReportsFunnelRetrieveParams = {
+  /** FBG-137: first local day of `period`, YYYY-MM-DD (default: 30 days before `to`) */
+  from?: string;
   /** Required for platform admins: the organization (UUID) */
   org?: string;
+  /** Last local day, YYYY-MM-DD (default: today) */
+  to?: string;
 };

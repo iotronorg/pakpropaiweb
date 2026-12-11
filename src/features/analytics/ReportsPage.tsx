@@ -79,7 +79,7 @@ export function ReportsPage({ orgId }: { orgId: string }) {
         </p>
       )}
       {caps.has("org.settings") && <ExportCard mineKey={mineKey} />}
-      <MyReports mineKey={mineKey} />
+      <MyReports mineKey={mineKey} orgId={orgId} />
       <MonthlyReports orgId={orgId} />
     </div>
   );
@@ -200,13 +200,14 @@ function ExportCard({ mineKey }: { mineKey: readonly unknown[] }) {
 
 /* ── The person's reports ────────────────────────────────────────────────── */
 
-function MyReports({ mineKey }: { mineKey: readonly unknown[] }) {
+function MyReports({ mineKey, orgId }: { mineKey: readonly unknown[]; orgId: string }) {
   const t = useTranslations("analytics.reports.mine");
   const tc = useTranslations("admin.reports.col");
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
   const timeZone = session?.timeZone ?? undefined;
-  const mine = useMyReports(mineKey);
+  // Only the reports made in this organization (FBG-142); personal mode has none.
+  const mine = useMyReports(mineKey, orgId === "me" ? "none" : orgId);
   const typeName = useReportTypeName();
   const columns = useMemo<ColumnDef<ReportHistoryItem>[]>(
     () => [

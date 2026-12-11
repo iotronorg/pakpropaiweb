@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const make = (over: Partial<PendingAction> = {}): PendingAction => ({
-  id: "a1", tool: "book_viewing", side_effect: "contact_share", status: "pending",
+  id: "a1", tool: "book_viewing", side_effect: "contact_share", status: "pending", organization_id: null, question: "", summary: "",
   prompt: "Shall I book this viewing with *Crescent Homes*?\n\n🏠 Corner house\n📅 Sat 12 Dec, 15:00\n\nReply *YES* to confirm or *NO* to cancel.",
   created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 20 * 60_000).toISOString(), confirmed_at: null, resolved_at: null, ...over,
 });

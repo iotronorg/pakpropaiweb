@@ -127,17 +127,29 @@ describe("AI assistant page", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("viewers see the budget and leads, not costs or messages (the backend refuses them)", async () => {
+  it("viewers see the budget, the period's figures (backend s51, FBG-139) and leads, not messages", async () => {
     const asked = mocks({ viewer: true, budget: { used: 50000, limit: 50000, percent: 100, state: "hard_limit" } });
     renderWithProviders(<AiAssistantPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
     expect(await screen.findByText("Limit reached")).toBeInTheDocument();
     expect(screen.getByText(/Your team can still reply in the inbox/)).toBeInTheDocument();
-    expect(screen.getByText("Conversations, costs and tokens for a period are shown to the organization's owners and admins.")).toBeInTheDocument();
     expect(await screen.findByText("Waiting for a person")).toBeInTheDocument();
+    await waitFor(() => expect(asked.map((a) => a.path)).toContain("costs"));
+    expect(screen.queryByText("Conversations, costs and tokens for a period are shown to the organization's owners and admins.")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Latest messages" })).toBeNull();
-    await waitFor(() => expect(asked.some((a) => a.path === "wa")).toBe(true));
-    expect(asked.map((a) => a.path)).not.toContain("costs");
-    expect(asked.map((a) => a.path)).not.toContain("usage");
+    expect(screen.queryByRole("link", { name: /Knowledge/ })).toBeNull();
+  });
+
+  it("an older backend refusing a viewer the period (403) says who sees it, not an error", async () => {
+    mocks({ viewer: true, costStatus: 403 });
+    renderWithProviders(<AiAssistantPage orgId={TEST_ORG_ID} />, { session: as("viewer"), orgId: TEST_ORG_ID });
+    expect(await screen.findByText("Conversations, costs and tokens for a period are shown to the organization's owners and admins.")).toBeInTheDocument();
+  });
+
+  it("says when the platform has stopped the assistant (backend s51, FBG-140)", async () => {
+    mocks({ budget: { used: 100, limit: 50000, percent: 0.2, state: "ok", stopped: { scope: "market", since: "2026-12-10T08:00:00Z" } } as never });
+    renderWithProviders(<AiAssistantPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
+    expect(await screen.findByText("The platform has stopped the assistant in your market")).toBeInTheDocument();
+    expect(screen.getByText(/Contact support to ask why/)).toBeInTheDocument();
   });
 
   it("a refused period is explained; other roles are told", async () => {

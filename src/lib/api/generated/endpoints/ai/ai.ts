@@ -44,7 +44,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Org owner/admin: the active org. Platform admin: everything, or ?org=<uuid>. Days are UTC.
+ * Org owner/admin/viewer: the active org (FBG-139). Platform admin: everything, or ?org=<uuid>. Days are UTC.
  */
 export const aiCostsRetrieve = (
     params?: AiCostsRetrieveParams,

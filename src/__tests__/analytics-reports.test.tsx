@@ -33,6 +33,7 @@ jest.mock("next/navigation", () => ({
 const as = (role: OrgRole) => ({ ...makeSession({ account: "developer", role }), timeZone: "Asia/Karachi" });
 const LISTING = "00000000-0000-4000-8000-0000000000a1";
 
+const mineAsked: string[] = [];
 function mocks({ exportStatus = 202 } = {}) {
   const posted: Array<Record<string, unknown>> = [];
   const downloads: string[] = [];
@@ -43,7 +44,10 @@ function mocks({ exportStatus = 202 } = {}) {
     { id: "r4", report_type: "tax_advisory", status: "ready", file_url: "javascript:alert(1)", created_at: "2026-12-06T10:00:00Z", ready_at: null },
   ];
   server.use(
-    http.get(apiUrl("/reports/mine/"), () => HttpResponse.json(mine)),
+    http.get(apiUrl("/reports/mine/"), ({ request }) => {
+      mineAsked.push(new URL(request.url).searchParams.toString());
+      return HttpResponse.json(mine);
+    }),
     http.get(apiUrl("/reports/monthly/"), () =>
       HttpResponse.json([
         { id: "m1", organization: TEST_ORG_ID, period_start: "2026-11-01", period_end: "2026-11-30", status: "ready", pdf_url: "https://files.example/nov.pdf", created_at: "2026-12-01T00:10:00Z", ready_at: "2026-12-01T00:11:00Z" },
@@ -122,6 +126,8 @@ describe("Reports page", () => {
     expect(await within(monthly).findByText("November 2026")).toBeInTheDocument();
     expect(within(monthly).getByRole("link", { name: /Open PDF.*November 2026/ })).toHaveAttribute("href", "https://files.example/nov.pdf");
     expect(within(monthly).getAllByRole("link")).toHaveLength(1);
+    // Only those made in this organization (backend s51, FBG-142).
+    expect(mineAsked.at(-1)).toBe(`organization=${TEST_ORG_ID}`);
   });
 
   it("owners export leads with a status and days; the file downloads at once", async () => {
