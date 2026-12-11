@@ -1679,3 +1679,21 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 - **Continued again ("continue"):** FE‑FOUND‑025 **Completed** — funnel period, AI chats per period, export refusals by field and real days, moderation price period and size, narrative language, pending‑action question/summary/organization and live event, find listings backend reader (browser fallback), photos, coded reasons and kept listings for a lead (lead page card). KI‑FE‑149, 151, 156, 162, 166 fixed; 154, 163, 164 partly (left parts weren't in the backend's fixes). Found **FBG‑159** (impossible export day → 500; KI‑FE‑171). Verified: Jest 1138/1138, tsc, lint, build, api:check, smoke + a11y 1124/1128 then the 4 load timeouts re‑run 324/324, live round 2 15/17 (the 2 = FBG‑159).
 **Next session starts with:** FE‑ORG‑008 Agent profile & stats, then FE‑CRM‑018.
+
+## Session 65 — 2026‑12‑11 — FE‑ORG‑008 Agent profile & stats (SCR‑ORG‑085)
+
+- **Objective:** continue from the tracker: FE‑ORG‑008.
+- **Starting state:** branch `development` @ `3bc14e4`, clean (the owner committed all of session 64). Backend `f07cff4`, clean, unchanged.
+- **Completed:** FE‑ORG‑008 (see IMPLEMENTATION_LOG). Tracker correction: Post‑MVP summary row (said 23 completed / 3 pending; FE‑FOUND‑025 was already done — 24 / 2 before this session, 25 / 1 after).
+- **Files created:** `src/features/team-agent/{AgentPage.tsx,index.ts}`, `src/app/w/[orgId]/team/agents/[agentId]/page.tsx`, `src/__tests__/team-agent.test.tsx`, `tests/smoke/team-agent.spec.ts`.
+- **Files modified:** `src/features/analytics/PerformancePage.tsx` (exports), `src/features/routing/RoutingPage.tsx` (agent name links; `CapDialog`, `REASON_TONE` exported), `src/features/team/TeamPage.tsx` (agent name links), `src/app/organization/agents/[id]/page.tsx` (redirect; `useParams`), `src/messages/{en,ar,ur}.json` (`teamAgent`).
+- **Bugs fixed:** the legacy agent page read `params.id` synchronously (a promise in this Next version), so the id was never read; it now uses `useParams()` and redirects members.
+- **Tests:** TESTING_STATUS session 65. **Decisions:** FE‑ADR‑073 (figures from the performance report, not `agents/{id}/stats/`).
+- **Found:** FBG‑160 (P3, KI‑FE‑172), read in the backend code, not reproduced live.
+- **Problems:** none. Production server for the smoke run was started and ended by Playwright; no containers used.
+- **Not done:** live run against the backend; full smoke/a11y sweep and role suite (only the new and neighbouring specs).
+- **Then:** FE‑CRM‑018 checked against the backend before building: `leads/duplicates/` and `leads/merge/` are platform‑admin only (`PlatformOrgsRead`/`PlatformOrgsWrite`), so the workspace screen can't work — marked **Blocked**, FBG‑161 (P2) and KI‑FE‑173 recorded. No code written for it.
+- **Stopped at:** FE‑ORG‑008 complete; FE‑CRM‑018 blocked; nothing half‑built. Uncommitted: session 65 (owner commits).
+
+**Next session starts with:** the owner's answer on FBG‑161 (backend patch for organization duplicates/merge) — then FE‑CRM‑018; otherwise the unblocked QA work listed in DEVELOPMENT_STATUS "Exact next action".
+

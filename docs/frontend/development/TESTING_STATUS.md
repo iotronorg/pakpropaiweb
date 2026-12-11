@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 63; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑11 (session 65; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1271,3 +1271,15 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Smoke + a11y (production server) | **1124/1128**, then **324/324** | The 4 were 15 s skeleton timeouts at the same moment (about test 420; the machine was slow — a type check took 6 minutes then): `/admin/users` mobile, `/admin/fraud/blacklist` desktop, `/w/:org/settings` rtl, `/w/:org/analytics/funnel` rtl. Re‑run with the neighbouring routes, `--repeat-each=3`: 324 passed |
 | Live contract round 2 (isolated `fecheck-*` stack on `f07cff4`, read‑only, test data) | **15/17** + moderation facts | Funnel period (nested, 400 on a bad day); `reports/bot/` for a viewer (own organization, 30 days); export `not-a-day` → 400; search hits with image/slug/lister and one code per reason; `search/parse/` answers (503 `ai.*`, no model there); kept listings 201/200/list/204/unknown; contacts tags; narrative `lang=fr` → 400; pending‑action fields; moderation facts `price_type`, `size_value`, `size_unit`. **Failed (backend bug FBG‑159):** `2026-13-01` and `2026-02-31` → 500. Stack removed; backend tree unchanged |
 | Not covered | — | `search/parse/` 200 path and the narrative in Urdu/Arabic only with mocks (no model on the stack); the stopped banner and tag picker live; screen‑reader pass |
+
+### Session 65 — FE‑ORG‑008 Agent profile & stats
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Start‑of‑session check | `git status`, `git log` | Clean at `3bc14e4` (session 64 committed) | Nothing to re‑verify uncommitted |
+| Unit (new + neighbours) | `npx jest src/__tests__/{team-agent,routing,team,analytics-performance}.test.tsx` | ✔ 52/52 | `team-agent` new (8): figures for this agent only + axe, pause, own limit, CRM operator read‑only without figures, outside freelancer, not found (unknown and bad id), agent/viewer refused, figures 403. The `team` suite's unhandled `auth/me/` warning comes from its ownership‑transfer test refreshing the session (was there before) |
+| Unit (all) | `npx jest` | ✔ **1146/1146** (99 suites) | |
+| Type check / lint / `api:check` / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check`, `npm run build` | Pass / pass (0 warnings) / pass (985 files) / pass (route `/w/[orgId]/team/agents/[agentId]`) | |
+| Smoke + a11y (production server) | `E2E_SERVER=start npx playwright test tests/smoke/team-agent.spec.ts tests/smoke/workspace.spec.ts tests/smoke/analytics.spec.ts` | ✔ **54/54** (desktop, mobile‑375, RTL) | New `team-agent.spec.ts`: Routing → agent page, figures, pause, no horizontal scroll, axe after each test; unknown agent. First run 4/6: the spec's heading lookup also matched the sr‑only "Figures for the period" — made exact |
+| Not covered | — | — | Not run against the live backend (the endpoints are those of Routing, Team and Performance, already verified live); full smoke/a11y sweep and role suite not re‑run (new route not added to `tests/a11y/routes.spec.ts`; axe runs in its smoke); Arabic/Urdu wording not read by a native speaker; screen‑reader pass |
+

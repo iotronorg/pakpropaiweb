@@ -529,3 +529,13 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Decision:** `features/inbox/copilot.ts` opens a plain socket for the life of the panel, with the manager's address and back‑off helpers, and gives up after four connections in a row that fail or don't last ten seconds (a refusal looks like any failure). It reads replies and listings only.
 - **Alternatives:** options on the manager for a silent server (complicates every other user of it); the legacy `useCopilotStream` (kept for the legacy page; never gives up, no states).
 - **Modules:** `src/features/inbox/{copilot.ts,CopilotPanel.tsx,Reply.tsx}`
+
+## FE‑ADR‑073 · One agent's figures come from the performance report, not `agents/{id}/stats/`
+
+- **Date:** 2026‑12‑11 (session 65, FE‑ORG‑008)
+- **Context:** SCR‑ORG‑085 and the API map name `agents/{id}/stats/` for the agent page. In the backend that endpoint lets only owners/org admins (by `User.role`) and the agent see it, and counts the agent's leads in every organization (FBG‑160). `reports/agent-performance/?agent=` is membership‑scoped, counts only this organization and is already behind the Performance page.
+- **Decision:** the agent page shows the performance report for one agent over a chosen period (the Performance page's period control, tiles and trend, exported from `features/analytics/PerformancePage.tsx`), and the routing row plus membership for the rest. The legacy page keeps its endpoint until it is retired.
+- **Alternatives:** `agents/{id}/stats/` (refused for team/sales managers, figures from other organizations); waiting for FBG‑160 (blocks a P1 screen for a P3 gap).
+- **Consequences:** no all‑time totals, platform rating or "closed deals" for another agent on the page; figures follow the period in the address, like Performance. A CRM operator (routing yes, reports no) sees the page without figures.
+- **Modules:** `src/features/team-agent/AgentPage.tsx`, `src/features/analytics/PerformancePage.tsx`, `src/features/routing/RoutingPage.tsx`
+

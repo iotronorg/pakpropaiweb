@@ -75,7 +75,7 @@
 | Agents (team) | SCR‑ORG‑090/085 | `agents/team/`, `agents/team/{agent_id}/` | GET/POST/DELETE | org agents | Ready | — |
 | Agent profile (me) | SCR‑ORG‑005 | `agents/me/`, `agents/me/availability/` (`agents/freelance-profile/` not used — FBG‑158) | GET/PATCH | profile fields (JSON), `profile_photo` (multipart; JSON `null` removes); licence format per market (`error_info.fields.license_number`); org‑set fields ignored (FBG‑079 closed); no `languages`/`years_experience` (FBG‑157) | **Used** (FE‑ORG‑007, s64; live contract 20/20) | FBG‑157, FBG‑158 |
 | Available agents | SCR‑ORG‑013 | `agents/available/` | GET | agents with load | Ready | — |
-| Agent stats / leaderboard | SCR‑ORG‑085/080 | `agents/{id}/stats/`, `agents/leaderboard/` | GET | — | Ready | — |
+| Agent stats / leaderboard | SCR‑ORG‑085/080 | SCR‑ORG‑085 uses `reports/agent-performance/?agent=` + `leads/assignment/team/` + `organizations/me/members/` (s65, FE‑ADR‑073); `agents/{id}/stats/` only on the legacy page (FBG‑160); `agents/leaderboard/` not used (Performance uses `reports/leaderboard/`) | GET | — | Ready | FBG‑160 |
 | Admin: agents | SCR‑ADM‑008/009 | `agents/`, `agents/{id}/`, `…/approve/`, `…/reject/`, `agents/verify-companies-house/` + `agents/{id}/stats/` | GET/POST | `status` as request param (FBG‑105) | **Used s38** — list, detail, stats, approve, reject; not PATCH/DELETE or Companies House | FBG‑108 |
 
 ## 4. Leads, pipeline, tasks, offers, contacts, assignment

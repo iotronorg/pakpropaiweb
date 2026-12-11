@@ -8250,5 +8250,49 @@
     "upToDate": "All changes saved",
     "discard": "Discard",
     "save": "Save changes"
+  },
+  "teamAgent": {
+    "back": "Team",
+    "memberSince": "Member since {date}",
+    "noMembership": "Not a member of this organization: a freelancer working with you.",
+    "noAccess": {
+      "title": "You can't open agents' pages",
+      "body": "Owners, admins, managers and CRM operators see an agent's routing and figures."
+    },
+    "notFound": {
+      "title": "Agent not found",
+      "body": "This agent isn't one of the organization's agents, or the link is wrong."
+    },
+    "leads": {
+      "title": "Leads",
+      "open": "Their leads"
+    },
+    "routing": {
+      "title": "Routing",
+      "body": "Whether new leads go to them, and how many they may have open.",
+      "limit": "Lead limit",
+      "ownLimit": "Own limit: {n}",
+      "teamLimit": "Team limit: {n}",
+      "noLimit": "No limit",
+      "accepts": "New leads",
+      "yes": "Accepted",
+      "pausedNow": "Paused",
+      "readOnly": "Owners, admins and team managers change routing."
+    },
+    "matching": {
+      "title": "Matching",
+      "body": "What new leads are matched on.",
+      "edit": "Edit matching"
+    },
+    "figures": {
+      "title": "Figures",
+      "body": "Their replies, viewings and leads in this organization for the period.",
+      "onPerformance": "Compare on Performance",
+      "noAccess": "Your role doesn't include agents' figures.",
+      "none": {
+        "title": "No figures for this agent",
+        "body": "Figures are kept for the organization's own agents. A freelancer from outside has none here."
+      }
+    }
   }
 }

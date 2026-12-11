@@ -10,6 +10,7 @@
  * `routing.configure` (owner, org admin, team manager) edits.
  */
 import { Lock, Route } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -243,7 +244,7 @@ function RulesForm({ orgId, saved, canEdit }: { orgId: string; saved: RulesRespo
 
 /* ── Team ────────────────────────────────────────────────────────────────── */
 
-const REASON_TONE: Record<Exclude<BlockReason, null>, Tone> = { inactive: "neutral", paused: "warning", at_cap: "warning", unavailable: "info" };
+export const REASON_TONE: Record<Exclude<BlockReason, null>, Tone> = { inactive: "neutral", paused: "warning", at_cap: "warning", unavailable: "info" };
 
 function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: boolean; onlyAvailable: boolean }) {
   const t = useTranslations("routing.team");
@@ -294,7 +295,9 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditPr
     <li className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-default">
-          <bdi>{a.name}</bdi>
+          <Link href={`/w/${orgId}/team/agents/${encodeURIComponent(a.agent_id)}`} className="text-brand-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+            <bdi>{a.name}</bdi>
+          </Link>
           {a.employment_type === "freelance" && <StatusBadge tone="neutral" label={t("freelance")} />}
           {reason ? <StatusBadge tone={REASON_TONE[reason]} label={t(`reasons.${reason}`)} /> : <StatusBadge tone="success" label={t("receives")} />}
         </p>
@@ -338,7 +341,8 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditPr
   );
 }
 
-function CapDialog({ orgId, agent, onClose }: { orgId: string; agent: TeamAgent; onClose: () => void }) {
+/** Shared with the agent page (FE-ORG-008). */
+export function CapDialog({ orgId, agent, onClose }: { orgId: string; agent: TeamAgent; onClose: () => void }) {
   const t = useTranslations("routing.team");
   const toast = useToast();
   const update = useUpdateAgentRouting(orgId);

@@ -144,7 +144,7 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
   );
 }
 
-function PerfError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function PerfError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const t = useTranslations("analytics");
   const status = toApiError(error).status;
   if (status === 403) return <EmptyState icon={<Lock />} title={t("refused.title")} description={t("refused.body")} />;
@@ -152,7 +152,7 @@ function PerfError({ error, onRetry }: { error: unknown; onRetry: () => void }) 
   return <ErrorState error={error} onRetry={onRetry} />;
 }
 
-function TilesSkeleton() {
+export function TilesSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {Array.from({ length: 8 }, (_, i) => <StatTile key={i} label="" value="" loading />)}
@@ -164,7 +164,7 @@ function TilesSkeleton() {
 
 type Kind = "relative" | "points";
 
-function Kpis({ now, before, comparison, comparing }: { now: PerfFigures; before?: PerfFigures; comparison: string; comparing: boolean }) {
+export function Kpis({ now, before, comparison, comparing }: { now: PerfFigures; before?: PerfFigures; comparison: string; comparing: boolean }) {
   const t = useTranslations("analytics.kpi");
   const ta = useTranslations("analytics");
   const f = useFigures();
@@ -265,7 +265,7 @@ function AgentTable({ rows, loading, failed, onOpen }: { rows?: PerfRow[]; loadi
 /* ── trends ───────────────────────────────────────────────────────────────── */
 
 /** The chosen period's trend from the performance report's `series` (FBG-135). */
-function PeriodTrend({ perf, interval }: { perf: UseQueryResult<PerformanceReport>; interval: Interval }) {
+export function PeriodTrend({ perf, interval }: { perf: UseQueryResult<PerformanceReport>; interval: Interval }) {
   const t = useTranslations("analytics.trend");
   const search = useSearchParams();
   const setParams = useSetParams();

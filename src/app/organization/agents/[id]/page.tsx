@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useParams } from "next/navigation";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useQuery } from "@tanstack/react-query";
 import { getAgentStats } from "@/lib/api";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -24,13 +26,9 @@ import {
   Star,
 } from "lucide-react";
 
-export default function OrgAgentDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+function OrgAgentDetailPage({ id }: { id: string }) {
   const [period, setPeriod] = useState<Period>("weekly");
-  const agentId = parseInt(params.id, 10);
+  const agentId = parseInt(id, 10);
 
   const { data: stats, isLoading, isError } = useQuery({
     queryKey: ["agent-stats", agentId, period],
@@ -204,5 +202,15 @@ export default function OrgAgentDetailPage({
         </Link>
       </div>
     </div>
+  );
+}
+
+/** FE-ORG-008: the /w agent page (SCR-ORG-085) replaces this one for members of an organization. */
+export default function OrgAgentDetailRoute() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/team/agents/${encodeURIComponent(id)}`}>
+      <OrgAgentDetailPage id={id} />
+    </LegacyRedirect>
   );
 }

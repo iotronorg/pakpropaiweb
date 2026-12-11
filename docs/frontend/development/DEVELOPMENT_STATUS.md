@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑11 · end of session 64 · branch `development` @ `f45c97e` (the owner committed sessions 62–63 and session 64 through the first FE‑FOUND‑025 round). Uncommitted: the rest of FE‑FOUND‑025 (funnel period, AI chats, export checks, moderation facts, narrative language, pending actions, find listings reader/photos/kept listings) and these docs. Backend `pakpropai` @ `f07cff4` (session 101 = backend session 51 committed; FBG‑136…156 closed; adopted in FE‑FOUND‑025; new backend bug FBG‑159).
+Last updated: 2026‑12‑11 · end of session 65 · branch `development` @ `3bc14e4` (the owner committed session 64 in full). Uncommitted: FE‑ORG‑008 (agent page) and these docs. Backend `pakpropai` @ `f07cff4`, unchanged (read only; new gap FBG‑160).
 
 ## Snapshot
 
@@ -20,13 +20,15 @@ Last updated: 2026‑12‑11 · end of session 64 · branch `development` @ `f45
 | **Phase 7b progress (Post‑MVP)** | 7 of 8 Completed (FE‑ADMIN‑013…017 — s48; FE‑ADMIN‑019 — s49; FE‑ADMIN‑020 — s49–s50). FE‑ADMIN‑018 **Blocked** on backend invoice APIs (FBG‑040, owner decision s50). Not counted in the MVP figure |
 | **Phase 6 progress (Post‑MVP)** | 6 of 7 (FE‑ANL‑002 s51; FE‑ANL‑008 s52; FE‑ANL‑003 s53; FE‑ANL‑004 and FE‑ANL‑006 s54; FE‑ANL‑005 s55). FE‑ANL‑007 is built and tested (s56) but **Blocked** on the Arabic sign‑off. Not counted in the MVP figure |
 | **Phase 5 progress (Post‑MVP)** | **6 of 6 Completed** (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59; FE‑AI‑005 s60; FE‑AI‑006 and FE‑AI‑007 s61). Not counted in the MVP figure |
-| **Post‑MVP screens from the inventory** | FE‑CRM‑015…017 and FE‑ORG‑007 Completed (s62–s64); FE‑ORG‑008, FE‑CRM‑018 Pending. Post‑MVP leaf tasks: 23 of 28 Completed, 2 Blocked, 3 Pending (DEVELOPMENT_TASKS summary, recounted s64). Not counted in the MVP figure |
+| **Post‑MVP screens from the inventory** | FE‑CRM‑015…017, FE‑ORG‑007 and FE‑ORG‑008 Completed (s62–s65); FE‑CRM‑018 **Blocked** (FBG‑161: duplicates/merge are platform‑admin only). Post‑MVP leaf tasks: 25 of 28 Completed, 3 Blocked, 0 Pending (DEVELOPMENT_TASKS summary, recounted s65 from the rows). Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 64: FE‑ORG‑007 My agent profile (`/w/[orgId]/profile`, profile‑menu item, legacy `/agent/profile` redirect). Verified: Jest 1118/1118 (98 suites), tsc, lint, build, api:check, full smoke + a11y on the production server (1124/1128 before the last fixes; the failed ones re‑run green, agent‑profile smoke 48/48 under load), live contract 20/20 on an isolated backend (`6b40a04` snapshot). Sessions 62–63 re‑checked at start (tsc, their tests 33/33) |
-| **Current task** | **FE‑ORG‑008** Agent profile & stats — next. FE‑FOUND‑025 Completed (s64). FE‑ANL‑007 Blocked (Arabic reviewer); FE‑ADMIN‑018 Blocked (FBG‑040); FE‑QA‑005/006 need the owner |
-| **Current module** | Workspace screens from the inventory (FE‑ORG‑008, then FE‑CRM‑018). Post‑MVP leaf tasks 24 of 28 Completed. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
+| **Last completed task** | Session 65: FE‑ORG‑008 Agent profile & stats (`/w/[orgId]/team/agents/[agentId]`, linked from Routing and Team; legacy `/organization/agents/[id]` redirects). Verified: Jest 1146/1146 (99 suites), tsc, lint, build, api:check, smoke `team-agent` + `workspace` + `analytics` 54/54 on the production server (desktop, 375, RTL, axe). Not run live against the backend (endpoints already verified live in s52/s14/s11 screens) |
+| **Current task** | None ready for Claude without the owner. Blocked: FE‑CRM‑018 (FBG‑161, backend change needs approval), FE‑ANL‑007 (Arabic reviewer), FE‑ADMIN‑018 (FBG‑040). FE‑QA‑005/006 need the owner |
+| **Current module** | Workspace screens from the inventory: all built except FE‑CRM‑018 (blocked). Post‑MVP leaf tasks 25 of 28 Completed, 3 Blocked. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
+
+- Agent profile & stats (s65, FE‑ORG‑008): owners, admins, managers and CRM operators open an agent from Routing or Team: whether routing gives them new leads and why not, availability, role and member since, their limit and pause, what they are matched on (managers change these there, as on Routing), open leads with a link to their leads, and their figures for a period with the trend (report readers). Outside freelancers: no membership, no figures — said. Legacy `/organization/agents/[id]` leads there. In en/ar/ur, phones and RTL. Not checked live against the backend this session (same endpoints as Routing, Team, Performance).
 
 - My agent profile (s64, FE‑ORG‑007): anyone with an agent profile opens it from the profile menu: photo, name, title, company, WhatsApp, email, bio, cities and areas, specializations and their licence (the market's, BRN in the UAE), saved together; the status for new leads at once; what the organization set is shown, not editable. Legacy `/agent/profile` leads there. In en/ar/ur, phones and RTL. Verified live (API contract). Languages and years of experience wait for FBG‑157.
 
@@ -193,7 +195,8 @@ None.
 
 ## Exact next action
 
-1. **Owner:** review and commit the rest of session 64 (FE‑FOUND‑025 round 2); appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare`, `listings.investment`, `pendingActions`, `inbox.copilot`, `contacts`, `offers` and `agentProfile` messages to it). Backend team (when convenient): FBG‑157, FBG‑158 (P3, agent profile).
-2. **Next for Claude — FE‑ORG‑008** Agent profile & stats (SCR‑ORG‑085, `/w/[orgId]/team/agents/[agentId]`, replaces legacy `/organization/agents/[id]`), then FE‑CRM‑018 Duplicates in the workspace. FE‑FOUND‑025 is done; what stayed outside the backend's fixes is in KI‑FE‑154 (UTC cost days), 163 (sandbox listings, type filter), 164 (public link) and KI‑FE‑171 (FBG‑159).
-3. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Open backend gaps: FBG‑157, FBG‑158, FBG‑159 (P3) and the Future items (003, 019, 029, 031–033); FBG‑152 partly.
-4. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.
+1. **Owner:** review and commit session 65 (FE‑ORG‑008); appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (add the `listingSearch`, `listingCompare`, `listings.investment`, `pendingActions`, `inbox.copilot`, `contacts`, `offers`, `agentProfile` and `teamAgent` messages to it). Backend team (when convenient): FBG‑157, FBG‑158, FBG‑159, FBG‑160 (P3).
+2. **Owner decision needed — FE‑CRM‑018** Duplicates in the workspace is **Blocked**: `leads/duplicates/` and `leads/merge/` are platform‑admin only (FBG‑161). Either approve a backend patch (membership‑scoped duplicates and merge for `leads.merge` roles, same organization, 409 and audit kept) or drop the screen / the `leads.merge` capability for organizations. Once approved: build it reusing the console's grouping and merge confirmation (FE‑ADMIN‑019), gate on `leads.merge`, link from the leads list.
+3. **Next for Claude without the owner:** no Pending task is left in the tracker. Useful unblocked work: a full smoke + a11y sweep and the role suite (not re‑run since s64), adding `/w/:org/team/agents/:id` to `tests/a11y/routes.spec.ts`, or retiring legacy pages already replaced (`/organization/agents` list → Performance) — ask the owner which.
+4. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Open backend gaps: FBG‑157…160 (P3), FBG‑161 (P2) and the Future items (003, 019, 029, 031–033); FBG‑152 partly.
+5. Owner before launch: lawyer review and the facts listed in KI‑FE‑097.

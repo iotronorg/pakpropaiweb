@@ -11,6 +11,7 @@
  * stay on the legacy page for now (no /w screen or org capability in the spec — KI-FE-085).
  */
 import { Crown, ExternalLink, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -29,7 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { errorMessage, toApiError } from "@/lib/api/errors";
 import { formatDate, formatPhone, type AppLocale } from "@/lib/format";
-import { useCapabilities } from "@/lib/permissions/react";
+import { useCan, useCapabilities } from "@/lib/permissions/react";
 import type { OrgRole } from "@/lib/session/types";
 import { useSession } from "@/lib/session/use-session";
 import { roleHomePath } from "@/lib/utils";
@@ -149,6 +150,17 @@ export function TeamPage({ orgId }: { orgId: string }) {
 
 /* ── Members ─────────────────────────────────────────────────────────────── */
 
+/** An agent's name opens their page (FE-ORG-008) for those who see routing; others see the name. */
+function MemberName({ orgId, member, name }: { orgId: string; member: Member; name: string }) {
+  const canOpen = useCan("routing.view");
+  if (!canOpen || member.agent_id == null) return <bdi>{name}</bdi>;
+  return (
+    <Link href={`/w/${orgId}/team/agents/${member.agent_id}`} className="text-brand-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+      <bdi>{name}</bdi>
+    </Link>
+  );
+}
+
 function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }) {
   const t = useTranslations("teamPage");
   const tRole = useTranslations("workspace.orgRole");
@@ -209,7 +221,7 @@ function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }
                   <tr key={m.id}>
                     <td className="px-4 py-3 font-medium text-default">
                       <span className="inline-flex flex-wrap items-center gap-2">
-                        <bdi>{name(m)}</bdi>
+                        <MemberName orgId={orgId} member={m} name={name(m)} />
                         {m.user_id === actor.selfId && <StatusBadge tone="neutral" label={t("you")} />}
                       </span>
                     </td>
@@ -244,7 +256,7 @@ function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }
                   <div className="flex items-start gap-3 p-3">
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="flex flex-wrap items-center gap-2 font-medium text-default">
-                        <bdi>{name(m)}</bdi>
+                        <MemberName orgId={orgId} member={m} name={name(m)} />
                         {m.user_id === actor.selfId && <StatusBadge tone="neutral" label={t("you")} />}
                       </p>
                       <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
