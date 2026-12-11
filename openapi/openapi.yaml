@@ -2748,7 +2748,10 @@ paths:
   /api/v1/billing/checkout/:
     post:
       operationId: billing_checkout_create
-      description: Organization owners only.
+      description: 'Organization owners and org admins (FBG-170). Stripe returns to
+        `/w/{org}/billing/success?plan=` (cancel: `/w/{org}/billing`). Codes: `billing.forbidden`
+        403, `billing.invalid_plan`, `billing.not_configured`, `billing.origin_not_allowed`
+        400, `billing.provider_error` 502.'
       tags:
       - billing
       requestBody:
@@ -2777,15 +2780,15 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
-        '404':
-          description: Refused; `detail` and `error_info` (ADR-017)
         '502':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/billing/invoices/:
     get:
       operationId: billing_invoices_retrieve
-      description: The 20 most recent Stripe invoices; empty without a Stripe subscription.
-        Amounts in minor units.
+      description: 'Plan payments, newest first: manual (PK) payments recorded by
+        staff and the 20 most recent Stripe invoices. Amounts in minor units. Owners
+        and org admins (`billing.forbidden` 403 for others); `billing.provider_error`
+        502 when Stripe fails.'
       tags:
       - billing
       security:
@@ -2798,6 +2801,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/BillingInvoices'
           description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '502':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/billing/payment-settings/:
     get:
       operationId: billing_payment_settings_retrieve
@@ -2867,7 +2874,9 @@ paths:
   /api/v1/billing/portal/:
     post:
       operationId: billing_portal_create
-      description: A Stripe customer-portal session for the organization's subscription.
+      description: 'A Stripe customer-portal session for the organization''s subscription;
+        returns to `/w/{org}/billing`. Owners and org admins. Codes: `billing.forbidden`
+        403, `billing.no_subscription` 400, `billing.provider_error` 502.'
       tags:
       - billing
       security:
@@ -2881,6 +2890,10 @@ paths:
                 $ref: '#/components/schemas/BillingPortal'
           description: ''
         '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '502':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/billing/usage/:
     get:
@@ -17325,10 +17338,24 @@ components:
       properties:
         id:
           type: string
+        source:
+          allOf:
+          - $ref: '#/components/schemas/BillingInvoiceSourceEnum'
+          description: |-
+            `manual`: a payment recorded by staff (PK invoice); `stripe`: a Stripe invoice
+
+            * `manual` - manual
+            * `stripe` - stripe
         number:
           type:
           - string
           - 'null'
+          description: Stripe number, or the payment reference
+        plan:
+          type:
+          - string
+          - 'null'
+          description: Manual payments only
         amount_due:
           type: integer
         amount_paid:
@@ -17337,9 +17364,22 @@ components:
           type: string
         status:
           type: string
+          description: Stripe status; `paid` for manual payments
         created:
           type: integer
-          description: Unix time
+          description: Unix time (payment time for manual payments)
+        period_start:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Manual payments only
+        period_end:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Manual payments only
         hosted_invoice_url:
           type:
           - string
@@ -17359,7 +17399,19 @@ components:
       - id
       - invoice_pdf
       - number
+      - period_end
+      - period_start
+      - plan
+      - source
       - status
+    BillingInvoiceSourceEnum:
+      enum:
+      - manual
+      - stripe
+      type: string
+      description: |-
+        * `manual` - manual
+        * `stripe` - stripe
     BillingInvoices:
       type: object
       properties:

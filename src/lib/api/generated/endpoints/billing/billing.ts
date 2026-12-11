@@ -72,7 +72,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
       options);
     }
   /**
- * Organization owners only.
+ * Organization owners and org admins (FBG-170). Stripe returns to `/w/{org}/billing/success?plan=` (cancel: `/w/{org}/billing`). Codes: `billing.forbidden` 403, `billing.invalid_plan`, `billing.not_configured`, `billing.origin_not_allowed` 400, `billing.provider_error` 502.
  */
 export const billingCheckoutCreate = (
     billingCheckoutRequestRequest: BodyType<BillingCheckoutRequestRequest>,
@@ -85,7 +85,7 @@ export const billingCheckoutCreate = (
       options);
     }
   /**
- * The 20 most recent Stripe invoices; empty without a Stripe subscription. Amounts in minor units.
+ * Plan payments, newest first: manual (PK) payments recorded by staff and the 20 most recent Stripe invoices. Amounts in minor units. Owners and org admins (`billing.forbidden` 403 for others); `billing.provider_error` 502 when Stripe fails.
  */
 export const billingInvoicesRetrieve = (
 
@@ -132,7 +132,7 @@ export const billingPlansRetrieve = (
       options);
     }
   /**
- * A Stripe customer-portal session for the organization's subscription.
+ * A Stripe customer-portal session for the organization's subscription; returns to `/w/{org}/billing`. Owners and org admins. Codes: `billing.forbidden` 403, `billing.no_subscription` 400, `billing.provider_error` 502.
  */
 export const billingPortalCreate = (
 

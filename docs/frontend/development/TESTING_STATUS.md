@@ -1370,3 +1370,14 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Playwright on `next dev` | `npx playwright test` | 1254 passed, 24 failed | All in `a11y/keyboard.spec.ts` (+1 RTL inbox‑thread): Next's dev‑tools portal takes a Tab stop. Same 24 fail with this session's changes stashed → KI‑FE‑177; all pass on `next start` |
 | Not covered | — | — | Live role suite not re‑run (no isolated stack this session) |
 
+
+## Session 71 — 2026‑12‑11 — FE‑BILL‑001…003; backend session 57 adopted (master session 3)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (993 files) | Snapshot from backend session 57 (`spectacular --validate --fail-on-warn`) |
+| Unit | `npx jest` | ✔ **1225/1225** (105 suites) | New `billing.test.tsx` (14, incl. axe on Billing and Invoices, Arabic render); nav tests updated: billing is built (`app-shell`, `migration`, `workspace-nav`) |
+| Build | `npm run build` | ✔ | New routes `/w/[orgId]/billing{,/invoices,/success}` |
+| Playwright (billing routes) | `E2E_SERVER=start npx playwright test tests/a11y/routes.spec.ts tests/security/csp.spec.ts -g billing` | ✔ 40/40 | axe, failing data, skip link × desktop / 375 / RTL |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1308 passed, 1 skipped, 0 failed** (7.6 min) | Includes the three new routes in the a11y and CSP sweeps |
+| Not run | live Stripe Checkout/portal; backend role suite | — | No Stripe test keys or prices (INT‑PRV‑001) |

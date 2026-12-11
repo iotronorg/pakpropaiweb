@@ -219,10 +219,11 @@
 
 | Feature | Screen | Endpoint | Method | Status | Backend work |
 |---|---|---|---|---|---|
-| Usage | SCR‑ORG‑110, SCR‑ORG‑003 | `billing/usage/` | GET | `{plan, limits, usage}`; owner/org admin only (403 others); no plan status/expiry in the answer | **Read for the plan name (s16) and Home limits (s24; counts wrong, FBG‑090)**; SCR‑ORG‑110 not built | — |
-| Checkout | SCR‑ORG‑110 | `billing/checkout/` | POST | Ready (Idempotency‑Key) | FBG‑010 (plan catalogue as data) |
-| Customer portal | SCR‑ORG‑110 | `billing/portal/` | POST | Ready | — |
-| Invoices | SCR‑ORG‑111 | `billing/invoices/` | GET | Ready | PK manual invoices (`ManualInvoice`) — verify they appear here (FBG‑040) |
+| Plan catalogue | SCR‑ORG‑110 | `billing/plans/` | GET | `{results: [{code, name, limits, prices: [{currency, amount or null, interval, stripe}], upgradeable, contact_sales}], current_plan}`; public | **Read by SCR‑ORG‑110 (s71)**: price in the org's market currency only; `amount: null` → "Price to be announced" | — |
+| Usage | SCR‑ORG‑110, SCR‑ORG‑003 | `billing/usage/` | GET | `{plan, limits, usage}`; owner/org admin only (403 others); no plan status/expiry in the answer | **Read by Home (s24) and SCR‑ORG‑110/112 (s71)**, one cache key | — |
+| Checkout | SCR‑ORG‑110 | `billing/checkout/` | POST | Owner/org admin by membership (backend s57, FBG‑170). `{checkout_url}` (Stripe; returns to `/w/{org}/billing/success?plan=`, cancel `/w/{org}/billing`) or `{checkout_url: null, manual: true, plan, amount or null, currency}` (PK invoice). 400 `billing.invalid_plan`/`not_configured`/`origin_not_allowed`, 403 `billing.forbidden`, 502 `billing.provider_error` | **Used (s71)** with one Idempotency‑Key per plan per visit | — |
+| Customer portal | SCR‑ORG‑110 | `billing/portal/` | POST | `{url}`, returns to `/w/{org}/billing`; 400 `billing.no_subscription`, 403, 502 `billing.provider_error` (s57) | **Used (s71)** | — |
+| Invoices | SCR‑ORG‑111 | `billing/invoices/` | GET | `{invoices: [{id, source: manual or stripe, number, plan, amount_due, amount_paid (minor units), currency, status, created, period_start, period_end, hosted_invoice_url, invoice_pdf}]}` newest first; manual (PK) payments + 20 newest Stripe invoices; not paged; 403, 502 (s57) | **Used (s71)**, paged 20 on the client | — |
 | Org payment gateway settings | SCR‑ORG‑106 | `billing/payment-settings/` | GET/PATCH | Ready | — |
 | Webhooks | — | `billing/webhook/*`, `payments/webhook/*` | POST | n/a | Server‑to‑server only |
 

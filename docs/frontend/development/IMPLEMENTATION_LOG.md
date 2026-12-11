@@ -893,3 +893,10 @@ Meaningful implementation changes, newest last.
 - **Found:** FBG‑170 (billing endpoints not ready for `/w`), registered.
 - **Verification:** TESTING_STATUS session 70.
 
+
+### 2026‑12‑11 · FE‑BILL‑001…003 · Billing in the workspace (session 71)
+- **Why:** the master audit (UG‑008) found the P1 billing screens SCR‑ORG‑110…112 missing from `/w`; backend session 57 (FBG‑170) made the endpoints fit.
+- **Details:** `/w/[orgId]/billing` — current plan and usage meters; plan cards with catalogue prices in the market currency only ("Price to be announced" otherwise); plans above the current one can be chosen (one Idempotency‑Key per plan per visit); Stripe markets go to Checkout, PK is told an invoice follows; "Manage subscription" opens the Stripe portal; `billing.*` refusals in the reader's language. `/billing/invoices` — manual and Stripe payments, 20 a page. `/billing/success` — re‑reads the plan every 3 s for up to a minute until the webhook applied it. Nav item built; legacy `/organization/billing/{invoices,success}` redirect (success keeps `?plan=`).
+- **API:** backend session 57 schema (`BillingInvoice.source/plan/period_start/period_end`); snapshot and client regenerated (993 files).
+- **Files:** new `src/features/billing/{billing-api.ts,BillingPages.tsx,index.ts}`, `src/app/w/[orgId]/billing/{page,invoices/page,success/page}.tsx`, `src/__tests__/billing.test.tsx`; modified `src/components/layout/workspace/nav.ts`, `src/app/organization/billing/{invoices,success}/page.tsx`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, generated billing client, `src/__tests__/{app-shell,migration}.test.tsx`, `workspace-nav.test.ts`, `tests/support/{routes,api}.ts`.
+- **Verification:** TESTING_STATUS session 71.

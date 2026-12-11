@@ -94,7 +94,7 @@ describe("nav helpers", () => {
 
   it("hides planned screens unless requested", () => {
     const caps = capabilitiesFor(makeSession({ role: "owner" }), { orgId: TEST_ORG_ID });
-    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings"]);
+    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings", "billing"]);
   });
 
   it("builds hrefs and active state", () => {

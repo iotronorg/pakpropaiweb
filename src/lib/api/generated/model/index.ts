@@ -166,6 +166,7 @@ export * from './billingCheckout';
 export * from './billingCheckoutRequestRequest';
 export * from './billingInvoice';
 export * from './billingInvoices';
+export * from './billingInvoiceSourceEnum';
 export * from './billingMeterAgents';
 export * from './billingMeterInventory';
 export * from './billingMeterWaTokens';

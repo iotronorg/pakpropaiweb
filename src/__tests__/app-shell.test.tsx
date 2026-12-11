@@ -79,14 +79,15 @@ function asRole(role: OrgRole, extra: Partial<Session> = {}): Session {
 }
 
 describe("AppShell sidebar", () => {
-  it("marks the current page; unbuilt screens link to the legacy page or show disabled (development)", () => {
+  it("marks the current page; every item links into the workspace", () => {
     renderShell(asRole("owner"));
     const nav = within(sidebar());
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}`);
-    // Unbuilt items with a legacy page link there, marked "Old version" (FE-SHELL-002)…
-    expect(nav.getByRole("link", { name: /^Billing.*Old version$/ })).toHaveAttribute("href", "/organization/billing/invoices");
-    // Built screens link into the workspace (Routing: FE-CRM-006, Leads: FE-CRM-001, Analytics: FE-ANL-002, AI: FE-ANL-004).
+    // Built screens link into the workspace (Billing: FE-BILL-001, Routing: FE-CRM-006, Leads: FE-CRM-001, Analytics: FE-ANL-002, AI: FE-ANL-004).
+    // No item is left on a legacy page (FE-SHELL-002's "Old version" links are unused since Billing shipped).
+    expect(nav.getByRole("link", { name: "Billing" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/billing`);
+    expect(nav.queryByText(/Old version/)).not.toBeInTheDocument();
     expect(nav.getByRole("link", { name: "AI assistant" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/ai`);
     expect(nav.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/analytics`);
     expect(nav.getByRole("link", { name: "Leads" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads`);

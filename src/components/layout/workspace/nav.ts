@@ -85,7 +85,7 @@ export const ORG_NAV: readonly NavItem[] = [
   { key: "routing", segment: "routing", icon: Route, anyOf: ["routing.view", "routing.configure"], group: "organization", ready: true },
   { key: "ai", segment: "ai", icon: Bot, anyOf: ["ai.configure", "ai.usage_view"], group: "organization", ready: true },
   { key: "settings", segment: "settings", icon: Settings, anyOf: ["org.settings", "whatsapp.configure"], group: "organization", ready: true },
-  { key: "billing", segment: "billing", icon: CreditCard, anyOf: ["billing.manage"], group: "organization", ready: false, legacy: { developer: "/organization/billing/invoices" } },
+  { key: "billing", segment: "billing", icon: CreditCard, anyOf: ["billing.manage"], group: "organization", ready: true },
 ];
 
 export const NAV_GROUPS: readonly NavGroup[] = ["work", "insights", "organization"];

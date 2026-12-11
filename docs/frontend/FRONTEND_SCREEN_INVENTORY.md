@@ -203,9 +203,9 @@
 | SCR‑ORG‑106 | Payments (gateway) | `/w/[orgId]/settings/payments` | Org payment gateway settings | Gateway select, keys (write‑only) | Save | `billing/payment-settings/` | `billing.manage` | P3 | Ready | — |
 | SCR‑ORG‑107 | API keys | `/w/[orgId]/settings/api-keys` | Developer API keys | List, create (show once), revoke | Create, revoke | `external/keys/`, `…/{key_id}/` | `api_keys.manage` | P2 | Ready | — |
 | SCR‑ORG‑108 | Integrations | `/w/[orgId]/settings/integrations` (+`/[id]`) | Inventory feeds (partner‑gated) | Connection list, test, sync, logs, conflicts | Test, sync, resolve | `inventory/connections/*`, `inventory/conflicts/*` | `integrations.manage` | P3 | Ready (adapters disabled per connection) | `settings/integrations` |
-| SCR‑ORG‑110 | Billing | `/w/[orgId]/billing` | Plan and usage | Current plan, usage meters (seats, listings, AI conversations), upgrade CTA, manage billing (portal) | Checkout, portal | `billing/usage/`, `billing/checkout/`, `billing/portal/` | `billing.manage` | P1 | Partial (FBG‑010) | `PricingModal` |
-| SCR‑ORG‑111 | Invoices | `/w/[orgId]/billing/invoices` | Invoice history | Table, download | Download | `billing/invoices/` | `billing.manage` | P1 | Ready | `organization/billing/invoices` |
-| SCR‑ORG‑112 | Checkout result | `/w/[orgId]/billing/success` | After Stripe | Status, next steps | — | `billing/usage/` | `billing.manage` | P1 | Ready | `organization/billing/success` |
+| SCR‑ORG‑110 | Billing | `/w/[orgId]/billing` | Plan and usage | Current plan, usage meters (seats, listings, AI conversations), upgrade CTA, manage billing (portal) | Checkout, portal | `billing/usage/`, `billing/checkout/`, `billing/portal/` | `billing.manage` | P1 | Built (FE‑BILL‑001, s71) | `PricingModal` |
+| SCR‑ORG‑111 | Invoices | `/w/[orgId]/billing/invoices` | Invoice history | Table, download | Download | `billing/invoices/` | `billing.manage` | P1 | Built (FE‑BILL‑002, s71) | `organization/billing/invoices` (redirects) |
+| SCR‑ORG‑112 | Checkout result | `/w/[orgId]/billing/success` | After Stripe | Status, next steps | — | `billing/usage/` | `billing.manage` | P1 | Built (FE‑BILL‑003, s71) | `organization/billing/success` (redirects) |
 
 ### 4.10 Hidden (frozen) org screens
 

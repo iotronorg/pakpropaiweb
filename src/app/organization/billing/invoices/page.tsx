@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { getBillingInvoices, getBillingPortal } from "@/lib/api";
 import type { BillingInvoice } from "@/types";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 function fmtDate(unix: number) {
   return new Date(unix * 1000).toLocaleDateString("en-GB", {
@@ -22,7 +23,7 @@ const STATUS_STYLES: Record<string, string> = {
   uncollectible: "bg-red-50 text-red-600",
 };
 
-export default function InvoiceHistoryPage() {
+function InvoiceHistoryPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["billing-invoices"],
     queryFn:  getBillingInvoices,
@@ -121,5 +122,14 @@ export default function InvoiceHistoryPage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** FE-BILL-003: SCR-ORG-111 in the workspace replaces this page for members of an organization. */
+export default function InvoiceHistoryRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/billing/invoices`}>
+      <InvoiceHistoryPage />
+    </LegacyRedirect>
   );
 }

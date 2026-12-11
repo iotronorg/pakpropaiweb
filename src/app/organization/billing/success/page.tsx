@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 const PLAN_LABELS: Record<string, string> = {
   basic:        "Basic",
@@ -56,10 +57,24 @@ function BillingSuccessContent() {
   );
 }
 
+/**
+ * FE-BILL-003: Stripe now returns to /w/{org}/billing/success (backend FBG-170); a checkout started before the
+ * change still lands here and is sent on, keeping the plan.
+ */
+function LegacySuccessRedirect() {
+  const plan = useSearchParams().get("plan");
+  const query = plan ? `?plan=${encodeURIComponent(plan)}` : "";
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/billing/success${query}`}>
+      <BillingSuccessContent />
+    </LegacyRedirect>
+  );
+}
+
 export default function BillingSuccessPage() {
   return (
     <Suspense>
-      <BillingSuccessContent />
+      <LegacySuccessRedirect />
     </Suspense>
   );
 }

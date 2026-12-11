@@ -61,12 +61,11 @@ describe("login destination", () => {
 });
 
 describe("unbuilt /w items link to the legacy page for the account type", () => {
-  it("developer owner: Billing → /organization/*; Leads, Team, Routing, Settings, Analytics and AI are built", () => {
+  it("developer owner: every item is built in /w since Billing (FE-BILL-001); no legacy links left", () => {
     const caps = capabilitiesFor(makeSession({ account: "developer", role: "owner" }), { orgId: TEST_ORG_ID });
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
-    expect(Object.fromEntries(items.filter((i) => !i.ready).map((i) => [i.key, i.legacyHref]))).toEqual({
-      billing: "/organization/billing/invoices",
-    });
+    expect(items.filter((i) => !i.ready)).toEqual([]);
+    expect(items.find((i) => i.key === "billing")?.ready).toBe(true); // built in /w (FE-BILL-001)
     expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
     expect(items.find((i) => i.key === "analytics")?.ready).toBe(true); // built in /w (FE-ANL-002)
     expect(items.find((i) => i.key === "ai")?.ready).toBe(true); // built in /w (FE-ANL-004)

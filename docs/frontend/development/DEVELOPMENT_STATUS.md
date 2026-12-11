@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑11 · end of session 70 · branch `development` @ `01d9487` — the owner has committed **everything up to session 69** (reconciled 2026‑12‑11, PROD‑PM‑002). Uncommitted: session 70 (FE‑LEG‑001; backend session 56 schema). Backend `pakpropai` @ `a474dbc` (all up to session 55 committed) + uncommitted session 56 (KI‑145, KI‑146).
+Last updated: 2026‑12‑11 · end of session 71 · branch `development` @ `a9e4dd1` — the owner has committed **everything up to session 70**. Uncommitted: session 71 (FE‑BILL‑001…003; backend session 57 schema). Backend `pakpropai` @ `a040960` (all up to session 56 committed) + uncommitted session 57 (FBG‑170).
 
 ## Snapshot
 
@@ -22,8 +22,8 @@ Last updated: 2026‑12‑11 · end of session 70 · branch `development` @ `01d
 | **Phase 5 progress (Post‑MVP)** | **6 of 6 Completed** (FE‑AI‑002 s57; FE‑AI‑003 s58; FE‑AI‑004 s59; FE‑AI‑005 s60; FE‑AI‑006 and FE‑AI‑007 s61). Not counted in the MVP figure |
 | **Post‑MVP screens from the inventory** | All built: FE‑CRM‑015…018, FE‑ORG‑007, FE‑ORG‑008 (s62–s66). Post‑MVP leaf tasks: 35 of 36 Completed, 1 Blocked, 0 Pending. Not counted in the MVP figure |
 | **MVP progress** | **89 of 91** tracked MVP tasks Completed (98 %) — counted from the task rows: Phases 0–4, 7a and 8 plus the four P1 s48 and two P1 s49 adoption tasks (P2 adoption tasks FE‑FOUND‑023/024 not counted). Corrected s47: Phase 8 has 6 rows, not 9 (the figure was 88 of 94). Left: FE‑QA‑005 (deploy, owner's environment) and FE‑QA‑006 (screen‑reader pass, a person) |
-| **Last completed task** | Session 70: FE‑LEG‑001 (13 legacy pages redirect to `/w`; broken legacy actions removed, KI‑FE‑082, 175) and backend session 56 adopted. Verified: tsc, lint, build, api:check, Jest, migration suite 22/22, full Playwright on `next start` 1278 passed / 0 failed |
-| **Current task** | Next: FE‑BILL‑001…003 (SCR‑ORG‑110…112, P1 — found untracked by the master audit) after backend FBG‑170. Blocked: FE‑ANL‑007 (Arabic reviewer). FE‑QA‑005/006 need the owner |
+| **Last completed task** | Session 71: FE‑BILL‑001…003 (SCR‑ORG‑110 Billing, 111 Invoices, 112 Checkout result in `/w`; legacy billing pages redirect; backend session 57 adopted). Verified: tsc, lint, build, api:check, Jest 1225/1225, full Playwright on `next start` 1308 passed / 1 skipped / 0 failed. Session 70: FE‑LEG‑001 |
+| **Current task** | Next: FE‑CAMP‑001 (campaigns in `/w`, SCR‑ORG‑096…098, P2, master UG‑016). Blocked: FE‑ANL‑007 (Arabic reviewer). FE‑QA‑005/006 need the owner |
 | **Current module** | Workspace screens from the inventory: all built. Post‑MVP leaf tasks 35 of 36 Completed, 1 Blocked. Phase 8: FE‑QA‑005, ‑006 pending (owner/person) |
 
 ## Completed features (verified)
@@ -199,7 +199,7 @@ Last updated: 2026‑12‑11 · end of session 70 · branch `development` @ `01d
 ## Exact next action
 
 0. **Master tracker:** workspace `docs/project-management/` (MASTER_PROJECT_STATUS "Exact next action") now leads; this list covers the frontend only.
-1. **Next for Claude:** FE‑BILL‑001…003 once backend FBG‑170 is closed. **Owner:** review and commit session 70 with backend session 56 (the schema change ships with it). Earlier: sessions 66–69 (committed); deploy **backend sessions 53–55 together with them** (against an older backend a merge deletes tasks, offers and notes and the dialog no longer warns; a sent listing shows a hidden price and the dialog no longer warns). Appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (1279 texts).
+1. **Next for Claude:** FE‑CAMP‑001 (campaigns list/new/detail in `/w`; opt‑in audience only; explain 409 `whatsapp.not_configured`). **Owner:** review and commit session 71 with backend session 57 (the schema change ships with both). Live Stripe checkout needs Stripe test keys and prices on staging (INT‑PRV‑001). Appoint an Arabic reviewer for `docs/frontend/ARABIC_COPY_REVIEW.md` (now also the billing texts).
 2. **Next for Claude:** no task is Pending. Check `git log`/`git status` in the backend for new contracts to adopt; otherwise take the unblocked open issues in KNOWN_ISSUES: KI‑FE‑150 is accepted; KI‑FE‑096 (WebSockets after signing in again: open a chat, let the session end, sign in, check that live updates resume) is the first to check.
 3. **Done s70:** legacy pages a `/w` screen replaces now redirect (owner OK 2026‑12‑11). **Owner decision left:** KI‑FE‑085 (where agent applications belong).
 4. FE‑QA‑005 (P0, production deployment) needs the owner's hosting and backend env (FBG‑028). Open backend gaps: the Future items (003, 019, 029, 031–033); FBG‑152 partly. FBG‑169 closed and adopted (s69).

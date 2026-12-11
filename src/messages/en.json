@@ -8564,5 +8564,106 @@
       "gone": "One of these leads no longer exists. Close this and check the list.",
       "forbidden": "You can't merge leads in this organization."
     }
+  },
+  "billing": {
+    "title": "Billing",
+    "subtitle": "Your plan, what you use of it, and payments.",
+    "back": "Back to billing",
+    "invoicesLink": "Invoices",
+    "manage": "Manage subscription",
+    "manageFailed": "Couldn't open the subscription page",
+    "noAccess": {
+      "title": "Only owners and admins manage billing",
+      "body": "Ask an owner or admin of this organization to change the plan or see invoices."
+    },
+    "plans": {
+      "trial": "Trial",
+      "basic": "Basic",
+      "professional": "Professional",
+      "enterprise": "Enterprise"
+    },
+    "current": {
+      "title": "Current plan"
+    },
+    "meters": {
+      "agents": "Agents",
+      "inventory": "Listings",
+      "wa_tokens": "AI replies this month",
+      "of": "{used} of {limit}",
+      "unlimited": "{used} (no limit)",
+      "near": "Close to the limit",
+      "reached": "Limit reached"
+    },
+    "plansTitle": "Plans",
+    "currentBadge": "Current",
+    "free": "Free",
+    "priceTba": "Price to be announced",
+    "limits": {
+      "max_agents": "Agents",
+      "max_inventory": "Listings",
+      "monthly_wa_tokens": "AI replies a month",
+      "unlimited": "No limit"
+    },
+    "contactSales": "Larger teams: we agree terms with you before the plan starts.",
+    "choose": "Choose plan",
+    "chooseLabel": "Choose the {plan} plan",
+    "checkoutFailed": "Couldn't start the payment",
+    "downgradeNote": "To move to a smaller plan or cancel, use Manage subscription, or contact us if you pay by invoice.",
+    "invoice": {
+      "title": "{plan} plan requested",
+      "body": "We will send you an invoice. The plan starts as soon as your payment is recorded.",
+      "bodyAmount": "We will send you an invoice for {amount}. The plan starts as soon as your payment is recorded."
+    },
+    "errors": {
+      "forbidden": "Only owners and admins of this organization can manage billing.",
+      "invalid_plan": "This plan can't be chosen.",
+      "not_configured": "Online payment isn't set up for this plan yet. Please contact us.",
+      "origin_not_allowed": "Payments can't be started from this address.",
+      "no_subscription": "There is no card subscription to manage. Plans paid by invoice are changed by contacting us.",
+      "provider_error": "The payment provider didn't answer. Please try again in a moment."
+    },
+    "invoices": {
+      "title": "Invoices",
+      "subtitle": "Payments for your plan, newest first.",
+      "empty": {
+        "title": "No payments yet",
+        "body": "Payments for your plan will be listed here."
+      },
+      "cols": {
+        "date": "Date",
+        "number": "Number",
+        "description": "Description",
+        "amount": "Amount",
+        "status": "Status",
+        "download": "Document"
+      },
+      "manualLine": "{plan} plan, {from} – {to}",
+      "stripeLine": "Card subscription",
+      "status": {
+        "paid": "Paid",
+        "open": "Due",
+        "draft": "Draft",
+        "void": "Void",
+        "uncollectible": "Not collected"
+      },
+      "download": "Open",
+      "downloadLabel": "invoice {number}",
+      "noDocument": "Receipt by email"
+    },
+    "result": {
+      "title": "Payment",
+      "subtitle": "The result of your plan change.",
+      "active": {
+        "title": "You're on the {plan} plan",
+        "body": "Your new limits apply now."
+      },
+      "pending": {
+        "title": "Confirming your payment",
+        "body": "We're waiting for the payment provider to confirm the {plan} plan. This usually takes a few seconds.",
+        "later": "We haven't had the confirmation yet. Your plan changes as soon as it arrives; check the billing page in a few minutes."
+      },
+      "toBilling": "Go to billing",
+      "toHome": "Go to home"
+    }
   }
 }

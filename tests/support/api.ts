@@ -76,6 +76,15 @@ const DEFAULTS: Record<string, unknown> = {
   "reports/mine/": [],
   "reports/monthly/": [],
   "billing/usage/": { plan: "basic", limits: {}, usage: {} },
+  "billing/plans/": {
+    current_plan: "basic",
+    results: [
+      { code: "trial", name: "Trial", limits: { max_agents: 2 }, prices: [], upgradeable: false, contact_sales: false },
+      { code: "basic", name: "Basic", limits: { max_agents: 5 }, prices: [{ currency: "PKR", amount: 4999, interval: "month", stripe: false }], upgradeable: true, contact_sales: false },
+      { code: "professional", name: "Professional", limits: { max_agents: 20 }, prices: [], upgradeable: true, contact_sales: false },
+    ],
+  },
+  "billing/invoices/": { invoices: [] },
   "inbox/": EMPTY_CURSOR,
   "properties/mine/": [],
   "auth/csrf/": {},
