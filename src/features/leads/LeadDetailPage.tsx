@@ -35,6 +35,8 @@ import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { statusLabel } from "@/features/calendar/CalendarPage";
+import { basisPeriod, useOffers } from "@/features/offers/api";
+import { statusName as offerStatusName } from "@/features/offers/OfferSheet";
 import { Bubble, MessageLog, WhatsAppReply, oldestFirst, useLeadMessages } from "@/features/inbox";
 import {
   FACTOR_MAX,
@@ -55,7 +57,7 @@ import {
 } from "./api";
 import { NotesTimeline } from "./NotesTimeline";
 
-const TABS = ["overview", "conversation", "tasks", "viewings", "activity", "score"] as const;
+const TABS = ["overview", "conversation", "tasks", "viewings", "offers", "activity", "score"] as const;
 
 export function LeadDetailPage({ orgId, leadId }: { orgId: string; leadId: string }) {
   const t = useTranslations("lead");
@@ -119,6 +121,9 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
         </TabsContent>
         <TabsContent value="viewings" className="mt-4">
           <ViewingsTab orgId={orgId} leadId={lead.id} active={tab === "viewings"} />
+        </TabsContent>
+        <TabsContent value="offers" className="mt-4">
+          <OffersTab orgId={orgId} leadId={lead.id} active={tab === "offers"} />
         </TabsContent>
         <TabsContent value="activity" className="mt-4">
           <ActivityTab orgId={orgId} leadId={lead.id} active={tab === "activity"} />
@@ -534,6 +539,56 @@ function ViewingsTab({ orgId, leadId, active }: { orgId: string; leadId: string;
                     <span className="block truncate text-muted">{a.property_title ? <bdi>{a.property_title}</bdi> : tc("noListing")}</span>
                   </span>
                   <StatusBadge tone={statusTone("appointment", a.status)} label={statusLabel(tc, a.status)} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </TabBody>
+    </Card>
+  );
+}
+
+/** FE-CRM-017: this lead's offers; the register has the negotiation and the actions. */
+function OffersTab({ orgId, leadId, active }: { orgId: string; leadId: string; active: boolean }) {
+  const t = useTranslations("lead.offersTab");
+  const to = useTranslations("offers");
+  const locale = useLocale() as AppLocale;
+  const caps = useCapabilities();
+  const canSee = caps.has("offers.view_all");
+  const query = useOffers(orgId, { status: null, lead: leadId, page: 1 }, active && canSee);
+  if (!canSee) return <p className="text-sm text-muted">{t("noAccess")}</p>;
+  const register = `/w/${orgId}/offers?lead=${encodeURIComponent(leadId)}`;
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-default px-4 py-3">
+        <h2 className="text-sm font-semibold text-default">{t("title")}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Link href={register} className={buttonClasses("secondary", "sm")}>
+            {t("manage")}
+          </Link>
+          {caps.has("offers.manage") && (
+            <Link href={`${register}&new=1`} className={buttonClasses("primary", "sm")}>
+              {t("record")}
+            </Link>
+          )}
+        </div>
+      </div>
+      <TabBody query={query} empty={t("empty")}>
+        {(items) => (
+          <ul className="divide-y divide-default">
+            {items.map((o) => (
+              <li key={o.id}>
+                <Link href={`${register}&offer=${encodeURIComponent(o.id)}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-subtle">
+                  <span className="min-w-0">
+                    <span className="block font-medium tabular-nums text-default" dir="ltr">
+                      {formatMoney(o.amount, o.currency, { locale, period: basisPeriod(o.basis) })}
+                    </span>
+                    <span className="block truncate text-muted">
+                      {to(`party.${o.party === "client" ? "client" : "counterparty"}`)} · {o.property ? <bdi>{o.property_title || to("aListing")}</bdi> : to("noListing")}
+                    </span>
+                  </span>
+                  <StatusBadge tone={statusTone("offer", o.status)} label={offerStatusName(to, o.status)} />
                 </Link>
               </li>
             ))}

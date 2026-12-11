@@ -131,6 +131,11 @@ export function useLeadMessages(orgId: WorkspaceOrgId, leadId: string, enabled: 
   return useMessageLog(inboxKeys.leadMessages(orgId, leadId), enabled ? `/leads/${encodeURIComponent(leadId)}/messages/` : null);
 }
 
+/** Everything said with one person, over all their leads the caller sees (FE-CRM-016). Under "leads": see contacts/api. */
+export function useContactMessages(orgId: WorkspaceOrgId, userId: string, enabled: boolean) {
+  return useMessageLog(orgKey(orgId, "leads", "contacts", "messages", userId), enabled ? `/leads/contacts/${encodeURIComponent(userId)}/messages/` : null);
+}
+
 /** Oldest first, for display. */
 export const oldestFirst = (pages: MessagePage[] | undefined): Message[] => [...(pages?.flatMap((p) => p.results) ?? [])].reverse();
 

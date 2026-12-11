@@ -823,7 +823,9 @@
       "home": "Home",
       "inbox": "Inbox",
       "leads": "Leads",
+      "contacts": "Contacts",
       "pipeline": "Pipeline",
+      "offers": "Offers",
       "tasks": "Tasks",
       "calendar": "Calendar",
       "listings": "Listings",
@@ -851,7 +853,8 @@
       "account": "Account",
       "openDashboard": "Open current dashboard",
       "oldVersion": "Old version",
-      "accountSettings": "Account settings"
+      "accountSettings": "Account settings",
+      "agentProfile": "My agent profile"
     },
     "realtime": {
       "reconnecting": "Reconnecting",
@@ -2000,6 +2003,7 @@
       "conversation": "Conversation",
       "tasks": "Tasks",
       "viewings": "Viewings",
+      "offers": "Offers",
       "activity": "Activity",
       "score": "Score history"
     },
@@ -2093,6 +2097,13 @@
       "title": "Viewings",
       "empty": "No viewings with this lead.",
       "noAccess": "You can't see viewings."
+    },
+    "offersTab": {
+      "title": "Offers",
+      "manage": "Open in Offers",
+      "record": "Record offer",
+      "empty": "No offers on this lead.",
+      "noAccess": "You can't see offers."
     },
     "activity": {
       "title": "Activity",
@@ -2572,6 +2583,218 @@
       "compliance_erasure_failed": "Erasure request failed",
       "compliance_aml_blocked": "Deal blocked by the anti-money-laundering check",
       "ai_budget_alert": "AI budget alert"
+    }
+  },
+  "contacts": {
+    "title": "Contacts",
+    "subtitleOrg": "Everyone your organization has a lead from, once each.",
+    "subtitleOwn": "Everyone among your leads, once each.",
+    "tableCaption": "Contacts, newest lead first",
+    "search": "Search contacts",
+    "searchPlaceholder": "Name or phone number",
+    "clearTag": "Stop showing only “{tag}”",
+    "showTag": "Show everyone tagged “{tag}”",
+    "tagsOf": "Tags of {name}",
+    "moreTags": "+{count}",
+    "col": {
+      "person": "Person",
+      "leads": "Leads",
+      "tags": "Tags",
+      "lastLead": "Newest lead",
+      "lastContact": "Last contacted"
+    },
+    "leads": "{count, plural, one {# lead} other {# leads}}, {open} open",
+    "lastLead": "newest lead {when}",
+    "never": "Never",
+    "unnamed": "Unnamed contact",
+    "phoneWithheld": "Phone not shared",
+    "noPhone": "No phone",
+    "noAccess": {
+      "title": "You can't see contacts",
+      "body": "Ask an owner or admin of this organization for access."
+    },
+    "notFound": {
+      "title": "Contact not found",
+      "body": "They may have been removed, or none of their leads is yours."
+    },
+    "empty": {
+      "title": "No contacts yet",
+      "body": "People appear here when they become a lead.",
+      "bodyOwn": "People appear here when one of their leads is assigned to you.",
+      "filteredTitle": "Nobody matches",
+      "filteredBody": "Try another name, or at least 4 digits of the phone number.",
+      "clear": "Show everyone"
+    },
+    "back": "All contacts",
+    "ownName": "Calls themselves <b>{name}</b>",
+    "tabsLabel": "Contact sections",
+    "tabs": {
+      "leads": "Leads",
+      "messages": "Messages"
+    },
+    "messagesHint": "Everything said with this person. To reply, open one of their leads.",
+    "lead": {
+      "noIntent": "Lead",
+      "added": "Added {date}",
+      "contacted": "contacted {when}"
+    },
+    "edit": {
+      "open": "Edit name and tags",
+      "title": "Edit contact",
+      "body": "Only your organization sees this name and these tags.",
+      "name": "Name in your organization",
+      "nameHelp": "Leave empty to use their own name: <b>{name}</b>",
+      "tag": "New tag",
+      "tags": "Tags",
+      "add": "Add",
+      "remove": "Remove tag “{tag}”",
+      "tooMany": "A contact can have {max} tags at most. Remove one first.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Contact saved"
+    }
+  },
+  "offers": {
+    "title": "Offers",
+    "subtitleOrg": "Every offer and counter-offer on your organization's leads.",
+    "subtitleOwn": "Offers on the leads assigned to you.",
+    "new": "Record offer",
+    "tableCaption": "Offers, newest first",
+    "tabsLabel": "Offer status",
+    "tabs": {
+      "all": "All"
+    },
+    "status": {
+      "open": "Open",
+      "countered": "Countered",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "expired": "Expired"
+    },
+    "party": {
+      "client": "Client",
+      "counterparty": "Owner / landlord side"
+    },
+    "basis": {
+      "total": "Total",
+      "per_month": "Per month",
+      "per_year": "Per year"
+    },
+    "col": {
+      "amount": "Amount",
+      "lead": "Lead",
+      "listing": "Listing",
+      "party": "From",
+      "status": "Status",
+      "expires": "Expires",
+      "recorded": "Recorded"
+    },
+    "openNamed": "Open the offer of {amount}",
+    "aLead": "A lead",
+    "aListing": "A listing",
+    "noListing": "No listing",
+    "forLead": "Lead: {name}",
+    "clearLead": "Show offers on every lead",
+    "summary": {
+      "label": "Offers by status",
+      "open": "Open",
+      "countered": "Countered",
+      "accepted": "Accepted",
+      "closed": "Closed without a deal",
+      "closedHint": "Rejected, withdrawn or expired"
+    },
+    "empty": {
+      "title": "No offers yet",
+      "body": "Record an offer when a client or an owner names a price.",
+      "filteredTitle": "No offers here",
+      "filteredBody": "Try another status, or show every lead."
+    },
+    "noAccess": {
+      "title": "You can't see offers",
+      "body": "Ask an owner or admin of this organization for access."
+    },
+    "sheet": {
+      "title": "Offer negotiation",
+      "notFound": {
+        "title": "Offer not found",
+        "body": "It may be on a lead that isn't yours."
+      },
+      "closed": "This negotiation is closed. Record a new offer to start again.",
+      "chain": "{count, plural, one {# offer} other {# offers}} in this negotiation",
+      "first": "First offer",
+      "counter": "Counter-offer"
+    },
+    "recordedBy": "{when} by <b>{name}</b>",
+    "recordedAt": "{when}",
+    "expiresAt": "expires {when}",
+    "decidedAt": "{status} {when}",
+    "counter": "Counter",
+    "decide": {
+      "accepted": {
+        "action": "Accept",
+        "title": "Accept this offer?",
+        "body": "{amount} is recorded as accepted. Nothing is paid and the listing doesn't change; move the lead on when the deal closes.",
+        "done": "Offer accepted"
+      },
+      "rejected": {
+        "action": "Reject",
+        "title": "Reject this offer?",
+        "body": "{amount} is recorded as rejected. The negotiation ends.",
+        "done": "Offer rejected"
+      },
+      "withdrawn": {
+        "action": "Mark withdrawn",
+        "title": "Mark this offer withdrawn?",
+        "body": "Whoever made the offer of {amount} took it back. The negotiation ends.",
+        "done": "Offer marked withdrawn"
+      },
+      "cancel": "Keep it open",
+      "note": "Note (optional)",
+      "noteHelper": "Why — the team sees this with the offer."
+    },
+    "errors": {
+      "alreadyAccepted": "Another offer for this listing is already accepted on this lead.",
+      "notOpen": "This offer was decided or expired meanwhile. The negotiation now shows where it is."
+    },
+    "form": {
+      "newTitle": "Record an offer",
+      "counterTitle": "Record a counter-offer",
+      "answering": "Answering",
+      "lead": "Lead",
+      "party": "Offer from",
+      "partyCounter": "A counter-offer comes from the other side.",
+      "listing": "Listing",
+      "listingHelper": "Optional. Your organization's listings.",
+      "listingNone": "No listing",
+      "listingSearch": "Title or reference",
+      "listingNoMatch": "No listing matches.",
+      "listingEmpty": "No listings yet.",
+      "listingClear": "No listing",
+      "amount": "Amount",
+      "currency": "Currency",
+      "basis": "Basis",
+      "expires": "Expires (optional)",
+      "expiresHelper": "Within a year.",
+      "expiresHelperZone": "Within a year; time in {zone}.",
+      "conditions": "Conditions",
+      "conditionsHelper": "Optional, up to 1,000 characters.",
+      "conditionsPlaceholder": "e.g. 30% now, the rest on transfer",
+      "note": "Recording an offer moves the lead to the Offer stage if it's earlier. No money moves.",
+      "close": "Cancel",
+      "submit": "Record offer",
+      "submitCounter": "Record counter-offer",
+      "recorded": "Offer recorded",
+      "countered": "Counter-offer recorded",
+      "errors": {
+        "leadNeeded": "Choose the lead.",
+        "amountNeeded": "Enter a whole amount above zero.",
+        "amountTooBig": "That amount is too large.",
+        "timeNeeded": "Enter a date and time.",
+        "expiryRange": "Choose a time between now and a year ahead.",
+        "leadUnavailable": "This lead isn't available to you.",
+        "answered": "That offer was decided meanwhile; it can't be countered now."
+      }
     }
   },
   "leadList": {
@@ -7794,5 +8017,153 @@
       "review": "Review",
       "later": "Hide for now"
     }
+  },
+  "agentProfile": {
+    "title": "My agent profile",
+    "subtitle": "What clients and lead routing see about you. It is the same in every organization you work in.",
+    "none": {
+      "title": "No agent profile",
+      "body": "This account has no agent profile, so there is nothing to show here. Your name, password and notifications are in account settings."
+    },
+    "summary": {
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "featured": "Featured",
+      "paused": "Not receiving leads",
+      "pending": "Waiting for approval",
+      "rejected": "Application declined",
+      "organization": "Organization",
+      "independent": "Independent",
+      "employment": "Works as",
+      "since": "Agent since",
+      "employmentType": {
+        "internal": "Employee",
+        "freelance": "Freelance"
+      },
+      "pausedBody": "Your organization has paused you: new leads aren't sent to you until it turns you back on.",
+      "rejectedTitle": "Reason given",
+      "setByOrg": "Your organization or the platform sets these; you can't change them here.",
+      "hours": "Viewing hours",
+      "account": "Password and notifications"
+    },
+    "status": {
+      "title": "Status for new leads",
+      "body": "Saved at once. Leads are routed to agents who are available.",
+      "option": {
+        "available": "Available",
+        "availableBody": "Receive new leads",
+        "busy": "Busy",
+        "busyBody": "Others are tried first",
+        "offline": "Offline",
+        "offlineBody": "No new leads"
+      },
+      "saved": "Status: {status}",
+      "failed": "Couldn't change your status"
+    },
+    "photo": {
+      "title": "Photo",
+      "body": "Shown to clients next to your name.",
+      "alt": "Photo of {name}",
+      "upload": "Upload photo",
+      "replace": "Replace photo",
+      "remove": "Remove photo",
+      "cancel": "Cancel",
+      "help": "JPEG, PNG or WebP, up to 10 MB. Location data is removed from the file.",
+      "uploaded": "Photo saved",
+      "removed": "Photo removed",
+      "failed": "Couldn't save the photo",
+      "removeTitle": "Remove your photo?",
+      "removeBody": "Clients will see your initials instead.",
+      "problem": {
+        "type": "Choose a JPEG, PNG or WebP image.",
+        "size": "The image is larger than 10 MB."
+      }
+    },
+    "details": {
+      "title": "About you",
+      "body": "Your name, title and how clients reach you."
+    },
+    "name": {
+      "label": "Full name"
+    },
+    "designation": {
+      "label": "Title",
+      "help": "For example Senior property consultant."
+    },
+    "company": {
+      "label": "Company",
+      "help": "Leave empty to show your organization."
+    },
+    "phone": {
+      "label": "Phone",
+      "help": "The number your profile was made with. Your organization can change it."
+    },
+    "whatsapp": {
+      "label": "WhatsApp number",
+      "help": "Only if it differs from your phone. In international format, e.g. <ltr>+971501234567</ltr>."
+    },
+    "email": {
+      "label": "Email"
+    },
+    "bio": {
+      "label": "Bio",
+      "help": "Two to four sentences clients read about you."
+    },
+    "coverage": {
+      "title": "Where you work",
+      "body": "Leads are matched to agents by city and area."
+    },
+    "primaryCity": {
+      "label": "Main city",
+      "help": "Matched first."
+    },
+    "cities": {
+      "label": "Cities",
+      "help": "Every city you cover."
+    },
+    "areas": {
+      "label": "Areas and communities",
+      "help": "For example Dubai Marina or DHA Phase 5."
+    },
+    "places": {
+      "add": "Add",
+      "addTo": "Add to {list}",
+      "remove": "Remove {name}",
+      "tooMany": "At most {max}."
+    },
+    "specializations": {
+      "title": "Specializations",
+      "body": "The kinds of property you handle.",
+      "option": {
+        "residential_buy": "Residential sales",
+        "residential_rent": "Residential rentals",
+        "commercial": "Commercial",
+        "plots": "Plots and land",
+        "new_projects": "New projects and off-plan",
+        "luxury": "Luxury",
+        "industrial": "Industrial and warehouses"
+      }
+    },
+    "licence": {
+      "title": "Licence",
+      "label": "Licence or registration number",
+      "body": "Your own licence or registration number, if your market issues one.",
+      "bodyMarket": "Your {label}. Needed before listings with you as the agent can be published.",
+      "help": "For example {example}.",
+      "helpAny": "Checked for format where the market has one.",
+      "required": "Needed to publish"
+    },
+    "problem": {
+      "required": "Required.",
+      "tooLong": "At most {max} characters.",
+      "email": "Enter an email address like name@example.com.",
+      "phone": "Use the international format, e.g. <ltr>+971501234567</ltr>."
+    },
+    "failed": "Couldn't save your profile",
+    "saved": "Profile saved",
+    "unsaved": "You have unsaved changes",
+    "upToDate": "All changes saved",
+    "discard": "Discard",
+    "save": "Save changes"
   }
 }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.3 · 2026-12-01 (§6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
+| **Version** | 1.5 · 2026-12-11 (§4.1 `profile.manage_own` and §5.1 "My agent profile", FE‑ORG‑007; v1.4: §4.1: `contacts.view` not in personal mode; v1.3: §6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
 | **Backend sources** | `apps/users/models.py` (`User.Role`, `User.PlatformRole`), `apps/organizations/models.py` (`OrganizationMembership.Role`), `apps/core/permissions.py`, `apps/leads/{pipeline,follow_ups,offers,assignment}.py`, `apps/properties/lifecycle.py: can_manage`, `apps/moderation/{models,services}.py`, `apps/organizations/membership.py`, `apps/security/permission_matrix.py` |
 | **Related** | [FRONTEND_MASTER_SPECIFICATION §4](FRONTEND_MASTER_SPECIFICATION.md#4-roles-and-workspaces) · [FRONTEND_ARCHITECTURE §5](FRONTEND_ARCHITECTURE.md#5-permission-system) |
 
@@ -95,7 +95,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `pipeline.configure` | ✔ | ✔ | — | — | — | — | — | — | `pipeline/stages/*` writes: `ADMINS` |
 | `routing.view` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `assignment/*` read: `STAFF` |
 | `routing.configure` | ✔ | ✔ | ✔ | — | — | — | — | — | `assignment/*` write: `MANAGERS` |
-| `contacts.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | ✔ | `leads/contacts/*` ⚠ first gate is `User.role ∈ (admin, agent, developer)`; detail needs STAFF for others' contacts |
+| `contacts.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `leads/contacts/*`: any member's own leads (FBG‑002 closed); needs an organization, so not in personal mode (corrected s62); naming and tagging: STAFF |
 | `tasks.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `follow_ups.visible`: STAFF sees org |
 | `tasks.view_own` | — | — | — | — | — | ✔ | — | ✔? | Assignee or lead's agent. R‑SOLO: no org → none ⚠ FBG‑011 |
 | `tasks.edit` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `may_edit`: staff, assignee, lead's agent |
@@ -103,6 +103,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `calendar.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `AppointmentViewSet`: org scope |
 | `calendar.view_own` / `calendar.manage_own` | — | — | — | — | — | ✔ | — | ✔ | Agent's appointments; confirm/reschedule/cancel/complete/no‑show/feedback |
 | `availability.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — | ✔ | `availability/` (`IsAgentUser`: needs an `Agent` profile) |
+| `profile.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — | ✔ | `agents/me/` (any account with an `Agent` profile; FE‑ORG‑007, s64). Viewers are read‑only seats |
 | `listings.view_org` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | `properties/` org scope |
 | `listings.manage_org` | ✔ | ✔ | — | — | — | — | — | — | `can_manage`: org owner/admin (KI‑136) |
 | `listings.manage_own` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | `can_manage`: owner or listing agent |
@@ -187,6 +188,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | Settings | ✔ | ✔ | — | — | — | — | — | profile only |
 | Billing | ✔ | ✔ | — | — | — | — | — | — |
 | My availability (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — | ✔ |
+| My agent profile (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — | ✔ |
 
 ### 5.2 WS‑ADM sidebar
 

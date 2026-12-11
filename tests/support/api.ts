@@ -36,6 +36,9 @@ const enquiries = { received: 0, answered: 0, unanswered: 0, median_first_reply_
  */
 const DEFAULTS: Record<string, unknown> = {
   "whatsapp/config/": { phone_number_id: "", display_phone: "", is_active: false, webhook_verified_at: null, ai_enabled: true },
+  "leads/contacts/": { organization: ORG_ID, count: 0, results: [] },
+  "leads/offers/": { count: 0, next: null, previous: null, results: [] },
+  "leads/offers/summary/": { open: 0, countered: 0, accepted: 0, rejected: 0, withdrawn: 0, expired: 0 },
   "leads/stats/": { hot_leads: 0, unassigned: 0, avg_score: null, new_today: 0 },
   "leads/pipeline/board/": {
     organization: ORG_ID,

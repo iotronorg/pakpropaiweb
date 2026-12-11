@@ -136,6 +136,23 @@ describe("AppShell header", () => {
   });
 });
 
+describe("AppShell profile menu (FE-ORG-007)", () => {
+  it("opens the agent profile for an account with one, and not without", async () => {
+    const agentSession = asRole("owner");
+    agentSession.hasAgentProfile = true;
+    const { unmount } = renderShell(agentSession);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "My agent profile" }));
+    expect(push).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/profile`);
+    unmount();
+
+    renderShell(asRole("owner"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" });
+    await screen.findByRole("menuitem", { name: "Sign out" });
+    expect(screen.queryByRole("menuitem", { name: "My agent profile" })).not.toBeInTheDocument();
+  });
+});
+
 describe("AppShell mobile bar", () => {
   it("shows Home, Inbox, Leads, Calendar and More; More lists the rest", async () => {
     renderShell(asRole("owner"));

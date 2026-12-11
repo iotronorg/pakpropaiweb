@@ -1,7 +1,7 @@
 /**
  * WS-ORG navigation — ROLE_AND_PERMISSION_MATRIX §5.1. Visibility comes only
  * from capabilities (never role names); "own" rows are the same item scoped
- * server-side. P2 items (Offers, Contacts, Reports, Campaigns) are not listed.
+ * server-side. P2 items not built yet (Campaigns) are not listed.
  *
  * `ready` marks items whose screen exists under /w/[orgId]. Only ready items
  * are links; in development builds planned items render disabled ("Soon") so
@@ -13,8 +13,10 @@ import {
   Building2,
   CalendarDays,
   CheckSquare,
+  ContactRound,
   CreditCard,
   FileText,
+  HandCoins,
   Home,
   Inbox,
   KanbanSquare,
@@ -30,7 +32,9 @@ export type NavKey =
   | "home"
   | "inbox"
   | "leads"
+  | "contacts"
   | "pipeline"
+  | "offers"
   | "tasks"
   | "calendar"
   | "listings"
@@ -69,7 +73,9 @@ export const ORG_NAV: readonly NavItem[] = [
   { key: "home", segment: "", icon: Home, anyOf: ["org.view", "dashboard.self"], group: "work", ready: true, bottomBar: true },
   { key: "inbox", segment: "inbox", icon: Inbox, anyOf: ["inbox.view_all", "inbox.view_assigned"], group: "work", ready: true, bottomBar: true },
   { key: "leads", segment: "leads", icon: UserRound, anyOf: ["leads.view_all", "leads.view_assigned"], group: "work", ready: true, bottomBar: true },
+  { key: "contacts", segment: "contacts", icon: ContactRound, anyOf: ["contacts.view"], group: "work", ready: true },
   { key: "pipeline", segment: "pipeline", icon: KanbanSquare, anyOf: ["pipeline.view"], group: "work", ready: true },
+  { key: "offers", segment: "offers", icon: HandCoins, anyOf: ["offers.view_all"], group: "work", ready: true },
   { key: "tasks", segment: "tasks", icon: CheckSquare, anyOf: ["tasks.view_all", "tasks.view_own"], group: "work", ready: true },
   { key: "calendar", segment: "calendar", icon: CalendarDays, anyOf: ["calendar.view_all", "calendar.view_own"], group: "work", ready: true, bottomBar: true },
   { key: "listings", segment: "listings", icon: Building2, anyOf: ["listings.view_org", "listings.manage_own"], group: "work", ready: true },

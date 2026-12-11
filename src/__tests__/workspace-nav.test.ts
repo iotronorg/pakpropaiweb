@@ -18,6 +18,8 @@ const LABEL_TO_KEY: Record<string, NavKey> = {
   Pipeline: "pipeline",
   Tasks: "tasks",
   Calendar: "calendar",
+  "Contacts (P2)": "contacts", // built (FE-CRM-015)
+  "Offers (P2)": "offers", // built (FE-CRM-017)
   "Reports (P2)": "reports", // built (FE-ANL-005)
   Listings: "listings",
   Analytics: "analytics",
@@ -92,7 +94,7 @@ describe("nav helpers", () => {
 
   it("hides planned screens unless requested", () => {
     const caps = capabilitiesFor(makeSession({ role: "owner" }), { orgId: TEST_ORG_ID });
-    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings"]);
+    expect(visibleNav(caps, { includePlanned: false }).map((i) => i.key)).toEqual(["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings"]);
   });
 
   it("builds hrefs and active state", () => {

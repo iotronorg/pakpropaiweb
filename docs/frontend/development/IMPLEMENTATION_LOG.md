@@ -785,3 +785,30 @@ Meaningful implementation changes, newest last.
 - **FE‑AI‑007:** `CopilotPanel` in the WhatsApp reply area, offered to whoever holds the chat; the socket is open only while the panel is. "They wrote" comes from the organization's live room (`message.inbound`), the suggestions from the copilot socket. A reply is put in the composer, not sent (the legacy page sent it at once). `/agent/leads/{id}/copilot` → the lead's Conversation tab.
 - **API integration:** `GET pending-actions/`, `POST …/confirm/`, `POST …/decline/`; `ws/agent/copilot/session/{id}/`.
 - **Architecture:** FE‑ADR‑072. **Gaps:** FBG‑152…154 (KI‑FE‑166, 167). **Files:** SESSION_HISTORY session 61. **Verification:** TESTING_STATUS session 61.
+
+## 2026‑12‑10 · Session 62 · FE‑CRM‑015 Contacts, FE‑CRM‑016 Contact
+
+- **List:** `/w/[orgId]/contacts`, a sidebar item for every role with `contacts.view`. Person, leads (and how many open), tags, newest lead, last contacted; cards on phones. Search, tag and page in the URL; a page past the end goes to the last one. A phone the person doesn't share says so.
+- **Person:** tabs Leads (each opens its lead) and Messages (CRM logs and the WhatsApp chat in one log, read only: replies are written on a lead). Staff edit the organization's name for them (empty: their own) and up to 20 tags; only what changed is sent.
+- **API integration:** `GET leads/contacts/`, `GET`/`PATCH …/{user_id}/`, `GET …/{user_id}/messages/`. Query keys sit under "leads", so live updates refresh them.
+- **Permissions:** `contacts.view` no longer in personal mode: the endpoint refuses anyone without an organization (matrix §4.1 said yes, §5.1 no).
+- **Gaps:** FBG‑155 (KI‑FE‑168). **Files:** SESSION_HISTORY session 62. **Verification:** TESTING_STATUS session 62.
+
+## 2026‑12‑10 · Session 63 · FE‑CRM‑017 Offers
+
+- **Register:** `/w/[orgId]/offers`, sidebar item for `offers.view_all` (staff: the organization's; agents: their leads' — the backend scopes; matrix §5.1 "Offers (P2)"). Summary strip (open, countered, accepted, closed without a deal), status tabs, lead filter, pages of 20; status, lead, page, open offer (`offer=`) and new‑offer dialog (`new=1`) in the URL. Cards on phones.
+- **Negotiation drawer (SCR‑ORG‑056):** the counter chain oldest first, who offered, amount with basis ("/ month"), conditions, expiry, decisions and their notes. For the newest open offer (`offers.manage`): Counter, Accept, Reject, Mark withdrawn, each confirmed with an optional note. 409s (decided or expired meanwhile; another accepted offer for the listing) reload the chain and say why.
+- **Record / counter dialog:** lead (picker, or from the address), from whom, listing (server search of the organization's listings; picking one takes its currency and rent basis), whole amount (lakh/crore grouping for PKR), currency, basis, expiry within a year, conditions; `Idempotency-Key` kept across retries of the same body. A counter keeps lead, listing, currency and basis and comes from the other side (shown, not editable). Refusals on their fields; 404 → lead not available.
+- **Lead page:** an Offers tab with the lead's offers, links into the register (filtered, opened) and "Record offer".
+- **API integration:** `GET leads/offers/`, `GET …/summary/`, `GET …/{id}/`, `POST leads/offers/`, `POST …/{id}/decide/`. Keys under "leads"; a change refreshes offers, the lead, the lead list and the pipeline (recording moves the lead into the Offer stage).
+- **Gaps:** FBG‑156 (KI‑FE‑169). **Files:** SESSION_HISTORY session 63. **Verification:** TESTING_STATUS session 63.
+
+## 2026‑12‑11 · Session 64 · FE‑ORG‑007 My agent profile
+
+- **Screen:** `/w/[orgId]/profile` (SCR‑ORG‑005), opened from the profile menu ("My agent profile") for `profile.manage_own` — new capability, "if agent profile" for owner…CRM operator, agent and solo yes, viewer no (matrix v1.5). The profile is the person's, so it is the same in every workspace.
+- **Parts:** what the organization set, read‑only (verified, featured, paused with what it means, waiting/declined with the reason, organization, employee/freelance, agent since) and links to viewing hours and to account settings (password, notifications — what else the legacy page had); status for new leads (available/busy/offline), saved at once and shown at once; photo (JPEG/PNG/WebP up to 10 MB checked first; replace; remove after asking); one form for name, title, company, WhatsApp number (international format, sent without spaces), email, bio, main city, cities and areas (add with Enter or the button, remove each; at most 30), specializations (the backend's seven), licence — labelled with the market's rule of the agent's organization (BRN in the UAE, translated) and marked "Needed to publish" there. Changed fields only; client checks match the backend's; backend field errors under their fields; unsaved‑changes prompt; sticky save bar on phones.
+- **API integration:** `GET/PATCH agents/me/` (JSON; multipart `profile_photo`; `profile_photo: null`), `PATCH agents/me/availability/`. A save also refreshes the account page's licence card.
+- **Legacy:** `/agent/profile` redirects members of an organization to the new page (`LegacyRedirect`); agents without one keep it.
+- **Gaps:** FBG‑157 (languages, years of experience), FBG‑158 (freelance profile) — KI‑FE‑170. **Files:** SESSION_HISTORY session 64. **Verification:** TESTING_STATUS session 64.
+- **FE‑FOUND‑025 (started):** notifications whose path is `/w/{org}/reports` (backend s51 `report.ready`, `report.failed`) open the Reports page, only in an organization the person belongs to — in the workspace and the console.
+- **FE‑FOUND‑025 (continued):** the offers register names each lead from the row's `lead_name` (FBG‑156); only rows without it (a backend before session 51) still read the lead's detail (KI‑FE‑169).

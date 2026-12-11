@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   ChevronsUpDown,
+  IdCard,
   LayoutDashboard,
   LogOut,
   UserRound,
@@ -298,8 +299,9 @@ function WorkspaceSwitcher({
   );
 }
 
-function ProfileMenu({ session }: { session: Session }) {
+function ProfileMenu({ session, orgId }: { session: Session; orgId: string }) {
   const t = useTranslations("workspace");
+  const caps = useCapabilities();
   const router = useRouter();
   const queryClient = useQueryClient();
   const legacyHome = roleHomePath(session.user.accountType);
@@ -332,6 +334,11 @@ function ProfileMenu({ session }: { session: Session }) {
             onSelect={() => router.push(legacyHome)}
           >
             {t("shell.openDashboard")}
+          </DropdownMenuItem>
+        )}
+        {caps.has("profile.manage_own") && (
+          <DropdownMenuItem icon={<IdCard />} onSelect={() => router.push(`/w/${orgId}/profile`)}>
+            {t("shell.agentProfile")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem icon={<UserRound />} onSelect={() => router.push("/account")}>
@@ -460,7 +467,7 @@ export function AppShell({
           <div className="flex-1" />
           <RealtimeIndicator />
           <NotificationBell orgId={orgId} />
-          <ProfileMenu session={session} />
+          <ProfileMenu session={session} orgId={orgId} />
         </header>
 
         <main

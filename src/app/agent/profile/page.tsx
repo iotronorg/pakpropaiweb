@@ -10,6 +10,7 @@ import { AgentProfile } from "@/types";
 import { User } from "lucide-react";
 import { PasswordChangeCard } from "@/components/settings/PasswordChangeCard";
 import { NotificationPreferencesPanel } from "@/components/notifications/NotificationPreferencesPanel";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 const SPECIALIZATION_OPTIONS = [
   { value: "residential_buy",  label: "Residential — Buy/Sell" },
@@ -88,7 +89,7 @@ function TagList({ items }: { items: string[] }) {
   );
 }
 
-export default function AgentProfilePage() {
+function AgentProfilePage() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<ProfileForm>({
@@ -357,5 +358,14 @@ export default function AgentProfilePage() {
       <NotificationPreferencesPanel />
       <PasswordChangeCard />
     </div>
+  );
+}
+
+/** FE-SHELL-002: the /w agent profile (FE-ORG-007) replaces this page for members of an organization; password and notifications are in /account. */
+export default function AgentProfileRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/profile`}>
+      <AgentProfilePage />
+    </LegacyRedirect>
   );
 }

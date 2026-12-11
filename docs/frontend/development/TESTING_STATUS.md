@@ -1,6 +1,6 @@
 # Frontend Testing Status
 
-Last updated: 2026‑12‑10 (session 61; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
+Last updated: 2026‑12‑10 (session 63; per‑session tables below, newest last — the "Latest results" table stops at session 19). Only commands actually executed are recorded.
 
 ## Latest results
 
@@ -1203,3 +1203,49 @@ Backend `pakpropai` @ `6b40a04`. Start: `8139d77`, tree clean.
 | Full E2E (mocks), production server, both tasks | same | ✔ 1177 passed, 1 skipped (7.7 min) |
 | Teardown | `docker rm -f` the `fecheck-*` containers; dev server stopped by process id | ✔ owner's own containers untouched |
 | Not covered | — | Suggestions written by a model (the stack had none: the backend's fallback line came instead); pending actions proposed by a real WhatsApp conversation; Arabic and Urdu wording read by a native speaker |
+
+### Session 62 — FE‑CRM‑015 Contacts, FE‑CRM‑016 Contact
+
+Backend `pakpropai` @ `6b40a04`. Start: `0fe891d`, tree clean.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit/component tests | `npx jest` | ✔ 96 suites, 1092/1092 (`contacts` 11 new) |
+| Type check / lint / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run build` | ✔ / ✔ / ✔ |
+| Live UI | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45), `next dev`; `live3.mjs` (scratchpad) | ✔ 21/21: paging, search by phone digits, a person typed in by the team without their account name, name and tags in the database, tag filter, both message sources, agent sees only their own lead of a shared person and can't edit, viewer refused, ar/ur at 375 px |
+| Role suite, real backend | `E2E_API_URL=http://localhost:8001/api/v1 E2E_ROLES=1 npx playwright test --workers=4 --project=roles` (`next dev`) | 344 of 345 (8.2 min): "sales manager › analytics opens" timed out waiting for the page. The computer went to sleep during that test (59 s, `pmset -g log`); on a fresh stack every sales manager test passed, twice |
+| Full E2E (mocks), production server | `E2E_SERVER=start npx playwright test --workers=4` | 1189 passed, 7 failed, 1 skipped: the computer went to sleep twice during the run (176 s and 292 s) and the 7 tests running then timed out. ✔ All 7 passed when re‑run |
+| Note for later runs | — | Long runs on battery stall when the computer idle‑sleeps (probably session 60's 7 failures too). Run them as `caffeinate -i npx playwright test …` |
+| Teardown | `docker rm -f` the `fecheck-*` containers; dev server stopped by process id | ✔ owner's own containers untouched |
+| Not covered | — | A person who withdrew their consent, live (unit and smoke only); Arabic and Urdu wording read by a native speaker |
+
+### Session 63 — FE‑CRM‑017 Offers
+
+Backend `pakpropai` @ `6b40a04`. Start: `0fe891d`, session 62 uncommitted.
+
+| Check | Command | Result |
+|---|---|---|
+| Session 62 re‑check | `npx tsc --noEmit -p .`; `npx jest src/__tests__/contacts.test.tsx src/__tests__/workspace-nav.test.ts` | ✔ / ✔ 23/23 |
+| Unit/component tests | `npx jest` | ✔ 97 suites, 1102/1102 (`offers` 10 new incl. axe; `workspace-nav` updated). The first run of `offers` found two real defects (tabs without a panel, a field error repeated at the top) — fixed |
+| Type check / lint / build | `npx tsc --noEmit -p .`; `npx eslint --max-warnings=0` on the changed files and tests; `npx next build` | ✔ / ✔ / ✔ (route `/w/[orgId]/offers`) |
+| Smoke + accessibility, production server | `E2E_SERVER=start npx playwright test tests/smoke/offers.spec.ts tests/a11y tests/smoke/contacts.spec.ts` | ✔ 864/864 (desktop, mobile‑375, RTL; includes `/w/…/offers` in every a11y route check) |
+| Live contract | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45), `offers_live.py` (scratchpad) run in the container | ✔ 19/19: list and summary shapes, create with the dialog's exact body, idempotent replay, lead moved to the Offer stage, agent counter on own lead (listing filled from the answered offer), negotiation oldest first, same‑side counter → 400 `party`, counter to a countered offer → 409 `offer.not_open` in `error_info.code`, expiry beyond a year → 400 `expires_at`, agent on another agent's lead → 404, agent list scoped, viewer empty, accept with note, second decision → 409, status+lead filter, per‑lead summary |
+| Teardown | `docker rm -f` the `fecheck-*` containers, network removed; production server ended with the run | ✔ owner's containers untouched |
+| Not covered | — | A live browser pass of the screen against the backend; role suite and full E2E not re‑run this session; the "already accepted" 409 live (unit only); Arabic and Urdu wording by a native speaker |
+
+### Session 64 — FE‑ORG‑007 My agent profile; FE‑FOUND‑025 started
+
+Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, uncommitted). Start: `0fe891d`, sessions 62–63 uncommitted.
+
+| Check | Command | Result |
+|---|---|---|
+| Sessions 62–63 re‑check | `npx tsc --noEmit -p .`; `npx jest` on `offers`, `contacts`, `workspace-nav` | ✔ / ✔ 33/33 |
+| Unit/component tests | `npx jest` | ✔ 98 suites, 1118/1118 (`agent-profile` 13 new incl. axe; `app-shell` +1 profile menu; `notifications` +1 report paths; `offers` +1 `lead_name`). Self‑review found a real defect — a status or photo change wiped unsaved form edits (form keyed on the query's update time); fixed, and the new test was confirmed to fail on the old code |
+| Permission parity | `npx jest src/__tests__/permissions.test.tsx src/__tests__/workspace-nav.test.ts` | ✔ 28/28 (`profile.manage_own` in code and matrix v1.5) |
+| Type check / lint / build / API drift | `npx tsc --noEmit -p .`; `npm run lint`; `npm run build`; `npm run api:check` | ✔ / ✔ / ✔ (route `/w/[orgId]/profile`) / ✔ 944 files |
+| Full smoke + accessibility, production server | `E2E_SERVER=start npx playwright test tests/smoke tests/a11y` | 1124 passed, 4 failed (build before the last fixes): 2 × agent‑profile status radio under load (the choice relied on the request's in‑flight value — now held in local state), 2 × console skip‑link checks (`/admin/audit-log` 375 px, `/admin/ai` RTL — not touched this session) |
+| Re‑run after the fixes | same, `-g` the failed tests + offers/notifications/profile routes `--repeat-each=2`; `tests/smoke/agent-profile.spec.ts --repeat-each=8 --workers=6` | ✔ 138/138; ✔ 48/48 |
+| Live contract | isolated `fecheck` stack on 127.0.0.1:8001 (recipe s45) mounting a clean `git archive 6b40a04` snapshot read‑only; `agent_profile_live.py` (scratchpad) in the container | ✔ 20/20: every field the page reads, the form's PATCH body saved, org‑set fields ignored (FBG‑079), `languages`/`years_experience` silently dropped (FBG‑157), field errors for empty name / bad email / long title, UAE BRN format error and save (org switched to AE for the check, then restored), `markets/AE/` agent rule, multipart photo re‑encoded ≤ 1024 px, non‑image 400, photo removed with `null`, availability busy/invalid, owner without a profile 404 `not_found`, freelance profile 403 for non‑agents and no GET (FBG‑158) |
+| Teardown | `docker rm -f` the `fecheck-*` containers, network removed; production servers ended with each run | ✔ owner's containers untouched |
+| Not covered | — | Browser pass against the live backend (contract checked instead); role suite not re‑run (sidebar unchanged; the profile item is in the account menu); the two console skip‑link failures were not reproduced (passed on re‑run) — watch for flakiness; Arabic and Urdu wording by a native speaker; FE‑FOUND‑025 parts not live‑checked against backend s51 |
+

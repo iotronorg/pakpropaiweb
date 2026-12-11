@@ -23,14 +23,16 @@ export const SEED = {
 };
 
 /** Ready WS-ORG items (nav.ts `ready: true`); unbuilt AI assistant and Billing aren't checked. */
-export type OrgNav = "home" | "inbox" | "leads" | "pipeline" | "tasks" | "calendar" | "listings" | "analytics" | "reports" | "team" | "routing" | "ai" | "settings";
-const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings"];
+export type OrgNav = "home" | "inbox" | "leads" | "contacts" | "pipeline" | "offers" | "tasks" | "calendar" | "listings" | "analytics" | "reports" | "team" | "routing" | "ai" | "settings";
+const ORG_NAV_ALL: OrgNav[] = ["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "analytics", "reports", "team", "routing", "ai", "settings"];
 
 /** Org pages and the refusal each shows (its `noAccess.title`) to someone without the capability. */
 export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: string; refusal: string }> = {
   inbox: { path: `${W}/inbox`, refusal: en.inbox.noAccess.title },
   leads: { path: `${W}/leads`, refusal: en.leadList.noAccess.title },
+  contacts: { path: `${W}/contacts`, refusal: en.contacts.noAccess.title },
   pipeline: { path: `${W}/pipeline`, refusal: en.pipeline.noAccess.title },
+  offers: { path: `${W}/offers`, refusal: en.offers.noAccess.title },
   tasks: { path: `${W}/tasks`, refusal: en.tasks.noAccess.title },
   calendar: { path: `${W}/calendar`, refusal: en.calendar.noAccess.title },
   team: { path: `${W}/team`, refusal: en.teamPage.noAccess.title },
@@ -90,10 +92,10 @@ export type Role = {
 };
 
 const phone = (n: number) => `+9230055501${String(n).padStart(2, "0")}`;
-const STAFF_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "team", "routing"];
+const STAFF_NAV: OrgNav[] = ["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "team", "routing"];
 /** Team and sales managers also read reports (`reports.view_org`); CRM operators don't. */
 const MANAGER_NAV: OrgNav[] = [...STAFF_NAV, "analytics", "reports"];
-const AGENT_NAV: OrgNav[] = ["home", "inbox", "leads", "pipeline", "tasks", "calendar", "listings", "analytics"];
+const AGENT_NAV: OrgNav[] = ["home", "inbox", "leads", "contacts", "pipeline", "offers", "tasks", "calendar", "listings", "analytics"];
 const ALL_LEADS = { sees: [SEED.agentLead, SEED.freelanceLead, SEED.unassignedLead], hidden: [] };
 
 export const ROLES: Role[] = [

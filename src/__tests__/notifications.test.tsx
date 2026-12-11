@@ -131,6 +131,12 @@ describe("notificationHref (FBG-007 path → /w)", () => {
     expect(href("/leads/L1", OTHER_ORG)).toBe(`/w/${OTHER_ORG}/leads/L1`);
     expect(href("/leads/L1", "99999999-9999-4999-8999-999999999999")).toBeNull();
   });
+  it("opens a report's Reports page in its organization (report.ready / report.failed, backend s51)", () => {
+    expect(href(`/w/${OTHER_ORG}/reports`, OTHER_ORG)).toBe(`/w/${OTHER_ORG}/reports`);
+    expect(href(`/w/${TEST_ORG_ID}/reports/`)).toBe(`/w/${TEST_ORG_ID}/reports`);
+    expect(href("/w/99999999-9999-4999-8999-999999999999/reports")).toBeNull();
+    expect(href(`/w/${TEST_ORG_ID}/reports/../settings`)).toBeNull();
+  });
   it("never follows paths without a /w screen or of unknown shape", () => {
     for (const p of [null, "", "/saved-searches/1", "/moderation", "https://evil.example/leads/1", "//evil.example", "/leads/../admin", "/leads/a%2Fb", "/leads/1?x=1"])
       expect(href(p)).toBeNull();

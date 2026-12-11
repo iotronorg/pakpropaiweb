@@ -19,7 +19,7 @@ for (const [path, who] of ROUTES) {
 /* ── Error states: every read fails (500) except the session; the page keeps its heading and stays accessible ── */
 
 const DETAIL: Array<[string, Who]> = [
-  [`${W}/leads/42`, OWNER], [`${W}/listings/7`, OWNER], [`${W}/listings/7/edit`, OWNER],
+  [`${W}/leads/42`, OWNER], [`${W}/contacts/5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d`, OWNER], [`${W}/listings/7`, OWNER], [`${W}/listings/7/edit`, OWNER],
   ["/account/privacy/exports/9", OWNER],
   ["/moderation/items/1", MODERATOR], ["/moderation/duplicates/1", MODERATOR], ["/moderation/threads/1", MODERATOR],
   ["/admin/users/5", SUPER], ["/admin/agents/7", SUPER], ["/admin/organizations/11111111-2222-4333-8444-555555555555", SUPER],

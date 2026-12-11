@@ -107,7 +107,7 @@
 | SCR‑ORG‑002 | Onboarding wizard | `/w/[orgId]/onboarding` | New org setup | Stepper: profile → market & licence → branding → WhatsApp → team → routing → listing | Save step, skip | `organizations/me/`, `me/theme/`, `provisioning/*`, `whatsapp/config/*`, `me/members/`, `leads/assignment/rules/` | `org.settings` | P0 | **Built** (FE‑ORG‑006, s16) as a setup guide: each step's status is read from the screen that owns it and the step opens that screen (no duplicate forms — FE‑ADR‑035); skip remembered per browser (KI‑FE‑086); profile/licence "Can't check" for non‑owners (FBG‑072) | `organization/onboarding/page.tsx`, `ProvisioningStepIndicator` |
 | SCR‑ORG‑003 | Go‑live checklist | `/w/[orgId]/onboarding/go-live` | Verify readiness before switching from sandbox | Checklist with live status per item and fix links | Go live (provisioning step) | `provisioning/status/`, `whatsapp/config/`, `leads/assignment/team/`, `properties/?status=published`, `billing/usage/` | `org.settings` | P0 | **Built** (FE‑ORG‑006, s16) — required: WABA ID + access token (what `provisioning/start/` checks); recommended: webhook verified, someone receiving leads, a published listing; plan shown; test message a manual check (FBG‑069); the WhatsApp going‑live card (FE‑ORG‑003) starts/retries | `organization/onboarding/go-live/page.tsx` |
 | SCR‑ORG‑004 | Notifications | `/w/[orgId]/notifications` | Full notification list | List grouped by day, unread filter, mark all read | Open target, mark read | `notifications/`, `notifications/mark-read/` | signed‑in | P1 | **Built without links** (FE‑CRM‑007 part 1; open target needs FBG‑007) | `features/notifications/NotificationsPage` |
-| SCR‑ORG‑005 | My agent profile | `/w/[orgId]/profile` | Public‑facing agent profile used in routing and to clients | Photo upload, bio, languages, areas, specializations, licence; freelance profile | Save | `agents/me/`, `agents/freelance-profile/` | has agent profile | P1 | Ready | `agent/profile/page.tsx` |
+| SCR‑ORG‑005 | My agent profile | `/w/[orgId]/profile` | Public‑facing agent profile used in routing and to clients | Photo upload, bio, languages, areas, specializations, licence; freelance profile | Save | `agents/me/`, `agents/freelance-profile/` | has agent profile | P1 | **Built** (FE‑ORG‑007, s64; languages FBG‑157, freelance FBG‑158) | `agent/profile/page.tsx` |
 
 ### 4.2 Inbox
 
@@ -144,10 +144,10 @@
 
 | ID | Screen | Route | Purpose | Main components | Primary actions | Data / API | Perm | Pri | Backend | Existing |
 |---|---|---|---|---|---|---|---|---|---|---|
-| SCR‑ORG‑050 | Contacts | `/w/[orgId]/contacts` | Person‑level CRM | Table: person, leads count, last message, consent state | Open | `leads/contacts/` | `contacts.view` | P2 | Partial (FBG‑002 gate) | — |
-| SCR‑ORG‑051 | Contact detail | `/w/[orgId]/contacts/[userId]` | All leads and messages of one person | Profile, leads list, unified messages, notes | Open lead | `leads/contacts/{user_id}/`, `…/messages/` | `contacts.view` | P2 | Ready | — |
-| SCR‑ORG‑055 | Offers | `/w/[orgId]/offers` | Offer register | Table: lead, listing, party, amount (currency), basis, status, expiry; summary strip | Open, create | `leads/offers/`, `leads/offers/summary/` | `offers.view_all` | P2 | Ready | — |
-| SCR‑ORG‑056 | Offer negotiation | drawer | Counter chain | Timeline of offers (`previous` chain), conditions, decide | Counter, accept, reject | `leads/offers/{id}/`, `…/decide/`, `POST leads/offers/` | `offers.manage` | P2 | Ready | — |
+| SCR‑ORG‑050 | Contacts | `/w/[orgId]/contacts` | Person‑level CRM | Table: person, leads count, last message, consent state | Open | `leads/contacts/` | `contacts.view` | P2 | **Built** (FE‑CRM‑015, s62) — without the last message (FBG‑155) | — |
+| SCR‑ORG‑051 | Contact detail | `/w/[orgId]/contacts/[userId]` | All leads and messages of one person | Profile, leads list, unified messages, notes | Open lead | `leads/contacts/{user_id}/`, `…/messages/` | `contacts.view` | P2 | **Built** (FE‑CRM‑016, s62) — name and tags; notes are on the leads | — |
+| SCR‑ORG‑055 | Offers | `/w/[orgId]/offers` | Offer register | Table: lead, listing, party, amount (currency), basis, status, expiry; summary strip | Open, create | `leads/offers/`, `leads/offers/summary/` | `offers.view_all` | P2 | **Built** (FE‑CRM‑017, s63) — lead names from each lead (FBG‑156) | — |
+| SCR‑ORG‑056 | Offer negotiation | drawer | Counter chain | Timeline of offers (`previous` chain), conditions, decide | Counter, accept, reject | `leads/offers/{id}/`, `…/decide/`, `POST leads/offers/` | `offers.manage` | P2 | **Built** (FE‑CRM‑017, s63) | — |
 
 ### 4.6 Listings
 

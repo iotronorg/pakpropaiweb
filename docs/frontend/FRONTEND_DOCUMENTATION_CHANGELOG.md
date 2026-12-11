@@ -9,6 +9,25 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-11 — Frontend session 64: FE‑ORG‑007 My agent profile
+
+- Screen inventory: SCR‑ORG‑005 built. API map: `agents/me/`, `agents/me/availability/` used. Permission matrix: `profile.manage_own` (§4.1) and "My agent profile (profile menu)" (§5.1). Gaps FBG‑157, FBG‑158 (gap register 1.37).
+
+## 2026-12-10 — Backend session 51: FBG‑136…156
+
+- Gap analysis v1.36: **FBG‑136…156 closed** in the backend working tree (uncommitted on `6b40a04`). FBG‑152 is only partly closed: the pending‑action texts are still English. Only the Future gaps (003, 019, 029, 031–033) are open.
+- API integration map: new section "Contracts shipped in backend session 51". New endpoints: `search/parse/`, `leads/{id}/listings/`, `leads/contacts/tags/`. Shape changes: search hits (`SearchListing`), `reports/bot/` per organization, copilot `doc_link` has no `url`, and the copilot socket is for the chat's holder only. Every validation error now carries `error_info.field_codes`.
+- Known issues: KI‑FE‑148, 149, 151…157, 160, 162…169 marked "backend fixed, FE to adopt" (KI‑FE‑166 partly).
+- Frontend to adopt: regenerate the client from the session‑51 schema; add `reports` to the workspace notification paths.
+
+## 2026-12-10 — Frontend session 63: FE‑CRM‑017 Offers
+
+- Screen inventory: SCR‑ORG‑055/056 built. API map: `leads/offers/` used. Gap FBG‑156. Tasks FE‑CRM‑018, FE‑ORG‑007, FE‑ORG‑008 added.
+
+## 2026-12-10 — Frontend session 62: FE‑CRM‑015 Contacts, FE‑CRM‑016 Contact
+
+- Screen inventory: SCR‑ORG‑050/051 built. API map: `leads/contacts/` used. Permission matrix v1.4. Gap FBG‑155.
+
 ## 2026-12-10 — Frontend session 61: FE‑AI‑006 Pending AI actions, FE‑AI‑007 live suggestions
 
 - API map: `pending-actions/` and the copilot socket used. Gaps FBG‑152…154.

@@ -1628,3 +1628,48 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** both tasks complete; nothing half‑built. Isolated stacks removed, dev server stopped. Uncommitted: session 61 (owner commits).
 
 **Next session starts with:** FE‑CRM‑015 Contacts (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 62 — 2026‑12‑10 — FE‑CRM‑015 Contacts, FE‑CRM‑016 Contact
+
+- **Objective:** continue from the tracker: FE‑CRM‑015. The person's page (SCR‑ORG‑051) was built with it as FE‑CRM‑016.
+- **Starting state:** branch `development` @ `0fe891d` (owner committed s61), tree clean. Backend `6b40a04`.
+- **Completed:** FE‑CRM‑015, FE‑CRM‑016 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/contacts/{api.ts,ContactsPage.tsx,ContactPage.tsx,index.ts}`, `src/app/w/[orgId]/contacts/{page.tsx,[userId]/page.tsx}`, `src/__tests__/contacts.test.tsx`, `tests/smoke/contacts.spec.ts`.
+- **Files modified:** `src/features/inbox/api.ts` (`useContactMessages`), `src/components/layout/workspace/nav.ts`, `src/lib/permissions/matrix.ts`, `src/messages/{en,ar,ur}.json` (`contacts`, `workspace.nav.contacts`), `src/__tests__/workspace-nav.test.ts`, `tests/support/{api,routes}.ts`, `tests/a11y/routes.spec.ts`, `tests/roles/roles.ts`, `docs/frontend/ROLE_AND_PERMISSION_MATRIX.md`.
+- **Tests:** TESTING_STATUS session 62. **Found:** FBG‑155.
+- **Stopped at:** both tasks complete; nothing half‑built. Isolated stacks removed, dev server stopped. Uncommitted: session 62 (owner commits).
+
+**Next session starts with:** FE‑CRM‑017 Offers (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 63 — 2026‑12‑10 — FE‑CRM‑017 Offers (SCR‑ORG‑055/056)
+
+- **Objective:** continue from the tracker: FE‑CRM‑017.
+- **Starting state:** branch `development` @ `0fe891d`, session 62 uncommitted (verified first: `tsc` clean, `contacts` and `workspace-nav` tests 23/23). Backend `6b40a04`, unchanged.
+- **Completed:** FE‑CRM‑017 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/offers/{api.ts,OffersPage.tsx,OfferSheet.tsx,OfferDialog.tsx,index.ts}`, `src/app/w/[orgId]/offers/page.tsx`, `src/__tests__/offers.test.tsx`, `tests/smoke/offers.spec.ts`.
+- **Files modified:** `src/features/leads/LeadDetailPage.tsx` (Offers tab), `src/components/layout/workspace/nav.ts` (Offers item), `src/messages/{en,ar,ur}.json` (`offers`, `workspace.nav.offers`, `lead.tabs.offers`, `lead.offersTab`), `src/__tests__/workspace-nav.test.ts`, `tests/support/{api,routes}.ts`, `tests/roles/roles.ts`.
+- **Bugs found and fixed during the work:** the status tabs first had no tab panel (axe: `aria-controls` pointed at nothing) — the table now sits in the panel; a server error mapped to a field was also repeated at the top of the form.
+- **Tests:** TESTING_STATUS session 63. **Decisions:** none needing an ADR; lead names on rows come from each lead's cached detail until FBG‑156.
+- **Found:** FBG‑156 (P3, KI‑FE‑169).
+- **Problems:** the first contract script used `phone` for sign‑in; the API wants `identifier`. Isolated stack (port 8001) removed; production server stopped; owner's containers untouched.
+- **Not done:** a live browser pass of the screen against the backend (API contract checked live instead); the role suite was not re‑run (sidebar lists updated in `tests/roles/roles.ts`).
+- **Stopped at:** FE‑CRM‑017 complete; nothing half‑built. Uncommitted: sessions 62 and 63 (owner commits).
+
+**Next session starts with:** FE‑ORG‑007 My agent profile (see DEVELOPMENT_STATUS "Exact next action").
+
+## Session 64 — 2026‑12‑11 — FE‑ORG‑007 My agent profile; FE‑FOUND‑025 started
+
+- **Objective:** continue from the tracker: FE‑ORG‑007, then further ready work.
+- **Starting state:** branch `development` @ `0fe891d`, sessions 62–63 uncommitted (re‑checked first: tsc clean, their tests 33/33). Backend `6b40a04` with backend session 51 uncommitted in its working tree (FBG‑136…156 closed; it had already updated the gap register, API map and KI statuses).
+- **Completed:** FE‑ORG‑007 (see IMPLEMENTATION_LOG). Tracker corrections: DEVELOPMENT_TASKS Post‑MVP summary row recounted (said 4 tasks / 1 done → 28 / 23), FE‑ADMIN‑008 umbrella (said 5 of 8 → 7 of 8).
+- **In progress:** FE‑FOUND‑025 (new, adopt backend session 51): report notifications open the Reports page; offers use `lead_name` (KI‑FE‑169 fixed). Left: client regeneration and the remaining gaps.
+- **Files created:** `src/features/agent-profile/{api.ts,AgentProfilePage.tsx,index.ts}`, `src/app/w/[orgId]/profile/page.tsx`, `src/__tests__/agent-profile.test.tsx`, `tests/smoke/agent-profile.spec.ts`.
+- **Files modified:** `src/app/agent/profile/page.tsx` (redirect), `src/components/layout/workspace/AppShell.tsx` (profile‑menu item), `src/lib/permissions/matrix.ts` (`profile.manage_own`), `src/features/notifications/links.ts`, `src/features/offers/{api.ts,OffersPage.tsx}`, `src/messages/{en,ar,ur}.json` (`agentProfile`, `workspace.shell.agentProfile`), `src/__tests__/{app-shell,notifications,offers}.test.tsx`, `tests/support/routes.ts`; docs: matrix v1.5, gap register 1.37, API map, screen inventory, changelog, all trackers.
+- **Bugs found and fixed:** unsaved form edits lost on a status or photo change; status radio not moving until the server answered (and flaky under load).
+- **Tests:** TESTING_STATUS session 64. **Decisions:** none needing an ADR (freelance profile not offered — FBG‑158; phone read‑only).
+- **Found:** FBG‑157, FBG‑158 (P3, KI‑FE‑170).
+- **Problems:** the clean backend snapshot has no `media/` folder for the tmpfs mount — created in the scratchpad copy. Isolated stack removed; owner's containers untouched; no server left running.
+- **Stopped at:** FE‑ORG‑007 complete; FE‑FOUND‑025 in progress with parts (b) and FBG‑156 done, nothing half‑built. Uncommitted: sessions 62–64 (owner commits).
+
+**Next session starts with:** FE‑FOUND‑025 — regenerate the client from the backend session‑51 schema, then the remaining gaps (see DEVELOPMENT_STATUS "Exact next action").
+
