@@ -1381,3 +1381,13 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Playwright (billing routes) | `E2E_SERVER=start npx playwright test tests/a11y/routes.spec.ts tests/security/csp.spec.ts -g billing` | ✔ 40/40 | axe, failing data, skip link × desktop / 375 / RTL |
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1308 passed, 1 skipped, 0 failed** (7.6 min) | Includes the three new routes in the a11y and CSP sweeps |
 | Not run | live Stripe Checkout/portal; backend role suite | — | No Stripe test keys or prices (INT‑PRV‑001) |
+
+## Session 72 — 2026‑12‑11 — FE‑CAMP‑001; backend session 58 adopted (master session 4)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (997 files) | Snapshot from backend session 58 (`spectacular --validate --fail-on-warn`); only campaign files changed |
+| Unit | `npx jest` | ✔ **1239/1239** (106 suites) | New `campaigns.test.tsx` (13, incl. axe on list, form and detail); `migration` (+campaigns redirect), `workspace-nav` (Campaigns row of §5.1), `legacy-lists` (legacy page for an account without an organization) |
+| Build | `npm run build` | ✔ | New routes `/w/[orgId]/campaigns{,/new,/[id]}` |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | 1326 passed, 1 skipped, 12 failed in a run shared with the backend suite (21.5 min; timeouts across unrelated routes); the 12 rerun alone (`--last-failed`): **12/12 passed** | The three new routes added to the a11y and CSP sweeps |
+| Not run | live campaign send; backend role suite | — | No org WhatsApp number or approved templates (INT‑PRV‑001, INT‑WA‑001) |

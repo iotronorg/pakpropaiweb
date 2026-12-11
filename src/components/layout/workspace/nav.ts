@@ -1,7 +1,7 @@
 /**
  * WS-ORG navigation — ROLE_AND_PERMISSION_MATRIX §5.1. Visibility comes only
  * from capabilities (never role names); "own" rows are the same item scoped
- * server-side. P2 items not built yet (Campaigns) are not listed.
+ * server-side.
  *
  * `ready` marks items whose screen exists under /w/[orgId]. Only ready items
  * are links; in development builds planned items render disabled ("Soon") so
@@ -20,6 +20,7 @@ import {
   Home,
   Inbox,
   KanbanSquare,
+  Megaphone,
   Route,
   Settings,
   Users,
@@ -42,6 +43,7 @@ export type NavKey =
   | "reports"
   | "team"
   | "routing"
+  | "campaigns"
   | "ai"
   | "settings"
   | "billing";
@@ -83,6 +85,7 @@ export const ORG_NAV: readonly NavItem[] = [
   { key: "reports", segment: "reports", icon: FileText, anyOf: ["reports.generate"], group: "insights", ready: true },
   { key: "team", segment: "team", icon: Users, anyOf: ["team.view", "team.manage"], group: "organization", ready: true },
   { key: "routing", segment: "routing", icon: Route, anyOf: ["routing.view", "routing.configure"], group: "organization", ready: true },
+  { key: "campaigns", segment: "campaigns", icon: Megaphone, anyOf: ["campaigns.manage"], group: "organization", ready: true },
   { key: "ai", segment: "ai", icon: Bot, anyOf: ["ai.configure", "ai.usage_view"], group: "organization", ready: true },
   { key: "settings", segment: "settings", icon: Settings, anyOf: ["org.settings", "whatsapp.configure"], group: "organization", ready: true },
   { key: "billing", segment: "billing", icon: CreditCard, anyOf: ["billing.manage"], group: "organization", ready: true },

@@ -2917,9 +2917,8 @@ paths:
   /api/v1/campaigns/:
     get:
       operationId: campaigns_list
-      description: |-
-        Org-scoped campaign management.
-        Only developer role (org admin) can access.
+      description: The organization's campaigns, newest first, 20 a page. 403 `campaigns.forbidden`
+        for anyone but its owners and org admins.
       parameters:
       - name: page
         required: false
@@ -2927,6 +2926,18 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - draft
+          - failed
+          - scheduled
+          - sending
+          - sent
+        description: Only campaigns in this status
       tags:
       - campaigns
       security:
@@ -2942,8 +2953,8 @@ paths:
     post:
       operationId: campaigns_create
       description: |-
-        Org-scoped campaign management.
-        Only developer role (org admin) can access.
+        Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+        organization the request names.
       tags:
       - campaigns
       requestBody:
@@ -2972,8 +2983,8 @@ paths:
     get:
       operationId: campaigns_retrieve
       description: |-
-        Org-scoped campaign management.
-        Only developer role (org admin) can access.
+        Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+        organization the request names.
       parameters:
       - in: path
         name: id
@@ -2997,8 +3008,8 @@ paths:
     patch:
       operationId: campaigns_partial_update
       description: |-
-        Org-scoped campaign management.
-        Only developer role (org admin) can access.
+        Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+        organization the request names.
       parameters:
       - in: path
         name: id
@@ -3033,8 +3044,8 @@ paths:
     delete:
       operationId: campaigns_destroy
       description: |-
-        Org-scoped campaign management.
-        Only developer role (org admin) can access.
+        Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+        organization the request names.
       parameters:
       - in: path
         name: id
@@ -3054,7 +3065,7 @@ paths:
   /api/v1/campaigns/{id}/cancel/:
     post:
       operationId: campaigns_cancel_create
-      description: POST /campaigns/{id}/cancel/ — cancel a scheduled campaign.
+      description: Cancel a scheduled campaign.
       parameters:
       - in: path
         name: id
@@ -3065,18 +3076,6 @@ paths:
         required: true
       tags:
       - campaigns
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -3085,12 +3084,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Campaign'
+                $ref: '#/components/schemas/CampaignQueued'
           description: ''
+        '400':
+          description: '400 with a code: `campaigns.not_sendable`, `not_cancellable`,
+            `not_schedulable`, `schedule_required`, `schedule_invalid`, `schedule_past`'
+        '403':
+          description: '403 `campaigns.forbidden`: not an owner or org admin of the
+            organization'
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/campaigns/{id}/progress/:
     get:
       operationId: campaigns_progress_retrieve
-      description: GET /campaigns/{id}/progress/ — live send progress.
+      description: Delivery counts so far.
       parameters:
       - in: path
         name: id
@@ -3109,12 +3116,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Campaign'
+                $ref: '#/components/schemas/CampaignProgress'
           description: ''
+        '403':
+          description: '403 `campaigns.forbidden`: not an owner or org admin of the
+            organization'
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/campaigns/{id}/schedule/:
     post:
       operationId: campaigns_schedule_create
-      description: POST /campaigns/{id}/schedule/ — set scheduled_at and mark as scheduled.
+      description: Schedule a draft campaign for a future time (ISO 8601 with offset).
       parameters:
       - in: path
         name: id
@@ -3129,13 +3141,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CampaignRequest'
+              $ref: '#/components/schemas/CampaignScheduleRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/CampaignRequest'
+              $ref: '#/components/schemas/CampaignScheduleRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/CampaignRequest'
+              $ref: '#/components/schemas/CampaignScheduleRequest'
         required: true
       security:
       - jwtBearer: []
@@ -3147,10 +3159,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+        '400':
+          description: '400 with a code: `campaigns.not_sendable`, `not_cancellable`,
+            `not_schedulable`, `schedule_required`, `schedule_invalid`, `schedule_past`'
+        '403':
+          description: '403 `campaigns.forbidden`: not an owner or org admin of the
+            organization'
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/campaigns/{id}/send/:
     post:
       operationId: campaigns_send_create
-      description: POST /campaigns/{id}/send/ — queue the campaign for immediate delivery.
+      description: 'Queue a draft or scheduled campaign for delivery now, from the
+        organization''s own number. Recipients: leads that may be contacted, without
+        those who sent STOP.'
       parameters:
       - in: path
         name: id
@@ -3161,18 +3183,6 @@ paths:
         required: true
       tags:
       - campaigns
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CampaignRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -3181,8 +3191,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Campaign'
+                $ref: '#/components/schemas/CampaignQueued'
           description: ''
+        '400':
+          description: '400 with a code: `campaigns.not_sendable`, `not_cancellable`,
+            `not_schedulable`, `schedule_required`, `schedule_invalid`, `schedule_past`'
+        '403':
+          description: '403 `campaigns.forbidden`: not an owner or org admin of the
+            organization'
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: '`whatsapp.not_configured`: the organization has no WhatsApp
+            number of its own'
   /api/v1/campaigns/templates/:
     get:
       operationId: campaigns_templates_list
@@ -17979,6 +18000,38 @@ components:
       - sent_count
       - status
       - updated_at
+    CampaignProgress:
+      type: object
+      properties:
+        total:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        pending:
+          type: integer
+        pct_complete:
+          type: number
+          format: double
+          description: Sent and failed as a share of the recipients, 0–100
+      required:
+      - failed
+      - pct_complete
+      - pending
+      - sent
+      - total
+    CampaignQueued:
+      type: object
+      properties:
+        detail:
+          type: string
+        id:
+          type: string
+          format: uuid
+      required:
+      - detail
+      - id
     CampaignRequest:
       type: object
       properties:
@@ -18035,6 +18088,14 @@ components:
           format: date-time
       required:
       - name
+    CampaignScheduleRequest:
+      type: object
+      properties:
+        scheduled_at:
+          type: string
+          format: date-time
+      required:
+      - scheduled_at
     CampaignStatusEnum:
       enum:
       - draft

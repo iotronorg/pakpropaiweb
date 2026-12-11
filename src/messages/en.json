@@ -294,21 +294,184 @@
   },
   "campaigns": {
     "title": "Campaigns",
-    "subtitle": "WhatsApp broadcast campaigns",
-    "newCampaign": "New Campaign",
-    "name": "Campaign Name",
-    "audience": "Audience",
-    "recipients": "Recipients",
-    "sent": "Sent",
-    "status": "Status",
-    "scheduledAt": "Scheduled",
-    "createdAt": "Created",
-    "actions": "Actions",
-    "noCampaigns": "No campaigns yet",
-    "edit": "Edit",
-    "schedule": "Schedule",
-    "send": "Send Now",
-    "cancel": "Cancel"
+    "subtitle": "Send an approved WhatsApp template from your number to a group of leads.",
+    "new": "New campaign",
+    "back": "Campaigns",
+    "noAccess": {
+      "title": "Campaigns are for owners and admins",
+      "body": "Ask an owner or admin of this organization to send a campaign."
+    },
+    "filterLabel": "Filter by status",
+    "tabs": {
+      "all": "All"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "sent": "Sent",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "audience": {
+      "all": "All leads",
+      "new": "New leads",
+      "warm": "Warm leads",
+      "qualified": "Qualified leads",
+      "cold": "Cold leads",
+      "buy": "Want to buy",
+      "sell": "Want to sell",
+      "rent": "Want to rent",
+      "invest": "Want to invest"
+    },
+    "audienceArea": "interested in “{area}”",
+    "budgetBetween": "budget {min}–{max}",
+    "budgetFrom": "budget from {min}",
+    "budgetUpTo": "budget up to {max}",
+    "freeText": "Text message (older campaign)",
+    "cols": {
+      "name": "Name",
+      "message": "Message",
+      "audience": "Audience",
+      "status": "Status",
+      "delivered": "Delivered",
+      "created": "Created"
+    },
+    "deliveredOf": "{sent} of {total}",
+    "scheduledFor": "Goes out {when}",
+    "empty": {
+      "title": "No campaigns yet",
+      "body": "Create a campaign to send an approved template to a group of your leads."
+    },
+    "emptyFiltered": {
+      "title": "No campaigns with this status",
+      "body": "Choose another status to see more campaigns."
+    },
+    "newTitle": "New campaign",
+    "newSubtitle": "Save it as a draft, then send it now or schedule it.",
+    "detailTitle": "Campaign",
+    "editTitle": "Edit campaign",
+    "summary": "Summary",
+    "scheduledAt": "Scheduled for",
+    "sentAt": "Sent",
+    "actionFailed": "That didn’t work",
+    "connectWhatsApp": "Connect your WhatsApp number",
+    "deleted": "Campaign deleted",
+    "done": {
+      "send": "Campaign is going out",
+      "cancel": "Schedule cancelled",
+      "schedule": "Campaign scheduled"
+    },
+    "actions": {
+      "send": "Send now",
+      "schedule": "Schedule",
+      "edit": "Edit",
+      "cancel": "Cancel schedule",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "send": {
+        "title": "Send this campaign now?",
+        "body": "“{name}” goes out from your WhatsApp number to every lead in its audience who may be contacted. This can’t be stopped once it starts.",
+        "ok": "Send now"
+      },
+      "cancel": {
+        "title": "Cancel the schedule?",
+        "body": "“{name}” won’t go out. You can’t schedule a cancelled campaign again; create a new one instead.",
+        "ok": "Cancel schedule"
+      },
+      "delete": {
+        "title": "Delete this campaign?",
+        "body": "“{name}” will be removed for good.",
+        "ok": "Delete"
+      }
+    },
+    "scheduleDialog": {
+      "title": "Schedule campaign",
+      "body": "Choose when “{name}” goes out.",
+      "when": "Send at",
+      "zone": "Time in {zone}",
+      "localZone": "Time on this device",
+      "ok": "Schedule",
+      "cancel": "Back",
+      "errors": {
+        "required": "Choose a date and time.",
+        "past": "Choose a time in the future."
+      }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "sending": "Sending now. The numbers update every few seconds.",
+      "preparing": "Preparing the list of recipients…",
+      "none": "Nobody in this audience could be messaged.",
+      "percent": "{pct}% done",
+      "total": "Recipients",
+      "sent": "Sent",
+      "failed": "Not sent",
+      "pending": "Waiting",
+      "skippedNote": "Leads who replied STOP or withdrew consent before their turn are skipped and not counted as sent."
+    },
+    "errors": {
+      "forbidden": "Only owners and admins of this organization can manage campaigns.",
+      "not_editable": "This campaign can no longer be changed.",
+      "not_deletable": "Only drafts and cancelled campaigns can be deleted.",
+      "not_sendable": "This campaign has already been sent or cancelled.",
+      "not_cancellable": "Only a scheduled campaign can be cancelled.",
+      "not_schedulable": "Only a draft can be scheduled.",
+      "schedule_required": "Choose a date and time.",
+      "schedule_invalid": "That date and time isn’t valid.",
+      "schedule_past": "Choose a time in the future.",
+      "not_configured": "Campaigns go out from your organization’s own WhatsApp number, and none is connected yet."
+    },
+    "form": {
+      "name": "Campaign name",
+      "namePlaceholder": "e.g. December offers",
+      "messageTitle": "Message",
+      "template": "Template",
+      "templatePlaceholder": "Choose a template",
+      "templateHelper": "WhatsApp only lets businesses start a conversation with a template that Meta has approved.",
+      "language": "Language",
+      "value": "Value {n}",
+      "sameForAll": "Every recipient gets the same values.",
+      "preview": "Preview",
+      "unsupported": "This template needs a picture, document or link values, which campaigns can’t fill in yet. Choose another template.",
+      "wasFreeText": "This campaign was written as free text. Choose an approved template to save it here.",
+      "templateGone": "The template “{name}” is no longer approved. Choose another.",
+      "noTemplates": {
+        "title": "No approved templates yet",
+        "body": "Create a template in WhatsApp Manager and wait for Meta to approve it. It then appears here."
+      },
+      "audienceTitle": "Who gets it",
+      "audience": "Leads",
+      "area": "Area of interest (optional)",
+      "areaHelper": "Only leads whose area of interest contains this text.",
+      "budgetMin": "Budget at least ({currency}, optional)",
+      "budgetMinHelper": "Leads whose budget reaches this amount.",
+      "budgetMax": "Budget at most ({currency}, optional)",
+      "budgetMaxHelper": "Leads whose budget starts at or below this amount.",
+      "consentTitle": "Only leads who may be contacted",
+      "consent": "Leads who withdrew consent or replied STOP never receive campaigns. The list is made when the campaign goes out.",
+      "tier": "WhatsApp sending limit",
+      "tierHelper": "The daily limit Meta has given your number; sending slows down to stay within it.",
+      "tiers": {
+        "1": "Up to 1,000 a day",
+        "2": "Up to 10,000 a day",
+        "3": "Up to 100,000 a day"
+      },
+      "errors": {
+        "name": "Give the campaign a name.",
+        "template": "Choose a template.",
+        "values": "Fill in this value.",
+        "budgetNumber": "Use whole numbers of 0 or more.",
+        "budgetOrder": "The lowest budget can’t be above the highest."
+      },
+      "saveFailed": "Couldn’t save the campaign",
+      "saveDraft": "Save draft",
+      "saveChanges": "Save changes",
+      "cancel": "Cancel",
+      "created": "Draft saved",
+      "updated": "Changes saved"
+    }
   },
   "reports": {
     "title": "Reports",
@@ -877,6 +1040,7 @@
       "analytics": "Analytics",
       "team": "Team",
       "routing": "Routing",
+      "campaigns": "Campaigns",
       "ai": "AI assistant",
       "settings": "Settings",
       "billing": "Billing",

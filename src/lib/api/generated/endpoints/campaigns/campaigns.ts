@@ -3,7 +3,10 @@
  */
 import type {
   Campaign,
+  CampaignProgress,
+  CampaignQueued,
   CampaignRequest,
+  CampaignScheduleRequest,
   CampaignTemplate,
   CampaignsListParams,
   PaginatedCampaignList,
@@ -18,8 +21,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Org-scoped campaign management.
- * Only developer role (org admin) can access.
+ * The organization's campaigns, newest first, 20 a page. 403 `campaigns.forbidden` for anyone but its owners and org admins.
  */
 export const campaignsList = (
     params?: CampaignsListParams,
@@ -31,8 +33,8 @@ export const campaignsList = (
       options);
     }
   /**
- * Org-scoped campaign management.
- * Only developer role (org admin) can access.
+ * Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+ * organization the request names.
  */
 export const campaignsCreate = (
     campaignRequest: BodyType<CampaignRequest>,
@@ -45,8 +47,8 @@ export const campaignsCreate = (
       options);
     }
   /**
- * Org-scoped campaign management.
- * Only developer role (org admin) can access.
+ * Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+ * organization the request names.
  */
 export const campaignsRetrieve = (
     id: string,
@@ -57,8 +59,8 @@ export const campaignsRetrieve = (
       options);
     }
   /**
- * Org-scoped campaign management.
- * Only developer role (org admin) can access.
+ * Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+ * organization the request names.
  */
 export const campaignsPartialUpdate = (
     id: string,
@@ -72,8 +74,8 @@ export const campaignsPartialUpdate = (
       options);
     }
   /**
- * Org-scoped campaign management.
- * Only developer role (org admin) can access.
+ * Org-scoped campaign management (SCR-ORG-096…098): owners and org admins of the
+ * organization the request names.
  */
 export const campaignsDestroy = (
     id: string,
@@ -84,55 +86,49 @@ export const campaignsDestroy = (
       options);
     }
   /**
- * POST /campaigns/{id}/cancel/ — cancel a scheduled campaign.
+ * Cancel a scheduled campaign.
  */
 export const campaignsCancelCreate = (
     id: string,
-    campaignRequest: BodyType<CampaignRequest>,
- options?: SecondParameter<typeof apiRequest<Campaign>>,) => {
-      return apiRequest<Campaign>(
-      {url: `/api/v1/campaigns/${id}/cancel/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: campaignRequest
+ options?: SecondParameter<typeof apiRequest<CampaignQueued>>,) => {
+      return apiRequest<CampaignQueued>(
+      {url: `/api/v1/campaigns/${id}/cancel/`, method: 'POST'
     },
       options);
     }
   /**
- * GET /campaigns/{id}/progress/ — live send progress.
+ * Delivery counts so far.
  */
 export const campaignsProgressRetrieve = (
     id: string,
- options?: SecondParameter<typeof apiRequest<Campaign>>,) => {
-      return apiRequest<Campaign>(
+ options?: SecondParameter<typeof apiRequest<CampaignProgress>>,) => {
+      return apiRequest<CampaignProgress>(
       {url: `/api/v1/campaigns/${id}/progress/`, method: 'GET'
     },
       options);
     }
   /**
- * POST /campaigns/{id}/schedule/ — set scheduled_at and mark as scheduled.
+ * Schedule a draft campaign for a future time (ISO 8601 with offset).
  */
 export const campaignsScheduleCreate = (
     id: string,
-    campaignRequest: BodyType<CampaignRequest>,
+    campaignScheduleRequest: BodyType<CampaignScheduleRequest>,
  options?: SecondParameter<typeof apiRequest<Campaign>>,) => {
       return apiRequest<Campaign>(
       {url: `/api/v1/campaigns/${id}/schedule/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: campaignRequest
+      data: campaignScheduleRequest
     },
       options);
     }
   /**
- * POST /campaigns/{id}/send/ — queue the campaign for immediate delivery.
+ * Queue a draft or scheduled campaign for delivery now, from the organization's own number. Recipients: leads that may be contacted, without those who sent STOP.
  */
 export const campaignsSendCreate = (
     id: string,
-    campaignRequest: BodyType<CampaignRequest>,
- options?: SecondParameter<typeof apiRequest<Campaign>>,) => {
-      return apiRequest<Campaign>(
-      {url: `/api/v1/campaigns/${id}/send/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: campaignRequest
+ options?: SecondParameter<typeof apiRequest<CampaignQueued>>,) => {
+      return apiRequest<CampaignQueued>(
+      {url: `/api/v1/campaigns/${id}/send/`, method: 'POST'
     },
       options);
     }

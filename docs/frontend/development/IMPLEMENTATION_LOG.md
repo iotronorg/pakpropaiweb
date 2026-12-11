@@ -900,3 +900,10 @@ Meaningful implementation changes, newest last.
 - **API:** backend session 57 schema (`BillingInvoice.source/plan/period_start/period_end`); snapshot and client regenerated (993 files).
 - **Files:** new `src/features/billing/{billing-api.ts,BillingPages.tsx,index.ts}`, `src/app/w/[orgId]/billing/{page,invoices/page,success/page}.tsx`, `src/__tests__/billing.test.tsx`; modified `src/components/layout/workspace/nav.ts`, `src/app/organization/billing/{invoices,success}/page.tsx`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, generated billing client, `src/__tests__/{app-shell,migration}.test.tsx`, `workspace-nav.test.ts`, `tests/support/{routes,api}.ts`.
 - **Verification:** TESTING_STATUS session 71.
+
+### 2026‑12‑11 · FE‑CAMP‑001 · Campaigns in the workspace (session 72)
+- **Why:** master gap UG‑016: campaigns existed only on the legacy page, whose API calls an owner or org admin by membership could not use; backend session 58 (FBG‑171) scoped the endpoints by membership.
+- **Details:** `/w/[orgId]/campaigns` (list with status tabs), `/new` (form) and `/[id]` (detail: send, schedule, edit, cancel, delete, delivery progress). Messages are approved templates only: WhatsApp requires one for a message the business starts, so free text is not offered (older free‑text campaigns are shown read‑only and must pick a template when edited). Template values are the same for every recipient and are sent as Meta's `body` parameters. No recipient count is promised before sending (the backend builds the list at send time).
+- **API:** backend session 58 schema (campaign actions described correctly; new `CampaignQueued`, `CampaignProgress`, `CampaignScheduleRequest`, `CampaignsListStatus`); snapshot and client regenerated (997 files). The list tabs found and fixed an a11y defect in my first draft (tabs without panels).
+- **Files:** see DEVELOPMENT_TASKS FE‑CAMP‑001.
+- **Verification:** TESTING_STATUS session 72.

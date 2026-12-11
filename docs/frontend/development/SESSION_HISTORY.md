@@ -1781,3 +1781,14 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: session 71 (owner commits).
 
 **Next session starts with:** FE‑CAMP‑001.
+
+## Session 72 — 2026‑12‑11 — FE‑CAMP‑001; backend session 58 adopted (master session 4)
+
+- **Objective:** master task FE‑CAMP‑001: campaigns in the workspace (UG‑016).
+- **Starting state:** `development` @ `d8ae5ca` ("frontend session 68" = session 71), clean. Backend `bca94e7` ("session 106" = session 57), clean.
+- **Completed:** FE‑CAMP‑001 (see IMPLEMENTATION_LOG). **Closed:** FBG‑171 (backend s58).
+- **Tests:** TESTING_STATUS session 72. **Decisions:** campaigns send approved templates only (routine: WhatsApp policy; the screen inventory already specified a template picker).
+- **Problems:** live sending not exercised (no organization WhatsApp number or approved templates; INT‑PRV‑001, INT‑WA‑001). Arabic/Urdu campaign copy not natively reviewed (UG‑011). No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 72 (owner commits, together with backend session 58).
+
+**Next session starts with:** FE‑ORG‑P3 after checking the backend scope of `payment-settings/`, API keys, integrations and org compliance.

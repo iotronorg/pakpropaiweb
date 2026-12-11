@@ -66,6 +66,7 @@ describe("unbuilt /w items link to the legacy page for the account type", () => 
     const items = visibleNav(caps, { includePlanned: false, accountType: "developer" });
     expect(items.filter((i) => !i.ready)).toEqual([]);
     expect(items.find((i) => i.key === "billing")?.ready).toBe(true); // built in /w (FE-BILL-001)
+    expect(items.find((i) => i.key === "campaigns")?.ready).toBe(true); // built in /w (FE-CAMP-001)
     expect(items.find((i) => i.key === "routing")?.ready).toBe(true); // built in /w (FE-CRM-006)
     expect(items.find((i) => i.key === "analytics")?.ready).toBe(true); // built in /w (FE-ANL-002)
     expect(items.find((i) => i.key === "ai")?.ready).toBe(true); // built in /w (FE-ANL-004)
@@ -124,6 +125,7 @@ describe("LegacyRedirect", () => {
     ["@/app/agent/onboarding/page", "/profile"],
     ["@/app/agent/notifications/page", "/notifications"],
     ["@/app/organization/notifications/page", "/notifications"],
+    ["@/app/organization/campaigns/page", "/campaigns"], // FE-CAMP-001
   ])("FE-LEG-001: %s redirects members to /w%s", async (mod, path) => {
     const { default: Route } = await import(mod);
     renderWithProviders(<Route />, { session: makeSession({ account: "developer", role: "owner" }) });

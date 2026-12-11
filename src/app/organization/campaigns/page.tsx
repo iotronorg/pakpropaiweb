@@ -11,6 +11,7 @@ import {
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import type { Campaign, CampaignAudienceFilter, MetaTemplate } from "@/types";
 import TemplatePreviewPanel from "@/components/campaigns/TemplatePreviewPanel";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -462,7 +463,7 @@ function CampaignCard({ campaign, onEdit, onSchedule }: {
 
 const STATUS_TABS = ["all", "draft", "scheduled", "sending", "sent", "cancelled"] as const;
 
-export default function CampaignsPage() {
+function CampaignsPage() {
   const [tab,           setTab]           = useState("all");
   const [showCreate,    setShowCreate]    = useState(false);
   const [editCampaign,  setEditCampaign]  = useState<Campaign | null>(null);
@@ -532,5 +533,14 @@ export default function CampaignsPage() {
         )}
       </div>
     </>
+  );
+}
+
+/** FE-CAMP-001: SCR-ORG-096…098 in the workspace replace this page for members of an organization. */
+export default function CampaignsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/campaigns`}>
+      <CampaignsPage />
+    </LegacyRedirect>
   );
 }
