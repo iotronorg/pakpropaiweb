@@ -907,3 +907,10 @@ Meaningful implementation changes, newest last.
 - **API:** backend session 58 schema (campaign actions described correctly; new `CampaignQueued`, `CampaignProgress`, `CampaignScheduleRequest`, `CampaignsListStatus`); snapshot and client regenerated (997 files). The list tabs found and fixed an a11y defect in my first draft (tabs without panels).
 - **Files:** see DEVELOPMENT_TASKS FE‑CAMP‑001.
 - **Verification:** TESTING_STATUS session 72.
+
+### 2026‑12‑11 · FE‑ORG‑P3 · P3 settings in the workspace (session 73)
+- **Why:** master gap UG‑021: payments gateway, API keys, integrations and org compliance were legacy‑only or missing. Backend session 59 scoped `payment-settings/` and `external/keys/` by membership (FBG‑172), described the integration actions as they behave (FBG‑173) and closed KI‑148 (an org admin could erase any platform user).
+- **Details:** four screens under `/w/[orgId]/settings/` (see DEVELOPMENT_TASKS FE‑ORG‑P3). Deal payments is offered only while deal lock is on, because nothing else reads those settings. API key scopes without an endpoint (`leads:write`, `webhooks`) are not offered. The integration test says "no listings came back" rather than "connected": the portal adapters answer a bad key with an empty list. Compliance reuses the admin console's translated wording for statuses, match types, PII kinds, privacy actions and erasure refusals.
+- **API:** backend session 59 schema; snapshot and client regenerated (1003 files): new `ConnectionTestResult`, `ConnectionSyncQueued`, `WebhookDeliveryRecord`, `ConflictResolveRequest`; `inventoryConnectionsLogsRetrieve` became `inventoryConnectionsLogsList` (only the legacy page used the hand‑written call, unaffected).
+- **Found by the a11y sweep:** the integration detail lost its `h1` while loading or failing; fixed (placeholder heading).
+- **Verification:** TESTING_STATUS session 73.

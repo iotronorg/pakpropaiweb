@@ -2808,9 +2808,8 @@ paths:
   /api/v1/billing/payment-settings/:
     get:
       operationId: billing_payment_settings_retrieve
-      description: |-
-        GET  /billing/payment-settings/ — return org's deal-lock gateway config
-        PATCH /billing/payment-settings/ — update it (sensitive fields write-only)
+      description: Deal-lock gateway settings (used only while `feature_deal_lock`
+        is on). Owners and org admins (`payment_settings.forbidden` 403 for others).
       tags:
       - billing
       security:
@@ -2825,11 +2824,11 @@ paths:
           description: ''
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
-        '404':
-          description: Refused; `detail` and `error_info` (ADR-017)
     patch:
       operationId: billing_payment_settings_partial_update
-      description: Unknown keys are ignored.
+      description: Unknown keys are ignored. `gateway` is `safepay`, `bsecure` or
+        `manual`; environments `sandbox` or `production` (`payment_settings.invalid`
+        400 otherwise). Owners and org admins only.
       tags:
       - billing
       requestBody:
@@ -2853,9 +2852,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrgPaymentSettingsSaved'
           description: ''
-        '403':
+        '400':
           description: Refused; `detail` and `error_info` (ADR-017)
-        '404':
+        '403':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/billing/plans/:
     get:
@@ -4726,9 +4725,8 @@ paths:
   /api/v1/external/keys/:
     get:
       operationId: external_keys_list
-      description: |-
-        GET  /api/v1/external/keys/   — list this org's API keys
-        POST /api/v1/external/keys/   — create a new API key (raw token returned once)
+      description: Owners and org admins of the organization (`api_keys.forbidden`
+        403 for others). Revoked keys are listed with `is_active` false.
       tags:
       - external
       security:
@@ -4747,9 +4745,8 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
     post:
       operationId: external_keys_create
-      description: |-
-        GET  /api/v1/external/keys/   — list this org's API keys
-        POST /api/v1/external/keys/   — create a new API key (raw token returned once)
+      description: Owners and org admins (`api_keys.forbidden` 403 for others). The
+        raw token is returned once.
       tags:
       - external
       requestBody:
@@ -4781,7 +4778,9 @@ paths:
   /api/v1/external/keys/{key_id}/:
     delete:
       operationId: external_keys_destroy
-      description: DELETE /api/v1/external/keys/<key_id>/ — soft-revoke an API key
+      description: Owners and org admins revoke their organization's keys; platform
+        admins any key. `api_keys.not_found` 404 for an unknown or already revoked
+        key.
       parameters:
       - in: path
         name: key_id
@@ -4990,6 +4989,8 @@ paths:
   /api/v1/inventory/conflicts/{id}/resolve/:
     patch:
       operationId: inventory_conflicts_resolve_partial_update
+      description: Records how the conflict was settled. `inventory.invalid_resolution`
+        400 for another value.
       parameters:
       - in: path
         name: id
@@ -5004,13 +5005,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedSyncConflictAlertRequest'
+              $ref: '#/components/schemas/PatchedConflictResolveRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedSyncConflictAlertRequest'
+              $ref: '#/components/schemas/PatchedConflictResolveRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedSyncConflictAlertRequest'
+              $ref: '#/components/schemas/PatchedConflictResolveRequestRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -5021,6 +5022,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/SyncConflictAlert'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/inventory/connections/:
     get:
       operationId: inventory_connections_list
@@ -5179,7 +5184,8 @@ paths:
           description: No response body
   /api/v1/inventory/connections/{id}/logs/:
     get:
-      operationId: inventory_connections_logs_retrieve
+      operationId: inventory_connections_logs_list
+      description: The 100 most recent outbound webhook deliveries, newest first.
       parameters:
       - in: path
         name: id
@@ -5198,11 +5204,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExternalPlatformConnection'
+                type: array
+                items:
+                  $ref: '#/components/schemas/WebhookDeliveryRecord'
           description: ''
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/inventory/connections/{id}/sync/:
     post:
       operationId: inventory_connections_sync_create
+      description: Queues a sync; `sync_status` becomes `syncing` until it finishes
+        (`idle`) or fails (`error`, with `error_detail`).
       parameters:
       - in: path
         name: id
@@ -5213,31 +5225,24 @@ paths:
         required: true
       tags:
       - inventory
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
       responses:
-        '200':
+        '202':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExternalPlatformConnection'
+                $ref: '#/components/schemas/ConnectionSyncQueued'
           description: ''
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/inventory/connections/{id}/test/:
     post:
       operationId: inventory_connections_test_create
+      description: Asks the platform for one listing with the stored credentials.
+        A platform that refuses or cannot be reached usually answers `connected` with
+        `listings` 0.
       parameters:
       - in: path
         name: id
@@ -5248,18 +5253,6 @@ paths:
         required: true
       tags:
       - inventory
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExternalPlatformConnectionRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -5268,8 +5261,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExternalPlatformConnection'
+                $ref: '#/components/schemas/ConnectionTestResult'
           description: ''
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/investment/calculate/:
     post:
       operationId: investment_calculate
@@ -18647,6 +18642,45 @@ components:
         * `internal_wins` - Internal Wins
         * `external_wins` - External Wins
         * `manual` - Manual Review
+    ConflictResolveRequestResolutionEnum:
+      enum:
+      - internal_wins
+      - external_wins
+      - manual
+      type: string
+      description: |-
+        * `internal_wins` - internal_wins
+        * `external_wins` - external_wins
+        * `manual` - manual
+    ConnectionSyncQueued:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    ConnectionTestResult:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ConnectionTestResultStatusEnum'
+        detail:
+          type: string
+          description: English summary
+        listings:
+          type: integer
+          description: Listings the platform returned (at most 1)
+      required:
+      - detail
+      - status
+    ConnectionTestResultStatusEnum:
+      enum:
+      - connected
+      - error
+      type: string
+      description: |-
+        * `connected` - connected
+        * `error` - error
     ConsentChoice:
       type: object
       properties:
@@ -25732,6 +25766,11 @@ components:
           $ref: '#/components/schemas/PaymentGatewayEnum'
         admin_notes:
           type: string
+    PatchedConflictResolveRequestRequest:
+      type: object
+      properties:
+        resolution:
+          $ref: '#/components/schemas/ConflictResolveRequestResolutionEnum'
     PatchedDealLockCancelRequestRequest:
       type: object
       properties:
@@ -26425,21 +26464,6 @@ components:
             type: string
             format: uuid
           maxItems: 50
-    PatchedSyncConflictAlertRequest:
-      type: object
-      properties:
-        resolution:
-          $ref: '#/components/schemas/ResolutionEnum'
-        resolved_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        resolved_by:
-          type:
-          - string
-          - 'null'
-          format: uuid
     PatchedSyndicationLeadSubmissionRequest:
       type: object
       properties:
@@ -29226,18 +29250,6 @@ components:
       required:
       - property_id
       - queued
-    ResolutionEnum:
-      enum:
-      - pending
-      - internal_wins
-      - external_wins
-      - manual
-      type: string
-      description: |-
-        * `pending` - Pending
-        * `internal_wins` - Internal Wins
-        * `external_wins` - External Wins
-        * `manual` - Manual
     RevenueDeals:
       type: object
       properties:
@@ -30743,7 +30755,7 @@ components:
         internal_state:
           readOnly: true
         resolution:
-          $ref: '#/components/schemas/ResolutionEnum'
+          $ref: '#/components/schemas/SyncConflictAlertResolutionEnum'
         created_at:
           type: string
           format: date-time
@@ -30766,6 +30778,18 @@ components:
       - internal_state
       - org
       - property
+    SyncConflictAlertResolutionEnum:
+      enum:
+      - pending
+      - internal_wins
+      - external_wins
+      - manual
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `internal_wins` - Internal Wins
+        * `external_wins` - External Wins
+        * `manual` - Manual
     SyncDirectionEnum:
       enum:
       - inbound
@@ -32346,6 +32370,57 @@ components:
         * `en` - en
         * `ur` - ur
         * `ar` - ar
+    WebhookDeliveryRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          readOnly: true
+        payload:
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WebhookDeliveryRecordStatusEnum'
+          readOnly: true
+        attempt_count:
+          type: integer
+          readOnly: true
+        delivered_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        error_detail:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempt_count
+      - created_at
+      - delivered_at
+      - error_detail
+      - event_type
+      - id
+      - payload
+      - status
+    WebhookDeliveryRecordStatusEnum:
+      enum:
+      - pending
+      - delivered
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `delivered` - Delivered
+        * `failed` - Failed
     WhatsAppCheckResult:
       type: object
       properties:

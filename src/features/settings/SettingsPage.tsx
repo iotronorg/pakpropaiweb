@@ -2,11 +2,11 @@
 
 /**
  * Settings hub at /w/[orgId]/settings. Lists the settings areas the member may open: organization profile,
- * branding and features (FE-ORG-002), WhatsApp (FE-ORG-003), and what is still only on the legacy page
- * (plan, payments, team, notifications) — "Old version" for organization accounts that can open it,
- * "Soon" otherwise.
+ * branding and features (FE-ORG-002), WhatsApp (FE-ORG-003), API keys, integrations, compliance and — while deal
+ * lock is on — deal payments (FE-ORG-P3), and what is still only on the legacy page (AI language, measurement,
+ * notifications) — "Old version" for organization accounts that can open it, "Soon" otherwise.
  */
-import { Building2, ChevronRight, Lock, MessageCircle, Palette, Rocket, Settings, SlidersHorizontal, ToggleRight } from "lucide-react";
+import { Building2, ChevronRight, KeyRound, Lock, MessageCircle, Palette, Plug, Rocket, Settings, ShieldCheck, SlidersHorizontal, ToggleRight, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -62,6 +62,26 @@ export function SettingsPage({ orgId }: { orgId: string }) {
         {canWhatsApp && (
           <li>
             <Area href={`/w/${orgId}/settings/whatsapp`} icon={<MessageCircle aria-hidden className="size-5" />} title={t("whatsapp.title")} body={t("whatsapp.body")} />
+          </li>
+        )}
+        {caps.has("api_keys.manage") && (
+          <li>
+            <Area href={`/w/${orgId}/settings/api-keys`} icon={<KeyRound aria-hidden className="size-5" />} title={t("apiKeys.title")} body={t("apiKeys.body")} />
+          </li>
+        )}
+        {caps.has("integrations.manage") && (
+          <li>
+            <Area href={`/w/${orgId}/settings/integrations`} icon={<Plug aria-hidden className="size-5" />} title={t("integrations.title")} body={t("integrations.body")} />
+          </li>
+        )}
+        {caps.has("compliance.org_view") && (
+          <li>
+            <Area href={`/w/${orgId}/settings/compliance`} icon={<ShieldCheck aria-hidden className="size-5" />} title={t("compliance.title")} body={t("compliance.body")} />
+          </li>
+        )}
+        {caps.has("billing.manage") && caps.has("frozen.deal_lock") && (
+          <li>
+            <Area href={`/w/${orgId}/settings/payments`} icon={<Wallet aria-hidden className="size-5" />} title={t("payments.title")} body={t("payments.body")} />
           </li>
         )}
         {canOrg && (

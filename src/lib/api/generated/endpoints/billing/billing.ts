@@ -96,8 +96,7 @@ export const billingInvoicesRetrieve = (
       options);
     }
   /**
- * GET  /billing/payment-settings/ — return org's deal-lock gateway config
- * PATCH /billing/payment-settings/ — update it (sensitive fields write-only)
+ * Deal-lock gateway settings (used only while `feature_deal_lock` is on). Owners and org admins (`payment_settings.forbidden` 403 for others).
  */
 export const billingPaymentSettingsRetrieve = (
 
@@ -108,7 +107,7 @@ export const billingPaymentSettingsRetrieve = (
       options);
     }
   /**
- * Unknown keys are ignored.
+ * Unknown keys are ignored. `gateway` is `safepay`, `bsecure` or `manual`; environments `sandbox` or `production` (`payment_settings.invalid` 400 otherwise). Owners and org admins only.
  */
 export const billingPaymentSettingsPartialUpdate = (
     patchedOrgPaymentSettingsUpdateRequest?: BodyType<PatchedOrgPaymentSettingsUpdateRequest>,

@@ -8,10 +8,10 @@
  * * `external_wins` - External Wins
  * * `manual` - Manual
  */
-export type ResolutionEnum = typeof ResolutionEnum[keyof typeof ResolutionEnum];
+export type SyncConflictAlertResolutionEnum = typeof SyncConflictAlertResolutionEnum[keyof typeof SyncConflictAlertResolutionEnum];
 
 
-export const ResolutionEnum = {
+export const SyncConflictAlertResolutionEnum = {
   pending: 'pending',
   internal_wins: 'internal_wins',
   external_wins: 'external_wins',

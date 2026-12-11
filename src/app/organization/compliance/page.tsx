@@ -12,12 +12,13 @@ import {
 } from "@/lib/api";
 import { useRTBFStatus } from "@/hooks/useRTBFStatus";
 import type { PIIDetectionSummary, PrivacyAuditLogEntry, SanctionScreeningResult } from "@/types";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 function SectionHeader({ title }: { title: string }) {
   return <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>;
 }
 
-export default function OrgCompliancePage() {
+function OrgCompliancePage() {
   const [rtbfPhone, setRtbfPhone] = useState("");
   const [rtbfReason, setRtbfReason] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -299,5 +300,14 @@ export default function OrgCompliancePage() {
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/** FE-ORG-P3: SCR-ORG-903 in the workspace replaces this page for members of an organization. */
+export default function OrgComplianceRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/settings/compliance`}>
+      <OrgCompliancePage />
+    </LegacyRedirect>
   );
 }

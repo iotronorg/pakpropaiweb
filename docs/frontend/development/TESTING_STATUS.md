@@ -1391,3 +1391,14 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Build | `npm run build` | ✔ | New routes `/w/[orgId]/campaigns{,/new,/[id]}` |
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | 1326 passed, 1 skipped, 12 failed in a run shared with the backend suite (21.5 min; timeouts across unrelated routes); the 12 rerun alone (`--last-failed`): **12/12 passed** | The three new routes added to the a11y and CSP sweeps |
 | Not run | live campaign send; backend role suite | — | No org WhatsApp number or approved templates (INT‑PRV‑001, INT‑WA‑001) |
+
+## Session 73 — 2026‑12‑11 — FE‑ORG‑P3; backend session 59 adopted (master session 5)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (1003 files) | Snapshot from backend session 59 (`spectacular --validate --fail-on-warn`) |
+| Unit | `npx jest` | ✔ **1261/1261** (107 suites) | New `org-tools.test.tsx` (19, incl. axe on keys, payments, integrations, detail, compliance); `migration` (+3 redirects) |
+| Build | `npm run build` | ✔ | New routes `/w/[orgId]/settings/{payments,api-keys,integrations,integrations/[id],compliance}` |
+| Playwright (new routes) | `E2E_SERVER=start npx playwright test tests/a11y/routes.spec.ts tests/security/csp.spec.ts -g "settings/(api-keys\|integrations\|compliance\|payments)"` | First run 67 passed, **3 failed** (integration detail without `h1` when data fails — a real defect, fixed); after the fix ✔ **70/70** | axe, failing data, skip link, CSP × desktop / 375 / RTL |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.0 min) | Seven new routes in the a11y and CSP sweeps |
+| Not run | live portal feeds, live erasure, backend role suite | — | No partner keys; erasure tested against fakes |

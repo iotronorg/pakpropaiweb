@@ -1792,3 +1792,14 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: session 72 (owner commits, together with backend session 58).
 
 **Next session starts with:** FE‑ORG‑P3 after checking the backend scope of `payment-settings/`, API keys, integrations and org compliance.
+
+## Session 73 — 2026‑12‑11 — FE‑ORG‑P3; backend session 59 adopted (master session 5)
+
+- **Objective:** master task FE‑ORG‑P3: payments gateway, API keys, integrations, org compliance in `/w` (UG‑021).
+- **Starting state:** `development` @ `f57b2bc` ("frontend session 69" = session 72), clean. Backend `6652817` ("session 107" = session 58), clean.
+- **Completed:** FE‑ORG‑P3 (see IMPLEMENTATION_LOG). **Closed:** FBG‑172, FBG‑173 (backend s59).
+- **Tests:** TESTING_STATUS session 73. **Decisions:** Deal payments only while `feature_deal_lock` is on; only scopes with an endpoint offered (routine).
+- **Problems:** live portal feeds not exercised (no partner keys); Arabic/Urdu copy not natively reviewed (UG‑011). No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 73 (owner commits, together with backend session 59).
+
+**Next session starts with:** FE‑LEG‑002 — retire the legacy `/organization/settings` page once each of its cards is confirmed to have a `/w` or `/account` home (likely: billing, profile/AI language/units, branding, features, WhatsApp, team, notifications, security, deal payments; still to check: dashboard language, AI usage/token budget); then UG‑022 (notifications per organization, backend + frontend).

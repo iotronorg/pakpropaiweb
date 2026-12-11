@@ -15,6 +15,7 @@ import {
   resolveConflict,
 } from '@/lib/api';
 import type { ExternalPlatformConnection, WebhookDeliveryRecord, SyncConflictAlert } from '@/types';
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 const STATUS_COLORS: Record<string, string> = {
   idle:      'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
@@ -28,7 +29,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const _MASK = '••••••';
 
-export default function ConnectionDetailPage() {
+function ConnectionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const qc = useQueryClient();
@@ -375,5 +376,15 @@ export default function ConnectionDetailPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/** FE-ORG-P3: SCR-ORG-108 in the workspace replaces this page for members of an organization. */
+export default function ConnectionDetailRoute() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/settings/integrations/${encodeURIComponent(id)}`}>
+      <ConnectionDetailPage />
+    </LegacyRedirect>
   );
 }

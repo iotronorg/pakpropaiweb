@@ -126,6 +126,9 @@ describe("LegacyRedirect", () => {
     ["@/app/agent/notifications/page", "/notifications"],
     ["@/app/organization/notifications/page", "/notifications"],
     ["@/app/organization/campaigns/page", "/campaigns"], // FE-CAMP-001
+    ["@/app/organization/compliance/page", "/settings/compliance"], // FE-ORG-P3
+    ["@/app/organization/settings/integrations/page", "/settings/integrations"], // FE-ORG-P3
+    ["@/app/organization/settings/integrations/[id]/page", "/settings/integrations/lead-1"], // FE-ORG-P3
   ])("FE-LEG-001: %s redirects members to /w%s", async (mod, path) => {
     const { default: Route } = await import(mod);
     renderWithProviders(<Route />, { session: makeSession({ account: "developer", role: "owner" }) });

@@ -20,6 +20,8 @@ export const ROUTES: Array<[string, Who]> = [
     `${W}/team`, `${W}/routing`, `${W}/analytics`, `${W}/analytics/funnel`, `${W}/analytics/listings`, `${W}/ai`, `${W}/ai/knowledge`, `${W}/reports`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
     `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/whatsapp`, `${W}/billing`, `${W}/billing/invoices`, `${W}/billing/success?plan=basic`,
     `${W}/campaigns`, `${W}/campaigns/new`, `${W}/campaigns/e2e-campaign`,
+    `${W}/settings/api-keys`, `${W}/settings/integrations`, `${W}/settings/integrations?tab=conflicts`, `${W}/settings/integrations/e2e-connection`,
+    `${W}/settings/compliance`, `${W}/settings/compliance?tab=erasure`, `${W}/settings/payments`,
     "/account", "/account/security", "/account/notifications", "/account/privacy", "/account/invites",
   ].map((p): [string, Who] => [p, OWNER]),
   ["/client", CONSUMER],

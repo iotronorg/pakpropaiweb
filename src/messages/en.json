@@ -3282,6 +3282,22 @@
     "setup": {
       "title": "Setup guide",
       "body": "Step-by-step setup and the go-live checklist."
+    },
+    "apiKeys": {
+      "title": "API keys",
+      "body": "Let your own systems, such as a CRM or website, read your leads and read or add listings."
+    },
+    "integrations": {
+      "title": "Integrations",
+      "body": "Listing feeds from portals you have a partner account with, and the conflicts a sync finds."
+    },
+    "compliance": {
+      "title": "Compliance",
+      "body": "Personal data found in chats, sanction screenings, the privacy log and erasing a customer's data."
+    },
+    "payments": {
+      "title": "Deal payments",
+      "body": "Where buyers pay you when a deal is locked: Safepay, bSecure or bank transfer."
     }
   },
   "waSettings": {
@@ -8828,6 +8844,328 @@
       },
       "toBilling": "Go to billing",
       "toHome": "Go to home"
+    }
+  },
+  "orgTools": {
+    "payments": {
+      "title": "Deal payments",
+      "subtitle": "Where buyers pay your organization when they lock a deal.",
+      "noAccess": {
+        "title": "You can't change payments",
+        "body": "Only the organization's owners and admins manage payment settings."
+      },
+      "off": {
+        "title": "Deal lock is off",
+        "body": "These settings are used only when buyers lock a deal, which is switched off on RealTron for now."
+      },
+      "frozen": {
+        "title": "Used only for deal locks",
+        "body": "Plan payments are under Billing. These details are used when a buyer pays to lock a deal."
+      },
+      "gateway": {
+        "title": "How buyers pay",
+        "body": "Pick one. Online gateways need your merchant account details."
+      },
+      "gateways": {
+        "manual": {
+          "label": "Bank transfer or wallet",
+          "body": "Buyers see your bank account, JazzCash or Easypaisa number and pay you directly."
+        },
+        "safepay": {
+          "label": "Safepay",
+          "body": "Card and bank payments through your Safepay merchant account."
+        },
+        "bsecure": {
+          "label": "bSecure",
+          "body": "Payments through your bSecure merchant account."
+        }
+      },
+      "manual": {
+        "title": "Bank and wallet details",
+        "body": "Shown to buyers who pay by transfer. Leave empty what you don't use."
+      },
+      "fields": {
+        "safepay_merchant_key": "Merchant key",
+        "safepay_secret_key": "Secret key",
+        "bsecure_client_id": "Client ID",
+        "bsecure_client_secret": "Client secret",
+        "jazzcash_number": "JazzCash number",
+        "easypaisa_number": "Easypaisa number",
+        "bank_account_number": "Bank account number or IBAN",
+        "bank_account_name": "Account holder name",
+        "environment": "Environment"
+      },
+      "environments": {
+        "sandbox": "Sandbox (test payments)",
+        "production": "Live"
+      },
+      "stored": "Saved",
+      "secretKeep": "Leave empty to keep the saved secret. It is never shown again.",
+      "secretNew": "Stored encrypted; it can't be read back.",
+      "required": "Needed for this gateway.",
+      "save": "Save",
+      "saved": "Payment settings saved.",
+      "failed": "Couldn't save the payment settings",
+      "invalid": "One of the values isn't accepted. Check the gateway, environment and lengths."
+    },
+    "apiKeys": {
+      "title": "API keys",
+      "subtitle": "Keys for your own systems to use your RealTron data.",
+      "noAccess": {
+        "title": "You can't manage API keys",
+        "body": "Only the organization's owners and admins manage API keys."
+      },
+      "list": {
+        "title": "Your keys",
+        "body": "Anyone with a key can use what it allows. Revoke a key you no longer use."
+      },
+      "create": "New key",
+      "empty": {
+        "title": "No API keys yet",
+        "body": "Create a key to connect a CRM or your website."
+      },
+      "state": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "scopes": {
+        "inventory_read": {
+          "label": "Read listings",
+          "body": "List your organization's listings."
+        },
+        "inventory_write": {
+          "label": "Add listings",
+          "body": "Create listings from your own system."
+        },
+        "leads_read": {
+          "label": "Read leads",
+          "body": "List your organization's leads and their details."
+        }
+      },
+      "created": "Created {date}",
+      "lastUsed": "last used {date}",
+      "neverUsed": "never used",
+      "expires": "expires {date}",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke {name}",
+      "revokeConfirm": {
+        "title": "Revoke {name}?",
+        "body": "Systems using this key stop working at once. This can't be undone; you can create a new key."
+      },
+      "revoked": "{name} revoked.",
+      "revokeFailed": "Couldn't revoke the key",
+      "form": {
+        "title": "New API key",
+        "body": "The key is shown once after you create it.",
+        "name": "Name",
+        "nameHelp": "Where it is used, e.g. \"HubSpot CRM\".",
+        "nameRequired": "Give the key a name.",
+        "scopes": "What it may do",
+        "scopeRequired": "Choose at least one.",
+        "expires": "Expires on",
+        "expiresHelp": "Optional. The key stops working at the end of this day.",
+        "expiresFuture": "Choose a day after today.",
+        "cancel": "Cancel",
+        "submit": "Create key",
+        "failed": "Couldn't create the key"
+      },
+      "token": {
+        "title": "{name} is ready",
+        "body": "Copy the key into your system now.",
+        "once": "This is the only time the key is shown. If you lose it, revoke it and create a new one.",
+        "label": "API key",
+        "copy": "Copy key",
+        "copied": "Key copied.",
+        "copyFailed": "Couldn't copy. Select the key and copy it yourself.",
+        "done": "I've saved it"
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "subtitle": "Bring listings in from portals where you have a partner account.",
+      "noAccess": {
+        "title": "You can't manage integrations",
+        "body": "Only the organization's owners and admins manage integrations."
+      },
+      "tabs": {
+        "label": "Integrations",
+        "connections": "Connections",
+        "conflicts": "Conflicts"
+      },
+      "list": {
+        "title": "Connections",
+        "body": "Each connection uses the key the portal gave you."
+      },
+      "add": "Add connection",
+      "empty": {
+        "title": "No connections yet",
+        "body": "Add a portal you have a partner key for."
+      },
+      "platforms": {
+        "zameen": "Zameen",
+        "bayut": "Bayut",
+        "propertyfinder": "Property Finder",
+        "rightmove": "Rightmove",
+        "zillow": "Zillow",
+        "custom": "Your own feed"
+      },
+      "directions": {
+        "inbound": "Bring listings in",
+        "outbound": "Send listings out",
+        "bidirectional": "Both ways"
+      },
+      "rules": {
+        "manual": "Ask me",
+        "internal_wins": "Keep RealTron's version",
+        "external_wins": "Take the portal's version"
+      },
+      "sync": {
+        "idle": "Ready",
+        "syncing": "Syncing",
+        "error": "Sync failed",
+        "paused": "Paused"
+      },
+      "off": "Off",
+      "lastSync": "Last synced {date}",
+      "neverSynced": "Never synced",
+      "back": "Integrations",
+      "syncError": "The last sync failed",
+      "syncErrorBody": "Check the key and address, then try again.",
+      "syncNow": "Sync now",
+      "syncing": "Syncing…",
+      "syncQueued": "Sync started.",
+      "syncFailed": "Couldn't start the sync",
+      "delete": "Delete",
+      "deleteConfirm": {
+        "title": "Delete this connection?",
+        "body": "Listings already brought in stay. The saved key is deleted."
+      },
+      "deleted": "Connection deleted.",
+      "deleteFailed": "Couldn't delete the connection",
+      "test": {
+        "run": "Test",
+        "ok": "The portal answered",
+        "okBody": "It returned listings with this key.",
+        "none": "No listings came back",
+        "noneBody": "The key or address may be wrong, or the account has no listings yet.",
+        "failed": "Couldn't run the test"
+      },
+      "form": {
+        "addTitle": "Add a connection",
+        "addBody": "Keys are stored and never shown again.",
+        "editTitle": "Connection settings",
+        "platform": "Portal",
+        "baseUrl": "Feed address",
+        "baseUrlCustom": "The https address of your feed.",
+        "baseUrlOptional": "Optional. Only if the portal gave you a different address.",
+        "urlInvalid": "Enter an https address.",
+        "apiKey": "API key",
+        "apiSecret": "API secret",
+        "stored": "Saved",
+        "keep": "Leave empty to keep the saved value.",
+        "keyRequired": "Enter the key the portal gave you.",
+        "secretOptional": "Only if the portal gave you one.",
+        "direction": "Direction",
+        "conflictRule": "When both sides changed a listing",
+        "active": "On",
+        "activeBody": "Off stops syncing without deleting the connection.",
+        "cancel": "Cancel",
+        "create": "Add connection",
+        "save": "Save",
+        "saved": "Connection saved.",
+        "failed": "Couldn't save the connection"
+      },
+      "conflicts": {
+        "title": "Conflicts",
+        "body": "A listing changed both here and on the portal. Choose which version to keep.",
+        "empty": {
+          "title": "No conflicts",
+          "body": "When a listing changes in both places, it shows up here."
+        },
+        "listing": "Open listing",
+        "open": "Needs a decision",
+        "resolved": {
+          "internal_wins": "Kept RealTron's version",
+          "external_wins": "Took the portal's version",
+          "manual": "Handled by hand"
+        },
+        "fields": "Changed on the portal: {fields}",
+        "actions": {
+          "internal_wins": "Keep ours",
+          "external_wins": "Take the portal's",
+          "manual": "I'll fix it by hand"
+        },
+        "done": "Conflict settled.",
+        "failed": "Couldn't settle the conflict"
+      },
+      "logs": {
+        "title": "Deliveries",
+        "body": "The latest 100 updates sent to this portal.",
+        "empty": "Nothing sent yet.",
+        "status": {
+          "pending": "Waiting",
+          "delivered": "Delivered",
+          "failed": "Failed"
+        },
+        "attempts": "{count, plural, one {# attempt} other {# attempts}}"
+      },
+      "detailTitle": "Connection"
+    },
+    "compliance": {
+      "title": "Compliance",
+      "subtitle": "Your organization's privacy and screening records.",
+      "noAccess": {
+        "title": "You can't see compliance records",
+        "body": "Only the organization's owners and admins see them."
+      },
+      "tabs": {
+        "label": "Compliance",
+        "screenings": "Screenings",
+        "privacy": "Privacy log",
+        "erasure": "Erase data"
+      },
+      "pii": {
+        "title": "Personal data in chats",
+        "body": "Found in the last 24 hours, by kind. The values are never shown.",
+        "none": "Nothing found in the last 24 hours."
+      },
+      "downloadFailed": "Couldn't download the file",
+      "screenings": {
+        "title": "Sanction screenings",
+        "body": "Checks run on the people in your deal locks, newest first.",
+        "download": "Download CSV",
+        "empty": {
+          "title": "No screenings",
+          "body": "Screenings appear when a deal lock checks the people involved."
+        },
+        "risk": "risk {score}",
+        "limit": "Showing the newest {count}. The CSV has all of them."
+      },
+      "privacy": {
+        "title": "Privacy log",
+        "body": "What happened to personal data, and under which law. Never who it was about.",
+        "download": "Download CSV",
+        "empty": {
+          "title": "Nothing logged yet",
+          "body": "Detections, consents, exports and erasures appear here."
+        },
+        "limit": "Showing the newest {count}. The CSV has all of them."
+      },
+      "erase": {
+        "title": "Erase a customer's data",
+        "body": "Removes the customer's personal data from your leads, chats and records. It starts at once and can't be undone.",
+        "submit": "Erase data",
+        "started": "Erasure started.",
+        "failed": "Couldn't start the erasure"
+      },
+      "requests": {
+        "title": "Erasure requests",
+        "body": "Requests your organization started, newest first. Who they were about is never shown.",
+        "empty": "No erasure requested yet.",
+        "requested": "Requested {date}",
+        "completed": "finished {date}"
+      }
     }
   }
 }

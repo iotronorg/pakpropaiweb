@@ -43,8 +43,7 @@ export const externalInventoryCreate = (
       options);
     }
   /**
- * GET  /api/v1/external/keys/   — list this org's API keys
- * POST /api/v1/external/keys/   — create a new API key (raw token returned once)
+ * Owners and org admins of the organization (`api_keys.forbidden` 403 for others). Revoked keys are listed with `is_active` false.
  */
 export const externalKeysList = (
 
@@ -55,8 +54,7 @@ export const externalKeysList = (
       options);
     }
   /**
- * GET  /api/v1/external/keys/   — list this org's API keys
- * POST /api/v1/external/keys/   — create a new API key (raw token returned once)
+ * Owners and org admins (`api_keys.forbidden` 403 for others). The raw token is returned once.
  */
 export const externalKeysCreate = (
     apiKeyCreateRequest: BodyType<ApiKeyCreateRequest>,
@@ -69,7 +67,7 @@ export const externalKeysCreate = (
       options);
     }
   /**
- * DELETE /api/v1/external/keys/<key_id>/ — soft-revoke an API key
+ * Owners and org admins revoke their organization's keys; platform admins any key. `api_keys.not_found` 404 for an unknown or already revoked key.
  */
 export const externalKeysDestroy = (
     keyId: string,

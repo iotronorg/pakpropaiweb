@@ -13,6 +13,7 @@ import {
 } from '@/lib/api';
 import type { InventoryPlatform } from '@/types';
 import Link from 'next/link';
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 const PLATFORM_LABELS: Record<InventoryPlatform, string> = {
   zameen:         'Zameen',
@@ -48,7 +49,7 @@ const EMPTY_FORM = {
   conflict_resolution: 'internal_wins' as const,
 };
 
-export default function IntegrationsPage() {
+function IntegrationsPage() {
   const qc = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -292,5 +293,14 @@ export default function IntegrationsPage() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** FE-ORG-P3: SCR-ORG-108 in the workspace replaces this page for members of an organization. */
+export default function IntegrationsRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/settings/integrations`}>
+      <IntegrationsPage />
+    </LegacyRedirect>
   );
 }
