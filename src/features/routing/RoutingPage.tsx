@@ -11,7 +11,7 @@
  */
 import { Lock, Route } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup, Switch } from "@/components/ui/Choice";
@@ -24,7 +24,10 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
+import type { AppLocale } from "@/lib/format";
+import { languageName } from "@/lib/format/language";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
 import {
@@ -92,6 +95,7 @@ type Draft = Omit<Rules, "max_open_leads"> & { cap: string };
 const toDraft = (r: Rules): Draft => ({ ...r, cap: r.max_open_leads == null ? "" : String(r.max_open_leads) });
 
 function RulesForm({ orgId, saved, canEdit }: { orgId: string; saved: RulesResponse; canEdit: boolean }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("routing");
   const toast = useToast();
   const save = useSaveRules(orgId);
@@ -278,7 +282,9 @@ function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: b
 }
 
 function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditProfile }: { orgId: string; agent: TeamAgent; canEdit: boolean; onlyAvailable: boolean; onEditCap: () => void; onEditProfile: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("routing.team");
+  const locale = useLocale() as AppLocale;
   const toast = useToast();
   const update = useUpdateAgentRouting(orgId);
   // The server's verdict decides; the reason only explains it.
@@ -287,7 +293,7 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditPr
   const profile = [
     a.cities.length ? `${t("cities")}: ${a.cities.join(", ")}` : null,
     a.areas.length ? `${t("areas")}: ${a.areas.join(", ")}` : null,
-    a.languages.length ? `${t("languages")}: ${a.languages.join(", ")}` : null,
+    a.languages.length ? `${t("languages")}: ${a.languages.map((l) => languageName(l, locale)).join(", ")}` : null,
     a.specializations.length ? `${t("specializationsLabel")}: ${a.specializations.map(specialization).join(", ")}` : null,
   ].filter(Boolean);
 
@@ -343,6 +349,7 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditPr
 
 /** Shared with the agent page (FE-ORG-008). */
 export function CapDialog({ orgId, agent, onClose }: { orgId: string; agent: TeamAgent; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("routing.team");
   const toast = useToast();
   const update = useUpdateAgentRouting(orgId);

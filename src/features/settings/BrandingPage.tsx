@@ -19,7 +19,8 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { MIN_BRAND_CONTRAST, WHITE, brandTokens, contrastRatio, nearestPassingShade, normalizeHex } from "@/lib/color";
 import { formatDateTime, formatNumber, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -64,6 +65,7 @@ function previewVars(hex: string): CSSProperties {
 }
 
 function BrandingForm({ orgId, saved }: { orgId: string; saved: OrgTheme }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("orgBranding");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;

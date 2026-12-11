@@ -20,7 +20,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useCapabilities } from "@/lib/permissions/react";
 import { orderedFeatureKeys, useFeatureChange, useOrgFeatures, type FeatureChange, type OrgFeatures } from "./org-api";
 import { SettingsHeader, SettingsLayout } from "./parts";
@@ -70,6 +70,7 @@ export function FeatureList({
   /** Wording for someone who isn't the organization (the platform console). */
   labels?: { title: string; body: string; overridden: string };
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("orgFeatures");
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);

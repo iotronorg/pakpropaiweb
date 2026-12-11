@@ -17,7 +17,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { dayKey, formatDateTime, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
 import { PendingActions } from "@/features/pending-actions";
 import { requiredCapability } from "@/features/admin/sections";
@@ -68,6 +68,7 @@ export function NotificationsPage({ orgId }: { orgId: string }) {
 
 /** `console`: the platform console's wording (what admins are sent differs from a workspace's). */
 export function NotificationCenter({ linkFor, variant = "workspace" }: { linkFor: LinkFor; variant?: "workspace" | "console" }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("notificationCenter");
   const [tab, setTab] = useTabParam(TABS);
   const all = useNotificationList(false);

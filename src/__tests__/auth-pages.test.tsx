@@ -313,6 +313,25 @@ describe("agent registration", () => {
     expect(await screen.findByRole("heading", { name: "Application sent" })).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
+  it("a reload keeps waiting for the code (KI-FE-100); another number starts again", async () => {
+    let verified: unknown;
+    sessionStorage.setItem("realtron_agent_code_phone", PHONE);
+    server.use(http.post(apiUrl("/auth/registration/verify-otp/"), async ({ request }) => ((verified = await request.json()), HttpResponse.json({ detail: "ok" }))));
+    const first = renderWithProviders(<AgentRegisterPage />);
+    click("Use another number");
+    expect(await screen.findByLabelText(/full name/)).toBeInTheDocument();
+    expect(sessionStorage.getItem("realtron_agent_code_phone")).toBeNull();
+    first.unmount();
+
+    sessionStorage.setItem("realtron_agent_code_phone", PHONE);
+    renderWithProviders(<AgentRegisterPage />);
+    expect(screen.getByText(PHONE)).toBeInTheDocument();
+    type2(await screen.findByLabelText(/6-digit code/), "123456");
+    click("Verify number");
+    expect(await screen.findByRole("heading", { name: "Application sent" })).toBeInTheDocument();
+    expect(verified).toEqual({ phone: PHONE, code: "123456" });
+    expect(sessionStorage.getItem("realtron_agent_code_phone")).toBeNull();
+  });
   it("a server error on the account step goes back to it, keeping what was typed", async () => {
     server.use(http.post(apiUrl("/agents/register/"), () => apiError(400, "validation_error", "x", { phone: ["An account with this phone number already exists."] })));
     renderWithProviders(<AgentRegisterPage />);

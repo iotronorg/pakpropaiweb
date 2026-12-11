@@ -25,4 +25,5 @@ export { NotificationsAdminPage } from "./NotificationsAdminPage";
 export { MarketTrendsPage } from "./MarketTrendsPage";
 export { AuditsPage } from "./AuditsPage";
 export { BenchmarksPage } from "./BenchmarksPage";
+export { BillingPage } from "./BillingPage";
 export { LeadsAdminPage, DuplicateLeadsPage } from "./LeadsAdminPage";

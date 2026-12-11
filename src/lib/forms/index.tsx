@@ -31,12 +31,13 @@ export const SERVER_ERROR_KEY = "root.server" as const;
 /**
  * Apply an API failure to a form: field errors go to their fields (and the
  * first one gets focus); anything else becomes a form-level error read by
- * <FormErrorSummary>. Returns the form-level messages.
+ * <FormErrorSummary>, in the words of `say` (`useErrorMessage()`). Returns the form-level messages.
  */
 export function applyServerErrors<T extends FieldValues>(
   form: Pick<UseFormReturn<T>, "setError" | "setFocus">,
   error: unknown,
   knownFields: readonly Path<T>[],
+  say: (error: unknown) => string,
 ): string[] {
   const set: Path<T>[] = [];
   const unmatched = applyFieldErrors<Path<T>>(
@@ -46,6 +47,7 @@ export function applyServerErrors<T extends FieldValues>(
       form.setError(name, value);
     },
     knownFields,
+    say,
   );
   if (unmatched.length) form.setError(SERVER_ERROR_KEY, { type: "server", message: unmatched.join(" ") });
   if (set.length) form.setFocus(set[0]);

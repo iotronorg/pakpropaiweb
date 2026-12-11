@@ -11,4 +11,9 @@ export interface BillingMeterWaTokens {
      * @nullable
      */
   limit: number | null;
+  /**
+     * Null: unlimited
+     * @nullable
+     */
+  remaining: number | null;
 }

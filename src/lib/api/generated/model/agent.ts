@@ -62,6 +62,17 @@ export interface Agent {
      * @maxLength 100
      */
   license_number?: string;
+  /**
+     * ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved as codes
+     * @maxItems 10
+     * @items.maxLength 40
+     */
+  languages?: string[];
+  /**
+     * @minimum 0
+     * @maximum 70
+     */
+  years_experience?: number;
   /** Admin has verified identity and credentials */
   readonly is_verified: boolean;
   /** Uncheck to temporarily disable this agent from receiving leads */

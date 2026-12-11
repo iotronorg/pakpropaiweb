@@ -77,7 +77,7 @@ describe("sections and routes", () => {
   it("each role sees only its sections (matrix §5.2), and every item it sees opens for it", () => {
     expect(navKeys(staff("support_admin"))).toEqual(["overview", "notifications", "users", "organizations", "agents", "leads"]);
     expect(navKeys(staff("ai_admin"))).toEqual(["overview", "notifications", "aiOverview", "aiTraces", "aiPrompts", "aiModels", "aiTools", "aiEvals", "aiCosts", "aiKillSwitches"]);
-    expect(navKeys(staff("billing_admin"))).toEqual(["overview", "notifications", "organizations", "leads", "aiCosts", "analytics", "reports", "marketTrends"]);
+    expect(navKeys(staff("billing_admin"))).toEqual(["overview", "notifications", "organizations", "leads", "aiCosts", "billing", "analytics", "reports", "marketTrends"]);
     expect(navKeys(staff("compliance_admin"))).toEqual([
       "overview", "notifications", "users", "organizations", "agents", "leads", "verification", "documents", "fraud", "moderation", "screenings", "sanctions", "privacy", "auditTrail", "securityEvents", "systemLog",
     ]);

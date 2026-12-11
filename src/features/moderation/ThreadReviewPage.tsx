@@ -22,6 +22,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ownMessage, toApiError } from "@/lib/api/errors";
 import { formatDateTime, formatRelative, type AppLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/session/use-session";
 import {
   MESSAGE_WARNINGS,
   THREAD_NOTE_MAX,
@@ -55,6 +56,7 @@ function Back() {
 }
 
 function Review({ id }: { id: string }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const locale = useLocale() as AppLocale;
   const report = useThreadReport(id);
@@ -95,7 +97,7 @@ function Review({ id }: { id: string }) {
           <StatusBadge tone="danger" label={t(`threads.category.${r.category}`)} />
           <StatusBadge tone="neutral" label={t(`threads.kind.${knownKind(r.thread_kind)}`)} />
           <span>{t(`threads.reportedBy.${r.side === "user" ? "user" : "responder"}`)}</span>
-          <span>· {formatRelative(r.created_at, { locale })}</span>
+          <span>· {formatRelative(r.created_at, { locale, timeZone })}</span>
         </div>
       </header>
 
@@ -120,6 +122,7 @@ function Review({ id }: { id: string }) {
 }
 
 function Conversation({ report }: { report: ThreadReportDetail }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const locale = useLocale() as AppLocale;
   const messages = [...report.messages].reverse();
@@ -142,7 +145,7 @@ function Conversation({ report }: { report: ThreadReportDetail }) {
               <li key={`${m.created_at}-${i}`} className={cn("flex", fromUser ? "justify-start" : "justify-end")}>
                 <div className={cn("max-w-[85%] space-y-1 rounded-card border px-3 py-2", fromUser ? "border-default bg-surface" : "border-brand-border bg-brand-subtle")}>
                   <p className="text-xs font-medium text-muted">
-                    {t(`threads.side.${fromUser ? "user" : "responder"}`)} · {formatDateTime(m.created_at, { locale })}
+                    {t(`threads.side.${fromUser ? "user" : "responder"}`)} · {formatDateTime(m.created_at, { locale, timeZone })}
                   </p>
                   {m.body && (
                     <p className="whitespace-pre-wrap break-words text-sm text-default">
@@ -212,6 +215,7 @@ function Attachment({ reportId, attachmentId }: { reportId: string; attachmentId
 }
 
 function Outcome({ report }: { report: ThreadReportDetail }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const locale = useLocale() as AppLocale;
   return (
@@ -223,7 +227,7 @@ function Outcome({ report }: { report: ThreadReportDetail }) {
           <bdi>{report.note}</bdi>
         </p>
       )}
-      {report.decided_at && <p className="text-xs text-subtle">{formatDateTime(report.decided_at, { locale })}</p>}
+      {report.decided_at && <p className="text-xs text-subtle">{formatDateTime(report.decided_at, { locale, timeZone })}</p>}
     </Card>
   );
 }

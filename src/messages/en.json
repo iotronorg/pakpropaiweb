@@ -1510,7 +1510,8 @@
         "allRemoved": "Every sentence was removed. Add notes with more detail and try again.",
         "removed": "{count, plural, one {# sentence removed} other {# sentences removed}}",
         "removedHelp": "These sentences said something the listing's details don't support, so they were left out.",
-        "removedBecause": "Removed because:"
+        "removedBecause": "Removed because:",
+        "language": "Write in"
       },
       "extract": {
         "help": "Finds details such as rooms, size and amenities in text you paste, like the owner's message. Each suggestion shows the words it came from.",
@@ -1537,6 +1538,29 @@
         "paused": "The assistant is paused right now. Try again later.",
         "unavailable": "The assistant isn't available right now. Try again later.",
         "notFound": "This listing wasn't found, or you can't manage it."
+      },
+      "gap": {
+        "required": "Needed before you can publish.",
+        "missing": "Buyers look for this.",
+        "price_or_on_request": "Set a price, or mark it price on request.",
+        "rent_period_required": "A long-term rent must be per month or per year.",
+        "photo_missing": "Add at least one photo. Listings without photos are rarely opened.",
+        "description_short": "Write at least {min} characters. The assistant can draft it.",
+        "attribute_missing": "Add this if it applies."
+      },
+      "problem": {
+        "no_source": "No field or note supports this sentence.",
+        "unknown_source": "It cites a field the listing doesn't have.",
+        "price": "An amount doesn't match the price, deposit or service charge.",
+        "size": "A size doesn't match the listing.",
+        "rooms": "A room count doesn't match the listing.",
+        "number": "A number isn't in the fields or notes.",
+        "amenity": "It names an amenity the listing doesn't have.",
+        "contact": "Contact details or links aren't allowed.",
+        "claim_superlative": "Superlatives aren't allowed.",
+        "claim_school": "Claims about schools aren't allowed.",
+        "claim_safety": "Claims about safety aren't allowed.",
+        "claim_investment": "Claims about investment returns aren't allowed."
       }
     },
     "insights": {
@@ -2322,7 +2346,6 @@
       "in_app": "In app"
     },
     "media": "Photo or file (open in WhatsApp)",
-    "photos": "{count, plural, =1 {# photo} other {# photos}}",
     "warnings": {
       "external_link": "Contains a link",
       "payment_request": "Asks for payment",
@@ -2474,6 +2497,54 @@
       "newTab": "(opens in a new tab)",
       "listingsMatched": "Listings for their search",
       "listingsMatchedHelp": "Your listings that match what the client last searched for in this chat."
+    },
+    "sendListing": {
+      "open": "Send a listing",
+      "title": "Send a listing on WhatsApp",
+      "body": "They get its photo, title, price, place and a link to its page.",
+      "listing": "Listing",
+      "choose": "Choose a listing",
+      "search": "Search by title or reference",
+      "noMatch": "No live listing matches.",
+      "empty": "No live listings yet. Publish one first.",
+      "kept": "Kept for this lead",
+      "note": "Note (optional)",
+      "noteHelp": "Goes above the listing in the same message.",
+      "send": "Send listing",
+      "queued": "Listing waiting to send",
+      "queuedBody": "The mark in the chat shows if it arrives.",
+      "failed": "Listing not sent",
+      "problems": {
+        "windowClosed": "The 24-hour WhatsApp window is closed. Send an approved template instead.",
+        "noPhone": "This person has no WhatsApp number.",
+        "withheld": "This person stopped sharing contact details.",
+        "notConnected": "Your organization's WhatsApp number isn't connected.",
+        "notLive": "This listing isn't live any more. Choose another."
+      }
+    },
+    "thread": {
+      "photoHidden": "Photo. It shows while you both share contact details.",
+      "more": "More actions",
+      "cancel": "Cancel",
+      "both": "You both share contact details.",
+      "mine": "You share your contact details. They don't share theirs.",
+      "share": "Share contact details",
+      "shareTitle": "Share your contact details?",
+      "shareBody": "They'll see the assigned agent's WhatsApp number or your organization's phone number. While you both share, you see their name and number, and you can send each other photos. You can stop at any time.",
+      "shareBodyOwn": "They'll see your name and phone number. While you both share, you see theirs, and you can send each other photos. You can stop at any time.",
+      "shareConfirm": "Share",
+      "stop": "Stop sharing",
+      "report": "Report",
+      "reportBody": "A moderator may read this conversation. The other person isn't told who reported it.",
+      "block": "Block person",
+      "blockTitle": "Block this person?",
+      "blockBody": "All their enquiries to you close, you stop sharing your contact details, and they can't send you new enquiries. You can unblock them later.",
+      "blockConfirm": "Block",
+      "blockDone": "Person blocked",
+      "unblock": "Unblock",
+      "unblockTitle": "Unblock this person?",
+      "unblockBody": "They can send you new enquiries again. Closed enquiries stay closed.",
+      "unblockDone": "Person unblocked"
     }
   },
   "routing": {
@@ -2601,7 +2672,7 @@
         "title": "Matching for {name}",
         "body": "New leads are matched on these. They are also on the agent's own profile.",
         "oneLine": "One per line.",
-        "languagesHelp": "One per line, in English: English, Urdu or Arabic.",
+        "languagesHelp": "Choose one to add it.",
         "tooMany": "At most {max} lines.",
         "tooLong": "Each line: at most {max} characters.",
         "save": "Save matching",
@@ -3002,7 +3073,8 @@
       "duplicateOther": "Nothing was added. A colleague is handling it, so ask your manager.",
       "openLead": "Open lead",
       "forbidden": "You can't add leads here. Ask an owner or admin."
-    }
+    },
+    "duplicates": "Duplicates"
   },
   "leadPicker": {
     "placeholder": "Choose a lead",
@@ -4367,8 +4439,7 @@
     "body": "We use essential cookies to keep you signed in and safe. We use no optional cookies today. If we add analytics cookies, they follow the choice you make here.",
     "privacy": "Privacy Policy",
     "all": "Accept all",
-    "essential": "Essential only",
-    "manage": "Manage"
+    "essential": "Essential only"
   },
   "ui": {
     "close": "Close",
@@ -4424,7 +4495,12 @@
       }
     },
     "cancel": "Cancel",
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "languages": {
+      "add": "Add a language",
+      "remove": "Remove {name}",
+      "full": "At most {max} languages."
+    }
   },
   "links": {
     "opening": "Opening the link…"
@@ -5068,7 +5144,8 @@
         "tooMany": "Send at most {max} photos at a time.",
         "chosen": "Photos to send",
         "remove": "Remove {name}",
-        "afterSharing": "Photos can be sent once you both share contact details."
+        "afterSharing": "Photos can be sent once you both share contact details.",
+        "hidden": "Photo. It shows while you both share contact details."
       },
       "send": "Send",
       "sendError": {
@@ -5284,7 +5361,8 @@
         "sanctions": "Sanctions list",
         "auditTrail": "Audit trail",
         "securityEvents": "Security events",
-        "leads": "Leads"
+        "leads": "Leads",
+        "billing": "Billing"
       }
     },
     "role": {
@@ -6034,6 +6112,14 @@
           "document_scan": "Scanned document",
           "verification": "Verification request",
           "property": "Listing"
+        },
+        "detail": {
+          "separator": ", ",
+          "more": " and {count} more",
+          "document": "{type}. Warnings: {flags}",
+          "verification": "Warnings on the request: {flags}",
+          "listing": "High-risk listing. AI score: {score}",
+          "listingUnscored": "High-risk listing. No AI score yet"
         }
       },
       "check": {
@@ -6047,11 +6133,31 @@
         "recommendation": "Advice:",
         "steps": "How to verify",
         "tooMany": "Too many checks for now. Try again in a few minutes.",
-        "englishNote": "The advice comes from the AI or the blacklist and is in English.",
         "source": {
           "blacklist": "On the blacklist",
           "ai": "AI assessment",
           "fallback": "The AI isn't available right now"
+        },
+        "market": "Market",
+        "marketHelp": "Decides where to report a fraud.",
+        "anyMarket": "Not sure",
+        "aiNote": "Written by the AI. Check it before you act on it.",
+        "flag": {
+          "blacklisted": "“{token}” is on the fraud blacklist.",
+          "ai_unavailable": "The AI check isn't available right now."
+        },
+        "advice": {
+          "avoid": "Don't go ahead with this deal.",
+          "try_again": "Try again in a few minutes."
+        },
+        "step": {
+          "report_fbr": "Report it to the FBR property verification portal.",
+          "report_land_department": "Report it to the emirate's land department (DLD in Dubai, ADREC in Abu Dhabi).",
+          "report_fraud_service": "Report it to the national fraud reporting service (in Scotland: Police Scotland).",
+          "report_ic3": "Report it to the FBI Internet Crime Complaint Center (ic3.gov).",
+          "report_antifraud_centre": "Report it to the Canadian Anti-Fraud Centre.",
+          "report_regulator": "Report it to the local real estate regulator.",
+          "report_police": "File a complaint with the local police."
         }
       },
       "blacklist": {
@@ -7750,7 +7856,7 @@
         "subtitle": "People with more than one lead, oldest lead first.",
         "back": "All leads",
         "mergeWarnTitle": "Merging can't be undone",
-        "mergeWarn": "Merging moves the messages, enquiries and visits to the lead you keep and deletes the other one. Leads of different organizations can't be merged.",
+        "mergeWarn": "Merging moves everything on the other lead (messages, enquiries, visits, tasks, offers, team notes, kept listings and history) to the lead you keep, then deletes the other one. Leads of different organizations can't be merged.",
         "readOnlyTitle": "View only",
         "readOnly": "Super and operations admins can merge leads. You can look them up.",
         "loading": "Loading duplicates",
@@ -7765,6 +7871,7 @@
         "detailsN": "Details of lead {n} of {phone}",
         "option": "Lead {n} · {status} · {when}",
         "done": "{moved, plural, =0 {Leads merged} =1 {Leads merged · 1 message moved} other {Leads merged · # messages moved}}",
+        "withdrawn": "{count, plural, one {# accepted offer was withdrawn: the kept lead already had one on that listing.} other {# accepted offers were withdrawn: the kept lead already had one on those listings.}}",
         "gone": "One of these leads no longer exists. Close and refresh the list.",
         "forbidden": "Your account can't merge leads.",
         "dialogTitle": "Merge two leads",
@@ -7772,7 +7879,7 @@
         "confirm": "Merge and delete",
         "keep": "Keep",
         "drop": "Merge into it and delete",
-        "dropHelp": "Its messages, enquiries and visits move to the lead you keep.",
+        "dropHelp": "Everything on it moves to the lead you keep. If both have an accepted offer on the same listing, the kept lead's stands and the other is withdrawn.",
         "sameTitle": "Choose two different leads",
         "same": "The lead to keep and the lead to delete are the same.",
         "otherOrgTitle": "Different organizations",
@@ -7780,6 +7887,109 @@
         "keepSide": "Lead you keep",
         "dropSide": "Lead that will be deleted",
         "failed": "Not merged"
+      }
+    },
+    "billing": {
+      "title": "Billing & revenue",
+      "subtitle": "Payments received outside Stripe, the plans they pay for, and the platform's revenue.",
+      "record": "Record a payment",
+      "invoices": "Invoices",
+      "filter": {
+        "org": "Organization",
+        "from": "Paid from",
+        "to": "Paid until",
+        "backwards": "This is after the last day."
+      },
+      "caption": "Recorded invoices, newest payment first",
+      "col": {
+        "org": "Organization",
+        "amount": "Amount",
+        "paid": "Paid on",
+        "period": "Paid period",
+        "reference": "Reference",
+        "actions": "Actions"
+      },
+      "range": "{start} – {end}",
+      "details": "Details",
+      "detailsFor": "Details of invoice {reference}",
+      "empty": {
+        "title": "No invoices yet",
+        "body": "Record a payment when an organization pays by bank transfer."
+      },
+      "emptyFiltered": "No invoices match these filters",
+      "revenueNote": "Invoices recorded above are not included.",
+      "org": {
+        "plan": "Plan",
+        "paysBy": "Pays by",
+        "market": "Market",
+        "subscription": "Subscription",
+        "none": "None yet",
+        "paidUntil": "Paid until",
+        "endsOn": "Ends on",
+        "open": "Open organization",
+        "missing": "This organization doesn't exist."
+      },
+      "status": {
+        "active": "Active",
+        "trialing": "Trial",
+        "past_due": "Payment overdue",
+        "incomplete": "Incomplete",
+        "cancelled": "Cancelled"
+      },
+      "gateway": {
+        "manual": "Invoice",
+        "stripe": "Stripe",
+        "safepay": "Safepay",
+        "bsecure": "bSecure"
+      },
+      "invoiceTitle": "Invoice {reference}",
+      "invoiceBody": "A financial record: only the note can change. To correct it, record another payment.",
+      "recordedBy": "Recorded by",
+      "recordedOn": "Recorded on",
+      "note": {
+        "label": "Note",
+        "help": "For staff only. Up to 500 characters.",
+        "save": "Save note",
+        "saved": "Note saved",
+        "failed": "Note not saved"
+      },
+      "form": {
+        "title": "Record a payment",
+        "body": "For a payment you have received. The plan starts as soon as you confirm.",
+        "org": "Organization",
+        "plan": "Plan",
+        "choosePlan": "Choose a plan",
+        "months": "Months paid for",
+        "monthsHelp": "1 to 24",
+        "amount": "Amount received",
+        "amountHelp": "For the whole period",
+        "currency": "Currency",
+        "reference": "Payment reference",
+        "referenceHelp": "From the bank transfer or receipt. Each one is recorded once.",
+        "paid": "Paid on",
+        "review": "Review",
+        "back": "Back",
+        "confirm": "Record and activate",
+        "reviewTitle": "Check before you record",
+        "reviewBody": "An invoice can't be changed or deleted afterwards.",
+        "expected": "Expected paid period",
+        "effectTitle": "This takes effect at once",
+        "effect": "The organization moves to the {plan} plan now.",
+        "replaces": "Its current {from} plan was paid until {date}. It becomes {to} today, and the new months are added after that date.",
+        "stripeTitle": "This organization pays by Stripe",
+        "stripe": "Its market pays online, so a payment can't be recorded here.",
+        "done": "Payment recorded. {name} is on the {plan} plan.",
+        "failed": "Not recorded",
+        "unsureTitle": "We don't know if it was recorded",
+        "unsure": "The answer didn't arrive. Try again: the same reference can't be recorded twice.",
+        "error": {
+          "required": "Required.",
+          "amount": "Enter an amount above zero, with at most two decimals.",
+          "currency": "Three letters, such as PKR.",
+          "months": "A whole number from 1 to 24.",
+          "future": "This day is in the future.",
+          "duplicate": "A payment with this reference was already recorded."
+        }
       }
     }
   },
@@ -7863,7 +8073,16 @@
         "day": "Enter a valid date.",
         "region": "Your organization keeps its data in its own region, where the knowledge base isn't available yet.",
         "throttled": "Too many documents saved in the last hour. Try again later.",
-        "titleTaken": "You already have a document with this title. Choose another title, or replace that document."
+        "titleTaken": "You already have a document with this title. Choose another title, or replace that document.",
+        "notPdf": "This file isn't a real PDF. Choose a .txt, .md or .pdf file.",
+        "notUtf8": "This file isn't UTF-8 text. Save it as UTF-8 and try again.",
+        "tooManyPages": "This PDF has more than {max} pages. Split it into smaller files.",
+        "noText": "This PDF has no text, so it may be a scan. Upload a PDF with text, or paste the text.",
+        "locked": "This PDF is locked with a password. Upload an unlocked copy.",
+        "unreadable": "This PDF couldn't be read. It may be damaged.",
+        "active": "PDFs with scripts, attachments or embedded actions aren't accepted.",
+        "harmful": "This file was flagged as harmful, so it wasn't accepted.",
+        "cantCheck": "Files can't be checked right now. Try again later."
       }
     }
   },
@@ -8242,14 +8461,27 @@
       "required": "Required.",
       "tooLong": "At most {max} characters.",
       "email": "Enter an email address like name@example.com.",
-      "phone": "Use the international format, e.g. <ltr>+971501234567</ltr>."
+      "phone": "Use the international format, e.g. <ltr>+971501234567</ltr>.",
+      "years": "Whole years, 0 to {max}."
     },
     "failed": "Couldn't save your profile",
     "saved": "Profile saved",
     "unsaved": "You have unsaved changes",
     "upToDate": "All changes saved",
     "discard": "Discard",
-    "save": "Save changes"
+    "save": "Save changes",
+    "experience": {
+      "title": "Languages and experience",
+      "body": "New leads can be matched to agents by language."
+    },
+    "languages": {
+      "label": "Languages you speak",
+      "help": "Choose one to add it.",
+      "invalid": "One of these isn't a language we know. Remove it and choose from the list."
+    },
+    "years": {
+      "label": "Years of experience"
+    }
   },
   "teamAgent": {
     "back": "Team",
@@ -8293,6 +8525,44 @@
         "title": "No figures for this agent",
         "body": "Figures are kept for the organization's own agents. A freelancer from outside has none here."
       }
+    }
+  },
+  "leadDuplicates": {
+    "title": "Duplicate leads",
+    "subtitle": "People with more than one lead in this organization. Merge two leads to keep one history.",
+    "back": "Leads",
+    "noAccess": {
+      "title": "You can't merge leads",
+      "body": "Owners, admins, team managers and CRM operators find and merge duplicates."
+    },
+    "empty": {
+      "title": "No duplicates",
+      "body": "Nobody has more than one lead right now."
+    },
+    "count": "{count, plural, one {1 person} other {{shown} people}}",
+    "more": "Show more",
+    "leads": "{count, plural, one {# lead} other {# leads}}",
+    "merge": "Merge…",
+    "mergeNamed": "Merge leads of {phone}",
+    "leadN": "Lead {n}",
+    "openN": "Open lead {n} of {phone}",
+    "added": "Added {date}",
+    "failed": "Not merged",
+    "dialog": {
+      "title": "Merge leads of {phone}",
+      "body": "Choose the lead to keep. The other one is merged into it and deleted. This can't be undone.",
+      "keep": "Keep",
+      "drop": "Merge and delete",
+      "option": "Lead {n} · {status} · {date}",
+      "keepSide": "Lead you keep",
+      "dropSide": "Lead that will be deleted",
+      "moves": "Everything on the other lead moves to the one you keep: messages, enquiries, viewings, tasks, offers, team notes, kept listings and history. It takes the higher score, and the agent if it has none.",
+      "offerRule": "If both have an accepted offer on the same listing, the one on the lead you keep stands and the other is withdrawn.",
+      "confirm": "Merge and delete",
+      "done": "{moved, plural, =0 {Leads merged} one {Leads merged · # message moved} other {Leads merged · # messages moved}}",
+      "withdrawn": "{count, plural, one {# accepted offer was withdrawn: the kept lead already had one on that listing.} other {# accepted offers were withdrawn: the kept lead already had one on those listings.}}",
+      "gone": "One of these leads no longer exists. Close this and check the list.",
+      "forbidden": "You can't merge leads in this organization."
     }
   }
 }

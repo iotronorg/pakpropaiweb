@@ -188,6 +188,22 @@ describe("agent matching (FE-CRM-011, FBG-061)", () => {
     expect(await screen.findByText(/Areas: DHA, Gulberg/)).toBeInTheDocument();
   });
 
+  it("languages are picked and saved as codes; a stored name is not an edit (FBG-157)", async () => {
+    const sent = mockApi({ ...DEFAULTS, saved: true });
+    renderRouting();
+    fireEvent.click(await screen.findByRole("button", { name: "Matching for Agent 1" }));
+    const dialog = await screen.findByRole("dialog");
+    const save = within(dialog).getByRole("button", { name: "Save matching" });
+    expect(within(within(dialog).getByRole("list", { name: "Languages" })).getByText("Urdu")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Languages" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Arabic" }));
+    fireEvent.click(save);
+    expect(await screen.findByText("Matching saved for Agent 1")).toBeInTheDocument();
+    expect(sent[0]).toEqual(["agent 1", { languages: ["ur", "ar"] }]);
+    expect(await screen.findByText(/Languages: Urdu, Arabic/)).toBeInTheDocument();
+  });
+
   it("freelancer: warned up front; the refusal is explained", async () => {
     mockApi({ ...DEFAULTS, saved: true });
     server.use(http.patch(apiUrl("/leads/assignment/team/:id/"), () => apiError(400, "validation_error", "A freelance agent sets their own areas and languages.")));

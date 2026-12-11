@@ -11,6 +11,7 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { AreaInput, MoneyInput, PhoneInput } from "@/components/ui/MarketInputs";
 import { Select } from "@/components/ui/Select";
 import { ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { isPlausiblePhone } from "@/lib/format/phone";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 
@@ -28,6 +29,7 @@ const schema = z.object({
 const LABELS = { title: "Title", purpose: "Purpose", type: "Property type", price: "Price", "size.value": "Size", phone: "Contact phone", description: "Description" };
 
 export function FormDemo() {
+  const errorMessage = useErrorMessage();
   const [autoAssign, setAutoAssign] = useState(true);
   const form = useZodForm(schema, {
     defaultValues: { title: "", purpose: "", type: "", price: null as unknown as number, size: { value: null as unknown as number, unit: "marla" }, phone: "", description: "", verifiedOnly: false },
@@ -46,6 +48,7 @@ export function FormDemo() {
           form,
           new ApiError({ status: 400, code: "validation_error", message: "Invalid input.", fields: { title: ["A listing with this title already exists."], listing_ref: ["Reference is locked."] } }),
           ["title", "purpose", "type", "price", "phone", "description"],
+          errorMessage,
         );
       })}
     >

@@ -29,8 +29,9 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, type AppLocale } from "@/lib/format";
+import { languageName } from "@/lib/format/language";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { Kpis, PerfError, PeriodTrend, TilesSkeleton } from "@/features/analytics/PerformancePage";
@@ -148,6 +149,7 @@ function AgentScreen({ orgId, agentId }: { orgId: string; agentId: string }) {
 /* ── routing ──────────────────────────────────────────────────────────────── */
 
 function RoutingCard({ orgId, agent: a, canEdit }: { orgId: string; agent: TeamAgent; canEdit: boolean }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("teamAgent.routing");
   const tTeam = useTranslations("routing.team");
   const toast = useToast();
@@ -190,6 +192,7 @@ function RoutingCard({ orgId, agent: a, canEdit }: { orgId: string; agent: TeamA
 }
 
 function MatchingCard({ orgId, agent: a, canEdit }: { orgId: string; agent: TeamAgent; canEdit: boolean }) {
+  const locale = useLocale() as AppLocale;
   const t = useTranslations("teamAgent.matching");
   const tTeam = useTranslations("routing.team");
   const [open, setOpen] = useState(false);
@@ -212,7 +215,7 @@ function MatchingCard({ orgId, agent: a, canEdit }: { orgId: string; agent: Team
       <dl className="divide-y divide-default text-sm">
         <Row label={tTeam("cities")}>{list(a.cities)}</Row>
         <Row label={tTeam("areas")}>{list(a.areas)}</Row>
-        <Row label={tTeam("languages")}>{list(a.languages)}</Row>
+        <Row label={tTeam("languages")}>{list(a.languages.map((l) => languageName(l, locale)))}</Row>
         <Row label={tTeam("specializationsLabel")}>{a.specializations.length ? a.specializations.map(spec).join(", ") : <span className="text-subtle">—</span>}</Row>
       </dl>
       {open && <ProfileDialog orgId={orgId} agent={a} onClose={() => setOpen(false)} />}

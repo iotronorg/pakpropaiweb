@@ -42,7 +42,7 @@ import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, scoreTone } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -79,6 +79,7 @@ const collision: CollisionDetection = (args) => {
 };
 
 function Pipeline({ orgId }: { orgId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline");
   const toast = useToast();
   const caps = useCapabilities();

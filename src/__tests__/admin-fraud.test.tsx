@@ -36,9 +36,9 @@ const stats = {
   high_risk_properties: 4, blacklisted_tokens: 6, alerts_last_7_days: 7,
 };
 const alerts = [
-  { id: "12", type: "document_scan", severity: "high", phone: "+923001234567", detail: "Sale deed — 2 red flag(s): stamp", owner: "Ali Khan", created_at: "2026-12-08T09:00:00Z" },
+  { id: "12", type: "document_scan", severity: "high", phone: "+923001234567", detail: "Sale deed — 2 red flag(s): stamp", code: "document_flags", flags: ["stamp_mismatch", "b", "c", "d"], document_type: "sale_deed", ai_score: null, owner: "Ali Khan", created_at: "2026-12-08T09:00:00Z" },
   { id: VID, type: "verification", severity: "high", phone: "+923007654321", detail: "Verification fraud flags: name mismatch", owner: "10 marla house", created_at: "2026-12-08T08:00:00Z" },
-  { id: PID, type: "property", severity: "medium", phone: "", detail: "High-risk property — AI score: 12", owner: "Plot in DHA", created_at: "2026-12-07T08:00:00Z" },
+  { id: PID, type: "property", severity: "medium", phone: "", detail: "High-risk property — no AI score yet", code: "high_risk_listing", flags: [], document_type: null, ai_score: null, owner: "Plot in DHA", created_at: "2026-12-07T08:00:00Z" },
 ];
 
 function signals() {
@@ -63,7 +63,7 @@ describe("helpers", () => {
     expect(blacklistRefusalField("blacklist.reason_required")).toBe("reason");
     expect(blacklistRefusalField("http_400")).toBeNull();
     expect(readCheck({ risk: "HIGH", flags: ["a", null, 3], verify_steps: "no", source: "ai" })).toEqual({
-      risk: "high", flags: ["a", "3"], recommendation: "", verifySteps: [], source: "ai",
+      risk: "high", flags: ["a", "3"], recommendation: "", verifySteps: [], source: "ai", flagCodes: [], stepCodes: [], recommendationCode: "", token: "", language: "en",
     });
   });
 });
@@ -74,7 +74,10 @@ describe("signals", () => {
   it("ops admins see the figures and alerts; requests and listings open in the console", async () => {
     signals();
     const { container } = renderWithProviders(<FraudPage />, { session: staff("ops_admin") });
-    expect(await screen.findByText("Sale deed — 2 red flag(s): stamp")).toBeInTheDocument();
+    expect(await screen.findByText("Sale deed. Warnings: stamp mismatch, b, c and 1 more")).toBeInTheDocument();
+    expect(screen.getByText("High-risk listing. No AI score yet")).toBeInTheDocument();
+    // Without a code: the backend's sentence.
+    expect(screen.getByText("Verification fraud flags: name mismatch")).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "10 marla house" })).toHaveAttribute("href", `/admin/verification/${VID}`);
     expect(screen.getByRole("link", { name: "Plot in DHA" })).toHaveAttribute("href", `/admin/properties/${PID}`);
@@ -99,20 +102,26 @@ describe("signals", () => {
       http.post(apiUrl("/verification/fraud-check/"), async ({ request }) => {
         body = await request.json();
         if (throttled) return apiError(429, "throttled", "Request was throttled.");
-        return HttpResponse.json({ risk: "high", flags: ['"0300111" is on the known fraud blacklist.'], recommendation: "Avoid this transaction immediately.", verify_steps: ["File complaint with local police"], source: "blacklist" });
+        return HttpResponse.json({ risk: "high", flags: ['"0300111" is on the known fraud blacklist.'], recommendation: "Avoid this transaction immediately.", verify_steps: ["Report to FBR", "A step of the future"], source: "blacklist", code: "blacklisted", flag_codes: ["blacklisted"], params: { token: "0300111" }, recommendation_code: "avoid", verify_step_codes: ["report_fbr", "new_code"], market: "PK", language: "en" });
       }),
     );
+    server.use(http.get(apiUrl("/markets/"), () => HttpResponse.json({ count: 1, results: [{ code: "PK", name: "Pakistan" }] })));
     renderWithProviders(<FraudPage />, { session: staff("ops_admin") });
     const box = await screen.findByLabelText("Text to check");
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText("Enter something to check.")).toBeInTheDocument();
     expect(body).toBeUndefined();
     fireEvent.change(box, { target: { value: " call 0300111 " } });
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: "Market" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "Pakistan" }));
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText("On the blacklist")).toBeInTheDocument();
     expect(screen.getAllByText("High risk").length).toBeGreaterThan(0);
-    expect(screen.getByText("File complaint with local police")).toBeInTheDocument();
-    expect(body).toEqual({ query: "call 0300111" });
+    expect(screen.getByText("“0300111” is on the fraud blacklist.")).toBeInTheDocument();
+    expect(screen.getByText("Don't go ahead with this deal.")).toBeInTheDocument();
+    expect(screen.getByText("Report it to the FBR property verification portal.")).toBeInTheDocument();
+    expect(screen.getByText("A step of the future")).toBeInTheDocument(); // an unknown code: the backend's words
+    expect(body).toEqual({ query: "call 0300111", language: "en", market: "PK" });
     throttled = true;
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText(/Too many checks for now/)).toBeInTheDocument();

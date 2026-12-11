@@ -10,7 +10,7 @@
  * phrases (up to six words), phone or ID numbers that make a fraud check answer "high risk"; add with a
  * reason and an expiry (audited, FBG-110),
  * remove after confirming. Flagged accounts: phones behind suspicious documents or heavy WhatsApp use.
- * Alert details are the backend's English text (like KI-FE-041).
+ * Alerts and the fixed fraud-check answers are said from the backend's codes; the AI's words come in the reader's language (FBG-165).
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { FileText, Home, SearchCheck } from "lucide-react";
@@ -56,6 +56,9 @@ import {
 } from "./fraud-api";
 import { MAX_REASON } from "./users-api";
 import { keepFocusInStrip } from "@/lib/scroll";
+import { marketName } from "@/lib/market/api";
+import { useMarketOptions } from "./ai-api";
+import { useDocType } from "./DocumentsPages";
 
 const RISK_TONE: Record<string, Tone> = { high: "danger", medium: "warning", low: "neutral" };
 
@@ -182,12 +185,28 @@ export function FraudPage() {
 
 const TYPE_ICON = { document_scan: FileText, verification: SearchCheck, property: Home } as const;
 
+/** What an alert says, in the reader's language; the backend's English sentence when its code is unknown. */
+function useAlertText() {
+  const t = useTranslations("admin.fraud.alerts.detail");
+  const locale = useLocale() as AppLocale;
+  const docType = useDocType();
+  return (a: FraudAlert): string => {
+    const flags = (a.flags ?? []).map((f) => f.replace(/_/g, " "));
+    const shown = flags.slice(0, 3).join(t("separator")) + (flags.length > 3 ? t("more", { count: formatNumber(flags.length - 3, { locale }) }) : "");
+    if (a.code === "document_flags") return t("document", { type: docType(a.document_type), flags: shown || "—" });
+    if (a.code === "verification_flags") return t("verification", { flags: shown || "—" });
+    if (a.code === "high_risk_listing") return a.ai_score == null ? t("listingUnscored") : t("listing", { score: formatNumber(a.ai_score, { locale }) });
+    return a.detail;
+  };
+}
+
 function Alerts() {
   const t = useTranslations("admin.fraud.alerts");
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
   const timeZone = session?.timeZone ?? undefined;
   const alerts = useFraudAlerts();
+  const say = useAlertText();
   const canVerification = useCan("admin.verification");
   const canListings = useCan("admin.listings.lifecycle");
 
@@ -229,7 +248,7 @@ function Alerts() {
                   <RiskBadge level={a.severity} />
                 </div>
                 <p dir="auto" className="break-words text-sm text-default">
-                  {a.detail}
+                  {say(a)}
                 </p>
                 <p className="text-xs text-muted">
                   {t(`type.${a.type}` as "type.property")} · <Phone value={a.phone} /> ·{" "}
@@ -245,11 +264,16 @@ function Alerts() {
   );
 }
 
+const ANY_MARKET = "any";
+
 /** Also on the verification review (FE-ADMIN-013), started with what the request says. */
 export function FraudCheck({ initial = "" }: { initial?: string }) {
   const t = useTranslations("admin.fraud.check");
   const tu = useTranslations("ui");
+  const locale = useLocale() as AppLocale;
   const check = useFraudCheck();
+  const markets = useMarketOptions();
+  const [market, setMarket] = useState("");
   const [text, setText] = useState(initial.slice(0, MAX_QUERY));
   const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<FraudCheckResult | null>(null);
@@ -260,7 +284,7 @@ export function FraudCheck({ initial = "" }: { initial?: string }) {
     const q = text.trim();
     if (!q) return setMissing(true);
     setError(null);
-    check.mutate(q, {
+    check.mutate({ query: q, language: locale, market }, {
       onSuccess: setResult,
       onError: (err) => {
         setResult(null);
@@ -277,6 +301,15 @@ export function FraudCheck({ initial = "" }: { initial?: string }) {
         <Field label={t("label")} error={missing ? t("required") : undefined} helper={t("helper")}>
           <Textarea dir="auto" rows={3} maxLength={MAX_QUERY} value={text} onChange={(e) => (setText(e.target.value), setMissing(false))} />
         </Field>
+        {(markets.data?.length ?? 0) > 0 && (
+          <Field label={t("market")} helper={t("marketHelp")}>
+            <Select
+              value={market || ANY_MARKET}
+              onValueChange={(v) => setMarket(v === ANY_MARKET ? "" : v)}
+              options={[{ value: ANY_MARKET, label: t("anyMarket") }, ...markets.data!.map((m) => ({ value: m.code, label: marketName(m.code, m.name, locale) }))]}
+            />
+          </Field>
+        )}
         <Button type="submit" loading={check.isPending}>
           {t("run")}
         </Button>
@@ -290,6 +323,8 @@ export function FraudCheck({ initial = "" }: { initial?: string }) {
 function CheckResult({ r }: { r: FraudCheckResult }) {
   const t = useTranslations("admin.fraud.check");
   const source = t.has(`source.${r.source}`) ? t(`source.${r.source}` as "source.ai") : null;
+  /** A fixed answer in the reader's language; the backend's own words when it has no (known) code. */
+  const say = (key: string, text: string) => (t.has(key as "source.ai") ? t(key as "flag.blacklisted", { token: r.token }) : text);
   return (
     <div role="status" className="space-y-2 border-t border-default pt-3 text-sm">
       <p className="flex flex-wrap items-center gap-2">
@@ -300,14 +335,14 @@ function CheckResult({ r }: { r: FraudCheckResult }) {
       {r.flags.length > 0 && (
         <ul dir="auto" className="list-disc ps-5 text-default">
           {r.flags.map((f, i) => (
-            <li key={i}>{f}</li>
+            <li key={i}>{say(`flag.${r.flagCodes[i]}`, f)}</li>
           ))}
         </ul>
       )}
       {r.recommendation && (
         <p dir="auto" className="text-default">
           <span className="text-muted">{t("recommendation")} </span>
-          {r.recommendation}
+          {say(`advice.${r.recommendationCode}`, r.recommendation)}
         </p>
       )}
       {r.verifySteps.length > 0 && (
@@ -315,12 +350,12 @@ function CheckResult({ r }: { r: FraudCheckResult }) {
           <p className="text-muted">{t("steps")}</p>
           <ol dir="auto" className="list-decimal ps-5 text-default">
             {r.verifySteps.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i}>{say(`step.${r.stepCodes[i]}`, s)}</li>
             ))}
           </ol>
         </div>
       )}
-      <p className="text-xs text-subtle">{t("englishNote")}</p>
+      {r.source === "ai" && <p className="text-xs text-subtle">{t("aiNote")}</p>}
     </div>
   );
 }

@@ -119,6 +119,7 @@ export function ClientHome() {
 }
 
 function Enquiries() {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("consumer.client");
   const tt = useTranslations("consumer.thread");
   const locale = useLocale() as AppLocale;
@@ -155,7 +156,7 @@ function Enquiries() {
                         <bdi className={th.unread ? "truncate font-semibold text-default" : "truncate font-medium text-default"}>{th.subject || tt("untitled")}</bdi>
                       </span>
                       <span className="block truncate text-sm text-muted">
-                        <bdi>{th.counterpart.name || tt("lister")}</bdi> · {formatRelative(th.last_message_at, { locale })}
+                        <bdi>{th.counterpart.name || tt("lister")}</bdi> · {formatRelative(th.last_message_at, { locale, timeZone })}
                       </span>
                     </span>
                     <StatusBadge tone={th.status === "open" ? "success" : "neutral"} label={tt(`status.${th.status === "open" ? "open" : "closed"}`)} />

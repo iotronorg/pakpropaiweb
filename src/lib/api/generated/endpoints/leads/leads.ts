@@ -639,7 +639,7 @@ export const leadsContactsTags = (
       options);
     }
   /**
- * Platform admins who may read organizations (super, ops, compliance, billing, support): leads whose phone numbers normalize to the same value.
+ * Platform admins who may read organizations (super, ops, compliance, billing, support): leads whose phone numbers normalize to the same value. FBG-161: owners, org admins, team managers and CRM operators of the active organization (`X-Organization-ID`) get that organization's leads only, without leads whose contact is withheld.
  */
 export const leadsDuplicatesRetrieve = (
 
@@ -650,7 +650,7 @@ export const leadsDuplicatesRetrieve = (
       options);
     }
   /**
- * Super and ops admins (FBG-134). Both leads must belong to the same organization. Moves messages, enquiries and appointments, then deletes the secondary; audited as `lead.merged`.
+ * Super and ops admins (FBG-134). Both leads must belong to the same organization. Everything on the secondary (messages, enquiries, visits, tasks, offers, team notes and history, kept listings, …) moves to the primary, then the secondary is deleted; audited as `lead.merged` with the counts (FBG-162). A listing kept on both stays once. Where both leads have an accepted offer on the same listing, the primary's stands and the other becomes `withdrawn`. FBG-161: owners, org admins, team managers and CRM operators merge two leads of the active organization (404 for any other lead).
  */
 export const leadsMergeCreate = (
     mergeLeadsRequestRequest: BodyType<MergeLeadsRequestRequest>,

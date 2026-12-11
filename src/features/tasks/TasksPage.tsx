@@ -22,7 +22,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { dayKey, formatDate, formatTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -200,6 +200,7 @@ function TaskRow({
   canEdit: boolean;
   onEdit: () => void;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("tasks");
   const locale = useLocale() as AppLocale;
   const toast = useToast();

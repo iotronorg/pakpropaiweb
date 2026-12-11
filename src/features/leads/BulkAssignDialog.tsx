@@ -15,7 +15,7 @@ import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { BULK_ASSIGN_MAX, useAssignees, useBulkAssign, type LeadRow } from "./api";
 
 export function BulkAssignDialog({
@@ -31,6 +31,7 @@ export function BulkAssignDialog({
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("leadList.bulk");
   const toast = useToast();
   const agents = useAssignees(orgId, open);

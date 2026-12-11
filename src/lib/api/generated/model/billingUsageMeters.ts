@@ -6,7 +6,7 @@ import type { BillingMeterInventory } from './billingMeterInventory';
 import type { BillingMeterWaTokens } from './billingMeterWaTokens';
 
 export interface BillingUsageMeters {
-  agents: BillingMeterAgents;
-  inventory: BillingMeterInventory;
-  wa_tokens: BillingMeterWaTokens;
+  agents?: BillingMeterAgents;
+  inventory?: BillingMeterInventory;
+  wa_tokens?: BillingMeterWaTokens;
 }

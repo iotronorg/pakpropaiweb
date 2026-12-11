@@ -16,10 +16,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { PendingActions } from "@/features/pending-actions";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { PREF_CHANNELS, PREF_EVENTS, useMyProfile, useNotificationPrefs, useSetPref, type PrefKey } from "./account-api";
 
 export function NotificationsPage() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountNotifications");
   const q = useNotificationPrefs();
   const profile = useMyProfile();

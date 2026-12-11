@@ -522,6 +522,7 @@ function LinkToRequest({ d, onDone }: { d: DocumentScan; onDone: (message: strin
 }
 
 function LinkDialog({ d, onClose, onDone }: { d: DocumentScan; onClose: () => void; onDone: (message: string) => void }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("admin.documents.link");
   const tv = useTranslations("admin.verification");
   const locale = useLocale() as AppLocale;
@@ -588,7 +589,7 @@ function LinkDialog({ d, onClose, onDone }: { d: DocumentScan; onClose: () => vo
                               <bdi>{v.property_city}</bdi> ·{" "}
                             </>
                           )}
-                          {tv("review.documents", { count: v.document_count })} · {formatDateTime(v.created_at, { locale })}
+                          {tv("review.documents", { count: v.document_count })} · {formatDateTime(v.created_at, { locale, timeZone })}
                         </span>
                       </span>
                       <span className="ms-auto shrink-0">
@@ -625,6 +626,7 @@ export function LinkDocumentButton({ verificationId, onDone }: { verificationId:
 }
 
 function AttachDialog({ verificationId, onClose, onDone }: { verificationId: string; onClose: () => void; onDone: (message: string) => void }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("admin.documents.attach");
   const locale = useLocale() as AppLocale;
   const docType = useDocType();
@@ -691,7 +693,7 @@ function AttachDialog({ verificationId, onClose, onDone }: { verificationId: str
                               <bdi>{d.owner_name}</bdi> ·{" "}
                             </>
                           )}
-                          <Phone value={d.submitter_phone} /> · {formatDateTime(d.created_at, { locale })}
+                          <Phone value={d.submitter_phone} /> · {formatDateTime(d.created_at, { locale, timeZone })}
                         </span>
                       </span>
                       <span className="ms-auto shrink-0">
@@ -714,6 +716,7 @@ function AttachDialog({ verificationId, onClose, onDone }: { verificationId: str
 
 /** The trust certificate of a passed request's listing. */
 export function CertificateCard({ propertyId }: { propertyId: string }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("admin.documents.certificate");
   const locale = useLocale() as AppLocale;
   const cert = useCertificate(propertyId, true);
@@ -728,7 +731,7 @@ export function CertificateCard({ propertyId }: { propertyId: string }) {
               ? t("error")
               : cert.data.state === "ready"
                 ? cert.data.verifiedAt
-                  ? t("ready", { date: formatDateTime(cert.data.verifiedAt, { locale }) })
+                  ? t("ready", { date: formatDateTime(cert.data.verifiedAt, { locale, timeZone }) })
                   : t("readyNoDate")
                 : cert.data.state === "generating"
                   ? t("generating")

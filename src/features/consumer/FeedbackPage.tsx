@@ -76,13 +76,13 @@ export function FeedbackPage({ viewing: v, at }: { viewing: Viewing; at: number 
         <Skeleton className="h-72 w-full" />
       ) : (
         // Mounted once the earlier answer is known, so it fills the form; a failed read just starts empty.
-        <FeedbackForm send={send} earlier={earlier.data ?? null} />
+        <FeedbackForm send={send} earlier={earlier.data ?? null} timeZone={v.timezone} />
       )}
     </ConsumerFrame>
   );
 }
 
-function FeedbackForm({ send, earlier }: { send: ReturnType<typeof useViewingFeedback>; earlier: Feedback | null }) {
+function FeedbackForm({ send, earlier, timeZone }: { send: ReturnType<typeof useViewingFeedback>; earlier: Feedback | null; timeZone: string }) {
   const t = useTranslations("consumer");
   const tu = useTranslations("ui");
   const locale = useLocale() as AppLocale;
@@ -93,7 +93,7 @@ function FeedbackForm({ send, earlier }: { send: ReturnType<typeof useViewingFee
   const refused = send.isError && toApiError(send.error).code === "viewing.not_finished";
   return (
     <Card className="space-y-4 p-4">
-      {earlier && <Alert tone="info" title={t("feedback.earlier", { when: formatDateTime(earlier.updated_at, { locale }) })} />}
+      {earlier && <Alert tone="info" title={t("feedback.earlier", { when: formatDateTime(earlier.updated_at, { locale, timeZone }) })} />}
       <form
         noValidate
         className="space-y-5"

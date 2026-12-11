@@ -22,11 +22,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
+import { LanguageList } from "@/components/ui/LanguageList";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { licenceLabelKey, useMarketConfig } from "@/lib/market/api";
 import { useCan } from "@/lib/permissions/react";
@@ -37,8 +39,10 @@ import { ltr, useUnsavedWarning } from "@/features/settings/parts";
 import {
   AVAILABILITY,
   LIMITS,
+  MAX_LANGUAGES,
   MAX_PLACE,
   MAX_PLACES,
+  MAX_YEARS,
   PHOTO_TYPES,
   SPECIALIZATIONS,
   clean,
@@ -150,6 +154,7 @@ function Summary({ orgId, profile: p }: { orgId: string; profile: AgentMe }) {
 /* ── Status for new leads ────────────────────────────────────────────────── */
 
 function StatusCard({ profile }: { profile: AgentMe }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("agentProfile.status");
   const toast = useToast();
   const set = useSetAvailability();
@@ -193,6 +198,7 @@ function StatusCard({ profile }: { profile: AgentMe }) {
 /* ── Photo ───────────────────────────────────────────────────────────────── */
 
 function PhotoCard({ profile }: { profile: AgentMe }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("agentProfile.photo");
   const toast = useToast();
   const upload = useUploadAgentPhoto();
@@ -278,10 +284,11 @@ function PhotoCard({ profile }: { profile: AgentMe }) {
 /* ── Form ────────────────────────────────────────────────────────────────── */
 
 const FORM_FIELDS: readonly string[] = [
-  "name", "designation", "company_name", "email", "whatsapp_number", "bio", "primary_city", "cities", "areas", "specializations", "license_number",
+  "name", "designation", "company_name", "email", "whatsapp_number", "bio", "primary_city", "cities", "areas", "specializations", "license_number", "languages", "years_experience",
 ];
 
 function ProfileForm({ profile }: { profile: AgentMe }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("agentProfile");
   const toast = useToast();
   const save = useSaveAgentMe();
@@ -315,7 +322,7 @@ function ProfileForm({ profile }: { profile: AgentMe }) {
   // A field's own problem shows once it was changed or a save was tried; otherwise the server's.
   const err = (k: DraftField): ReactNode => {
     const p = found[k];
-    if (p && (tried || k in changes)) return t.rich(`problem.${p}`, { max: k in LIMITS ? LIMITS[k as keyof typeof LIMITS] : 0, ltr });
+    if (p && (tried || k in changes)) return t.rich(`problem.${p}`, { max: k === "years_experience" ? MAX_YEARS : k in LIMITS ? LIMITS[k as keyof typeof LIMITS] : 0, ltr });
     return serverErrors[k];
   };
 
@@ -329,6 +336,7 @@ function ProfileForm({ profile }: { profile: AgentMe }) {
       (e) => {
         const apiErr = toApiError(e);
         const byField = Object.fromEntries(Object.entries(apiErr.fields).map(([k, v]) => [k, v[0] ?? ""]));
+        if (apiErr.fieldCodes.languages === "invalid_language") byField.languages = t("languages.invalid");
         setServerErrors(byField);
         setFormError(Object.keys(byField).some((k) => FORM_FIELDS.includes(k)) ? null : errorMessage(e));
       },
@@ -409,6 +417,26 @@ function ProfileForm({ profile }: { profile: AgentMe }) {
           {serverErrors.specializations && <p className="mt-1 text-sm text-danger-fg">{serverErrors.specializations}</p>}
         </fieldset>
       </Card>
+
+      {/* An older backend (before FBG-157) sends neither field and would drop the edits. */}
+      {profile.languages !== undefined && (
+        <Card>
+          <CardHeader level={2} title={t("experience.title")} description={t("experience.body")} />
+          <div className="space-y-4 p-4">
+            <LanguageList
+              label={t("languages.label")}
+              help={t("languages.help")}
+              values={draft.languages}
+              onChange={(v) => set("languages", v)}
+              max={MAX_LANGUAGES}
+              error={serverErrors.languages}
+            />
+            <Field label={t("years.label")} error={err("years_experience")} className="max-w-xs">
+              <Input inputMode="numeric" maxLength={3} autoComplete="off" value={draft.years_experience} onChange={(e) => set("years_experience", e.target.value)} />
+            </Field>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardHeader

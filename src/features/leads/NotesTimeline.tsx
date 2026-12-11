@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/Input";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, formatNumber, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -72,6 +73,7 @@ export function NotesTimeline({ orgId, leadId }: { orgId: string; leadId: string
 }
 
 function NoteForm({ orgId, leadId }: { orgId: string; leadId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead.timeline");
   const locale = useLocale() as AppLocale;
   const toast = useToast();

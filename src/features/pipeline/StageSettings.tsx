@@ -18,7 +18,7 @@ import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import {
   MAX_STAGES,
   STAGE_KINDS,
@@ -44,6 +44,7 @@ export function StageSettings({ orgId, open, onOpenChange }: { orgId: string; op
 }
 
 function Stages({ orgId }: { orgId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const toast = useToast();
   const query = useStageSettings(orgId, true);
@@ -101,6 +102,7 @@ function StageRowEditor({
   onShift: (by: -1 | 1) => void;
   onArchive: () => void;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const tk = useTranslations("pipeline.kinds");
   const toast = useToast();
@@ -153,6 +155,7 @@ function StageRowEditor({
 }
 
 function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: StageRow; rows: StageRow[]; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const toast = useToast();
   const archive = useArchiveStage(orgId);
@@ -196,6 +199,7 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
 }
 
 function AddStage({ orgId, rows }: { orgId: string; rows: StageRow[] }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const tk = useTranslations("pipeline.kinds");
   const toast = useToast();

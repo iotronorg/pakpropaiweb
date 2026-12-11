@@ -28,6 +28,7 @@ import { SIZE_UNITS, listingPrice, listingSize, sizeText } from "@/lib/listings"
 import type { SizeUnit } from "@/types";
 import { AttributeFacts } from "@/features/listings/ListingAttributes";
 import { useMarket } from "@/lib/market/api";
+import { useSession } from "@/lib/session/use-session";
 import { nextOpenItemId, useDecide, useModerationItem, type ModerationDetail } from "./api";
 import { queueQuery, readFilters } from "./ItemsPage";
 import {
@@ -42,6 +43,7 @@ import {
 } from "./rules";
 
 export function ItemReviewPage({ id }: { id: string }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const tListing = useTranslations("listings");
   const locale = useLocale() as AppLocale;
@@ -89,9 +91,9 @@ export function ItemReviewPage({ id }: { id: string }) {
           <StatusBadge tone="neutral" label={t(`owner.${d.owner_type === "organization" ? "organization" : "private"}`)} />
           {d.status === "open" &&
             (d.overdue ? (
-              <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(d.due_at, { locale }) })} />
+              <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(d.due_at, { locale, timeZone }) })} />
             ) : (
-              <span>{t("review.due", { when: formatRelative(d.due_at, { locale }) })}</span>
+              <span>{t("review.due", { when: formatRelative(d.due_at, { locale, timeZone }) })}</span>
             ))}
         </div>
       </header>
@@ -238,6 +240,7 @@ function Listing({ item, locale }: { item: ModerationDetail; locale: AppLocale }
 }
 
 function Reports({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   if (!item.reports?.length) return null;
   return (
@@ -250,7 +253,7 @@ function Reports({ item, locale }: { item: ModerationDetail; locale: AppLocale }
         {item.reports.map((r) => (
           <li key={r.id} className="py-2 text-sm first:pt-0 last:pb-0">
             <span className="font-medium text-default">{t(`report.${r.category}`)}</span>
-            <span className="text-subtle"> · {formatRelative(r.created_at, { locale })}</span>
+            <span className="text-subtle"> · {formatRelative(r.created_at, { locale, timeZone })}</span>
             {r.text && (
               <p className="mt-1 whitespace-pre-wrap text-muted">
                 <bdi>{r.text}</bdi>
@@ -265,6 +268,7 @@ function Reports({ item, locale }: { item: ModerationDetail; locale: AppLocale }
 }
 
 function Outcome({ item, locale }: { item: ModerationDetail; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   return (
     <Card className="space-y-2 p-4">
@@ -276,7 +280,7 @@ function Outcome({ item, locale }: { item: ModerationDetail; locale: AppLocale }
           <bdi>{item.note}</bdi>
         </p>
       )}
-      {item.decided_at && <p className="text-xs text-subtle">{formatDateTime(item.decided_at, { locale })}</p>}
+      {item.decided_at && <p className="text-xs text-subtle">{formatDateTime(item.decided_at, { locale, timeZone })}</p>}
     </Card>
   );
 }

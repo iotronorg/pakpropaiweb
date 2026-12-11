@@ -254,7 +254,7 @@ describe("WhatsApp reply (FBG-016 conversation state)", () => {
 
 const T = (extra: Partial<Thread> = {}): Thread => ({
   id: "T1", side: "responder", kind: "organization", status: "open", listing: "P1", subject: "Corner house",
-  counterpart: { name: null, phone: null }, unread: false, contacts_shared: false, blocked: false,
+  counterpart: { name: null, phone: null }, unread: false, sharing: false, contacts_shared: false, blocked: false,
   created_at: ago(5), last_message_at: ago(1), ...extra,
 });
 
@@ -308,6 +308,103 @@ describe("Enquiry reply", () => {
     renderInbox();
     expect(await screen.findByText("This conversation is blocked.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close enquiry" })).toBeInTheDocument();
+  });
+
+  it("FE-WA-005: shares contact details after confirming; then the person's number shows and photos can be sent", async () => {
+    let current = T();
+    const posts: Array<{ type: string | null; key: string | null }> = [];
+    const shares: unknown[] = [];
+    mockThread();
+    server.use(
+      http.get(apiUrl("/threads/T1/"), () => HttpResponse.json(current)),
+      http.post(apiUrl("/threads/T1/sharing/"), async ({ request }) => {
+        const { share } = (await request.json()) as { share: boolean };
+        shares.push(share);
+        current = T({ sharing: share, contacts_shared: share, counterpart: share ? { name: "Ali Khan", phone: "+923001112222" } : { name: null, phone: null } });
+        return HttpResponse.json(current);
+      }),
+      http.post(apiUrl("/threads/T1/messages/"), ({ request }) => {
+        posts.push({ type: request.headers.get("content-type"), key: request.headers.get("Idempotency-Key") });
+        return HttpResponse.json({ id: "t2", side: "responder", body: "[photo]", attachments: [], warnings: [], created_at: ago(0) }, { status: 201 });
+      }),
+    );
+    mockSearch = "thread=T1";
+    renderInbox();
+    expect(await screen.findByText("Photos can be sent once you both share contact details.")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Share contact details" }));
+    const dialog = await screen.findByRole("dialog", { name: "Share your contact details?" });
+    expect(shares).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Share" }));
+    expect(await screen.findByText("You both share contact details.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /300/ })).toHaveAttribute("href", "tel:+923001112222");
+
+    const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(picker, { target: { files: [new File(["x"], "notes.pdf", { type: "application/pdf" })] } });
+    expect(await screen.findByText("Only JPEG, PNG or WebP photos can be sent.")).toBeInTheDocument();
+    fireEvent.change(picker, { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
+    expect(await screen.findByText("plan.png")).toBeInTheDocument();
+    // A photo alone is a message.
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(screen.queryByText("plan.png")).not.toBeInTheDocument());
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.type).toMatch(/multipart\/form-data/);
+    expect(posts[0]!.key).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop sharing" }));
+    expect(await screen.findByRole("button", { name: "Share contact details" })).toBeInTheDocument();
+    expect(shares).toEqual([true, false]);
+  });
+
+  it("FE-WA-005: a photo hidden until both share says so; blocking closes, unblocking is offered; reporting asks why", async () => {
+    let current = T();
+    const calls: string[] = [];
+    let reported: unknown;
+    mockThread();
+    server.use(
+      http.get(apiUrl("/threads/T1/"), () => HttpResponse.json(current)),
+      http.get(apiUrl("/threads/T1/messages/"), () => HttpResponse.json([{ id: "t1", side: "user", body: "[photo]", attachments: [], warnings: [], created_at: ago(1) }])),
+      http.post(apiUrl("/threads/T1/block/"), () => {
+        calls.push("block");
+        current = T({ status: "closed", blocked: true });
+        return HttpResponse.json(current);
+      }),
+      http.delete(apiUrl("/threads/T1/block/"), () => {
+        calls.push("unblock");
+        current = T({ status: "closed" });
+        return HttpResponse.json(current);
+      }),
+      http.post(apiUrl("/threads/T1/report/"), async ({ request }) => {
+        reported = await request.json();
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    mockSearch = "thread=T1";
+    renderInbox();
+    expect(await screen.findByText("Photo. It shows while you both share contact details.")).toBeInTheDocument();
+    const menu = async (item: string) => {
+      fireEvent.keyDown(await screen.findByRole("button", { name: "More actions" }), { key: "Enter" });
+      fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+    };
+    await menu("Report");
+    let dialog = await screen.findByRole("dialog", { name: "Report this conversation" });
+    expect(within(dialog).getByText(/The other person isn't told/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send report" }));
+    expect(await within(dialog).findByText("Choose a reason.", { selector: "p" })).toBeInTheDocument();
+    expect(reported).toBeUndefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await menu("Block person");
+    dialog = await screen.findByRole("dialog", { name: "Block this person?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Block" }));
+    expect(await screen.findByText("This conversation is blocked.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share contact details" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await menu("Unblock");
+    dialog = await screen.findByRole("dialog", { name: "Unblock this person?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unblock" }));
+    expect(await screen.findByText("This enquiry is closed. No more messages can be sent.")).toBeInTheDocument();
+    expect(calls).toEqual(["block", "unblock"]);
   });
 });
 
@@ -435,5 +532,112 @@ describe("templates (FE-WA-003, FE-CRM-014)", () => {
     renderInbox();
     expect(await screen.findByText("follow_up: Ali")).toBeInTheDocument();
     expect(screen.getByText("Template")).toBeInTheDocument();
+  });
+});
+
+describe("send a listing (FE-WA-004)", () => {
+  const mine = { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } };
+  const row = (id: string, title: string, extra = {}) => ({ id, ref_no: `R-${id}`, title, city: "Lahore", location: "DHA", price: 5_000_000, currency: "PKR", price_type: "total", price_on_request: false, primary_image: null, status: "published", ...extra });
+  function mockListings(answer: () => Response = () => HttpResponse.json({ message_id: "m9", status: "queued" }, { status: 201 })) {
+    const sent: Array<{ body: unknown; key: string | null }> = [];
+    const asked: string[] = [];
+    server.use(
+      http.get(apiUrl("/properties/"), ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        asked.push(`${p.get("status")}|${p.get("search") ?? ""}`);
+        const rows = [row("P1", "Corner house"), row("P2", "Quiet flat", { price_on_request: true })];
+        return HttpResponse.json({ count: 2, next: null, previous: null, results: p.get("search") ? rows.slice(1) : rows });
+      }),
+      http.get(apiUrl("/leads/L1/listings/"), () =>
+        HttpResponse.json([
+          { id: "k1", property_id: "P1", note: "", added_by_name: null, created_at: ago(3), listing: row("P1", "Corner house"), status: "published" },
+          { id: "k2", property_id: "P9", note: "", added_by_name: null, created_at: ago(3), listing: null, status: "archived" },
+        ]),
+      ),
+      http.post(apiUrl("/leads/L1/send-listing/"), async ({ request }) => {
+        sent.push({ body: await request.json(), key: request.headers.get("Idempotency-Key") });
+        return answer();
+      }),
+    );
+    return { sent, asked };
+  }
+  const open = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Send a listing" }));
+    return screen.findByRole("dialog", { name: "Send a listing on WhatsApp" });
+  };
+  const choose = async (dialog: HTMLElement, name: RegExp) => {
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Listing" }));
+    fireEvent.click(await screen.findByRole("option", { name }));
+  };
+
+  it("kept listings first, live ones only, note above; a failed try keeps its key; accessible", async () => {
+    mockChat({ conversation: mine });
+    let fail = true;
+    const { sent, asked } = mockListings(() => (fail ? apiError(500, "server_error", "x") : HttpResponse.json({ message_id: "m9", status: "queued" }, { status: 201 })));
+    renderInbox();
+    const dialog = await open();
+    const button = within(dialog).getByRole("button", { name: "Send listing" });
+    expect(button).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Listing" }));
+    await screen.findByRole("option", { name: /Quiet flat/ });
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toHaveLength(2); // the hidden kept listing isn't offered, the kept one isn't repeated
+    expect(options[0]).toMatch(/Corner house.*Kept for this lead/);
+    expect(asked[0]).toBe("published,under_offer|");
+    fireEvent.click(screen.getByRole("option", { name: /Corner house/ }));
+    expect(await axe(dialog)).toHaveNoViolations();
+    fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: " For Saturday " } });
+    fireEvent.click(button);
+    expect(await within(dialog).findByText("Listing not sent")).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(button);
+    expect(await screen.findByText("Listing waiting to send")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent[0]!.body).toEqual({ property_id: "P1", note: "For Saturday" });
+    expect(sent[0]!.key).toBeTruthy();
+    expect(sent[1]!.key).toBe(sent[0]!.key);
+  });
+
+  it("searches on the server; warns when the price is on request; refusals in words", async () => {
+    mockChat({ conversation: mine });
+    let answer = () => apiError(409, "whatsapp.window_closed", "x");
+    const { sent, asked } = mockListings(() => answer());
+    renderInbox();
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Listing" }));
+    fireEvent.change(await screen.findByPlaceholderText("Search by title or reference"), { target: { value: "quiet" } });
+    await waitFor(() => expect(asked).toContain("published,under_offer|quiet"));
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1));
+    fireEvent.click(screen.getByRole("option", { name: /Quiet flat/ }));
+    // FBG-169: the message says so too, and never the price.
+    expect(within(dialog).getByText("Price on request")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/50,00,000|5,000,000/)).not.toBeInTheDocument();
+    const button = within(dialog).getByRole("button", { name: "Send listing" });
+    fireEvent.click(button);
+    expect(await within(dialog).findByText(/24-hour WhatsApp window is closed/)).toBeInTheDocument();
+    expect(sent[0]!.body).toEqual({ property_id: "P2" });
+    answer = () => apiError(404, "not_found", "Listing not found or not live.");
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(await within(dialog).findByText(/isn't live any more/)).toBeInTheDocument();
+    answer = () => apiError(409, "whatsapp.not_configured", "x");
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(await within(dialog).findByText(/WhatsApp number isn't connected/)).toBeInTheDocument();
+    await choose(dialog, /Corner house/);
+    expect(within(dialog).queryByText("Listing not sent")).not.toBeInTheDocument();
+  });
+
+  it("offered only to the person who took the chat over, inside the window", async () => {
+    mockListings();
+    mockChat();
+    const view = renderInbox();
+    await screen.findByRole("button", { name: "Take over" });
+    expect(screen.queryByRole("button", { name: "Send a listing" })).not.toBeInTheDocument();
+    view.unmount();
+    mockChat({ conversation: { ...mine, window_hours: -2 } });
+    renderInbox();
+    await screen.findByText("The 24-hour WhatsApp window is closed");
+    expect(screen.queryByRole("button", { name: "Send a listing" })).not.toBeInTheDocument();
   });
 });

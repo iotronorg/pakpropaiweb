@@ -16,16 +16,20 @@
  *   POST whatsapp/sessions/{id}/release-control/  {conversation_mode}; 403 for agents once the 180 s lock is gone
  *
  * Enquiry threads
- *   POST threads/{id}/messages/ {body}            Idempotency-Key; 409 enquiry.closed, 429 limit/throttle, 403 blocked
+ *   POST threads/{id}/messages/ {body} or multipart {body, files[] ≤ 3}   Idempotency-Key; 409 enquiry.closed /
+ *                                                 enquiry.not_shared (photos), 429 limit/throttle, 400 attachment
+ *   POST threads/{id}/sharing/ {share} · report/ · block/ (DELETE lifts)   FE-WA-005
  *   POST threads/{id}/close/
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api, newIdempotencyKey } from "@/lib/api";
+import { postThreadMessage } from "@/features/consumer/thread-api";
 import { toApiError } from "@/lib/api/errors";
+import { threadsBlockCreate, threadsBlockDestroy, threadsSharingCreate } from "@/lib/api/generated/endpoints/threads/threads";
 import { orgKey } from "@/lib/api/query-keys";
 import type { WorkspaceOrgId } from "@/lib/session/types";
-import { inboxKeys, type Message, type Thread, type ThreadMessage } from "./api";
+import { inboxKeys, type Message, type Thread } from "./api";
 
 export const MAX_THREAD_TEXT = 2000;
 export const MAX_WHATSAPP_TEXT = 4096;
@@ -169,10 +173,25 @@ export function useSendThreadMessage(orgId: WorkspaceOrgId, threadId: string) {
   const qc = useQueryClient();
   return useMutation({
     // One key per message: a network retry of the same send isn't posted twice.
-    mutationFn: ({ body, key }: { body: string; key: string }) =>
-      api
-        .post<ThreadMessage>(`/threads/${encodeURIComponent(threadId)}/messages/`, { body }, { headers: { "Idempotency-Key": key } })
-        .then((r) => r.data),
+    mutationFn: (message: { body: string; files: File[]; key: string }) => postThreadMessage(threadId, message),
+    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
+  });
+}
+
+/** Share or stop sharing our contact details. While both share, names, numbers and photos show. */
+export function useThreadSharing(orgId: WorkspaceOrgId, threadId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (share: boolean) => threadsSharingCreate(encodeURIComponent(threadId), { share }),
+    onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
+  });
+}
+
+/** Blocking closes every thread with the person and stops new ones; lifting it leaves them closed. */
+export function useBlockPerson(orgId: WorkspaceOrgId, threadId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (block: boolean) => (block ? threadsBlockCreate(encodeURIComponent(threadId)) : threadsBlockDestroy(encodeURIComponent(threadId))),
     onSettled: () => qc.invalidateQueries({ queryKey: inboxKeys.all(orgId) }),
   });
 }

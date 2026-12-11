@@ -9,7 +9,7 @@
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, RadioGroup } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
@@ -42,11 +42,35 @@ export const splitList = (s: string) => s.split(/[,،]/).map((x) => x.trim()).fi
 
 type Step = "account" | "profile" | "code" | "done";
 
+/**
+ * The number whose code we wait for, kept for this tab: after a reload the form would refuse the same number as
+ * already in use, with no way back to the code (KI-FE-100). Gone once the number is verified or another is chosen.
+ */
+const PENDING_KEY = "realtron_agent_code_phone";
+function readPending(): string {
+  try {
+    return sessionStorage.getItem(PENDING_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+function writePending(phone: string | null) {
+  try {
+    if (phone) sessionStorage.setItem(PENDING_KEY, phone);
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // No storage (private mode): a reload loses the step, as before.
+  }
+}
+const never = () => () => {};
+
 export function AgentRegisterPage() {
   const t = useTranslations("auth");
   const common = useCommonError();
   const serverFields = useServerFields();
-  const [step, setStep] = useState<Step>("account");
+  const pending = useSyncExternalStore(never, readPending, () => "");
+  const [chosen, setStep] = useState<Step | null>(null);
+  const step: Step = chosen ?? (pending ? "code" : "account");
   const [v, setV] = useState(BLANK);
   const [specs, setSpecs] = useState<string[]>([]);
   const [errors, setErrors] = useState<Errors>({});
@@ -104,6 +128,7 @@ export function AgentRegisterPage() {
         whatsapp_number: v.whatsapp_number,
         bio: v.bio.trim(),
       });
+      writePending(v.phone);
       setStep("code");
     } catch (e) {
       const shared = common(e);
@@ -136,7 +161,21 @@ export function AgentRegisterPage() {
       </AuthShell>
     );
   }
-  if (step === "code") return <AgentCode phone={v.phone} onDone={() => setStep("done")} />;
+  if (step === "code") {
+    return (
+      <AgentCode
+        phone={v.phone || pending}
+        onDone={() => {
+          writePending(null);
+          setStep("done");
+        }}
+        onOtherNumber={() => {
+          writePending(null);
+          setStep("account");
+        }}
+      />
+    );
+  }
 
   const text = (name: TextName, label: string, props: React.ComponentProps<typeof Input> & { helper?: string } = {}) => {
     const { helper, required, ...rest } = props;
@@ -239,7 +278,7 @@ export function AgentRegisterPage() {
   );
 }
 
-function AgentCode({ phone, onDone }: { phone: string; onDone: () => void }) {
+function AgentCode({ phone, onDone, onOtherNumber }: { phone: string; onDone: () => void; onOtherNumber: () => void }) {
   const t = useTranslations("auth");
   const common = useCommonError();
   const [code, setCode] = useState("");
@@ -270,6 +309,9 @@ function AgentCode({ phone, onDone }: { phone: string; onDone: () => void }) {
           {t("agent.verify")}
         </Button>
         <ResendButton onResend={() => sendOtp(phone, "registration_verify")} onError={(e) => setError(common(e) ?? t("code.sendFailed"))} />
+        <Button type="button" variant="ghost" className="w-full" onClick={onOtherNumber}>
+          {t("code.otherNumber")}
+        </Button>
       </AuthCard>
     </AuthShell>
   );

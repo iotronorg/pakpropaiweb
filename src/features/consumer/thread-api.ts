@@ -124,14 +124,16 @@ export type Outgoing = { body: string; files: File[]; key: string };
  * per message: a retry of the same send isn't posted twice. The headers are given whole because the options
  * replace the generated call's headers, and the shared client's default type is JSON.
  */
+export async function postThreadMessage(id: string, { body, files, key }: Outgoing): Promise<ThreadMessage> {
+  const headers = { "Idempotency-Key": key };
+  if (files.length === 0) return (await api.post<ThreadMessage>(`/threads/${enc(id)}/messages/`, { body }, { headers })).data;
+  return threadsMessagesCreate(enc(id), { ...(body ? { body } : {}), files }, { headers: { ...headers, "Content-Type": "multipart/form-data" } });
+}
+
 export function useSendMessage(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ body, files, key }: Outgoing) => {
-      const headers = { "Idempotency-Key": key };
-      if (files.length === 0) return (await api.post<ThreadMessage>(`/threads/${enc(id)}/messages/`, { body }, { headers })).data;
-      return threadsMessagesCreate(enc(id), { ...(body ? { body } : {}), files }, { headers: { ...headers, "Content-Type": "multipart/form-data" } });
-    },
+    mutationFn: (message: Outgoing) => postThreadMessage(id, message),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: threadKeys.one(id) });
       void qc.invalidateQueries({ queryKey: [...threadKeys.one(id), "messages"] });

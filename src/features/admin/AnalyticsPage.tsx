@@ -166,7 +166,6 @@ export function AnalyticsPage() {
   const agents = useAgentReport();
   const deals = useDealReport();
   const bot = useBotReport(period);
-  const revenue = useRevenueReport(period, canRevenue);
   const label = useLabel();
   const n = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, { locale }));
   const one = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, { locale, maximumFractionDigits: 1 }));
@@ -243,23 +242,7 @@ export function AnalyticsPage() {
 
       {canRevenue && (
         <Section title={t("revenue.title")} help={t("revenue.help")}>
-          <Loaded q={revenue}>
-            {(d) => (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <StatTile label={t("revenue.deals")} value={n(d.deals.total)} hint={t("revenue.lockedReleased", { locked: n(d.deals.locked), released: n(d.deals.released) })} />
-                  <StatTile label={t("revenue.cancelled")} value={n(d.deals.cancelled)} hint={t("revenue.expired", { count: d.deals.expired, shown: n(d.deals.expired) })} />
-                </div>
-                <RevenueByCurrency deals={d.deals.by_currency} payments={d.payments.by_currency} />
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <Trend caption={trendCaption(t("revenue.dealTrend"))} points={d.deals.trend} kind={period} />
-                  <Trend caption={trendCaption(t("revenue.paymentTrend"))} points={d.payments.trend} kind={period} />
-                  <Bars caption={t("revenue.byChannel")} rows={rows("channel", d.deals.by_channel)} />
-                  <Bars caption={t("revenue.paymentsByGateway")} rows={rows("gateway", d.payments.by_gateway)} />
-                </div>
-              </div>
-            )}
-          </Loaded>
+          <RevenueReport period={period} />
         </Section>
       )}
 
@@ -298,6 +281,36 @@ export function AnalyticsPage() {
         </Link>
       </p>
     </div>
+  );
+}
+
+/** Deal tokens and payments (`admin.billing`); also on the billing page. */
+export function RevenueReport({ period }: { period: Period }) {
+  const t = useTranslations("admin.analytics");
+  const locale = useLocale() as AppLocale;
+  const label = useLabel();
+  const revenue = useRevenueReport(period, true);
+  const n = (v: number) => formatNumber(v, { locale });
+  const rows = (group: string, map: Record<string, number> | undefined) => breakdown(map).map((r) => ({ ...r, label: label(group, r.key) }));
+  const trendCaption = (what: string) => t("trendCaption", { what, span: t(`span.${period}`) });
+  return (
+    <Loaded q={revenue}>
+      {(d) => (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={t("revenue.deals")} value={n(d.deals.total)} hint={t("revenue.lockedReleased", { locked: n(d.deals.locked), released: n(d.deals.released) })} />
+            <StatTile label={t("revenue.cancelled")} value={n(d.deals.cancelled)} hint={t("revenue.expired", { count: d.deals.expired, shown: n(d.deals.expired) })} />
+          </div>
+          <RevenueByCurrency deals={d.deals.by_currency} payments={d.payments.by_currency} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Trend caption={trendCaption(t("revenue.dealTrend"))} points={d.deals.trend} kind={period} />
+            <Trend caption={trendCaption(t("revenue.paymentTrend"))} points={d.payments.trend} kind={period} />
+            <Bars caption={t("revenue.byChannel")} rows={rows("channel", d.deals.by_channel)} />
+            <Bars caption={t("revenue.paymentsByGateway")} rows={rows("gateway", d.payments.by_gateway)} />
+          </div>
+        </div>
+      )}
+    </Loaded>
   );
 }
 

@@ -4,6 +4,7 @@
  * A manager edits what an agent is matched on (FE-CRM-011, FBG-061).
  * The backend refuses freelancers from outside the organization; the team list doesn't tell them apart from
  * freelance agents who belong to it, so the dialog says so up front. Sends only what changed.
+ * Languages are picked from a list and saved as codes, as on the agent's own profile (FBG-157).
  */
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -12,35 +13,46 @@ import { Checkbox } from "@/components/ui/Choice";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { Textarea } from "@/components/ui/Input";
+import { LanguageList } from "@/components/ui/LanguageList";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
+import { toLanguageCodes } from "@/lib/format/language";
 import {
   LIST_MAX, SPECIALIZATIONS, TEXT_FIELDS, VALUE_MAX, listProblem, parseLines, profileDiff, useUpdateAgentRouting,
   type AgentProfile, type TeamAgent,
 } from "./api";
 
+/** What the agent's own profile accepts. */
+const LANGUAGES_MAX = 10;
+const PLACE_FIELDS = ["cities", "areas"] as const;
+
 export function ProfileDialog({ orgId, agent, onClose }: { orgId: string; agent: TeamAgent; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("routing.team");
   const toast = useToast();
   const update = useUpdateAgentRouting(orgId);
-  const [text, setText] = useState(() => ({ cities: agent.cities.join("\n"), areas: agent.areas.join("\n"), languages: agent.languages.join("\n") }));
+  const [text, setText] = useState(() => ({ cities: agent.cities.join("\n"), areas: agent.areas.join("\n") }));
+  // Names typed before there were codes count as their code, so opening the dialog changes nothing.
+  const savedLanguages = toLanguageCodes(agent.languages);
+  const [languages, setLanguages] = useState(savedLanguages);
   const [specs, setSpecs] = useState<string[]>(agent.specializations);
 
   const edited: AgentProfile = {
     cities: parseLines(text.cities),
     areas: parseLines(text.areas),
-    languages: parseLines(text.languages),
+    languages,
     specializations: specs,
   };
   const freelance = agent.employment_type === "freelance";
-  const changes = profileDiff(agent, edited);
+  const changes = profileDiff({ ...agent, languages: savedLanguages }, edited);
   const server = update.error ? toApiError(update.error) : null;
-  const problem = (f: (typeof TEXT_FIELDS)[number]) => {
+  const problem = (f: (typeof PLACE_FIELDS)[number]) => {
     const p = listProblem(edited[f]);
     return p ? t(`profile.${p}`, { max: p === "tooMany" ? LIST_MAX : VALUE_MAX }) : server?.fields[f]?.[0];
   };
-  const invalid = TEXT_FIELDS.some((f) => listProblem(edited[f]));
+  const invalid = PLACE_FIELDS.some((f) => listProblem(edited[f]));
   const unplaced = server && ![...TEXT_FIELDS, "specializations"].some((f) => server.fields[f]);
 
   return (
@@ -63,8 +75,8 @@ export function ProfileDialog({ orgId, agent, onClose }: { orgId: string; agent:
           }}
         >
           {freelance && <Alert tone="info" title={t("profile.freelance")} />}
-          {TEXT_FIELDS.map((f) => (
-            <Field key={f} label={t(f)} helper={t(f === "languages" ? "profile.languagesHelp" : "profile.oneLine")} error={problem(f)}>
+          {PLACE_FIELDS.map((f) => (
+            <Field key={f} label={t(f)} helper={t("profile.oneLine")} error={problem(f)}>
               <Textarea
                 rows={3}
                 dir="auto"
@@ -77,6 +89,18 @@ export function ProfileDialog({ orgId, agent, onClose }: { orgId: string; agent:
               />
             </Field>
           ))}
+          <LanguageList
+            label={t("languages")}
+            help={t("profile.languagesHelp")}
+            values={languages}
+            max={LANGUAGES_MAX}
+            disabled={update.isPending}
+            error={server?.fields.languages?.[0]}
+            onChange={(v) => {
+              setLanguages(v);
+              update.reset();
+            }}
+          />
           <Field label={t("specializationsLabel")} group error={server?.fields.specializations?.[0]}>
             <div className="grid sm:grid-cols-2">
               {SPECIALIZATIONS.map((s) => (

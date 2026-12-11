@@ -9,6 +9,55 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-11 — Frontend session 69: FE‑WA‑004, FE‑WA‑005
+
+- Screen inventory: SCR‑ORG‑022 (enquiry thread) built in full; SCR‑ORG‑024 checked live. KI‑FE‑058 and KI‑FE‑176 fixed.
+- Arabic copy review: the new texts added, two removed.
+
+## 2026-12-11 — Backend session 55: FBG‑169
+
+- Gap analysis v1.46: **FBG‑169 closed** in the backend working tree (uncommitted on `8b42965`). Only the Future gaps (003, 019, 029, 031–033) are open, and FBG‑152 partly.
+- API integration map: new section "Contracts shipped in backend session 55". Known issues: KI‑FE‑176 marked "backend fixed, FE to adopt".
+
+## 2026-12-11 — Frontend session 68: FE‑WA‑004, FE‑FOUND‑031
+
+- Gap analysis v1.45: FBG‑169 (P2) added. Screen inventory and API map: Send a listing.
+- Arabic copy review: 805 texts added, one corrected (1258 in all).
+
+## 2026-12-11 — Backend session 54: FBG‑164…168
+
+- Gap analysis v1.44: FBG‑167 and FBG‑168 (billing admin) closed too; API map section extended.
+- Gap analysis v1.43: **FBG‑164…166 closed** in the backend working tree (uncommitted on `fe48c25`). Only the Future gaps (003, 019, 029, 031–033) are open.
+- API integration map: new section "Contracts shipped in backend session 54".
+- Known issues: KI‑FE‑041, 114 and 161 marked "backend fixed, FE to adopt".
+
+## 2026-12-11 — Frontend session 67: FE‑FOUND‑027, FE‑FOUND‑028, FE‑ADMIN‑018, FE‑FOUND‑030
+
+- API map: session‑54 contracts adopted (FBG‑164…168). Known issues: KI‑FE‑041, 114, 161 fixed.
+- SCR‑ADM‑041 Billing built: screen inventory, API map; FBG‑167 and FBG‑168 (both P3) added to the gap analysis.
+- Gap analysis v1.42: FBG‑164 (listing assistant), FBG‑165 (fraud desk), FBG‑166 (knowledge base file refusals) added at the owner's request.
+- API map: session‑53 contracts adopted. Known issues: KI‑FE‑102, 159, 174 fixed; 010, 018, 035, 059 closed.
+
+## 2026-12-11 — Backend session 53: FBG‑162, FBG‑163
+
+- Gap analysis v1.41: **FBG‑162 and FBG‑163 closed** in the backend working tree (uncommitted on `fe48c25`). Only the Future gaps (003, 019, 029, 031–033) are open.
+- API integration map: new section "Contracts shipped in backend session 53": a merge keeps everything (`transferred` counts in the answer); the two verification status enums have their own names.
+- Known issues: KI‑FE‑174 marked "backend fixed, FE to adopt".
+
+## 2026-12-11 — Frontend session 66: FE‑CRM‑018, FE‑FOUND‑026
+
+- Gap analysis v1.40: FBG‑162 (a merge deletes the merged lead's tasks, offers, team notes and kept listings — P2) and FBG‑163 (schema enum name clash — P3) added; backend baseline `fe48c25`.
+- API map: session‑52 contracts adopted. Screen inventory: SCR‑ORG‑014 built, SCR‑ORG‑005 languages and years.
+
+## 2026-12-11 — Backend session 52: FBG‑157…161
+
+- Gap analysis v1.39: **FBG‑157…161 closed** in the backend working tree (uncommitted on `f07cff4`). FBG‑158 by owner decision (2026‑12‑11): the freelance profile is retired and `Agent.license_number` is the one licence. Only the Future gaps (003, 019, 029, 031–033) are open.
+- API integration map: new section "Contracts shipped in backend session 52". Changes:
+  - `agents/freelance-profile/` POST answers 200, and its `id` is the agent's.
+  - `agents/{id}/stats/` counts only the active organization's leads.
+  - `leads/duplicates/` and `leads/merge/` are open to the organization's `leads.merge` roles.
+- Known issues: KI‑FE‑170…173 and the invalid‑day part of KI‑FE‑157 marked "backend fixed, FE to adopt".
+
 ## 2026-12-11 — Frontend session 64 (continued): FE‑FOUND‑025 backend session 51 adopted
 
 - API map: the "Contracts shipped in backend session 51" section is marked adopted; the typed client is generated from that schema (backend committed as `f07cff4`). Gap register 1.38: FBG‑159 added (an impossible export day → 500). Known issues: KI‑FE‑148, 149, 151, 152, 153, 155, 156, 160, 162, 165, 166, 167, 168, 169 fixed; 154, 163, 164 partly (what is left was not in the backend's fixes); KI‑FE‑171 added.

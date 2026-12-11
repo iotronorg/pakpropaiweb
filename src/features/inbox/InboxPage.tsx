@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { useLead } from "@/features/leads/api";
+import { PHOTO_ONLY } from "@/features/consumer/thread-api";
 import { toApiError } from "@/lib/api/errors";
 import { formatPhone, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -45,6 +46,7 @@ import {
 } from "./api";
 import { Bubble, MessageLog, ThreadBubble } from "./MessageLog";
 import { ThreadReply, WhatsAppReply } from "./Reply";
+import { SharingBar, ThreadMenu } from "./ThreadTools";
 import { useCloseThread } from "./reply-api";
 
 export function InboxPage({ orgId }: { orgId: string }) {
@@ -258,7 +260,7 @@ function InboxRowButton({ row: r, current, onOpen }: { row: InboxRow; current: b
             {r.last_message ? (
               <>
                 {r.last_message.direction === "out" && <span className="text-muted">{t("row.sent")} </span>}
-                <bdi dir="auto">{r.last_message.preview || t("row.attachment")}</bdi>
+                <bdi dir="auto">{!r.last_message.preview || r.last_message.preview === PHOTO_ONLY ? t("row.attachment") : r.last_message.preview}</bdi>
               </>
             ) : (
               t("noMessages")
@@ -425,11 +427,16 @@ function ThreadConversation({ orgId, threadId, row, onBack }: { orgId: string; t
         title={thread?.counterpart.name ? <bdi>{thread.counterpart.name}</bdi> : row?.contact.name ? <bdi>{row.contact.name}</bdi> : t("anonymous")}
         subtitle={thread || row?.subject ? <bdi dir="auto">{thread?.subject ?? row?.subject}</bdi> : undefined}
         actions={
-          thread?.status === "open" ? (
-            <Button variant="secondary" size="sm" onClick={() => setConfirmClose(true)}>
-              {t("reply.close")}
-            </Button>
-          ) : null
+          thread && (
+            <>
+              {thread.status === "open" && (
+                <Button variant="secondary" size="sm" onClick={() => setConfirmClose(true)}>
+                  {t("reply.close")}
+                </Button>
+              )}
+              <ThreadMenu orgId={orgId} thread={thread} />
+            </>
+          )
         }
       />
       <ConfirmDialog
@@ -443,14 +450,14 @@ function ThreadConversation({ orgId, threadId, row, onBack }: { orgId: string; t
           close.mutateAsync().then(() => toast({ tone: "success", title: t("reply.closed") }))
         }
       />
-      {thread && !thread.contacts_shared && <p className="border-b border-default bg-surface px-4 py-2 text-xs text-muted">{t("notShared")}</p>}
+      {thread && <SharingBar orgId={orgId} thread={thread} />}
       <MessageLog
         loading={query.isPending}
         error={query.error}
         onRetry={() => query.refetch()}
         messages={messages}
         older={query.hasNextPage ? { loading: query.isFetchingNextPage, load: () => query.fetchNextPage() } : null}
-        render={(m) => <ThreadBubble m={m} />}
+        render={(m) => <ThreadBubble threadId={threadId} m={m} />}
       />
       <ThreadReply orgId={orgId} thread={thread} />
     </>

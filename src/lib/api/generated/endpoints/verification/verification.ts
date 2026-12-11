@@ -13,6 +13,7 @@ import type {
   FraudBlacklistAdded,
   FraudBlacklistPage,
   FraudCheckRequestRequest,
+  FraudCheckResult,
   FraudStats,
   IDVerificationRequestRequest,
   IDVerificationSession,
@@ -21,7 +22,6 @@ import type {
   Verification,
   VerificationDocumentsListParams,
   VerificationFraudAlertsRetrieveParams,
-  VerificationFraudCheckCreate200,
   VerificationPage,
   VerificationQueueRetrieveParams
 } from '../../model';
@@ -107,8 +107,8 @@ export const verificationDocumentsLinkCreate = (
     }
   export const verificationFraudCheckCreate = (
     fraudCheckRequestRequest: BodyType<FraudCheckRequestRequest>,
- options?: SecondParameter<typeof apiRequest<VerificationFraudCheckCreate200>>,) => {
-      return apiRequest<VerificationFraudCheckCreate200>(
+ options?: SecondParameter<typeof apiRequest<FraudCheckResult>>,) => {
+      return apiRequest<FraudCheckResult>(
       {url: `/api/v1/verification/fraud-check/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: fraudCheckRequestRequest

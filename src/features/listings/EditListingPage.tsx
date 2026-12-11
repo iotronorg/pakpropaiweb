@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useListing, useListingLifecycle, useListingTaxonomy, useUpdateListing, type ListingDetail } from "./api";
 import {
   emptyListingForm,
@@ -84,6 +85,7 @@ function EditListing({ orgId, listingId }: { orgId: string; listingId: string })
 }
 
 function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: string; listingId: string; detail: ListingDetail; back: ReactNode; detailHref: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.edit");
   const w = useTranslations("listings.wizard");
   const locale = useLocale();
@@ -125,8 +127,8 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
       onError: (err) => {
         const e = remapSizeError(err);
         const known = Object.keys(e.fields).map(formFieldOfServerField).filter(Boolean) as Array<keyof ListingFormValues>;
-        const rest = applyServerErrors(form, e, [...FORM_FIELDS, ...known]);
-        setFormError(rest.length || Object.keys(e.fields).length === 0 ? e.message : null);
+        const rest = applyServerErrors(form, e, [...FORM_FIELDS, ...known], errorMessage);
+        setFormError(rest.length || Object.keys(e.fields).length === 0 ? errorMessage(e) : null);
       },
     });
   });

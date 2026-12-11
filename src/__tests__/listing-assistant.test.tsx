@@ -63,15 +63,15 @@ const DETAIL = {
 const MISSING = {
   listing_id: ID, market: "PK", ready_to_publish: false, completeness_pct: 40,
   missing: [
-    { field: "price", label: "Price", severity: "required", message: "Set a price or mark it price on request." },
+    { field: "price", label: "Price", severity: "required", message: "Set a price or mark it price on request.", code: "price_or_on_request", params: {} },
     { field: "images", label: "Photos", severity: "recommended", message: "Add at least one photo; listings without photos are rarely opened." },
-    { field: "year_built", label: "Year built", severity: "recommended", message: "Add the year it was built." },
-    { field: "attributes.possession", label: "Possession", severity: "optional", message: 'Add "Possession" if it applies (PK).' },
+    { field: "year_built", label: "Year built", severity: "recommended", message: "Add the year it was built.", code: "year_built_missing", params: {} },
+    { field: "attributes.possession", label: "Possession", severity: "optional", message: 'Add "Possession" if it applies (PK).', code: "attribute_missing", params: { attribute: "possession", label: "Possession", market: "PK" } },
   ],
 };
 const DESCRIBE = {
-  listing_id: ID,
-  title: { text: "4 bed house for sale in DHA, Lahore", generated: "Best house in DHA!", supported: false, problems: ["claim_superlative"], reasons: ["Superlatives are not allowed."] },
+  listing_id: ID, language: "ur",
+  title: { language: "en", text: "4 bed house for sale in DHA, Lahore", generated: "Best house in DHA!", supported: false, problems: ["claim_superlative"], reasons: ["Superlatives are not allowed."] },
   description: "A 4 bedroom house in DHA, Lahore. It has parking.",
   sentences: [
     { text: "A 4 bedroom house in DHA, Lahore.", sources: ["bedrooms", "location"], supported: true, problems: [], reasons: [] },
@@ -171,6 +171,11 @@ describe("Listing AI assistant on the edit form", () => {
     expect(within(dialog).getByText("Not ready to publish")).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: /Needed to publish · 1/ })).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: /Recommended · 2/ })).toBeInTheDocument();
+    // Said from the codes (FBG-164); without one, the backend's sentence.
+    expect(within(dialog).getByText("Set a price, or mark it price on request.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Buyers look for this.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Add this if it applies.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/rarely opened/)).toHaveAttribute("lang", "en");
     // Market attributes can't be edited yet (FBG-004): no Fix link.
     expect(within(dialog).getByText("Can't be added here yet.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Fix: Possession" })).not.toBeInTheDocument();
@@ -187,6 +192,8 @@ describe("Listing AI assistant on the edit form", () => {
     const dialog = await openAssistant();
     fireEvent.mouseDown(within(dialog).getByRole("tab", { name: "Write description" }));
     fireEvent.change(within(dialog).getByLabelText("Notes for the assistant (optional)"), { target: { value: "corner plot" } });
+    fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Write in" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "اردو" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Write description" }));
 
     expect(await within(dialog).findByLabelText("Suggested description")).toHaveValue("A 4 bedroom house in DHA, Lahore. It has parking.");
@@ -195,8 +202,11 @@ describe("Listing AI assistant on the edit form", () => {
     expect(within(dialog).getByText("Best house in DHA!")).toBeInTheDocument();
     expect(within(dialog).getByText("1 sentence removed")).toBeInTheDocument();
     expect(within(dialog).getByText("Near the best schools.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Claims about schools aren't allowed\. No field or note supports this sentence\./)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Suggested title")).toHaveAttribute("lang", "en"); // the plain fallback title
+    expect(within(dialog).getByLabelText("Suggested description")).toHaveAttribute("lang", "ur");
     expect(within(dialog).getByText("Old text.")).toBeInTheDocument(); // current description beside the draft
-    expect(calls).toContain('POST describe {"notes":"corner plot"}');
+    expect(calls).toContain('POST describe {"notes":"corner plot","language":"ur"}');
 
     fireEvent.change(within(dialog).getByLabelText("Suggested description"), { target: { value: "Edited by me." } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Use this description" }));

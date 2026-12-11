@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatRelative, type AppLocale } from "@/lib/format";
+import { useSession } from "@/lib/session/use-session";
 import { THREAD_STATUSES, useThreadReports, type ThreadFilters, type ThreadReport } from "./api-global";
 import { GlobalOnly } from "./GlobalOnly";
 import { Pager, readPage } from "./Pager";
@@ -115,15 +116,16 @@ export function knownKind(kind: string): string {
 }
 
 function Due({ report, locale }: { report: ThreadReport; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
-  if (report.status !== "open") return <span className="text-sm text-muted">{formatRelative(report.decided_at, { locale })}</span>;
+  if (report.status !== "open") return <span className="text-sm text-muted">{formatRelative(report.decided_at, { locale, timeZone })}</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {report.priority > 0 && <StatusBadge tone="danger" label={t("items.priority")} />}
       {report.overdue ? (
-        <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(report.due_at, { locale }) })} />
+        <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(report.due_at, { locale, timeZone }) })} />
       ) : (
-        <span className="text-sm text-muted">{formatRelative(report.due_at, { locale })}</span>
+        <span className="text-sm text-muted">{formatRelative(report.due_at, { locale, timeZone })}</span>
       )}
     </span>
   );

@@ -2,7 +2,7 @@
  * lib/api core: error normalisation, pagination adapters, interceptor pipeline.
  */
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
-import { ApiError, applyFieldErrors, errorMessage, toApiError } from "@/lib/api/errors";
+import { ApiError, applyFieldErrors, ownMessage, toApiError } from "@/lib/api/errors";
 import { adaptCursor, adaptLimitOffset, adaptPageNumber } from "@/lib/api/pagination";
 import { worksSignedOut } from "@/lib/session/signed-out-pages";
 import { installInterceptors } from "@/lib/api/interceptors";
@@ -80,11 +80,11 @@ describe("toApiError", () => {
   });
 
   it("hides server text for 5xx and wraps plain errors", () => {
-    expect(errorMessage(axiosError(500, { error_info: { code: "server_error", message: "Traceback…" } }))).not.toContain("Traceback");
+    expect(ownMessage(axiosError(500, { error_info: { code: "server_error", message: "Traceback…" } }))).toBeNull();
     expect(toApiError(new Error("boom")).message).toBe("boom");
     // a thrown client-side Error is not a network failure
     expect(toApiError(new Error("boom")).kind).toBe("unknown");
-    expect(errorMessage(new Error("Owner cannot be removed"))).toBe("Owner cannot be removed");
+    expect(ownMessage(new Error("Owner cannot be removed"))).toBe("Owner cannot be removed");
   });
 
   it("applies known field errors to a form and returns the rest", () => {
@@ -93,6 +93,7 @@ describe("toApiError", () => {
       axiosError(400, { error_info: { code: "validation_error", message: "x", fields: { phone: ["Bad phone"], other: ["Other problem"] } } }),
       setError,
       ["phone", "name"] as const,
+      () => "no fields",
     );
     expect(setError).toHaveBeenCalledWith("phone", { type: "server", message: "Bad phone" });
     expect(rest).toEqual(["Other problem"]);

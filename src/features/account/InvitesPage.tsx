@@ -17,7 +17,8 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { useMyInvites, useRespondInvite, type MyInvite } from "./invites-api";
@@ -54,6 +55,7 @@ export function InvitesPage() {
 }
 
 function InviteCard({ invite }: { invite: MyInvite }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountInvites");
   const tRole = useTranslations("workspace.orgRole");
   const tEmp = useTranslations("teamPage.employment");

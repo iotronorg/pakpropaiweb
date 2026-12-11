@@ -824,3 +824,64 @@ Meaningful implementation changes, newest last.
 - **Legacy:** `/organization/agents/[id]` redirects members of an organization (`LegacyRedirect`); it also read `params` synchronously, which this Next version passes as a promise — now `useParams()`.
 - **Architecture:** FE‑ADR‑073. **Gaps:** FBG‑160 (KI‑FE‑172). **Files:** SESSION_HISTORY session 65. **Verification:** TESTING_STATUS session 65.
 
+### 2026‑12‑11 · FE‑CRM‑018 · Duplicate leads in the workspace (session 66)
+- **Details:** `/w/[orgId]/leads/duplicates` (`leads.merge`), linked from Leads. Groups come from `leads/duplicates/` (generated client, 20 people at a time). The merge dialog reads both leads and counts what the backend deletes with the dropped one: tasks (`leads/tasks/?lead=`), offers (`leads/offers/summary/?lead=`), team notes (`leads/{id}/activities/`), kept listings (`leads/{id}/listings/`). Anything there needs a tick; changing sides withdraws it; a failed count blocks the merge. After a merge the organization's cache is refreshed, except the deleted lead's own queries (only marked stale, so nothing asks for a lead that is gone).
+- **API:** FBG‑161; FBG‑162 found. **UI/UX:** en/ar/ur. The console's merge texts now say what is deleted.
+- **Files:** `src/features/leads/{duplicates.ts,DuplicatesPage.tsx,LeadsPage.tsx}`, `src/app/w/[orgId]/leads/duplicates/page.tsx`, messages.
+- **Verification:** TESTING_STATUS session 66.
+
+### 2026‑12‑11 · FE‑FOUND‑026 · Backend session 52 adoption (session 66)
+- **Details:** client regenerated from `fe48c25`; `openapi/transform.cjs` splits the two enums named `VerificationStatusEnum` (FBG‑163). My agent profile: `languages` (shared `LanguageList` picker, ISO codes, at most 10) and `years_experience` (0–70); hidden for a backend without them. Routing's Matching dialog uses the same picker instead of free text. `lib/format/language.ts` turns names typed earlier into codes (not an edit by itself) and shows codes in the reader's language.
+- **Verification:** TESTING_STATUS session 66.
+
+### 2026‑12‑11 · FE‑FOUND‑027 · Backend session 53 adoption (session 67)
+- **Details:** `leads/merge/` moves everything now (FBG‑162). `features/leads/duplicates.ts` lost `useMergeLosses` (four reads per dialog); `DuplicatesPage` lost the losses list and the tick; both it and the console's dialog read `transferred.offers_withdrawn`. Schema re‑exported from the backend working tree, client regenerated; `splitVerificationStatus` removed from `openapi/transform.cjs` (FBG‑163).
+- **Tests:** role suite +2 checks per organization role (Duplicates, agent page); `seed_roles.py` gives one person two leads.
+- **Verification:** TESTING_STATUS session 67.
+
+### 2026‑12‑11 · FE‑FOUND‑028 · Translated failures, session time zone (session 67)
+- **Details:** `lib/api/use-error-message.ts`: the backend's own words, else `ui.error.message.<kind>` in the reader's language. `errorMessage()` removed; `applyServerErrors`/`applyFieldErrors` take the wording function. 5xx bodies can no longer reach the reader through `error.message` on the listing screens. Moderation, console documents, admins, saved searches and viewing feedback format dates in the session's (or the viewing's) time zone.
+- **Verification:** TESTING_STATUS session 67.
+
+### 2026‑12‑11 · FE‑FOUND‑029 · Cookie banner (session 67)
+- **Details:** `components/CookieConsentBanner.tsx` on design tokens; pads the body and the scroll area by its own height while shown; rendered in the browser only, so people who answered don't see it flash. framer‑motion no longer loads for it.
+- **Verification:** TESTING_STATUS session 67.
+
+### 2026‑12‑11 · FE‑ADMIN‑018 · Billing & revenue (session 67)
+- **Details:** `/admin/billing` (`features/admin/{BillingPage.tsx,billing-api.ts}`): invoices paged 20 at a time with organization and day filters in the address; an organization's billing state; "Record a payment" (form, then a review naming the plan change and the expected period, because the backend activates the plan at once and nothing can be undone); the note. Stripe organizations are refused before sending. After a network or server failure the dialog says the outcome is unknown; the unique reference makes trying again safe.
+- **Shared:** `RevenueReport` taken out of `AnalyticsPage` and used on both; `OrgPicker` takes `valueName` so an id from the address shows its name. Nav item and route under `admin.billing`.
+- **Tests:** `admin-billing.test.tsx`, `tests/smoke/admin-billing.spec.ts`, accessibility sweep, role suite (`billing` console page).
+- **Verification:** TESTING_STATUS session 67.
+
+### 2026‑12‑11 · FE‑FOUND‑030 · Backend session 54 adoption (session 67)
+- **Listing assistant (FBG‑164):** what is missing and why a sentence was removed are said from codes; "Write in" (English, Urdu, Arabic; starts at the reader's language) for the draft.
+- **Fraud desk (FBG‑165):** alerts and the fixed fraud‑check answers from codes; a market choice for where to report; the AI answers in the reader's language.
+- **Knowledge base (FBG‑166):** refused files from `field_codes`; the PDF limits come from the backend.
+- **Billing (FBG‑167, 168):** casts removed; plan usage on the organization card.
+- An unknown code always falls back to the backend's own words. Schema re‑exported from the backend working tree, client regenerated.
+- **Files:** `features/listings/{assistant.ts,ListingAssistant.tsx}`, `features/admin/{fraud-api.ts,FraudPages.tsx,billing-api.ts,BillingPage.tsx}`, `features/knowledge/{api.ts,KnowledgePage.tsx}`, messages, `openapi/openapi.yaml`, generated client, tests.
+- **Verification:** TESTING_STATUS session 67.
+
+### 2026‑12‑11 · FE‑WA‑004 · Send a listing to a client (session 68)
+- **Details:** "Send a listing" next to the suggestions in the WhatsApp composer (Inbox and the lead's Conversation tab) for the person who took the chat over, inside the 24 h window. Choose a live listing (kept for this lead first; search on the server), see the card, add a note, send. One Idempotency‑Key per message; refusals in words; a warning when the price is on request (FBG‑169). en/ar/ur.
+- **API:** `POST leads/{id}/send-listing/` (generated client), `GET properties/?status=published,under_offer`.
+- **Files:** `features/inbox/{ListingDialog.tsx,listing-api.ts,Reply.tsx}`, messages, `inbox-reply.test.tsx`, `tests/smoke/send-listing.spec.ts`.
+- **Verification:** TESTING_STATUS session 68. Not run live.
+
+### 2026‑12‑11 · FE‑FOUND‑031 · Open defects (session 68)
+- Legacy marketplace: the paged lists are read page by page (`getAll` in `lib/api.ts`), no crash. Agent sign‑up: the number waiting for its code is kept in `sessionStorage`. Campaigns: a refused action shows the reason.
+- Arabic review sheet: the 12 sections named in the status, plus the knowledge base, the newer analytics texts and "Send a listing".
+- **Files:** `lib/api.ts`, `features/auth/AgentRegisterPage.tsx`, `app/organization/campaigns/page.tsx`, `docs/frontend/ARABIC_COPY_REVIEW.md`, `legacy-lists.test.tsx`, `auth-pages.test.tsx`.
+- **Verification:** TESTING_STATUS session 68.
+
+### 2026‑12‑11 · FE‑WA‑004 · Send a listing: live check and FBG‑169 (session 69)
+- The "price may be shown" warning is removed: the backend no longer sends a hidden price. The preview showed the saved price of such a listing; it now says "Price on request", as the message does.
+- **Files:** `features/inbox/{ListingDialog.tsx,listing-api.ts}`, messages, tests.
+- **Verification:** live (TESTING_STATUS session 69).
+
+### 2026‑12‑11 · FE‑WA‑005 · Enquiry thread in the Inbox completed (session 69)
+- **Found:** the spec's thread (SCR‑ORG‑022) lists attach, share contact, report and block; the workspace had only reply and close. Sharing was missing altogether, so staff could never see an enquirer's number, and photos (allowed only while both share) could never work.
+- **Details:** a bar under the header says who shares; "Share contact details" asks first and says what the person will see; while both share, the person's number is a call link. Photos in the thread are shown, and up to 3 can be sent with a reply or alone. A photo hidden because sharing stopped says so (also on the consumer's page, which showed "[photo]"). A menu reports the conversation or blocks and unblocks the person. en/ar/ur.
+- **API:** `threads/{id}/sharing/`, `messages/` (multipart), `attachments/{id}/`, `report/`, `block/`. An open thread is re‑read every 30 s, since the other side can share or close.
+- **Architecture:** the photo and report parts of the consumer's thread moved to `features/consumer/{ThreadPhotos,ThreadReport}.tsx`, used by both sides.
+- **Verification:** TESTING_STATUS session 69.

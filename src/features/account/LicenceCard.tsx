@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { api } from "@/lib/api";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 
 type AgentMe = { license_number?: string | null };
 const KEY = ["account", "agent"] as const;
@@ -32,6 +33,7 @@ export function LicenceCard() {
 }
 
 function LicenceForm({ saved }: { saved: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountProfile.licence");
   const toast = useToast();
   const qc = useQueryClient();

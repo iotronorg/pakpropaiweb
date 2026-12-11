@@ -58,6 +58,18 @@ export interface PatchedAgentSelfRequest {
      * @maxLength 100
      */
   license_number?: string;
+  /**
+     * ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved as codes
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  languages?: string[];
+  /**
+     * @minimum 0
+     * @maximum 70
+     */
+  years_experience?: number;
   /** @nullable */
   profile_photo?: Blob | File | null;
 }

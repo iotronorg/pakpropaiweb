@@ -1283,3 +1283,79 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Smoke + a11y (production server) | `E2E_SERVER=start npx playwright test tests/smoke/team-agent.spec.ts tests/smoke/workspace.spec.ts tests/smoke/analytics.spec.ts` | ✔ **54/54** (desktop, mobile‑375, RTL) | New `team-agent.spec.ts`: Routing → agent page, figures, pause, no horizontal scroll, axe after each test; unknown agent. First run 4/6: the spec's heading lookup also matched the sr‑only "Figures for the period" — made exact |
 | Not covered | — | — | Not run against the live backend (the endpoints are those of Routing, Team and Performance, already verified live); full smoke/a11y sweep and role suite not re‑run (new route not added to `tests/a11y/routes.spec.ts`; axe runs in its smoke); Arabic/Urdu wording not read by a native speaker; screen‑reader pass |
 
+### Session 66 — FE‑CRM‑018 Duplicates, FE‑FOUND‑026 backend session 52
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Start‑of‑session check | `npx tsc --noEmit`, `npx jest` | Clean / 1146/1146 | |
+| Unit (all) | `npx jest` | ✔ **1167/1167 (101 suites)** | New: `lead-duplicates` (15: roles in and out, `X-Organization-ID`, merge, losses and agreement, swapped sides, failed count, 404/403, 20 at a time, empty/error, axe), `language` (2), agent profile +3, routing +1 |
+| Type check / lint / `api:check` / build | `npx tsc --noEmit -p .`, `npm run lint`, `npm run api:check`, `npm run build` | Pass / pass (0 warnings) / pass (986 files) / pass | |
+| Smoke + a11y (production server) | `E2E_SERVER=start npx playwright test tests/smoke tests/a11y` | ✔ **1155/1155** (7.1 min); then, after the console wording and the phone direction fix: rebuilt, `lead-duplicates`, `admin-leads` re-run | New `lead-duplicates.spec.ts`; `/w/:org/leads/duplicates` and `/w/:org/team/agents/:id` added to the accessibility sweep |
+| Live contract | isolated `fecheck` stack (recipe s45) on a `git archive fe48c25` snapshot, read‑only; `live66.py` (scratchpad) | ✔ **25/25** | Duplicates scoped to the organization, row shape, sales manager 403, the four loss counts, another organization's lead 404, merge and audit, deleted lead 404; **FBG‑162 confirmed**; languages and years saved, `invalid_language`, 71 years 400; Routing accepts codes; FBG‑159 400; FBG‑160 figures for a manager |
+| Teardown | `docker rm -f` the `fecheck-*` containers, network removed | ✔ owner's containers untouched | |
+| Not covered | — | — | Browser pass against the live backend; role suite not re‑run; Arabic/Urdu wording not read by a native speaker; screen‑reader pass |
+
+### Session 67 — FE‑FOUND‑027 backend session 53, FE‑FOUND‑028 translated failures
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Start‑of‑session check | `npx tsc --noEmit` | Clean | Jest not run before the first change |
+| Unit (all) | `npx jest` | ✔ **1174/1174 (102 suites)** | New `use-error-message` (7); `lead-duplicates` rewritten for the new contract; `moderation-global` checks the moderator's time zone |
+| Type check / lint / `api:check` | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | Pass / pass (0 warnings) / pass (987 files) | |
+| Role suite, real backend | isolated `fecheck` stack (recipe s45, port 8001) on a read‑only copy of the backend working tree (`fe48c25` + session 53); `E2E_API_URL=http://localhost:8001/api/v1 E2E_ROLES=1 E2E_SERVER=start npx playwright test --workers=4` | ✔ **369/369** (5.8 min) | First full run of the extended suite. Run before FE‑FOUND‑028 |
+| Live merge, UI | Chromium, CRM operator, production build, same stack | ✔ | Two accepted offers on one listing: merged, "1 accepted offer was withdrawn", no console error or failed call |
+| Live merge, API | DRF test client in the container | ✔ | Sales manager 403; CRM operator 200; task, team note and kept listing on the kept lead, the other lead gone |
+| Build | `npm run build` | ✔ | Final code |
+| Full Playwright (production server, API mocks) | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **1256 passed**, 1 legacy skip (8.1 min) | Final code; new `cookie-banner` spec (×3 projects, 560 px high) |
+| Teardown | `docker rm -f` the `fecheck-*` containers, network removed | ✔ owner's containers untouched | |
+| Not covered | — | — | Role suite not re‑run after FE‑FOUND‑028/029 (the stack was already removed); Arabic/Urdu wording not read by a native speaker; screen‑reader pass |
+
+### Session 67 (continued) — FE‑ADMIN‑018 Billing
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit (all) | `npx jest` | ✔ **1185/1185 (103 suites)** | New `admin-billing` (11) |
+| Type check / lint / `api:check` / build | `npx tsc --noEmit`, `npm run lint`, `npm run api:check`, `npm run build` | Pass / pass (0 warnings) / pass (987 files) / pass | |
+| Full Playwright (production server, API mocks) | `E2E_SERVER=start npx playwright test --workers=4` | ✔ **1269 passed**, 1 legacy skip (8.2 min) | Includes `admin-billing` ×3 projects and `/admin/billing` in the accessibility sweep |
+| Role suite, real backend | isolated `fecheck` stack (recipe s45, port 8001) on the backend working tree, read‑only | ✔ **375/375** (5.7 min) | Covers FE‑FOUND‑028/029 too; billing opens for super and billing admins only |
+| Live billing, UI | Chromium as the billing admin, same stack; `live-billing.mjs` (scratchpad) | 14 of 15 checks ✔ | Two payments recorded (201), the plan activated, the second continues the first and matches the period shown in the review; duplicate reference 409 under its field; note saved (200); filters. The failing check read the prefilled currency before the organization had loaded; that payment was recorded in PKR |
+| Teardown | `docker rm -f` the `fecheck-*` containers, network removed | ✔ owner's containers untouched | |
+| Not covered | — | — | A Stripe organization live (unit‑tested); Arabic/Urdu wording not read by a native speaker; screen‑reader pass |
+
+### Session 67 (continued) — FE‑FOUND‑030 backend session 54
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit (all) | `npx jest` | ✔ **1190/1190 (103 suites)** | |
+| Type check / lint / `api:check` / build | as above | Pass / pass (0 warnings) / pass (992 files) / pass | |
+| Role suite, real backend | isolated `fecheck` stack, backend working tree incl. session 54 | ✔ **375/375** | |
+| Live check, UI | Chromium, same stack; `live54.mjs` (scratchpad) | ✔ 11/11 | Plan usage; bad organization id → 400; blacklist answer, UAE reporting step and "AI unavailable" in Arabic; three refused files; missing info in Urdu with no English left; draft requested in Urdu (503: no model on the stack) |
+| Full Playwright, first run | `E2E_SERVER=start npx playwright test --workers=4` | 1266 passed, **3 failed**, 1 legacy skip | Failures while the test database was being migrated on the same machine; the three passed 3× each alone |
+| Full Playwright, second run | same | ✔ **1269 passed**, 1 legacy skip | Machine otherwise idle |
+| Not covered | — | — | A real Urdu or Arabic draft; Arabic/Urdu wording not read by a native speaker |
+
+## Session 68 (2026‑12‑11)
+
+| Check | How | Result | Notes |
+|---|---|---|---|
+| Baseline | tsc, Jest, lint, api:check | ✔ 1190/1190, clean | Before any change |
+| Types, lint, build, API client | `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run api:check` | ✔ | 992 files |
+| Jest | `npx jest` | ✔ **1196/1196** (104 suites) | 6 new: sending a listing 3, sign‑up code after a reload 1, paged marketplace lists 1, refused campaign 1 |
+| Full Playwright | `E2E_SERVER=start npx playwright test` | ✔ **1275 passed**, 1 legacy skip | 6 new (`send-listing.spec.ts` ×3 projects) |
+| Looked at | screenshots of the dialog | ✔ | Phone 375 px (English) and desktop Arabic |
+| Not covered | — | — | Send a listing against the real backend; role suite not re‑run; Arabic and Urdu wording not read by a native speaker |
+
+## Session 69 (2026‑12‑11)
+
+| Check | How | Result | Notes |
+|---|---|---|---|
+| Types, lint, build, API client | `npx tsc --noEmit`, `npm run lint`, `npx next build`, `npm run api:check` | ✔ | 992 files |
+| Jest | `npx jest` | ✔ **1198/1198** (104 suites) | 2 new: sharing and photos; hidden photo, report, block and unblock |
+| Live API | isolated `fecheck` stack (recipe s45, port 8001) on the backend working tree (`8b42965` + session 55), read‑only, test data | ✔ **22/22**, and a closed window → 409 | Send a listing: 201, same key 200 with the same id and one message, hidden price not written, draft 404, viewer refused. Threads: photo before sharing 409, sharing, photo 201, readers, freelancer and viewer 404, bad photo 400, stop hides the photo, report 202, block and unblock |
+| Live UI | Chromium, same stack | ✔ 2/2 | Agent sends a listing from the chat; shares, sends a photo, stops sharing (no console errors) |
+| Role suite, real backend | same stack, `E2E_ROLES=1 E2E_SERVER=start` | ✔ **375/375** | |
+| Full Playwright | `E2E_SERVER=start npx playwright test --workers=4` | 1276 passed, **2 failed**, 1 legacy skip | Both the new `inbox-thread.spec.ts` (desktop, phone): a loose text match in the test. Fixed; that spec and its neighbours re‑run **24/24**. The full suite wasn't repeated |
+| Looked at | screenshots | ✔ | Thread at 375 px, desktop live, desktop Arabic |
+| Not covered | — | — | Delivery by Meta; Arabic and Urdu wording not read by a native speaker |
+
+**Recipe note:** with dev settings tasks run inside the web container, so a queued WhatsApp message is sent at once. Start it with `--add-host graph.facebook.com:127.0.0.1` so test data never reaches Meta.

@@ -28,7 +28,8 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatPhone, type AppLocale } from "@/lib/format";
 import { useCan, useCapabilities } from "@/lib/permissions/react";
 import type { OrgRole } from "@/lib/session/types";
@@ -289,6 +290,7 @@ function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }
 }
 
 function MemberSheet({ orgId, member, onClose }: { orgId: string; member: Member; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("teamPage");
   const tRole = useTranslations("workspace.orgRole");
   const toast = useToast();
@@ -442,6 +444,7 @@ function InvitesList({ orgId, onInvite }: { orgId: string; onInvite: () => void 
 }
 
 function InviteDialog({ orgId, open, onOpenChange, onSent }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void; onSent: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("teamPage");
   const tRole = useTranslations("workspace.orgRole");
   const toast = useToast();
@@ -538,6 +541,7 @@ function InviteDialog({ orgId, open, onOpenChange, onSent }: { orgId: string; op
 /* ── Ownership transfer ──────────────────────────────────────────────────── */
 
 function TransferDialog({ orgId, open, onOpenChange }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("teamPage.transfer");
   const tc = useTranslations("teamPage");
   const toast = useToast();

@@ -14,7 +14,8 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SLOT_DAYS, useRescheduleViewing, useSlots, type Viewing } from "./api";
@@ -44,6 +45,7 @@ export function RescheduleDialog({ open, onOpenChange, viewing, onMoved }: Props
 }
 
 function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnType<typeof useTranslations>; onClose: () => void; onMoved: (v: Viewing) => void }) {
+  const errorMessage = useErrorMessage();
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
   // Mounted when the dialog opens: the first day is today on the property's calendar.

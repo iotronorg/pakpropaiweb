@@ -19,7 +19,8 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { listingPrice } from "@/lib/listings";
 import { useSession } from "@/lib/session/use-session";
@@ -69,6 +70,7 @@ export function SavedSearchPage({ id }: { id: string }) {
 }
 
 function StopCard({ token, onStopped }: { token: string; onStopped: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("consumer");
   const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "failed">("idle");
   const [error, setError] = useState("");
@@ -138,6 +140,8 @@ function criteriaChips(c: Record<string, unknown>, places: readonly { name: stri
 }
 
 function Details({ search: s, locale }: { search: SavedSearch; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
+  const errorMessage = useErrorMessage();
   const t = useTranslations("consumer");
   const edit = useEditSavedSearch(s.id);
   const matches = useMatches(s);
@@ -182,7 +186,7 @@ function Details({ search: s, locale }: { search: SavedSearch; locale: AppLocale
             <p className="mt-2 font-medium text-default">{t(`saved.channels.${s.channel}`)}</p>
           </div>
         </div>
-        {s.last_alert_at && <p className="text-xs text-subtle">{t("saved.lastAlert", { date: formatDateTime(s.last_alert_at, { locale }) })}</p>}
+        {s.last_alert_at && <p className="text-xs text-subtle">{t("saved.lastAlert", { date: formatDateTime(s.last_alert_at, { locale, timeZone }) })}</p>}
         {edit.isError && <Alert tone="danger" title={errorMessage(edit.error)} />}
         <Button
           variant={paused ? "primary" : "secondary"}

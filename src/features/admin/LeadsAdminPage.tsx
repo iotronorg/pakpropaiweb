@@ -465,7 +465,12 @@ function MergeDialog({ group, onClose }: { group: DuplicateLeadGroup; onClose: (
     setError(null);
     try {
       const r = await merge.mutateAsync({ primary_id: keep, secondary_id: drop });
-      toast({ tone: "success", title: t("done", { moved: typeof r?.messages_transferred === "number" ? r.messages_transferred : 0 }) });
+      const withdrawn = r?.transferred?.offers_withdrawn ?? 0;
+      toast({
+        tone: "success",
+        title: t("done", { moved: typeof r?.messages_transferred === "number" ? r.messages_transferred : 0 }),
+        description: withdrawn > 0 ? t("withdrawn", { count: withdrawn }) : undefined,
+      });
       onClose();
     } catch (err) {
       const e = toApiError(err);

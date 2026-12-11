@@ -24,7 +24,8 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { licenceLabelKey, marketName, useMarketConfig } from "@/lib/market/api";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,7 @@ function ProfileScreen({ orgId }: { orgId: string }) {
 /* ── Form ────────────────────────────────────────────────────────────────── */
 
 function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("orgProfile");
   const root = useTranslations();
   const locale = useLocale();
@@ -280,6 +282,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /* ── Logo ────────────────────────────────────────────────────────────────── */
 
 function LogoCard({ orgId, profile }: { orgId: string; profile: OrgProfile }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("orgProfile.logo");
   const toast = useToast();
   const upload = useUploadOrgLogo(orgId);

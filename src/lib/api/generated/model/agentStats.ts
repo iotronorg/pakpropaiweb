@@ -7,6 +7,8 @@ import type { AgentStatsPeriod } from './agentStatsPeriod';
 
 export interface AgentStats {
   agent_id: number;
+  /** @nullable */
+  organization_id: string | null;
   name: string;
   availability_status: string;
   total_leads: number;

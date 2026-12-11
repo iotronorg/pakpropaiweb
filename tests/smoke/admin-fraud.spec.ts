@@ -17,7 +17,7 @@ const stats = {
 const alerts = {
   count: 2,
   results: [
-    { id: VID, type: "verification", severity: "high", phone: "+923007654321", detail: "Verification fraud flags: name mismatch", owner: "10 marla house", created_at: "2026-12-08T08:00:00Z" },
+    { id: VID, type: "verification", severity: "high", phone: "+923007654321", detail: "Verification fraud flags: name mismatch", code: "verification_flags", flags: ["name mismatch"], document_type: null, ai_score: null, owner: "10 marla house", created_at: "2026-12-08T08:00:00Z" },
     { id: "12", type: "document_scan", severity: "medium", phone: "+923001234567", detail: "Sale deed — 1 red flag(s): stamp", owner: "Ali Khan", created_at: "2026-12-07T08:00:00Z" },
   ],
 };
@@ -49,7 +49,7 @@ test("a compliance admin reads the signals and opens a flagged request", async (
   });
   await p.goto("/admin/fraud");
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "admin.fraud.title") })).toBeVisible();
-  await expect(p.getByText("Verification fraud flags: name mismatch")).toBeVisible();
+  await expect(p.getByText(msg(info, "admin.fraud.alerts.detail.verification").replace("{flags}", "name mismatch"))).toBeVisible();
   await expectDirection(p, info);
   await expectNoHorizontalScroll(p);
   await p.getByRole("link", { name: "10 marla house" }).click();

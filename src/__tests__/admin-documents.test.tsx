@@ -325,7 +325,7 @@ describe("verification review extras", () => {
     expect(query.value).toBe("+923001234567");
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText("Looks fine.")).toBeInTheDocument();
-    expect(checks).toEqual([{ query: "+923001234567" }]);
+    expect(checks).toEqual([{ query: "+923001234567", language: "en" }]);
   });
 
   it("a passed request shows its certificate, or that it is being made", async () => {

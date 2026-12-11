@@ -19,13 +19,15 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Textarea } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { toApiError, errorMessage, type ApiError } from "@/lib/api/errors";
-import { isRTL } from "@/i18n/config";
+import { toApiError, type ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
+import { LOCALE_LABELS, isRTL, locales } from "@/i18n/config";
 import { formatArea, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -40,6 +42,7 @@ import {
   useDescribeListing,
   useExtractListing,
   useMissingInfo,
+  type DescribeInput,
   type DescribeResult,
   type ExtractResult,
   type ExtractSuggestion,
@@ -47,6 +50,7 @@ import {
   type MissingGap,
 } from "./assistant";
 import type { FormSection, ListingFormValues } from "./form";
+import { useAttributeText } from "./ListingAttributes";
 
 type Form = UseFormReturn<ListingFormValues>;
 type Tab = "missing" | "describe" | "extract";
@@ -178,17 +182,35 @@ const GAP_LABEL: Record<string, string> = {
   construction_status: "construction", furnished_status: "furnished", amenities: "amenities", deposit: "deposit",
 };
 
+/** What to do about a missing field, from its code (FBG-164); null for a code we don't know: show the backend's English sentence. */
+function useGapText() {
+  const t = useTranslations("listings.assistant.gap");
+  const licence = useTranslations("listings.lifecycle.licenceCode");
+  const locale = useLocale() as AppLocale;
+  return ({ code = "", params }: MissingGap): string | null => {
+    if (!code) return null;
+    const rule = code.startsWith("licence.") ? code.slice("licence.".length) : "";
+    if (rule) return licence.has(rule as "permit_required") ? licence(rule as "permit_required") : null;
+    if (code === "description_short") return t("description_short", { min: formatNumber(Number(params?.min_chars ?? 0), { locale }) });
+    if (t.has(code as "photo_missing")) return t(code as "photo_missing");
+    if (code.endsWith("_required")) return t("required");
+    return code.endsWith("_missing") ? t("missing") : null;
+  };
+}
+
 function GapRow({ gap, t, goLabel, onGoTo }: { gap: MissingGap; t: T; goLabel: string; onGoTo: ListingAssistantProps["onGoTo"] }) {
   const f = useTranslations("listings.form");
   const w = useTranslations("listings.wizard");
+  const attribute = useAttributeText();
+  const say = useGapText();
   const section = sectionOfGap(gap.field);
-  const label = gap.field === "images" ? w("steps.photos") : GAP_LABEL[gap.field] ? f(GAP_LABEL[gap.field] as never) : gap.label;
+  const text = say(gap);
+  const label = gap.field === "images" ? w("steps.photos") : GAP_LABEL[gap.field] ? f(GAP_LABEL[gap.field] as never) : gap.code === "attribute_missing" ? attribute.label(String(gap.params?.attribute ?? ""), { label: gap.label } as never) : gap.label;
   return (
     <li className="flex items-start gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="font-medium text-default">{label}</p>
-        {/* Backend sentence (English only — KI-FE-041). */}
-        <p className="text-muted" lang="en" dir="auto">{gap.message}</p>
+        {text ? <p className="text-muted">{text}</p> : <p className="text-muted" lang="en" dir="auto">{gap.message}</p>}
         {!section && <p className="mt-0.5 text-xs text-muted">{t("notInFormYet")}</p>}
       </div>
       {section && (
@@ -203,7 +225,7 @@ function GapRow({ gap, t, goLabel, onGoTo }: { gap: MissingGap; t: T; goLabel: s
 
 /* ── Describe ─────────────────────────────────────────────────────────── */
 
-type Mutation<R> = UseMutationResult<R, Error, string>;
+type Mutation<R, V = string> = UseMutationResult<R, Error, V>;
 
 function DescribePanel({
   form,
@@ -212,15 +234,18 @@ function DescribePanel({
   mutation,
   notes,
   setNotes,
-}: ListingAssistantProps & { mutation: Mutation<DescribeResult>; notes: string; setNotes: (v: string) => void }) {
+}: ListingAssistantProps & { mutation: Mutation<DescribeResult, DescribeInput>; notes: string; setNotes: (v: string) => void }) {
   const t = useTranslations("listings.assistant");
+  const locale = useLocale();
+  // The reader's language until they choose; reopening the sheet keeps the last choice asked for.
+  const [language, setLanguage] = useState<string>(mutation.variables?.language ?? locale);
   const err = mutation.error ? toApiError(mutation.error) : null;
   const throttled = useRetryCountdown(err, mutation.submittedAt);
   const r = mutation.data;
 
   async function run() {
     if (beforeRun && !(await beforeRun())) return;
-    mutation.mutate(notes);
+    mutation.mutate({ notes, language });
   }
 
   return (
@@ -233,6 +258,9 @@ function DescribePanel({
         error={err?.fields.notes?.join(" ")}
       >
         <Textarea rows={3} maxLength={ASSIST_MAX_NOTES} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </Field>
+      <Field label={t("describe.language")} name="assist-language">
+        <Select value={language} onValueChange={setLanguage} options={locales.map((l) => ({ value: l, label: LOCALE_LABELS[l] }))} />
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button icon={<Sparkles aria-hidden className="size-4" />} loading={mutation.isPending} disabled={throttled > 0} onClick={() => void run()}>
@@ -262,9 +290,9 @@ function DescribeDraft({ r, form, autosaves }: { r: DescribeResult; form: Form; 
   return (
     <AiBox>
       <Field label={t("describe.suggestedTitle")} name="assist-title" helper={r.title.supported ? undefined : t("describe.titleReplaced")}>
-        <Textarea rows={2} value={title} onChange={(e) => setTitle(e.target.value)} lang="en" dir="auto" />
+        <Textarea rows={2} value={title} onChange={(e) => setTitle(e.target.value)} lang={r.title.language ?? "en"} dir="auto" />
       </Field>
-      {!r.title.supported && r.title.generated && <Reasons reasons={r.title.reasons} text={r.title.generated} t={t} />}
+      {!r.title.supported && r.title.generated && <Reasons problems={r.title.problems} reasons={r.title.reasons} text={r.title.generated} lang={r.language ?? "en"} t={t} />}
       <UseRow done={used.title} autosaves={autosaves} t={t} disabled={!title.trim()} onUse={() => use("title", title.trim())} label={t("describe.useTitle")} />
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -275,7 +303,7 @@ function DescribeDraft({ r, form, autosaves }: { r: DescribeResult; form: Form; 
           </p>
         </div>
         <Field label={t("describe.suggested")} name="assist-description">
-          <Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} lang="en" dir="auto" />
+          <Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} lang={r.language ?? "en"} dir="auto" />
         </Field>
       </div>
       {r.description === "" && <Alert tone="warning" title={t("describe.allRemoved")} />}
@@ -287,7 +315,7 @@ function DescribeDraft({ r, form, autosaves }: { r: DescribeResult; form: Form; 
           <p className="mt-1 text-xs text-muted">{t("describe.removedHelp")}</p>
           <ul className="mt-2 space-y-2">
             {r.sentences.filter((s) => !s.supported).map((s, i) => (
-              <li key={i}><Reasons reasons={s.reasons} text={s.text} t={t} /></li>
+              <li key={i}><Reasons problems={s.problems} reasons={s.reasons} text={s.text} lang={r.language ?? "en"} t={t} /></li>
             ))}
           </ul>
         </details>
@@ -296,15 +324,15 @@ function DescribeDraft({ r, form, autosaves }: { r: DescribeResult; form: Form; 
   );
 }
 
-function Reasons({ text, reasons, t }: { text: string; reasons: string[]; t: T }) {
+function Reasons({ text, problems, reasons, lang, t }: { text: string; problems: string[]; reasons: string[]; lang: string; t: T }) {
   return (
     <div className="flex items-start gap-2 text-sm">
       <X aria-hidden className="mt-0.5 size-4 shrink-0 text-danger-fg" />
       <div>
-        <p className="text-default line-through decoration-[var(--ds-danger-solid)]" lang="en" dir="auto">{text}</p>
-        <p className="text-xs text-muted" lang="en" dir="auto">
+        <p className="text-default line-through decoration-[var(--ds-danger-solid)]" lang={lang} dir="auto">{text}</p>
+        <p className="text-xs text-muted">
           <span className="sr-only">{t("describe.removedBecause")} </span>
-          {reasons.join(" ")}
+          {problems.map((p, i) => (t.has(`problem.${p}` as "problem.price") ? t(`problem.${p}` as "problem.price") : (reasons[i] ?? p))).join(" ")}
         </p>
       </div>
     </div>
@@ -494,6 +522,7 @@ function useRetryCountdown(err: ApiError | null, sentAt: number): number {
 }
 
 function AssistError({ error, onRetry, t, throttled = 0 }: { error: ApiError; onRetry?: () => void; t: T; throttled?: number }) {
+  const errorMessage = useErrorMessage();
   const retry = onRetry && <Button size="sm" variant="secondary" onClick={onRetry}>{t("retry")}</Button>;
   if (error.kind === "feature_disabled") return <Alert tone="info" title={t("errors.off")} />;
   if (error.status === 429) {

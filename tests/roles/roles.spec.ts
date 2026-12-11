@@ -91,6 +91,8 @@ async function apiCall(page: Page, method: "GET" | "PATCH", path: string, org: s
 const isOrgRole = (r: Role) => r.orgNav !== undefined;
 const isAdmin = (r: Role) => r.admin !== undefined;
 const ORG_ADMINS = ["R-OWN", "R-OAD"];
+/** `leads.merge` (matrix §4.1). */
+const MERGES = ["R-OWN", "R-OAD", "R-TMG", "R-CRM"];
 
 for (const role of ROLES) {
   test.describe(`${role.code} ${role.label}`, () => {
@@ -138,6 +140,36 @@ for (const role of ROLES) {
         const other = role.code === "R-FRL" ? SEED.agentListing : SEED.freelanceListing;
         if (role.reports === "org") await expect(table.getByText(other).first()).toBeVisible();
         else await expect(table.getByText(other)).toHaveCount(0);
+      });
+
+      // FE-CRM-018: the roles with `leads.merge` find this organization's duplicates; a merge is not made here.
+      test(`duplicate leads ${MERGES.includes(role.code) ? "opens" : "is refused"}`, async ({ page }) => {
+        const path = `${W}/leads/duplicates`;
+        if (!MERGES.includes(role.code)) return expectRefused(page, path, en.leadDuplicates.noAccess.title);
+        await expectOpens(page, path, [en.leadDuplicates.noAccess.title]);
+        // Only this organization's two leads: the same person also has one in the other organization.
+        const own = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: SEED.duplicatePhone }) });
+        await expect(own.getByRole("link")).toHaveCount(2);
+        const api = watchApi(page);
+        await own.getByRole("button").click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog.getByRole("button", { name: en.leadDuplicates.dialog.confirm })).toBeEnabled();
+        api.stop();
+        expect(api.bad).toEqual([]);
+      });
+
+      // FE-ORG-008: an agent's page, from the roster.
+      test(`agent page ${role.orgNav!.includes("routing") ? "opens" : "is refused"}`, async ({ page }) => {
+        if (!role.orgNav!.includes("routing")) return expectRefused(page, `${W}/team/agents/1`, en.teamAgent.noAccess.title);
+        await open(page, `${W}/team`);
+        const api = watchApi(page);
+        await page.getByRole("link", { name: SEED.agent, exact: true }).first().click();
+        await expect(page.getByRole("heading", { level: 1, name: SEED.agent })).toBeVisible();
+        await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+        await expect(page.getByRole("alert").filter({ hasText: ERROR_TITLES })).toHaveCount(0);
+        api.stop();
+        expect(api.bad).toEqual([]);
       });
 
       // FE-AI-002: the knowledge base is for owners and org admins (`ai.configure`).

@@ -22,7 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/compone
 import { useToast } from "@/components/ui/Toast";
 import { Bubble, MessageLog, oldestFirst, useContactMessages } from "@/features/inbox";
 import { leadHref } from "@/features/leads";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatMoney, formatPhone, formatRelative, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -214,6 +215,7 @@ function MessagesTab({ orgId, userId, active }: { orgId: string; userId: string;
 const clean = (s: string) => s.split(/\s+/).filter(Boolean).join(" ");
 
 function EditDialog({ orgId, contact: c, onClose }: { orgId: string; contact: Contact; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("contacts.edit");
   const toast = useToast();
   const save = useUpdateContact(orgId, c.id);

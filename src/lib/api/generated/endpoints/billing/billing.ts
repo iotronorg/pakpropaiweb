@@ -10,9 +10,11 @@ import type {
   BillingUsage,
   InvoiceCreateRequest,
   ManualInvoice,
+  ManualInvoicePage,
   OrgBillingState,
   OrgPaymentSettings,
   OrgPaymentSettingsSaved,
+  PatchedInvoiceNoteRequestRequest,
   PatchedOrgPaymentSettingsUpdateRequest
 } from '../../model';
 
@@ -25,8 +27,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const billingAdminInvoicesList = (
     params?: BillingAdminInvoicesListParams,
- options?: SecondParameter<typeof apiRequest<ManualInvoice[]>>,) => {
-      return apiRequest<ManualInvoice[]>(
+ options?: SecondParameter<typeof apiRequest<ManualInvoicePage>>,) => {
+      return apiRequest<ManualInvoicePage>(
       {url: `/api/v1/billing/admin/invoices/`, method: 'GET',
         params
     },
@@ -52,9 +54,12 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const billingAdminInvoicesPartialUpdate = (
     id: string,
+    patchedInvoiceNoteRequestRequest?: BodyType<PatchedInvoiceNoteRequestRequest>,
  options?: SecondParameter<typeof apiRequest<ManualInvoice>>,) => {
       return apiRequest<ManualInvoice>(
-      {url: `/api/v1/billing/admin/invoices/${id}/`, method: 'PATCH'
+      {url: `/api/v1/billing/admin/invoices/${id}/`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedInvoiceNoteRequestRequest
     },
       options);
     }

@@ -9,4 +9,9 @@ export interface BillingMeterAgents {
      * @nullable
      */
   limit: number | null;
+  /**
+     * Null: unlimited
+     * @nullable
+     */
+  remaining: number | null;
 }

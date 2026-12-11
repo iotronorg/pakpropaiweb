@@ -6,49 +6,41 @@
  * phone numbers and photos show), report, block / unblock, close. No socket for consumers: the page
  * looks for replies every 30 s while open and marks the thread read when something new arrives.
  */
-import { ImagePlus, Lock, MoreHorizontal, Phone, Send, ShieldAlert, X } from "lucide-react";
+import { MoreHorizontal, Phone, Send, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
+import { ConfirmDialog } from "@/components/ui/Dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
 import { Textarea } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card, IconButton } from "@/components/ui/Surface";
-import { ownMessage, toApiError } from "@/lib/api/errors";
+import { ownMessage } from "@/lib/api/errors";
 import { formatDayLong, formatTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { ConsumerFrame } from "./ConsumerFrame";
+import { PhotoButton, PhotoChips, ThreadPhoto, usePhotoDraft } from "./ThreadPhotos";
+import { ThreadReportDialog, threadSendError } from "./ThreadReport";
 import {
   MAX_MESSAGE,
-  MAX_PHOTOS,
-  MAX_REPORT,
   PAGE,
   PHOTO_ONLY,
-  PHOTO_TYPES,
-  REPORT_CATEGORIES,
-  fetchAttachment,
   newIdempotencyKey,
-  photoProblem,
   readRequirement,
   useBlock,
   useCloseThread,
   useMarkRead,
-  useReport,
   useSendMessage,
   useSharing,
   useThreadMessages,
   type Thread,
   type ThreadMessage,
 } from "./thread-api";
-
-type T = ReturnType<typeof useTranslations<"consumer">>;
 
 export function ThreadPage({ thread: th }: { thread: Thread }) {
   const t = useTranslations("consumer");
@@ -179,7 +171,7 @@ function MessageList({ thread, messages }: { thread: Thread; messages: ThreadMes
 function Bubble({ threadId, m, time }: { threadId: string; m: ThreadMessage; time: string }) {
   const t = useTranslations("consumer");
   const mine = m.side === "user";
-  const photoOnly = m.body === PHOTO_ONLY && m.attachments.length > 0;
+  const photoOnly = m.body === PHOTO_ONLY;
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("max-w-[85%] rounded-card border px-3 py-2 text-sm", mine ? "border-transparent bg-brand-subtle" : "border-default bg-surface")}>
@@ -200,10 +192,11 @@ function Bubble({ threadId, m, time }: { threadId: string; m: ThreadMessage; tim
         {m.attachments.length > 0 && (
           <div className="mb-1 flex flex-wrap gap-2">
             {m.attachments.map((a) => (
-              <Photo key={a.id} threadId={threadId} attachmentId={a.id} />
+              <ThreadPhoto key={a.id} threadId={threadId} attachmentId={a.id} />
             ))}
           </div>
         )}
+        {photoOnly && m.attachments.length === 0 && <p className="text-muted">{t("thread.photo.hidden")}</p>}
         {!photoOnly && m.body && (
           <p className="whitespace-pre-line break-words text-default" dir="auto">
             {m.body}
@@ -217,59 +210,17 @@ function Bubble({ threadId, m, time }: { threadId: string; m: ThreadMessage; tim
   );
 }
 
-/** A photo in the thread: an authenticated read, shown from memory (a blob address). */
-function Photo({ threadId, attachmentId }: { threadId: string; attachmentId: string }) {
-  const t = useTranslations("consumer");
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const ctl = new AbortController();
-    let made: string | null = null;
-    fetchAttachment(threadId, attachmentId, ctl.signal)
-      .then((blob) => {
-        made = URL.createObjectURL(blob);
-        setUrl(made);
-      })
-      .catch(() => {
-        if (!ctl.signal.aborted) setFailed(true);
-      });
-    return () => {
-      ctl.abort();
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [threadId, attachmentId]);
-  if (failed) return <span className="text-xs text-muted">{t("thread.photoFailed")}</span>;
-  if (!url) return <span aria-hidden className="block size-32 animate-pulse rounded-control bg-subtle motion-reduce:animate-none" />;
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a blob address from an authenticated read */}
-      <img src={url} alt={t("thread.photoAlt")} className="max-h-60 max-w-full rounded-control border border-default object-contain" />
-    </a>
-  );
-}
-
 /* ── Composer ─────────────────────────────────────────────────────────────── */
 
 function Composer({ thread: th }: { thread: Thread }) {
   const t = useTranslations("consumer");
   const send = useSendMessage(th.id);
   const [body, setBody] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  const photos = usePhotoDraft();
+  const { files } = photos;
   const key = useRef(newIdempotencyKey());
-  const picker = useRef<HTMLInputElement>(null);
   const text = body.trim();
   const canSend = (text.length > 0 || files.length > 0) && text.length <= MAX_MESSAGE;
-
-  function add(list: FileList | null) {
-    setProblem(null);
-    const picked = Array.from(list ?? []);
-    const bad = picked.map(photoProblem).find(Boolean);
-    if (bad) return setProblem(t(`thread.photo.${bad}`));
-    const next = [...files, ...picked];
-    if (next.length > MAX_PHOTOS) return setProblem(t("thread.photo.tooMany", { max: MAX_PHOTOS }));
-    setFiles(next);
-  }
 
   function submit() {
     if (!canSend || send.isPending) return;
@@ -278,16 +229,14 @@ function Composer({ thread: th }: { thread: Thread }) {
       {
         onSuccess: () => {
           setBody("");
-          setFiles([]);
+          photos.clear();
           key.current = newIdempotencyKey();
         },
       },
     );
   }
 
-  const err = send.isError ? toApiError(send.error) : null;
-  const code = err?.code.replace(/^enquiry\./, "");
-  const failure = err ? (code && t.has(`thread.sendError.${code}`) ? t(`thread.sendError.${code}` as "thread.sendError.closed") : ownMessage(send.error) ?? t("thread.sendError.other")) : null;
+  const failure = send.isError ? threadSendError(t, send.error) : null;
 
   return (
     <Card className="p-3">
@@ -314,48 +263,12 @@ function Composer({ thread: th }: { thread: Thread }) {
             }}
           />
         </Field>
-        {files.length > 0 && (
-          <ul aria-label={t("thread.photo.chosen")} className="flex flex-wrap gap-2">
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="inline-flex items-center gap-1 rounded-badge border border-default bg-subtle px-2 py-1 text-xs">
-                <bdi className="max-w-40 truncate">{f.name}</bdi>
-                <IconButton aria-label={t("thread.photo.remove", { name: f.name })} size="sm" onClick={() => setFiles(files.filter((_, j) => j !== i))}>
-                  <X aria-hidden className="size-3.5" />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
-        )}
+        <PhotoChips draft={photos} />
         <div aria-live="polite">
-          {problem && <Alert tone="warning" title={problem} />}
           {failure && <Alert tone="danger" title={failure} />}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {th.contacts_shared ? (
-            <>
-              <input
-                ref={picker}
-                type="file"
-                accept={PHOTO_TYPES.join(",")}
-                multiple
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => {
-                  add(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-              <Button type="button" variant="ghost" size="sm" disabled={files.length >= MAX_PHOTOS} icon={<ImagePlus aria-hidden className="size-4" />} onClick={() => picker.current?.click()}>
-                {t("thread.photo.add")}
-              </Button>
-            </>
-          ) : (
-            <p className="flex items-center gap-1 text-xs text-muted">
-              <Lock aria-hidden className="size-3.5" />
-              {t("thread.photo.afterSharing")}
-            </p>
-          )}
+          <PhotoButton draft={photos} allowed={th.contacts_shared} />
           <Button type="submit" loading={send.isPending} disabled={!canSend} icon={<Send aria-hidden className="size-4" />}>
             {t("thread.send")}
           </Button>
@@ -436,7 +349,7 @@ function ThreadMenu({ thread: th, onNotice }: { thread: Thread; onNotice: (text:
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ReportDialog thread={th} open={dialog === "report"} onOpenChange={shut} onDone={() => onNotice(t("thread.report.sent"))} />
+      <ThreadReportDialog threadId={th.id} body={t("thread.report.body")} open={dialog === "report"} onOpenChange={shut} onDone={() => onNotice(t("thread.report.sent"))} />
       <ConfirmDialog
         open={dialog === "block"}
         onOpenChange={shut}
@@ -476,78 +389,4 @@ function ThreadMenu({ thread: th, onNotice }: { thread: Thread; onNotice: (text:
       />
     </>
   );
-}
-
-function ReportDialog({ thread: th, open, onOpenChange, onDone }: { thread: Thread; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
-  const t = useTranslations("consumer");
-  const report = useReport(th.id);
-  const [category, setCategory] = useState("");
-  const [text, setText] = useState("");
-  const [tried, setTried] = useState(false);
-  const reset = () => {
-    setCategory("");
-    setText("");
-    setTried(false);
-    report.reset();
-  };
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) reset();
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent
-        title={t("thread.report.title")}
-        description={t("thread.report.body")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              {t("thread.keep")}
-            </Button>
-            <Button
-              variant="danger"
-              loading={report.isPending}
-              onClick={() => {
-                setTried(true);
-                if (!category) return;
-                report.mutate(
-                  { category: category as (typeof REPORT_CATEGORIES)[number], text: text.trim() },
-                  {
-                    onSuccess: () => {
-                      reset();
-                      onOpenChange(false);
-                      onDone();
-                    },
-                  },
-                );
-              }}
-            >
-              {t("thread.report.send")}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <Field label={t("thread.report.category")} required error={tried && !category ? t("thread.report.categoryRequired") : undefined}>
-            <Select
-              value={category}
-              onValueChange={setCategory}
-              placeholder={t("thread.report.choose")}
-              options={REPORT_CATEGORIES.map((c) => ({ value: c, label: t(`thread.report.categories.${c}`) }))}
-            />
-          </Field>
-          <Field name="report-text" label={t("thread.report.details")} helper={t("thread.count", { n: text.length, max: MAX_REPORT })}>
-            <Textarea value={text} maxLength={MAX_REPORT} onChange={(e) => setText(e.target.value)} />
-          </Field>
-          {report.isError && <Alert tone="danger" title={reportError(t, report.error)} />}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function reportError(t: T, error: unknown): string {
-  return toApiError(error).kind === "throttled" ? t("thread.report.limit") : ownMessage(error) ?? t("thread.sendError.other");
 }

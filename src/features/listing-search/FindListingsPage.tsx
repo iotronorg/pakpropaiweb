@@ -52,7 +52,7 @@ import { describe } from "./describe";
 import { codedReason, readReason } from "./reasons";
 import { useToast } from "@/components/ui/Toast";
 import { useLead } from "@/features/leads/api";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { useKeepListing, useKeptListings, useUnkeepListing } from "@/features/leads/kept";
 
@@ -151,6 +151,7 @@ function ForLead({ orgId, leadId }: { orgId: string; leadId: string }) {
 
 /** Keep a result for the lead, or stop keeping it. Not shown on a backend before session 51 (no list: null). */
 function KeepButton({ orgId, leadId, listingId, title }: { orgId: string; leadId: string; listingId: string; title: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listingSearch.lead");
   const toast = useToast();
   const kept = useKeptListings(orgId as WorkspaceOrgId, leadId);

@@ -20,6 +20,7 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import { LeadPicker } from "@/features/leads/LeadPicker";
 import { isoToWall, wallToIso } from "@/features/calendar/time";
@@ -118,6 +119,7 @@ function TaskForm({
   staff: boolean;
   presetLead: string | null;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("tasks.form");
   const tp = useTranslations("leadPicker");
   const tk = useTranslations("tasks.kind");
@@ -163,7 +165,7 @@ function TaskForm({
     }
     const map: Record<string, "due" | "remind"> = { due_at: "due", remind_at: "remind" };
     for (const [f, name] of Object.entries(map)) if (err.fieldError(f)) form.setError(name, { message: err.fieldError(f) });
-    applyServerErrors(form, e, ["lead", "title", "kind", "assignee", "notes"]);
+    applyServerErrors(form, e, ["lead", "title", "kind", "assignee", "notes"], errorMessage);
   };
 
   const submit = handleSubmit((v) => {

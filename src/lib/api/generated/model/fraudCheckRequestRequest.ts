@@ -8,4 +8,14 @@ export interface FraudCheckRequestRequest {
      * @maxLength 500
      */
   query: string;
+  /**
+     * Market code; default: the active organization's
+     * @minLength 1
+     */
+  market?: string;
+  /**
+     * en (default), ur or ar: the AI's words
+     * @minLength 1
+     */
+  language?: string;
 }

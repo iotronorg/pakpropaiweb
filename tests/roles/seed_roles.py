@@ -84,7 +84,7 @@ with transaction.atomic():
         user(n, platform_role.replace('_', ' ').title(), 'admin', platform_role=platform_role, is_staff=True)
 
     # Data so lists aren't empty: org listings for the agent and the freelancer, a private seller's listing,
-    # leads assigned to each agent, one unassigned, and one in the other organization.
+    # leads assigned to each agent, two unassigned of one person (a duplicate), and one in the other organization.
     if not Lead.objects.filter(organization=org).exists():
         make_property(org=org, title='E2E 10 Marla House, DHA Phase 6', assigned_agent=agent, status='published')
         make_property(org=org, title='E2E Shop, Gulberg III', assigned_agent=freelance, status='published')
@@ -95,6 +95,8 @@ with transaction.atomic():
                             status=Lead.Status.NEW, score=40, city_interest='Lahore', notes='E2E assigned to freelancer')
         Lead.objects.create(user=walk_in, organization=org, intent=Lead.Intent.RENT,
                             status=Lead.Status.NEW, score=30, city_interest='Lahore', notes='E2E unassigned')
+        Lead.objects.create(user=walk_in, organization=org, intent=Lead.Intent.BUY,
+                            status=Lead.Status.NEW, score=20, city_interest='Lahore', notes='E2E duplicate')
         Lead.objects.create(user=walk_in, organization=other, intent=Lead.Intent.BUY,
                             status=Lead.Status.NEW, score=50, city_interest='Karachi', notes='E2E other organization')
 

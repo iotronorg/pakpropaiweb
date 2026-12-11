@@ -19,7 +19,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn();
 });
 
-const LIMITS = { max_sources: 50, max_passages: 2000, max_chars_per_source: 40 };
+const LIMITS = { max_sources: 50, max_passages: 2000, max_chars_per_source: 40, max_pdf_pages: 300, max_pdf_bytes: 200 };
 const FAQ = { source: "buyer-faq", market: "PK", title: "Buyer FAQ", language: "en", version: 3, effective_date: "2026-01-01", review_by: "2026-06-30", passages: 2, embedded: 2, updated_at: "2026-12-01T10:00:00Z" };
 const NOTES = { ...FAQ, source: "notes", title: "Skyline notes", effective_date: null, review_by: null, embedded: 0 };
 
@@ -67,6 +67,7 @@ describe("helpers", () => {
     expect(checkKnowledge(input({ mode: "file", file: file("a.txt", "") }), LIMITS)).toEqual({ file: "fileEmpty" });
     expect(checkKnowledge(input({ mode: "file", file: file("a.txt", "x".repeat(161)) }), LIMITS)).toEqual({ file: "fileSize" });
     expect(checkKnowledge(input({ mode: "file", file: file("A.PDF", "x".repeat(161)) }), LIMITS)).toEqual({});
+    expect(checkKnowledge(input({ mode: "file", file: file("A.PDF", "x".repeat(201)) }), LIMITS)).toEqual({ file: "fileSize" });
   });
   it("replacing keeps the key, market and start date; only what is chosen is sent", () => {
     expect(knowledgeBody(input({ reviewBy: "2027-01-01" }), "buyer-faq", FAQ)).toEqual({ source: "buyer-faq", title: "T", language: "en", text: "x", review_by: "2027-01-01", market: "PK", source_version: 4, effective_date: "2026-01-01" });
@@ -130,6 +131,24 @@ describe("Knowledge base page", () => {
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Text/ }), { target: { value: "new" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Replace document" }));
     expect(await within(dialog).findByText("This splits into too many passages.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["no_text_layer", /it may be a scan/],
+    ["encrypted", /locked with a password/],
+    ["too_many_pages", /more than 300 pages/],
+    ["not_a_pdf", /isn't a real PDF/],
+    ["something_new", /The backend's words/],
+  ])("says why a file was refused: %s (FBG-166)", async (code, text) => {
+    show();
+    server.use(http.post(apiUrl("/ai/knowledge/"), () => HttpResponse.json({ error_info: { status: 400, code: "validation_error", message: "Invalid input.", fields: { file: ["The backend's words"] }, field_codes: { file: code } } }, { status: 400 })));
+    fireEvent.click(await screen.findByRole("button", { name: "Add document" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Title/), { target: { value: "Scan" } });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Upload a file" }));
+    fireEvent.change(within(dialog).getByLabelText(/^File/), { target: { files: [new File(["%PDF"], "a.pdf")] } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add document" }));
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
   });
 
   it.each([

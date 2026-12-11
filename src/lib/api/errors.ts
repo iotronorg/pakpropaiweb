@@ -195,21 +195,14 @@ export function toApiError(error: unknown): ApiError {
   return new ApiError({ status: 0, code: "client_error", message, kind: "unknown" });
 }
 
-/** User-facing message: server text for 4xx, generic copy for network/5xx. */
 /**
  * The message the backend wrote for this error, or null when only our generic English fallback is
- * available (no response, 5xx, empty message) — screens then show a translated one (`ui.error.message.*`).
+ * available (no response, 5xx, empty message) — screens then show a translated one: `useErrorMessage()`.
  */
 export function ownMessage(error: unknown): string | null {
   const e = toApiError(error);
   if (e.kind === "server" || e.kind === "network" || !e.message || e.message === FALLBACK_MESSAGES[e.kind]) return null;
   return e.message;
-}
-
-export function errorMessage(error: unknown): string {
-  const e = toApiError(error);
-  if (e.kind === "server" || e.kind === "network") return FALLBACK_MESSAGES[e.kind];
-  return e.message || FALLBACK_MESSAGES[e.kind];
 }
 
 /**
@@ -220,6 +213,8 @@ export function applyFieldErrors<TField extends string>(
   error: unknown,
   setError: (name: TField, value: { type: string; message: string }) => void,
   knownFields: readonly TField[],
+  /** Words for a failure without field errors: `useErrorMessage()`. */
+  say: (error: unknown) => string,
 ): string[] {
   const e = toApiError(error);
   const unmatched: string[] = [];
@@ -230,6 +225,6 @@ export function applyFieldErrors<TField extends string>(
       unmatched.push(...messages);
     }
   }
-  if (!e.hasFieldErrors) unmatched.push(errorMessage(e));
+  if (!e.hasFieldErrors) unmatched.push(say(e));
   return unmatched;
 }

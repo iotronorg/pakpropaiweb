@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { downloadExport, exportState, requestExport, useDataExport } from "./privacy-api";
@@ -22,6 +23,7 @@ import { downloadExport, exportState, requestExport, useDataExport } from "./pri
 const SLOW_MS = 10 * 60_000;
 
 export function ExportPage({ id }: { id: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountPrivacy.export");
   const locale = useLocale() as AppLocale;
   const router = useRouter();

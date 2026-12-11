@@ -34,7 +34,7 @@ import { formatDate, formatNumber, type AppLocale } from "@/lib/format";
 import { marketName } from "@/lib/market/api";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
-import { FILE_TYPES, checkKnowledge, isPreparing, knowledgeBody, newSource, useDeleteKnowledge, useKnowledge, useKnowledgePassages, useSaveKnowledge, type KnowledgeField, type KnowledgeInput } from "./api";
+import { FILE_TYPES, REFUSALS, checkKnowledge, isPreparing, knowledgeBody, newSource, useDeleteKnowledge, useKnowledge, useKnowledgePassages, useSaveKnowledge, type KnowledgeField, type KnowledgeInput } from "./api";
 
 const LANGUAGES = ["en", "ur", "ar"];
 const rowId = (s: KnowledgeSource) => `${s.market}:${s.source}`;
@@ -297,8 +297,13 @@ function KnowledgeForm({ orgId, replacing, others, limits, onClose }: { orgId: s
       const apiErr = toApiError(err);
       if (apiErr.code === "knowledge_region_unsupported") return setFormError(t("error.region"));
       if (apiErr.status === 429) return setFormError(t("error.throttled"));
-      // The backend's reasons about a file (a scan, a locked PDF) or its text go under what was sent.
-      const content = apiErr.fieldError("file") ?? apiErr.fieldError("text");
+      // Why the file (a scan, a locked PDF) or the text was refused goes under what was sent, in the reader's language when coded.
+      const field = apiErr.fieldError("file") ? "file" : "text";
+      const code = REFUSALS[apiErr.fieldCodes[field] ?? ""];
+      const problem = code === "fileEmpty" && v.mode === "text" ? "required" : code;
+      const content = problem
+        ? t(`error.${problem}`, { max: problem === "tooManyPages" ? formatNumber(limits.max_pdf_pages, { locale }) : max })
+        : apiErr.fieldError(field);
       const fields = { title: apiErr.fieldError("title"), [v.mode]: content, reviewBy: apiErr.fieldError("review_by") };
       const known = Object.fromEntries(Object.entries(fields).filter(([, m]) => m)) as Partial<Record<KnowledgeField, string>>;
       if (Object.keys(known).length > 0) return setErrors(known);

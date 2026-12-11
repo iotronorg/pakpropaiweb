@@ -15,6 +15,7 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { isRTL } from "@/i18n/config";
 import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { listingPrice, listingSize } from "@/lib/listings";
 import { useCan } from "@/lib/permissions/react";
@@ -326,6 +327,7 @@ function Change({ now, prev, t, locale }: { now: PriceHistoryRow; prev?: PriceHi
 const LEGAL_TONE: Record<string, Tone> = { verified: "success", pending: "info", disputed: "danger", unverified: "neutral" };
 
 export function VerificationTab({ orgId, listing }: { orgId: WorkspaceOrgId; listing: ListingDetail }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.insights.verification");
   const v = useTranslations("listings.verification");
   const locale = useLocale() as AppLocale;
@@ -363,7 +365,7 @@ export function VerificationTab({ orgId, listing }: { orgId: WorkspaceOrgId; lis
           {t("requestedBody", { date: formatDateTime(open.requested_at, { locale, timeZone }) })}
         </Alert>
       )}
-      {request.error && <Alert tone="danger" title={toApiError(request.error).message} />}
+      {request.error && <Alert tone="danger" title={errorMessage(request.error)} />}
       {requests.error && <ErrorState error={requests.error} onRetry={() => requests.refetch()} />}
       {requestable && (
         <div className="space-y-2">

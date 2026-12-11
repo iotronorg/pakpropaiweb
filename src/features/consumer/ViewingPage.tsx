@@ -13,7 +13,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
-import { errorMessage } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, formatNumber, type AppLocale } from "@/lib/format";
 import { canGiveFeedback, downloadInvite, isOpen, useCancelViewing, type Viewing } from "./api";
 import { ConsumerFrame } from "./ConsumerFrame";
@@ -47,6 +47,7 @@ function browserZone(): string | undefined {
 }
 
 export function ViewingPage({ viewing: v, at }: { viewing: Viewing; at: number }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("consumer");
   const locale = useLocale() as AppLocale;
   const cancel = useCancelViewing(v.id);

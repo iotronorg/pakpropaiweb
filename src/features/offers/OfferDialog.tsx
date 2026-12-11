@@ -22,6 +22,7 @@ import { MoneyInput } from "@/components/ui/MarketInputs";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatMoney, type AppLocale } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import { isoToWall, wallToIso } from "@/features/calendar/time";
@@ -122,6 +123,7 @@ function OfferForm({
   onRecorded?: (offer: Offer) => void;
   timeZone?: string;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("offers.form");
   const to = useTranslations("offers");
   const tp = useTranslations("leadPicker");
@@ -171,7 +173,7 @@ function OfferForm({
     for (const f of mapped) form.setError(map[f]!, { message: err.fieldError(f) });
     // Only those: don't repeat them at the top of the form.
     if (mapped.length && Object.keys(err.fields).every((f) => f in map)) return;
-    applyServerErrors(form, e, ["lead", "party", "amount", "currency", "basis", "conditions"]);
+    applyServerErrors(form, e, ["lead", "party", "amount", "currency", "basis", "conditions"], errorMessage);
   };
 
   const submit = handleSubmit((v) => {

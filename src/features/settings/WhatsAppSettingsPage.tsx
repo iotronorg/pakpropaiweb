@@ -24,7 +24,8 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, formatNumber, formatPhone } from "@/lib/format";
 import type { AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -131,6 +132,7 @@ const STATE_TONE: Record<ConnectionState, Tone> = {
 };
 
 function Overview({ orgId, config }: { orgId: string; config: WaConfig }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings");
   const fmt = useFmt();
   const phone = useSession().data?.user.phone ?? "";
@@ -232,6 +234,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  */
 
 function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.switch");
   const toast = useToast();
   const save = useSaveWaConfig(orgId);
@@ -298,6 +301,7 @@ function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig 
 /* ── Connection details ──────────────────────────────────────────────────── */
 
 function ConnectionForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.connection");
   const toast = useToast();
   const save = useSaveWaConfig(orgId);
@@ -439,6 +443,7 @@ function ConnectionForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
 /* ── Business profile ────────────────────────────────────────────────────── */
 
 function ProfileForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.profile");
   const fmt = useFmt();
   const toast = useToast();
@@ -553,6 +558,7 @@ const STEP_FIELD: Record<(typeof STEPS)[number], keyof ProvisioningRecord> = {
 };
 
 export function GoLive({ orgId, config }: { orgId: string; config: WaConfig }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.goLive");
   const fmt = useFmt();
   const toast = useToast();

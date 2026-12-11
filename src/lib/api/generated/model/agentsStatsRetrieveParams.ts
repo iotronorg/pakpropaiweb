@@ -4,6 +4,8 @@
 import type { AgentsStatsRetrievePeriod } from './agentsStatsRetrievePeriod';
 
 export type AgentsStatsRetrieveParams = {
+  /** Platform admins only: one organization */
+  organization?: string;
   /** Adds `trend` */
   period?: AgentsStatsRetrievePeriod;
 };

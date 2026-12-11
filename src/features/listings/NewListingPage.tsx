@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Stepper } from "@/components/ui/Stepper";
 import { Alert, Card } from "@/components/ui/Surface";
 import { toApiError, type ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { applyServerErrors, useZodForm } from "@/lib/forms";
 import { useMarketConfig, type ListingSchema, type MarketConfig } from "@/lib/market/api";
 import { useSession } from "@/lib/session/use-session";
@@ -91,6 +92,7 @@ export function NewListingPage({ orgId }: { orgId: string }) {
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 function Wizard({ orgId }: { orgId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.wizard");
   const locale = useLocale();
   const router = useRouter();
@@ -128,11 +130,11 @@ function Wizard({ orgId }: { orgId: string }) {
       const e = toApiError(error);
       const first = Object.keys(e.fields).map(sectionOfServerField).find(Boolean);
       const known = Object.keys(e.fields).map(formFieldOfServerField).filter(Boolean) as Array<keyof ListingFormValues>;
-      const rest = applyServerErrors(form, remapSizeError(error), [...FORM_FIELDS, ...known]);
-      setFormError(rest.length || Object.keys(e.fields).length === 0 ? e.message : null);
+      const rest = applyServerErrors(form, remapSizeError(error), [...FORM_FIELDS, ...known], errorMessage);
+      setFormError(rest.length || Object.keys(e.fields).length === 0 ? errorMessage(e) : null);
       if (first) setStep(STEPS.indexOf(first));
     },
-    [form],
+    [form, errorMessage],
   );
 
   // ── Autosave (draft exists) ────────────────────────────────────────────

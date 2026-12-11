@@ -1697,3 +1697,63 @@ Chronological record of development sessions. Newest last. Never delete entries.
 
 **Next session starts with:** the owner's answer on FBG‑161 (backend patch for organization duplicates/merge) — then FE‑CRM‑018; otherwise the unblocked QA work listed in DEVELOPMENT_STATUS "Exact next action".
 
+## Session 66 — 2026‑12‑11 — FE‑CRM‑018 Duplicates; FE‑FOUND‑026 backend session 52
+
+- **Objective:** continue from the tracker; the blocker of FE‑CRM‑018 (FBG‑161) was closed by backend session 52.
+- **Starting state:** branch `development` @ `4ad46f4` (session 65 committed); uncommitted: four docs files written by the backend session (kept). Backend `fe48c25`, clean. Checked first: tsc clean, Jest 1146/1146.
+- **Completed:** FE‑CRM‑018, FE‑FOUND‑026 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/leads/{duplicates.ts,DuplicatesPage.tsx}`, `src/app/w/[orgId]/leads/duplicates/page.tsx`, `src/lib/format/language.ts`, `src/components/ui/LanguageList.tsx`, `src/lib/api/generated/model/freelanceVerificationStatusEnum.ts` (generated), `src/__tests__/{lead-duplicates.test.tsx,language.test.ts}`, `tests/smoke/lead-duplicates.spec.ts`.
+- **Files modified:** `src/features/leads/{LeadsPage.tsx,index.ts}`, `src/features/agent-profile/{api.ts,AgentProfilePage.tsx}`, `src/features/routing/{ProfileDialog.tsx,RoutingPage.tsx}`, `src/features/team-agent/AgentPage.tsx`, `src/messages/{en,ar,ur}.json`, `openapi/{openapi.yaml,transform.cjs}`, `src/lib/api/generated/**` (regenerated), `src/__tests__/{agent-profile,routing}.test.tsx`, `tests/support/{api,routes}.ts`, `tests/a11y/routes.spec.ts`; trackers.
+- **Found:** FBG‑162 (P2, data loss on merge — confirmed live), FBG‑163 (P3, schema).
+- **Bugs fixed:** the phone number read in the wrong order in the Arabic merge title (seen on a screenshot); the console's merge text didn't say that tasks, offers and notes are deleted.
+- **Tests:** TESTING_STATUS session 66. **Decisions:** none needing an ADR.
+- **Problems:** none open. Isolated stack removed; owner's containers untouched.
+- **Not done:** a browser pass against the live backend (API contract checked live); the role suite; Arabic and Urdu wording by a native speaker.
+- **Stopped at:** both tasks complete; nothing half‑built. Uncommitted: session 66 (owner commits).
+
+**Next session starts with:** the owner's answer on FBG‑162; otherwise the unblocked work in DEVELOPMENT_STATUS "Exact next action".
+
+## Session 67 — 2026‑12‑11 — FE‑FOUND‑027 backend session 53; FE‑FOUND‑028 translated failures
+
+- **Objective:** continue from the tracker: adopt the fixed merge (FBG‑162), then the unblocked work left (role suite, open defects).
+- **Starting state:** `development` @ `4ad46f4`; session 66 uncommitted (kept). Backend `fe48c25` + uncommitted session 53.
+- **Completed:** FE‑FOUND‑027, FE‑FOUND‑028, FE‑FOUND‑029 and, at the owner's request, FE‑ADMIN‑018 billing, then FE‑FOUND‑030 backend session 54 (see IMPLEMENTATION_LOG). Role suite extended and run.
+- **Files created:** `src/lib/api/use-error-message.ts`, `src/__tests__/use-error-message.test.tsx`, `tests/smoke/cookie-banner.spec.ts`.
+- **Files modified:** `src/features/leads/{duplicates.ts,DuplicatesPage.tsx}`, `src/features/admin/{LeadsAdminPage,DocumentsPages,VerificationPages,AdminsPage}.tsx`, `src/lib/api/errors.ts`, `src/lib/api.ts`, `src/lib/forms/index.tsx`, `src/components/CookieConsentBanner.tsx`, about 40 screens under `src/features` (one hook line and an import each), `src/features/moderation/*`, `src/features/consumer/*`, messages (en, ar, ur), `openapi/{openapi.yaml,transform.cjs}` and the generated client, `tests/roles/*`, `tests/smoke/lead-duplicates.spec.ts`, unit tests; trackers.
+- **Bugs fixed:** KI‑FE‑029, KI‑FE‑066, KI‑FE‑102, KI‑FE‑159, KI‑FE‑174; raw error text on six listing screens. Closed as already fixed: KI‑FE‑010, 018, 035, 059.
+- **Tests:** TESTING_STATUS session 67. **Decisions:** none needing an ADR.
+- **Problems:** none open. Isolated stack removed; owner's containers untouched.
+- **Found (FE‑ADMIN‑018):** FBG‑167, FBG‑168 (P3), both closed in backend session 54 and adopted.
+- **Not done:** native reading of the Arabic and Urdu wording.
+- **Stopped at:** all five tasks complete; nothing half‑built. Uncommitted: sessions 66 and 67 (owner commits).
+
+**Next session starts with:** DEVELOPMENT_STATUS "Exact next action".
+
+## Session 68 — 2026‑12‑11 — FE‑WA‑004 Send a listing; FE‑FOUND‑031 open defects; Arabic review sheet
+
+- **Objective:** continue from the tracker: no Pending task; the Arabic review sheet, then whatever is unblocked.
+- **Starting state:** `development` @ `4ad46f4`; sessions 66 and 67 uncommitted (kept). Backend `fe48c25` + uncommitted sessions 53 and 54. tsc, lint, api:check clean, Jest 1190/1190.
+- **Found:** the open issues were checked against the code: FBG‑025 (send a listing) had been in the backend since session 46 with no screen. FBG‑169 (P2), KI‑FE‑175, KI‑FE‑176 recorded.
+- **Completed:** FE‑FOUND‑031; the Arabic review sheet (1258 texts). **In progress:** FE‑WA‑004 (built and tested with mocks; live check left).
+- **Files created:** `src/features/inbox/{ListingDialog.tsx,listing-api.ts}`, `src/__tests__/legacy-lists.test.tsx`, `tests/smoke/send-listing.spec.ts`.
+- **Files modified:** `src/features/inbox/Reply.tsx`, `src/features/auth/AgentRegisterPage.tsx`, `src/lib/api.ts`, `src/app/organization/campaigns/page.tsx`, `src/messages/{en,ar,ur}.json`, `src/__tests__/{inbox-reply,auth-pages}.test.tsx`; docs and trackers.
+- **Bugs fixed:** KI‑FE‑093, KI‑FE‑100; KI‑FE‑141 partly. Closed as already solved: KI‑FE‑033, 056, 094.
+- **Tests:** TESTING_STATUS session 68. **Decisions:** none needing an ADR.
+- **Problems:** none. No containers used; no server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 66–68 (owner commits).
+
+**Next session starts with:** FE‑WA‑004 live check (DEVELOPMENT_STATUS "Exact next action").
+
+## Session 69 — 2026‑12‑11 — FE‑WA‑004 live check; FE‑WA‑005 enquiry thread completed
+
+- **Objective:** continue from the tracker: FE‑WA‑004 live check, then photos in enquiry replies (KI‑FE‑058).
+- **Starting state:** `development` @ `4ad46f4`; sessions 66–68 uncommitted (kept). Backend `8b42965` (sessions 53 and 54 committed) + uncommitted session 55. tsc clean.
+- **Completed:** FE‑WA‑004, FE‑WA‑005 (see IMPLEMENTATION_LOG).
+- **Files created:** `src/features/inbox/ThreadTools.tsx`, `src/features/consumer/{ThreadPhotos,ThreadReport}.tsx`, `tests/smoke/inbox-thread.spec.ts`.
+- **Files modified:** `src/features/inbox/{InboxPage,ListingDialog,MessageLog,Reply}.tsx`, `src/features/inbox/{api,listing-api,reply-api}.ts`, `src/features/consumer/{ThreadPage.tsx,thread-api.ts}`, `src/messages/{en,ar,ur}.json`, `src/__tests__/{inbox,inbox-reply}.test.tsx`, `tests/smoke/send-listing.spec.ts`; docs and trackers.
+- **Bugs fixed:** KI‑FE‑058, KI‑FE‑176; the listing preview showed a price the message hides; a hidden photo read "[photo]".
+- **Tests:** TESTING_STATUS session 69. **Decisions:** none needing an ADR.
+- **Problems:** none open. Isolated stack removed; owner's containers untouched; no server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 66–69 (owner commits).
+
+**Next session starts with:** DEVELOPMENT_STATUS "Exact next action".

@@ -23,7 +23,8 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDayLong, formatPhone, formatTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import {
@@ -190,6 +191,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /* ── Status actions ──────────────────────────────────────────────────────── */
 
 function Actions({ orgId, a, zone }: { orgId: string; a: Appointment; zone?: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("calendar.actions");
   const toast = useToast();
   const action = useAppointmentAction(orgId, a.id);
@@ -257,6 +259,7 @@ function RescheduleForm({
   action: ReturnType<typeof useAppointmentAction>;
   onDone: () => void;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("calendar.actions");
   const toast = useToast();
   const [wall, setWall] = useState(() => isoToWall(new Date(Math.max(Date.now() + 3_600_000, new Date(a.scheduled_at).getTime())), zone));
@@ -360,6 +363,7 @@ function FeedbackCard({ label, f, empty, action }: { label: string; f?: Feedback
 }
 
 function FeedbackForm({ orgId, id, current, onDone }: { orgId: string; id: string; current?: Feedback; onDone: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("calendar.feedback");
   const toast = useToast();
   const save = useSaveFeedback(orgId, id);

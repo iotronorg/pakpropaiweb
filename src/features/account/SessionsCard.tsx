@@ -11,12 +11,14 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { deviceName, useEndSession, useSessions } from "./sessions-api";
 
 export function SessionsCard() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountSecurity.sessions");
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();

@@ -300,13 +300,21 @@ paths:
   /api/v1/agents/{id}/stats/:
     get:
       operationId: agents_stats_retrieve
-      description: GET /agents/{id}/stats/?period=weekly|monthly
+      description: 'FBG-160: report readers of the active organization (any of its
+        agents) or the agent themself; only the active organization''s leads count.
+        `organization_id` names it (null: every organization, for platform admins
+        or an agent with no active organization).'
       parameters:
       - in: path
         name: id
         schema:
           type: integer
         required: true
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: 'Platform admins only: one organization'
       - in: query
         name: period
         schema:
@@ -356,9 +364,32 @@ paths:
                 $ref: '#/components/schemas/PaginatedAgentList'
           description: ''
   /api/v1/agents/freelance-profile/:
+    get:
+      operationId: agents_freelance_profile_retrieve
+      description: 'FBG-158: the caller''s licence and its status (agents only).'
+      tags:
+      - agents
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreelanceProfile'
+          description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
     post:
       operationId: agents_freelance_profile_create
-      description: Creates (201) or updates (200) the caller's profile; agents only.
+      description: 'FBG-158: sets ``Agent.license_number`` (the licence the listing
+        check reads; same format check as ``agents/me/``) and answers the profile.
+        Agents only. The status is the agent''s approval: ``verified`` once verified,
+        ``rejected`` if the application was refused, ``pending`` with a licence, ``unverified``
+        without one.'
       tags:
       - agents
       requestBody:
@@ -382,13 +413,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/FreelanceProfile'
           description: ''
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FreelanceProfile'
-          description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
         '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/agents/leaderboard/:
     get:
@@ -832,7 +861,11 @@ paths:
         '200':
           description: An existing source was replaced (same body)
         '400':
-          description: Refused; `detail` and `error_info` (ADR-017)
+          description: '`error_info.field_codes.file` (FBG-166): unsupported_type,
+            not_a_pdf, not_utf8, too_large (`limits.max_pdf_bytes`), too_many_characters
+            (`limits.max_chars_per_source`), too_many_pages (`limits.max_pdf_pages`),
+            no_text_layer (a scan), unreadable_pdf, encrypted, invalid_pdf, uninspectable,
+            active_content, malware, scanner_unavailable, empty'
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
         '404':
@@ -2589,6 +2622,7 @@ paths:
         name: organization
         schema:
           type: string
+          format: uuid
       - in: query
         name: to
         schema:
@@ -2603,10 +2637,10 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ManualInvoice'
+                $ref: '#/components/schemas/ManualInvoicePage'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
     post:
       operationId: billing_admin_invoices_create
       tags:
@@ -2666,6 +2700,17 @@ paths:
         required: true
       tags:
       - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoiceNoteRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoiceNoteRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoiceNoteRequestRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -2676,6 +2721,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ManualInvoice'
           description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/billing/admin/organizations/{id}/:
     get:
       operationId: billing_admin_organizations_retrieve
@@ -6878,7 +6925,10 @@ paths:
     get:
       operationId: leads_duplicates_retrieve
       description: 'Platform admins who may read organizations (super, ops, compliance,
-        billing, support): leads whose phone numbers normalize to the same value.'
+        billing, support): leads whose phone numbers normalize to the same value.
+        FBG-161: owners, org admins, team managers and CRM operators of the active
+        organization (`X-Organization-ID`) get that organization''s leads only, without
+        leads whose contact is withheld.'
       tags:
       - leads
       security:
@@ -6896,9 +6946,14 @@ paths:
   /api/v1/leads/merge/:
     post:
       operationId: leads_merge_create
-      description: Super and ops admins (FBG-134). Both leads must belong to the same
-        organization. Moves messages, enquiries and appointments, then deletes the
-        secondary; audited as `lead.merged`.
+      description: 'Super and ops admins (FBG-134). Both leads must belong to the
+        same organization. Everything on the secondary (messages, enquiries, visits,
+        tasks, offers, team notes and history, kept listings, …) moves to the primary,
+        then the secondary is deleted; audited as `lead.merged` with the counts (FBG-162).
+        A listing kept on both stays once. Where both leads have an accepted offer
+        on the same listing, the primary''s stands and the other becomes `withdrawn`.
+        FBG-161: owners, org admins, team managers and CRM operators merge two leads
+        of the active organization (404 for any other lead).'
       tags:
       - leads
       requestBody:
@@ -10724,16 +10779,13 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/ListingDescribeRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/ListingDescribeRequestRequest'
           multipart/form-data:
             schema:
-              type: object
-              additionalProperties: {}
+              $ref: '#/components/schemas/ListingDescribeRequestRequest'
       security:
       - jwtBearer: []
         jwtCookie: []
@@ -10742,7 +10794,7 @@ paths:
           description: Title and description drafts; sentences without a source are
             marked
         '400':
-          description: Invalid notes
+          description: Invalid notes or language
         '403':
           description: Feature off
         '404':
@@ -10806,7 +10858,11 @@ paths:
         jwtCookie: []
       responses:
         '200':
-          description: Missing fields by severity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingMissingInfo'
+          description: ''
         '404':
           description: Not a listing you manage
   /api/v1/properties/{id}/images/{image_id}/:
@@ -13087,9 +13143,8 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
-          description: FraudCheckService result
+                $ref: '#/components/schemas/FraudCheckResult'
+          description: ''
         '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
   /api/v1/verification/fraud/alerts/:
@@ -15118,6 +15173,18 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         is_verified:
           type: boolean
           readOnly: true
@@ -15296,6 +15363,18 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         is_verified:
           type: boolean
           description: Admin has verified identity and credentials
@@ -15458,6 +15537,19 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         is_verified:
           type: boolean
           description: Admin has verified identity and credentials
@@ -16093,6 +16185,18 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         is_verified:
           type: boolean
           readOnly: true
@@ -16265,6 +16369,19 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         profile_photo:
           type:
           - string
@@ -16304,6 +16421,11 @@ components:
       properties:
         agent_id:
           type: integer
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
         name:
           type: string
         availability_status:
@@ -16352,6 +16474,7 @@ components:
       - conversion_rate
       - is_verified
       - name
+      - organization_id
       - rating
       - total_leads
     AgentStatsPeriod:
@@ -17265,8 +17388,14 @@ components:
           - integer
           - 'null'
           description: 'Null: unlimited'
+        remaining:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
       required:
       - limit
+      - remaining
       - used
     BillingMeterInventory:
       type: object
@@ -17278,8 +17407,14 @@ components:
           - integer
           - 'null'
           description: 'Null: unlimited'
+        remaining:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
       required:
       - limit
+      - remaining
       - used
     BillingMeterWaTokens:
       type: object
@@ -17294,10 +17429,34 @@ components:
           - integer
           - 'null'
           description: 'Null: unlimited'
+        remaining:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
       required:
       - limit
       - period
+      - remaining
       - used
+    BillingPlanLimits:
+      type: object
+      properties:
+        max_agents:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
+        max_inventory:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
+        monthly_wa_tokens:
+          type:
+          - integer
+          - 'null'
+          description: 'Null: unlimited'
     BillingPortal:
       type: object
       properties:
@@ -17311,11 +17470,16 @@ components:
       properties:
         plan:
           type: string
+        limits:
+          allOf:
+          - $ref: '#/components/schemas/BillingPlanLimits'
+          description: Empty for platform admins
         usage:
           allOf:
           - $ref: '#/components/schemas/BillingUsageMeters'
           description: Empty for platform admins
       required:
+      - limits
       - plan
       - usage
     BillingUsageMeters:
@@ -17327,10 +17491,6 @@ components:
           $ref: '#/components/schemas/BillingMeterInventory'
         wa_tokens:
           $ref: '#/components/schemas/BillingMeterWaTokens'
-      required:
-      - agents
-      - inventory
-      - wa_tokens
     BlankEnum:
       enum:
       - ''
@@ -19663,14 +19823,36 @@ components:
           type: string
         detail:
           type: string
+          description: English; say `code` in the reader's language
+        code:
+          type: string
+          description: 'FBG-165: document_flags, verification_flags or high_risk_listing'
+        flags:
+          type: array
+          items:
+            type: string
+          description: Every flag, as recorded
+        document_type:
+          type:
+          - string
+          - 'null'
+        ai_score:
+          type:
+          - integer
+          - 'null'
+          description: Listings only; null when not scored
         owner:
           type: string
         created_at:
           type: string
           format: date-time
       required:
+      - ai_score
+      - code
       - created_at
       - detail
+      - document_type
+      - flags
       - id
       - owner
       - phone
@@ -19772,8 +19954,80 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        market:
+          type: string
+          minLength: 1
+          description: 'Market code; default: the active organization''s'
+        language:
+          type: string
+          minLength: 1
+          description: 'en (default), ur or ar: the AI''s words'
       required:
       - query
+    FraudCheckResult:
+      type: object
+      properties:
+        risk:
+          type: string
+          description: low, medium, high or unknown
+        flags:
+          type: array
+          items:
+            type: string
+        recommendation:
+          type: string
+        verify_steps:
+          type: array
+          items:
+            type: string
+        source:
+          type: string
+          description: blacklist, ai or fallback
+        code:
+          type:
+          - string
+          - 'null'
+          description: 'FBG-165: blacklisted or ai_unavailable; null: the AI''s words'
+        flag_codes:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+          description: '`token` when blacklisted'
+        recommendation_code:
+          type:
+          - string
+          - 'null'
+          description: avoid or try_again
+        verify_step_codes:
+          type: array
+          items:
+            type: string
+          description: 'report_fbr, report_land_department, report_fraud_service,
+            report_ic3, report_antifraud_centre, report_regulator, report_police:
+            one per verify step'
+        market:
+          type:
+          - string
+          - 'null'
+        language:
+          type: string
+          description: The language of the texts
+      required:
+      - code
+      - flag_codes
+      - flags
+      - language
+      - market
+      - params
+      - recommendation
+      - recommendation_code
+      - risk
+      - source
+      - verify_step_codes
+      - verify_steps
     FraudStats:
       type: object
       properties:
@@ -19804,10 +20058,18 @@ components:
       properties:
         id:
           type: integer
+          description: The agent id
         license_number:
           type: string
         verification_status:
+          $ref: '#/components/schemas/FreelanceVerificationStatusEnum'
+        registration_status:
           type: string
+        verified_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
         global_rating:
           type:
           - string
@@ -19820,13 +20082,27 @@ components:
       - global_rating
       - id
       - license_number
+      - registration_status
       - verification_status
+      - verified_at
     FreelanceProfileRequestRequest:
       type: object
       properties:
         license_number:
           type: string
           minLength: 1
+    FreelanceVerificationStatusEnum:
+      enum:
+      - unverified
+      - pending
+      - verified
+      - rejected
+      type: string
+      description: |-
+        * `unverified` - unverified
+        * `pending` - pending
+        * `verified` - verified
+        * `rejected` - rejected
     FurnishedStatusEnum:
       enum:
       - furnished
@@ -20527,9 +20803,15 @@ components:
           type: integer
         max_chars_per_source:
           type: integer
+        max_pdf_pages:
+          type: integer
+        max_pdf_bytes:
+          type: integer
       required:
       - max_chars_per_source
       - max_passages
+      - max_pdf_bytes
+      - max_pdf_pages
       - max_sources
     KnowledgePassage:
       type: object
@@ -21367,6 +21649,15 @@ components:
       - ref_no
       - slug
       - verified
+    ListingDescribeRequestRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+        language:
+          type: string
+          minLength: 1
+          description: 'FBG-164: en (default), ur or ar'
     ListingLifecycle:
       type: object
       properties:
@@ -21384,6 +21675,58 @@ components:
       - allowed
       - history
       - status
+    ListingMissingField:
+      type: object
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+        severity:
+          type: string
+          description: required, recommended or optional
+        message:
+          type: string
+          description: English
+        code:
+          type: string
+          description: 'FBG-164: `{field}_required`, `{field}_missing`, `price_or_on_request`,
+            `rent_period_required`, `photo_missing`, `description_short` (`min_chars`),
+            `attribute_missing` (`attribute`, `label`, `market`), `licence.*_required`'
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - field
+      - label
+      - message
+      - params
+      - severity
+    ListingMissingInfo:
+      type: object
+      properties:
+        listing_id:
+          type: string
+          format: uuid
+        market:
+          type:
+          - string
+          - 'null'
+        ready_to_publish:
+          type: boolean
+        completeness_pct:
+          type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingMissingField'
+      required:
+      - completeness_pct
+      - listing_id
+      - market
+      - missing
+      - ready_to_publish
     ListingPerformanceDay:
       type: object
       properties:
@@ -21747,6 +22090,24 @@ components:
       - plan
       - recorded_by_name
       - reference
+    ManualInvoicePage:
+      type: object
+      properties:
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualInvoice'
+      required:
+      - count
+      - limit
+      - offset
+      - results
     ManualLeadRequest:
       type: object
       properties:
@@ -22100,10 +22461,18 @@ components:
           format: uuid
         messages_transferred:
           type: integer
+        transferred:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 'FBG-162: what moved → count: messages, enquiries, visits,
+            tasks, offers, activities, saved_listings, …; `offers_withdrawn`: accepted
+            offers withdrawn (see the description)'
       required:
       - detail
       - messages_transferred
       - primary_id
+      - transferred
     Message:
       type: object
       properties:
@@ -23087,15 +23456,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ManualInvoice'
+        limits:
+          $ref: '#/components/schemas/BillingPlanLimits'
+        usage:
+          $ref: '#/components/schemas/BillingUsageMeters'
       required:
       - currency
       - gateway
       - invoices
+      - limits
       - market
       - name
       - organization_id
       - plan
       - subscription
+      - usage
     OrgInvite:
       type: object
       description: Invitation (T-1032c). ``status`` reads ``expired`` once past ``expires_at``.
@@ -24946,6 +25321,19 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         is_verified:
           type: boolean
           description: Admin has verified identity and credentials
@@ -25060,6 +25448,19 @@ components:
           type: string
           description: REAP / PBTE / local authority registration number
           maxLength: 100
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          description: ISO 639 codes, e.g. ["en", "ur", "ar"]; known names are saved
+            as codes
+          maxItems: 10
+        years_experience:
+          type: integer
+          maximum: 70
+          minimum: 0
         profile_photo:
           type:
           - string
@@ -25262,6 +25663,12 @@ components:
         error_detail:
           type: string
         field_mappings: {}
+    PatchedInvoiceNoteRequestRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
     PatchedLeadRequest:
       type: object
       properties:

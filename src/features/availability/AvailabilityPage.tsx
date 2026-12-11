@@ -25,7 +25,8 @@ import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Alert, Card, IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { dayKey, formatNumber, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -93,6 +94,7 @@ export function AvailabilityPage({ orgId }: { orgId: string }) {
 }
 
 function Editor({ initial }: { initial: Hours }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("availability");
   const locale = useLocale() as AppLocale;
   const toast = useToast();

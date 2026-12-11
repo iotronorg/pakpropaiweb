@@ -247,9 +247,11 @@ describe("thread reports", () => {
       <ModerationShell>
         <ThreadReviewPage id="r-1" />
       </ModerationShell>,
-      { session: globalMod },
+      { session: { ...globalMod, timeZone: "Pacific/Kiritimati" } },
     );
     expect(await screen.findByText("Is it still available?")).toBeInTheDocument();
+    // 08:00 UTC in the moderator's own time zone (+14), not the browser's (KI-FE-159).
+    expect(screen.getByText(/22:00/)).toBeInTheDocument();
     const items = screen.getAllByRole("listitem").filter((li) => li.textContent?.includes("2026") || /available|Pay/.test(li.textContent ?? ""));
     expect(items.findIndex((li) => li.textContent?.includes("available"))).toBeLessThan(items.findIndex((li) => li.textContent?.includes("Pay 50,000")));
     expect(screen.getByText("Asks for payment")).toBeInTheDocument();

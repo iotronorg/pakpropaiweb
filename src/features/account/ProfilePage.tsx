@@ -22,7 +22,8 @@ import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { LOCALE_LABELS, locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useSession } from "@/lib/session/use-session";
 import {
   formatCnic,
@@ -69,6 +70,7 @@ export function ProfilePage() {
 }
 
 function ProfileForm({ profile }: { profile: MyProfile }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountProfile");
   const toast = useToast();
   const save = useSaveProfile();

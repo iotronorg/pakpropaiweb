@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/Input";
 import { Alert, Card, IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError, type ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { cn } from "@/lib/utils";
 import {
   checkPhotoFiles,
@@ -43,6 +44,7 @@ import {
 } from "./api";
 
 export function ListingPhotos({ orgId, listingId, images }: { orgId: string; listingId: string; images: ListingImage[] }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.photos");
   const toast = useToast();
   const photos = [...images].sort((a, b) => a.order - b.order);
@@ -158,7 +160,7 @@ export function ListingPhotos({ orgId, listingId, images }: { orgId: string; lis
         <Alert tone="danger" title={t("someNotAdded")}>
           <ul className="mt-1 list-disc ps-5">
             {notes.map((n) => <li key={n}>{n}</li>)}
-            {upload.error && uploadMessages(toApiError(upload.error)).map((m) => <li key={m}>{m}</li>)}
+            {upload.error && uploadMessages(toApiError(upload.error), errorMessage).map((m) => <li key={m}>{m}</li>)}
           </ul>
         </Alert>
       )}
@@ -193,12 +195,12 @@ export function ListingPhotos({ orgId, listingId, images }: { orgId: string; lis
 }
 
 /** Server 400s: `{"images[2]": "Unsupported file type…"}` or `{detail: "Max 20 images…"}`. */
-function uploadMessages(e: ApiError): string[] {
+function uploadMessages(e: ApiError, errorMessage: (e: unknown) => string): string[] {
   const fields = Object.entries(e.fields).map(([k, v]) => {
     const m = /^images\[(\d+)\]$/.exec(k);
     return m ? `#${Number(m[1]) + 1}: ${v[0]}` : v[0];
   });
-  return fields.length ? fields : [e.message];
+  return fields.length ? fields : [errorMessage(e)];
 }
 
 function PhotoTile({
@@ -257,6 +259,7 @@ function PhotoTile({
 }
 
 function AltTextDialog({ orgId, listingId, photo, onClose }: { orgId: string; listingId: string; photo: ListingImage | null; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.photos");
   const update = useUpdateListingPhoto(orgId, listingId);
   const [value, setValue] = useState("");
@@ -295,7 +298,7 @@ function AltTextDialog({ orgId, listingId, photo, onClose }: { orgId: string; li
           <Field label={t("altLabel")} error={error?.fields.alt_text?.[0]}>
             <Input value={value} maxLength={250} onChange={(e) => setValue(e.target.value)} placeholder={t("altPlaceholder")} />
           </Field>
-          {error && !error.fields.alt_text && <Alert tone="danger" title={error.message} />}
+          {error && !error.fields.alt_text && <Alert tone="danger" title={errorMessage(error)} />}
         </form>
       </DialogContent>
     </Dialog>

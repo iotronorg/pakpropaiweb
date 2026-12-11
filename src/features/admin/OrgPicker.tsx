@@ -13,7 +13,7 @@ import { useCan } from "@/lib/permissions/react";
 import { useOrgSearch } from "./orgs-api";
 
 /** Organization search for platform admins who may read organizations; others type the id. */
-export function OrgPicker({ value, label, onChange, invalid, helper }: { value: string; label: string; onChange: (id: string, name: string) => void; invalid?: string; helper?: string }) {
+export function OrgPicker({ value, valueName, label, onChange, invalid, helper }: { value: string; /** The name of `value`, when the page knows it (an id from the address). */ valueName?: string; label: string; onChange: (id: string, name: string) => void; invalid?: string; helper?: string }) {
   const t = useTranslations("admin.orgPicker");
   const canOrgs = useCan("admin.orgs.read");
   const [search, setSearch] = useState("");
@@ -44,7 +44,7 @@ export function OrgPicker({ value, label, onChange, invalid, helper }: { value: 
         loading={orgs.isFetching}
         placeholder={t("placeholder")}
         clearLabel={t("clear")}
-        selectedOptions={value ? [{ value, label: name ?? value }] : []}
+        selectedOptions={value ? [{ value, label: name ?? (valueName || value) }] : []}
       />
     </Field>
   );

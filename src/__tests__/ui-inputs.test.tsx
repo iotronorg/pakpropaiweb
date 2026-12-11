@@ -18,6 +18,7 @@ import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
 import { AreaInput, MoneyInput, PhoneInput, parseDecimal, type AreaValue } from "@/components/ui/MarketInputs";
 import { ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatNational, isPlausiblePhone, splitE164, toE164 } from "@/lib/format/phone";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import { TestProviders } from "@/test/render";
@@ -259,6 +260,7 @@ const schema = z.object({
 });
 
 function DemoForm({ onSubmit }: { onSubmit: (values: z.output<typeof schema>) => Promise<void> }) {
+  const errorMessage = useErrorMessage();
   const form = useZodForm(schema, { defaultValues: { title: "", price: null as unknown as number, phone: "", terms: false } });
   const { register, control, handleSubmit, formState } = form;
   const e = formState.errors;
@@ -269,7 +271,7 @@ function DemoForm({ onSubmit }: { onSubmit: (values: z.output<typeof schema>) =>
         try {
           await onSubmit(values);
         } catch (err) {
-          applyServerErrors(form, err, ["title", "price", "phone", "terms"]);
+          applyServerErrors(form, err, ["title", "price", "phone", "terms"], errorMessage);
         }
       })}
     >

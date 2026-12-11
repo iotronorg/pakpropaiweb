@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Surface";
 import type { ApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatArea, formatNumber, type AppLocale } from "@/lib/format";
 import { listingPrice } from "@/lib/listings";
 import { dedupeAttributeErrors, sectionOfServerField, type FormSection, type ListingFormValues } from "./form";
@@ -103,10 +104,11 @@ export function ListingReview({
 }
 
 function SubmitError({ error, onEdit }: { error: ApiError; onEdit: (s: FormSection | "photos") => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("listings.lifecycle");
   const w = useTranslations("listings.wizard");
   const fields = Object.entries(dedupeAttributeErrors(error.fields));
-  if (error.kind !== "validation" || fields.length === 0) return <Alert tone="danger" title={t("failedTitle")}>{error.message}</Alert>;
+  if (error.kind !== "validation" || fields.length === 0) return <Alert tone="danger" title={t("failedTitle")}>{errorMessage(error)}</Alert>;
   return (
     <Alert tone="danger" title={t("incompleteTitle")}>
       <ul className="mt-1 space-y-1">

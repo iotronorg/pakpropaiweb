@@ -11,6 +11,8 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
+import { ThreadPhoto } from "@/features/consumer/ThreadPhotos";
+import { PHOTO_ONLY } from "@/features/consumer/thread-api";
 import { dayKey, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
@@ -152,7 +154,7 @@ export function Bubble({ m }: { m: Message }) {
 }
 
 /** A listing-enquiry thread message (`threads/{id}/messages/`). */
-export function ThreadBubble({ m }: { m: ThreadMessage }) {
+export function ThreadBubble({ threadId, m }: { threadId: string; m: ThreadMessage }) {
   const t = useTranslations("inbox");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
@@ -165,12 +167,15 @@ export function ThreadBubble({ m }: { m: ThreadMessage }) {
         </p>
       )}
       {m.attachments.length > 0 && (
-        <p className="mb-1 inline-flex items-center gap-1 text-xs text-muted">
-          <ImageIcon aria-hidden className="size-3.5" />
-          {t("photos", { count: m.attachments.length })}
-        </p>
+        <div className="mb-1 flex flex-wrap gap-2">
+          {m.attachments.map((a) => (
+            <ThreadPhoto key={a.id} threadId={threadId} attachmentId={a.id} />
+          ))}
+        </div>
       )}
-      {m.body && <p className="whitespace-pre-line break-words text-default" dir="auto">{m.body}</p>}
+      {m.body === PHOTO_ONLY
+        ? m.attachments.length === 0 && <p className="text-muted">{t("thread.photoHidden")}</p>
+        : m.body && <p className="whitespace-pre-line break-words text-default" dir="auto">{m.body}</p>}
     </BubbleFrame>
   );
 }

@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNumber, formatRelative, type AppLocale } from "@/lib/format";
+import { useSession } from "@/lib/session/use-session";
 import { CLUSTER_STATUSES, EVIDENCE, useClusters, type Cluster, type ClusterFilters } from "./api-global";
 import { GlobalOnly } from "./GlobalOnly";
 import { Pager, readPage } from "./Pager";
@@ -37,6 +38,7 @@ export function DuplicatesPage() {
 }
 
 function Duplicates() {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
@@ -72,9 +74,9 @@ function Duplicates() {
         cell: ({ row }) => <Listers cluster={row.original} />,
       },
       { id: "status", header: t("dup.col.status"), enableSorting: false, cell: ({ row }) => t(`dup.status.${row.original.status}`) },
-      { id: "updated", header: t("dup.col.updated"), enableSorting: false, cell: ({ row }) => formatRelative(row.original.updated_at, { locale }) },
+      { id: "updated", header: t("dup.col.updated"), enableSorting: false, cell: ({ row }) => formatRelative(row.original.updated_at, { locale, timeZone }) },
     ],
-    [t, locale],
+    [t, locale, timeZone],
   );
 
   const page = clusters.data;

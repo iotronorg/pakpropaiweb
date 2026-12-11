@@ -48,6 +48,7 @@ function ChangeRole({ user, onDone }: { user: UserList; onDone: (message: string
 }
 
 export function AdminsPage() {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("admin.admins");
   const ta = useTranslations("admin");
   const locale = useLocale() as AppLocale;
@@ -108,7 +109,7 @@ export function AdminsPage() {
                     {self && <StatusBadge tone="neutral" label={t("you")} />}
                   </span>
                   <span className="text-xs text-subtle">
-                    {u.last_active ? t("lastActive", { when: formatRelative(u.last_active, { locale }) }) : ta("users.never")}
+                    {u.last_active ? t("lastActive", { when: formatRelative(u.last_active, { locale, timeZone }) }) : ta("users.never")}
                   </span>
                   {!self && <ChangeRole user={u} onDone={setNotice} />}
                 </li>

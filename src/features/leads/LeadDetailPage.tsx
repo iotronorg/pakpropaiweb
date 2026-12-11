@@ -27,7 +27,8 @@ import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge"
 import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { leadSearchPath } from "@/features/listing-search/criteria";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPhone, type AppLocale } from "@/lib/format";
 import { useMarketConfig } from "@/lib/market/api";
@@ -144,6 +145,7 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
 
 
 function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead");
   const tStatus = useTranslations("lead.status");
   const toast = useToast();
@@ -251,6 +253,7 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
 
 /** Assign one lead from the suggested agents (SCR-ORG-013 single lead); also used by the leads list. */
 export function AssignDialog({ orgId, lead, open, onOpenChange }: { orgId: string; lead: Pick<Lead, "id" | "assigned_agent_id">; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead.assignDialog");
   const toast = useToast();
   const suggested = useSuggestedAgents(orgId, lead.id, open);
@@ -361,6 +364,7 @@ function FindListingsLink({ orgId, lead }: { orgId: string; lead: Lead }) {
 
 /** Listings kept for this lead from the search (backend session 51, FBG-148); nothing on an older backend. */
 function KeptListings({ orgId, leadId }: { orgId: string; leadId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead.kept");
   const l = useTranslations("listings");
   const locale = useLocale() as AppLocale;
@@ -454,6 +458,7 @@ function Factors({ factors }: { factors: ScoreFactors }) {
 }
 
 function Summary({ leadId }: { leadId: string }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead.summary");
   const summarize = useSummarize(leadId);
   const err = summarize.error ? toApiError(summarize.error) : null;
@@ -493,6 +498,7 @@ function Summary({ leadId }: { leadId: string }) {
 }
 
 function Notes({ orgId, lead }: { orgId: string; lead: Lead }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("lead.notes");
   const toast = useToast();
   const canEdit = useCapabilities().has("leads.edit");

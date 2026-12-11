@@ -57,10 +57,30 @@ export function useDeleteKnowledge(orgId: string) {
 
 export type KnowledgeInput = { title: string; mode: "text" | "file"; text: string; file: File | null; language: string; reviewBy: string };
 export type KnowledgeField = "title" | "text" | "file" | "reviewBy";
-export type KnowledgeProblem = "required" | "titleTaken" | "tooLong" | "fileType" | "fileSize" | "fileEmpty" | "day";
+export type KnowledgeProblem = "required" | "titleTaken" | "tooLong" | "fileType" | "fileSize" | "fileEmpty" | "day" | RefusalProblem;
+
+type RefusalProblem = "notPdf" | "notUtf8" | "tooManyPages" | "noText" | "locked" | "unreadable" | "active" | "harmful" | "cantCheck";
+
+/** The backend's refusal codes (`error_info.field_codes.file` / `.text`, FBG-166) → our words (`knowledge.form.error.*`). */
+export const REFUSALS: Record<string, KnowledgeProblem> = {
+  unsupported_type: "fileType",
+  not_a_pdf: "notPdf",
+  not_utf8: "notUtf8",
+  too_large: "fileSize",
+  too_many_characters: "tooLong",
+  too_many_pages: "tooManyPages",
+  no_text_layer: "noText",
+  encrypted: "locked",
+  unreadable_pdf: "unreadable",
+  invalid_pdf: "unreadable",
+  uninspectable: "unreadable",
+  active_content: "active",
+  malware: "harmful",
+  scanner_unavailable: "cantCheck",
+  empty: "fileEmpty",
+};
 
 export const FILE_TYPES = [".md", ".markdown", ".txt", ".pdf"];
-const PDF_MAX_BYTES = 10 * 1024 * 1024;
 
 /** The backend's own checks that can be made before sending. */
 export function checkKnowledge(v: KnowledgeInput, limits: KnowledgeLimits, otherTitles: string[] = []): Partial<Record<KnowledgeField, KnowledgeProblem>> {
@@ -78,7 +98,7 @@ export function checkKnowledge(v: KnowledgeInput, limits: KnowledgeLimits, other
     const pdf = name.endsWith(".pdf");
     if (!FILE_TYPES.some((x) => name.endsWith(x))) out.file = "fileType";
     else if (v.file.size === 0) out.file = "fileEmpty";
-    else if (v.file.size > (pdf ? PDF_MAX_BYTES : limits.max_chars_per_source * 4)) out.file = "fileSize";
+    else if (v.file.size > (pdf ? limits.max_pdf_bytes : limits.max_chars_per_source * 4)) out.file = "fileSize";
   }
   if (v.reviewBy && !/^\d{4}-\d{2}-\d{2}$/.test(v.reviewBy)) out.reviewBy = "day";
   return out;

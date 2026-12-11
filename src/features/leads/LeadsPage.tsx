@@ -11,15 +11,15 @@
  *
  * Staff with `leads.assign` select rows (this page) and give them to one agent
  * (`leads/bulk-assign/`, FE-CRM-008). "Add lead" (`leads.create`) opens NewLeadDialog
- * (FE-CRM-012). Not here: saved views (P3), export (P2).
+ * (FE-CRM-012). "Duplicates" (`leads.merge`) opens SCR-ORG-014 (FE-CRM-018). Not here: saved views (P3), export (P2).
  */
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { Lock, MessageCircleReply, Plus, Search, SlidersHorizontal, UserPlus, UserRound, X } from "lucide-react";
+import { Copy, Lock, MessageCircleReply, Plus, Search, SlidersHorizontal, UserPlus, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -81,6 +81,7 @@ function LeadsScreen({ orgId }: { orgId: string }) {
   const orgWide = useCan("leads.view_all");
   const canAssign = useCan("leads.assign");
   const canCreate = useCan("leads.create");
+  const canMerge = useCan("leads.merge");
   const [adding, setAdding] = useState(false);
   const stagesAllowed = useCan("pipeline.view");
   const views: readonly LeadListQuery["view"][] = orgWide ? LEAD_VIEWS : LEAD_VIEWS.filter((v) => v !== "unassigned");
@@ -141,11 +142,21 @@ function LeadsScreen({ orgId }: { orgId: string }) {
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted">{orgWide ? t("subtitleOrg") : t("subtitleOwn")}</p>
         </div>
-        {canCreate && (
-          <Button onClick={() => setAdding(true)}>
-            <Plus aria-hidden className="size-4" />
-            {t("new.open")}
-          </Button>
+        {(canMerge || canCreate) && (
+          <div className="flex flex-wrap gap-2">
+            {canMerge && (
+              <Link href={`/w/${orgId}/leads/duplicates`} className={buttonClasses("secondary")}>
+                <Copy aria-hidden className="size-4" />
+                {t("duplicates")}
+              </Link>
+            )}
+            {canCreate && (
+              <Button onClick={() => setAdding(true)}>
+                <Plus aria-hidden className="size-4" />
+                {t("new.open")}
+              </Button>
+            )}
+          </div>
         )}
       </header>
 

@@ -8,6 +8,7 @@ import {
   sendCampaign, cancelCampaign, deleteCampaign, scheduleCampaign,
   getCampaignTemplates, getCampaignProgress,
 } from "@/lib/api";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import type { Campaign, CampaignAudienceFilter, MetaTemplate } from "@/types";
 import TemplatePreviewPanel from "@/components/campaigns/TemplatePreviewPanel";
 
@@ -349,10 +350,13 @@ function CampaignCard({ campaign, onEdit, onSchedule }: {
   onSchedule: (c: Campaign) => void;
 }) {
   const qc = useQueryClient();
+  const errorMessage = useErrorMessage();
 
   const sendMut   = useMutation({ mutationFn: () => sendCampaign(campaign.id),   onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }) });
   const cancelMut = useMutation({ mutationFn: () => cancelCampaign(campaign.id), onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }) });
   const deleteMut = useMutation({ mutationFn: () => deleteCampaign(campaign.id), onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }) });
+
+  const failure = sendMut.error ?? cancelMut.error ?? deleteMut.error;
 
   const canSend     = campaign.status === "draft" || campaign.status === "scheduled";
   const canCancel   = campaign.status === "scheduled";
@@ -449,6 +453,7 @@ function CampaignCard({ campaign, onEdit, onSchedule }: {
           </button>
         )}
       </div>
+      {failure && <p role="alert" className="mt-2 text-xs text-red-600">{errorMessage(failure)}</p>}
     </motion.div>
   );
 }

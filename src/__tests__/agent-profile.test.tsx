@@ -157,6 +157,53 @@ describe("agent profile", () => {
     expect(screen.queryByText("Couldn't save your profile")).not.toBeInTheDocument();
   });
 
+  it("languages and years: names become codes, picks and removals are saved (FBG-157)", async () => {
+    const { patches } = serve(agent({ languages: ["Urdu", "en"], years_experience: 4 }));
+    open();
+    const list = await screen.findByRole("list", { name: "Languages you speak" });
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Urdu", "English"]);
+    expect(screen.getByText("All changes saved")).toBeInTheDocument(); // a stored name is not an edit
+    fireEvent.click(screen.getByRole("combobox", { name: "Languages you speak" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Arabic" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove English" }));
+    const years = screen.getByLabelText("Years of experience");
+    for (const bad of ["", "71", "3.5", "-1"]) {
+      fireEvent.change(years, { target: { value: bad } });
+      expect(screen.getByText("Whole years, 0 to 70.")).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(patches).toEqual([]);
+    fireEvent.change(years, { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Profile saved")).toBeInTheDocument();
+    expect(patches).toEqual([{ languages: ["ur", "ar"], years_experience: 12 }]);
+  });
+
+  it("a language the backend doesn't know is explained; ten at most", async () => {
+    serve(agent({ languages: ["Kashmiri", "ur", "ar", "pa", "ps", "sd", "hi", "fa", "fr", "es"], years_experience: 0 }));
+    server.use(
+      http.patch(apiUrl("/agents/me/"), () =>
+        HttpResponse.json(
+          { detail: "Invalid.", error_info: { status: 400, code: "validation_error", message: "Invalid.", fields: { languages: ['"Kashmiri" is not a language code'] }, field_codes: { languages: "invalid_language" } } },
+          { status: 400 },
+        ),
+      ),
+    );
+    open();
+    expect(await screen.findByRole("combobox", { name: "Languages you speak" })).toBeDisabled();
+    expect(screen.getByText("At most 10 languages.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Spanish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/isn't a language we know/)).toBeInTheDocument();
+  });
+
+  it("an older backend without these fields: the card isn't shown", async () => {
+    serve(agent());
+    open();
+    await screen.findByDisplayValue("Sara Agent");
+    expect(screen.queryByText("Languages and experience")).not.toBeInTheDocument();
+  });
+
   it("names the market's licence (BRN in the UAE)", async () => {
     serve(agent());
     open("agent", "AE");

@@ -28,6 +28,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { listingPrice, listingSize } from "@/lib/listings";
 import { marketName, useMarketConfig } from "@/lib/market/api";
@@ -406,6 +407,7 @@ export function StatusDialog({
 }
 
 function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toApiError>; t: T; editHref?: string }) {
+  const errorMessage = useErrorMessage();
   // 400: the listing isn't complete enough to publish — list what's missing.
   const missing = Object.entries(error.fields);
   if (error.kind === "validation" && missing.length > 0) {
@@ -436,7 +438,7 @@ function TransitionError({ error, t, editHref }: { error: ReturnType<typeof toAp
   // 409 (not allowed from here any more, e.g. someone else changed it) / 403: the server's sentence.
   return (
     <Alert tone="danger" title={error.kind === "conflict" ? t("lifecycle.conflictTitle") : t("lifecycle.failedTitle")}>
-      {error.message}
+      {errorMessage(error)}
       {error.kind === "conflict" && (
         <span className="mt-1 flex items-center gap-1 text-xs"><RefreshCw aria-hidden className="size-3" />{t("lifecycle.conflictHint")}</span>
       )}

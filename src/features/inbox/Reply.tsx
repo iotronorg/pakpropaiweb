@@ -8,7 +8,7 @@
  * until handed back. Who controls the chat, a hand-off request, the 24 h window and opt-out come from
  * the lead's `conversation` (FBG-016). Free text only inside the window (templates outside it: TemplateDialog, FE-WA-003). A send
  * WhatsApp refused (502) or the backend refused (409) keeps the draft and says why.
- * ThreadReply: text replies to a listing enquiry; closed / blocked threads are read-only.
+ * ThreadReply: replies to a listing enquiry, with photos while both sides share contact details (FE-WA-005); closed / blocked threads are read-only.
  */
 import { Bot, Radio, Send, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,7 +18,10 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { PhotoButton, PhotoChips, usePhotoDraft } from "@/features/consumer/ThreadPhotos";
+import { threadSendError } from "@/features/consumer/ThreadReport";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { orgKey } from "@/lib/api/query-keys";
 import { formatDateTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
@@ -43,6 +46,7 @@ import {
   type ConversationState,
 } from "./reply-api";
 import { CopilotPanel } from "./CopilotPanel";
+import { ListingButton } from "./ListingDialog";
 import { TemplateButton } from "./TemplateDialog";
 
 /* ── Composer ────────────────────────────────────────────────────────────── */
@@ -57,6 +61,7 @@ function Composer({
   onChange,
   onSend,
   before,
+  attached = false,
 }: {
   label: string;
   placeholder: string;
@@ -67,11 +72,13 @@ function Composer({
   onChange: (v: string) => void;
   onSend: () => void;
   before?: ReactNode;
+  /** Photos are chosen: the text may be empty. */
+  attached?: boolean;
 }) {
   const t = useTranslations("inbox.reply");
   const hintId = useId();
   const tooLong = value.length > max;
-  const canSend = !disabled && !busy && value.trim().length > 0 && !tooLong;
+  const canSend = !disabled && !busy && (attached || value.trim().length > 0) && !tooLong;
   return (
     <form
       className="space-y-2 border-t border-default bg-surface px-3 py-3"
@@ -198,6 +205,7 @@ function WhatsAppReplyForm({
   hasOlder: boolean;
   leadPicker?: ReactNode;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("inbox.reply");
   const locale = useLocale() as AppLocale;
   const session = useSession().data;
@@ -384,6 +392,7 @@ function WhatsAppReplyForm({
                   <Sparkles aria-hidden className="size-4" />
                   {suggest.data ? t("suggestAgain") : t("suggest")}
                 </Button>
+                <ListingButton orgId={orgId} leadId={lead.id} />
                 {canGoLive && (
                   <Button variant="ghost" size="sm" aria-expanded={live} aria-controls={live ? liveId : undefined} onClick={() => setLive(!live)}>
                     <Radio aria-hidden className="size-4" />
@@ -406,16 +415,20 @@ export function ThreadReply({ orgId, thread }: { orgId: string; thread: Thread |
   if (!thread) return <Note>{t("loading")}</Note>;
   if (thread.blocked) return <Note>{t("blocked")}</Note>;
   if (thread.status !== "open") return <Note>{t("closedThread")}</Note>;
-  return <ThreadReplyForm key={thread.id} orgId={orgId} threadId={thread.id} />;
+  return <ThreadReplyForm key={thread.id} orgId={orgId} threadId={thread.id} photosAllowed={thread.contacts_shared} />;
 }
 
-function ThreadReplyForm({ orgId, threadId }: { orgId: string; threadId: string }) {
+function ThreadReplyForm({ orgId, threadId, photosAllowed }: { orgId: string; threadId: string; photosAllowed: boolean }) {
   const t = useTranslations("inbox.reply");
+  const c = useTranslations("consumer");
   const toast = useToast();
   const send = useSendThreadMessage(orgId, threadId);
   const [text, setText] = useState("");
-  // Same key for retries of one message; a new one after it went through.
+  // Same key for retries of one message; a new one after it went through or changed.
   const key = useRef<string | null>(null);
+  const photos = usePhotoDraft(() => {
+    key.current = null;
+  });
   return (
     <Composer
       label={t("enquiryLabel")}
@@ -424,6 +437,7 @@ function ThreadReplyForm({ orgId, threadId }: { orgId: string; threadId: string 
       disabled={false}
       busy={send.isPending}
       value={text}
+      attached={photos.files.length > 0}
       onChange={(v) => {
         setText(v);
         key.current = null;
@@ -431,16 +445,23 @@ function ThreadReplyForm({ orgId, threadId }: { orgId: string; threadId: string 
       onSend={() => {
         key.current ??= newIdempotencyKey();
         send.mutate(
-          { body: text.trim(), key: key.current },
+          { body: text.trim(), files: photos.files, key: key.current },
           {
             onSuccess: () => {
               setText("");
+              photos.clear();
               key.current = null;
             },
-            onError: (e) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) }),
+            onError: (e) => toast({ tone: "error", title: t("failed"), description: threadSendError(c, e) }),
           },
         );
       }}
+      before={
+        <>
+          <PhotoChips draft={photos} />
+          <PhotoButton draft={photos} allowed={photosAllowed} />
+        </>
+      }
     />
   );
 }

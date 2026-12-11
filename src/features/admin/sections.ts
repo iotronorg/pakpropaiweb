@@ -8,7 +8,7 @@
  * FE-ADMIN-002…007. Retired pages (screen inventory §6: clients, appointments, developers) stay
  * reachable to super admins only and aren't listed.
  */
-import { Activity, BadgeCheck, Ban, BarChart3, Bell, Bot, Building, Building2, ClipboardCheck, Coins, Contact, Cpu, FileBarChart, FileCode, FileScan, FileSearch, FileText, FlaskConical, Gauge, Home, LayoutDashboard, ListTree, OctagonPause, Scale, ScrollText, ShieldAlert, ShieldCheck, ShieldEllipsis, SlidersHorizontal, TrendingUp, type LucideIcon, UserCog, Users, Wrench } from "lucide-react";
+import { Activity, BadgeCheck, Ban, BarChart3, Bell, Bot, Building, Building2, ClipboardCheck, Coins, Contact, Cpu, FileBarChart, FileCode, FileScan, FileSearch, FileText, FlaskConical, Gauge, Home, LayoutDashboard, ListTree, OctagonPause, Receipt, Scale, ScrollText, ShieldAlert, ShieldCheck, ShieldEllipsis, SlidersHorizontal, TrendingUp, type LucideIcon, UserCog, Users, Wrench } from "lucide-react";
 import type { Capability } from "@/lib/permissions/matrix";
 
 /** Path prefix → capability. Longest match wins; a prefix matches itself and its sub-paths (`/admin`: itself only). */
@@ -39,6 +39,7 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/deals", "admin.system"], // frozen (SCR-ADM-900)
   ["/admin/audit-log", "admin.audit"],
   ["/admin/audit-events", "admin.audit"],
+  ["/admin/billing", "admin.billing"],
   ["/admin/analytics", "admin.reports"],
   ["/admin/reports", "admin.reports"],
   ["/admin/market-trends", "admin.reports"],
@@ -92,6 +93,7 @@ export type AdminNavKey =
   | "systemLog"
   | "auditTrail"
   | "securityEvents"
+  | "billing"
   | "analytics"
   | "reports"
   | "marketTrends"
@@ -193,6 +195,7 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
   {
     group: "insights",
     items: [
+      { key: "billing", href: "/admin/billing", icon: Receipt, need: "admin.billing" },
       { key: "analytics", href: "/admin/analytics", icon: TrendingUp, need: "admin.reports" },
       { key: "reports", href: "/admin/reports", icon: FileBarChart, need: "admin.reports" },
       { key: "marketTrends", href: "/admin/market-trends", icon: BarChart3, need: "admin.reports" },

@@ -420,6 +420,7 @@ function Decisions({ v, onDone }: { v: Verification; onDone: (message: string) =
 }
 
 function DocumentCard({ d }: { d: DocumentScan }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("admin.verification.document");
   const locale = useLocale() as AppLocale;
   const docType = useDocType();
@@ -448,7 +449,7 @@ function DocumentCard({ d }: { d: DocumentScan }) {
           <ReviewBadge status={d.review_status} />
           {d.status && <StatusBadge tone={tone} label={t.has(`status.${d.status}`) ? t(`status.${d.status}` as "status.clean") : d.status} />}
           <time dateTime={d.created_at} className="text-xs text-muted">
-            {formatDateTime(d.created_at, { locale })}
+            {formatDateTime(d.created_at, { locale, timeZone })}
           </time>
         </span>
       </div>

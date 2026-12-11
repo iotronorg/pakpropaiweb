@@ -1,56 +1,59 @@
 "use client";
 
+/**
+ * Cookie banner. While it shows, the page gets the banner's height as room at the bottom, so whatever it covers
+ * (Sign in on a phone) can be scrolled into view, and focused fields stop above it (KI-FE-066).
+ */
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
 import { useCookieConsent } from "@/hooks/useCookieConsent";
+
+const never = () => () => {};
 
 export function CookieConsentBanner() {
   const t = useTranslations("cookies");
   const { hasDecided, accept } = useCookieConsent();
+  // Not in the server's HTML: it doesn't know the choice, and people who made one would see the banner flash.
+  const inBrowser = useSyncExternalStore(never, () => true, () => false);
 
+  const makeRoom = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const measure = () => {
+      const height = `${el.offsetHeight}px`;
+      document.body.style.paddingBottom = height;
+      document.documentElement.style.scrollPaddingBottom = height;
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      document.body.style.paddingBottom = "";
+      document.documentElement.style.scrollPaddingBottom = "";
+    };
+  }, []);
+
+  if (!inBrowser || hasDecided) return null;
   return (
-    <AnimatePresence>
-      {!hasDecided && (
-        <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 30 }}
-          className="fixed bottom-0 left-0 right-0 z-50 p-4 sm:p-6"
-          role="dialog"
-          aria-label={t("label")}
-        >
-          <div className="mx-auto max-w-3xl rounded-2xl bg-gray-900 px-6 py-5 shadow-2xl border border-gray-700">
-            <p className="text-sm text-gray-300 mb-4 leading-relaxed">
-              {t("body")}{" "}
-              <Link href="/privacy-policy" className="text-indigo-400 hover:underline">
-                {t("privacy")}
-              </Link>
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => accept("all")}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors cursor-pointer"
-              >
-                {t("all")}
-              </button>
-              <button
-                onClick={() => accept("essential")}
-                className="rounded-lg border border-gray-600 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-800 transition-colors cursor-pointer"
-              >
-                {t("essential")}
-              </button>
-              <Link
-                href="/privacy-policy"
-                className="rounded-lg border border-gray-600 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-800 transition-colors"
-              >
-                {t("manage")}
-              </Link>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <section ref={makeRoom} aria-label={t("label")} className="fixed inset-x-0 bottom-0 z-50 border-t border-default bg-surface shadow-e2">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
+        <p className="text-xs text-muted sm:flex-1 sm:text-sm">
+          {t("body")}{" "}
+          <Link href="/privacy-policy" className="text-brand-fg underline underline-offset-2">
+            {t("privacy")}
+          </Link>
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="secondary" className="flex-1 sm:flex-none" onClick={() => accept("essential")}>
+            {t("essential")}
+          </Button>
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={() => accept("all")}>
+            {t("all")}
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }

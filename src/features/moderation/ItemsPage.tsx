@@ -188,11 +188,12 @@ function Signals({ item }: { item: ModerationItem }) {
 }
 
 function Due({ item, locale }: { item: ModerationItem; locale: AppLocale }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
-  if (item.status !== "open") return <span className="text-sm text-muted">{formatRelative(item.decided_at, { locale })}</span>;
+  if (item.status !== "open") return <span className="text-sm text-muted">{formatRelative(item.decided_at, { locale, timeZone })}</span>;
   return item.overdue ? (
-    <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(item.due_at, { locale }) })} />
+    <StatusBadge tone="danger" label={t("items.overdue", { when: formatRelative(item.due_at, { locale, timeZone }) })} />
   ) : (
-    <span className="text-sm text-muted">{formatRelative(item.due_at, { locale })}</span>
+    <span className="text-sm text-muted">{formatRelative(item.due_at, { locale, timeZone })}</span>
   );
 }

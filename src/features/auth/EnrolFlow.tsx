@@ -14,7 +14,8 @@ import { Checkbox } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Alert, Card } from "@/components/ui/Surface";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import type { User } from "@/types";
 import { cleanTotp } from "./MfaPage";
 import { mfaLimits, confirmMfaSetup, groupKey, recoveryCodesFile, startMfaSetup, type MfaSetup } from "./mfa-api";
@@ -37,6 +38,7 @@ export function EnrolFlow({
   onExpired?: () => void;
   intro?: ReactNode;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("mfaSetup");
   const [step, setStep] = useState<Step>({ kind: "intro" });
   const [busy, setBusy] = useState(false);

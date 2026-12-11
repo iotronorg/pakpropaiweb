@@ -53,7 +53,7 @@ const msg = (id: number, author: Message["author"], body: string, at: string, ex
 });
 const thread = (id: string, extra: Partial<Thread> = {}): Thread => ({
   id, side: "responder", kind: "agent", status: "open", listing: "P1", subject: "4 bed house, DHA Phase 5",
-  counterpart: { name: null, phone: null }, unread: true, contacts_shared: false, blocked: false,
+  counterpart: { name: null, phone: null }, unread: true, sharing: false, contacts_shared: false, blocked: false,
   created_at: "2026-12-01T08:00:00Z", last_message_at: "2026-12-01T09:00:00Z", ...extra,
 });
 
@@ -276,7 +276,7 @@ describe("Inbox — enquiries", () => {
     await waitFor(() => expect(calls).toContain("read T1"));
     const log = await screen.findByRole("log", { name: "Conversation" });
     expect(await within(log).findByText("Contains a link · Asks for payment")).toBeInTheDocument();
-    expect(within(log).getByText("2 photos")).toBeInTheDocument();
+    expect(await within(log).findAllByText("The photo couldn't be loaded.")).toHaveLength(2);
     expect(screen.getByText("Contact details stay hidden until both sides share them.")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
     expect(calls.filter((c) => c === "read T1")).toHaveLength(1);

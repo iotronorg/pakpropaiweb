@@ -1,5 +1,6 @@
 import axios from "axios";
 import { installInterceptors } from "./api/interceptors";
+import { adaptPageNumber } from "./api/pagination";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 // Server root — used for /public/* endpoints that sit outside /api/v1/
@@ -14,7 +15,7 @@ export const api = axios.create({
 // Request id, active-org header, CSRF, single-flight 401 refresh (lib/api/interceptors.ts)
 installInterceptors(api, { baseUrl: BASE_URL });
 
-export { ApiError, toApiError, errorMessage, applyFieldErrors } from "./api/errors";
+export { ApiError, toApiError, applyFieldErrors } from "./api/errors";
 export { adaptPageNumber, adaptLimitOffset, adaptCursor, type Page } from "./api/pagination";
 export { setActiveOrganization, getActiveOrganization, newIdempotencyKey } from "./api/request-context";
 
@@ -796,8 +797,24 @@ export const updateVoiceConfig = (data: Partial<import('@/types').OrgVoiceConfig
 
 // ── Marketplace / Syndication ─────────────────────────────────────────────────
 
+/**
+ * Every row of a paged list (20 a page; some endpoints answer a plain array). These screens show the whole list, so
+ * the pages are read in turn, up to 25 of them.
+ */
+async function getAll<T>(path: string, params?: Record<string, string>): Promise<T[]> {
+  const items: T[] = [];
+  let page: number | null = 1;
+  for (let read = 0; page != null && read < 25; read++) {
+    const asked: number = page;
+    const body = await api.get(path, { params: asked > 1 ? { ...params, page: asked } : params }).then((r) => adaptPageNumber<T>(r.data));
+    items.push(...body.items);
+    page = body.nextPage ?? null;
+  }
+  return items;
+}
+
 export const getSyndicationListings = (params?: Record<string, string>) =>
-  api.get('/marketplace/listings/', { params }).then((r) => r.data as import('@/types').SyndicationListing[])
+  getAll<import('@/types').SyndicationListing>('/marketplace/listings/', params)
 
 export const createSyndicationListing = (data: Partial<import('@/types').SyndicationListing>) =>
   api.post<import('@/types').SyndicationListing>('/marketplace/listings/', data).then((r) => r.data)
@@ -812,7 +829,7 @@ export const browseSyndicatedInventory = () =>
   api.get('/marketplace/browse/').then((r) => r.data as import('@/types').SyndicationListing[])
 
 export const getPartnerships = (params?: Record<string, string>) =>
-  api.get('/marketplace/partnerships/', { params }).then((r) => r.data as import('@/types').BrokerNetworkPartnership[])
+  getAll<import('@/types').BrokerNetworkPartnership>('/marketplace/partnerships/', params)
 
 export const invitePartner = (data: Record<string, unknown>) =>
   api.post<import('@/types').BrokerNetworkPartnership>('/marketplace/partnerships/invite/', data).then((r) => r.data)
@@ -824,7 +841,7 @@ export const revokePartnership = (id: string) =>
   api.post<import('@/types').BrokerNetworkPartnership>(`/marketplace/partnerships/${id}/revoke/`).then((r) => r.data)
 
 export const getSubmissions = (params?: Record<string, string>) =>
-  api.get('/marketplace/submissions/', { params }).then((r) => r.data as import('@/types').SyndicationLeadSubmission[])
+  getAll<import('@/types').SyndicationLeadSubmission>('/marketplace/submissions/', params)
 
 export const createSubmission = (data: { listing: string; lead: string; notes?: string }) =>
   api.post<import('@/types').SyndicationLeadSubmission>('/marketplace/submissions/', data).then((r) => r.data)
@@ -836,7 +853,7 @@ export const rejectSubmission = (id: string) =>
   api.post<import('@/types').SyndicationLeadSubmission>(`/marketplace/submissions/${id}/reject/`).then((r) => r.data)
 
 export const getLedger = (params?: Record<string, string>) =>
-  api.get('/marketplace/ledger/', { params }).then((r) => r.data as import('@/types').CommissionLedgerEntry[])
+  getAll<import('@/types').CommissionLedgerEntry>('/marketplace/ledger/', params)
 
 export const verifyLedgerChain = (orgId: string) =>
   api.get<import('@/types').LedgerChainVerification>('/marketplace/ledger/verify-chain/', { params: { org: orgId } }).then((r) => r.data)

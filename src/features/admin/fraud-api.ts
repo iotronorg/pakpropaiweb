@@ -5,7 +5,7 @@
  *
  *   GET    verification/fraud/stats/                 seven platform-wide counts
  *   GET    verification/fraud/alerts/?limit          newest first, ≤ limit (1–200, default 50); no paging
- *          {id, type: document_scan|verification|property, severity, phone, detail (English), owner, created_at}
+ *          {id, type: document_scan|verification|property, severity, phone, code, flags[], document_type, ai_score, detail (English), owner, created_at}
  *   GET    verification/fraud/blacklist/             entries in force (expired ones left out), newest first
  *   POST   verification/fraud/blacklist/ {token, reason, ttl_days?}   token stored lower-case, whitespace
  *          collapsed, 1–6 words (400 `blacklist.too_many_words`); reason required (400
@@ -13,7 +13,8 @@
  *          first lister stays `added_by`) — 201 when new; ttl_days ≤ 3650, 0 = never
  *   DELETE verification/fraud/blacklist/{id}/        204; 404 when gone
  *   GET    verification/fraud/users/                 ≤ 100 phones: suspicious scans, heavy WhatsApp use
- *   POST   verification/fraud-check/ {query ≤ 500}   {risk, flags, recommendation, verify_steps, source}:
+ *   POST   verification/fraud-check/ {query ≤ 500}   {risk, flags, recommendation, verify_steps, source}, with codes
+ *          beside the fixed texts and `language` / `market` for the rest (FBG-165):
  *          blacklist words first (no AI cost), else the AI (rate-limited, may cost money)
  *
  * The fraud views are super/ops/compliance since session 48 (`admin.fraud`). Blacklist adds, updates and
@@ -32,6 +33,7 @@ import {
   verificationFraudUsersRetrieve,
 } from "@/lib/api/generated/endpoints/verification/verification";
 import type { FlaggedUser } from "@/lib/api/generated/model/flaggedUser";
+import type { FraudCheckResult as FraudCheckAnswer } from "@/lib/api/generated/model/fraudCheckResult";
 import type { FraudAlert } from "@/lib/api/generated/model/fraudAlert";
 import type { FraudBlacklistEntry } from "@/lib/api/generated/model/fraudBlacklistEntry";
 import type { FraudStats } from "@/lib/api/generated/model/fraudStats";
@@ -105,6 +107,13 @@ export function useRemoveFromBlacklist() {
 }
 
 export type FraudCheckResult = {
+  /** Codes of the fixed answers; empty when the words are the AI's. `stepCodes[i]` says `verifySteps[i]`. */
+  flagCodes: string[];
+  stepCodes: string[];
+  recommendationCode: string;
+  token: string;
+  /** The language of the texts. */
+  language: string;
   risk: "high" | "medium" | "low" | "unknown" | string;
   flags: string[];
   recommendation: string;
@@ -114,17 +123,24 @@ export type FraudCheckResult = {
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => x != null).map(String).filter(Boolean) : []);
 
-/** The schema types the answer as a free object; read only the documented keys, as text. */
-export function readCheck(raw: Record<string, unknown>): FraudCheckResult {
+/** The AI's part of the answer is loosely shaped: read only the documented keys, as text. */
+export function readCheck(raw: { [K in keyof FraudCheckAnswer]?: unknown }): FraudCheckResult {
   return {
     risk: String(raw.risk ?? "unknown").toLowerCase(),
     flags: strings(raw.flags),
     recommendation: raw.recommendation == null ? "" : String(raw.recommendation),
     verifySteps: strings(raw.verify_steps),
     source: String(raw.source ?? ""),
+    flagCodes: strings(raw.flag_codes),
+    stepCodes: strings(raw.verify_step_codes),
+    recommendationCode: raw.recommendation_code == null ? "" : String(raw.recommendation_code),
+    token: String((raw.params as { token?: unknown } | null | undefined)?.token ?? ""),
+    language: String(raw.language ?? "en"),
   };
 }
 
 export function useFraudCheck() {
-  return useMutation({ mutationFn: async (query: string) => readCheck(await verificationFraudCheckCreate({ query })) });
+  return useMutation({ mutationFn: async (v: { query: string; language: string; market: string }) =>
+      readCheck(await verificationFraudCheckCreate({ query: v.query, language: v.language, ...(v.market ? { market: v.market } : {}) })),
+  });
 }

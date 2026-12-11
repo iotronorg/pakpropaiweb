@@ -27,7 +27,8 @@ import { signOut } from "@/lib/session/use-session";
 import { cleanTotp } from "@/features/auth/MfaPage";
 import { LOW_RECOVERY_CODES, disableMfa, useMfaStatus } from "@/features/auth/mfa-api";
 import { usePasswordReasons } from "@/features/auth/parts";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { changePassword } from "./account-api";
 import { SessionsCard } from "./SessionsCard";
 
@@ -184,6 +185,7 @@ function SignInAgain({ title, body }: { title: string; body: string }) {
 type PwField = "current" | "next" | "confirm";
 
 function PasswordCard() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountSecurity");
   const reasons = usePasswordReasons();
   const [values, setValues] = useState<Record<PwField, string>>({ current: "", next: "", confirm: "" });

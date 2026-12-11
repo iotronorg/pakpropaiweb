@@ -6,4 +6,6 @@ export interface KnowledgeLimits {
   max_sources: number;
   max_passages: number;
   max_chars_per_source: number;
+  max_pdf_pages: number;
+  max_pdf_bytes: number;
 }

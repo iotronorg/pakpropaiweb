@@ -9,7 +9,19 @@ export interface FraudAlert {
   /** high, medium or low */
   severity: string;
   phone: string;
+  /** English; say `code` in the reader's language */
   detail: string;
+  /** FBG-165: document_flags, verification_flags or high_risk_listing */
+  code: string;
+  /** Every flag, as recorded */
+  flags: string[];
+  /** @nullable */
+  document_type: string | null;
+  /**
+     * Listings only; null when not scored
+     * @nullable
+     */
+  ai_score: number | null;
   owner: string;
   created_at: string;
 }

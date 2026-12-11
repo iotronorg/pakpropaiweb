@@ -5,7 +5,7 @@
  * (`apps/properties/assistant_views.py`, `apps/ai/listing_assistant.py` @ pakpropai 0dc22d9).
  *
  *   GET  properties/{id}/ai/missing-info/            deterministic, no model, no flag
- *   POST properties/{id}/ai/describe/  {notes?}      flag feature_listing_assistant, throttled
+ *   POST properties/{id}/ai/describe/  {notes?, language?}  flag feature_listing_assistant, throttled
  *   POST properties/{id}/ai/extract/   {text?}       flag, throttled; no text = the saved description
  *
  * All three read the SAVED listing and save nothing: answers are drafts the
@@ -23,7 +23,7 @@ export const ASSIST_MAX_NOTES = 2000;
 export const ASSIST_MAX_TEXT = 5000;
 
 export type MissingSeverity = "required" | "recommended" | "optional";
-export type MissingGap = { field: string; label: string; severity: MissingSeverity; message: string };
+export type MissingGap = { field: string; label: string; severity: MissingSeverity; message: string; code?: string; params?: Record<string, unknown> };
 export type MissingInfo = {
   listing_id: string;
   market: string | null;
@@ -35,7 +35,9 @@ export type MissingInfo = {
 export type DescribeSentence = { text: string; sources: string[]; supported: boolean; problems: string[]; reasons: string[] };
 export type DescribeResult = {
   listing_id: string;
-  title: { text: string; generated: string; supported: boolean; problems: string[]; reasons: string[] };
+  /** FBG-164: the draft's language; `title.language` is "en" when the plain fallback title replaced it. */
+  language?: string;
+  title: { text: string; language?: string; generated: string; supported: boolean; problems: string[]; reasons: string[] };
   description: string;
   sentences: DescribeSentence[];
   removed: number;
@@ -71,10 +73,12 @@ export function useMissingInfo(orgId: WorkspaceOrgId, id: string, enabled: boole
   });
 }
 
+export type DescribeInput = { notes: string; language: string };
+
 export function useDescribeListing(id: string) {
   return useMutation({
-    mutationFn: (notes: string) =>
-      api.post<DescribeResult>(path(id, "describe"), notes.trim() ? { notes: notes.trim() } : {}).then((r) => r.data),
+    mutationFn: ({ notes, language }: DescribeInput) =>
+      api.post<DescribeResult>(path(id, "describe"), { ...(notes.trim() ? { notes: notes.trim() } : {}), language }).then((r) => r.data),
   });
 }
 

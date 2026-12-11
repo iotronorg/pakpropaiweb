@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Alert, Card } from "@/components/ui/Surface";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useSession } from "@/lib/session/use-session";
 import { RecoveryCodesReveal } from "./EnrolFlow";
 import { cleanTotp } from "./MfaPage";
@@ -20,6 +21,7 @@ import { AccountSubPage } from "./MfaSetupPage";
 import { mfaLimits, MFA_STATUS_KEY, regenerateRecoveryCodes } from "./mfa-api";
 
 export function RecoveryCodesPage() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("mfaSetup");
   const router = useRouter();
   const qc = useQueryClient();

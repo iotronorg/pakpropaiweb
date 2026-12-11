@@ -24,6 +24,7 @@ import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { type AppLocale } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import {
@@ -95,6 +96,7 @@ function NewAppointmentForm({
   onCancel: () => void;
   onCreated: (a: Appointment) => void;
 }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("calendar.new");
   const tp = useTranslations("leadPicker");
   const locale = useLocale() as AppLocale;
@@ -143,7 +145,7 @@ function NewAppointmentForm({
             form.setFocus("when");
             return;
           }
-          applyServerErrors(form, e, ["lead", "property", "location", "meeting_url", "notes"]);
+          applyServerErrors(form, e, ["lead", "property", "location", "meeting_url", "notes"], errorMessage);
           const map: Record<string, "when" | "duration"> = { scheduled_at: "when", duration_minutes: "duration" };
           for (const [f, name] of Object.entries(map)) if (err.fieldError(f)) form.setError(name, { message: err.fieldError(f) });
         },

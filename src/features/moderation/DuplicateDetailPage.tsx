@@ -20,6 +20,7 @@ import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { ownMessage, toApiError } from "@/lib/api/errors";
 import { formatDate, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { useSession } from "@/lib/session/use-session";
 import { useCluster, useClusterAction, type Cluster, type ClusterListing } from "./api-global";
 import { Evidence } from "./DuplicatesPage";
 import { GlobalOnly } from "./GlobalOnly";
@@ -73,6 +74,7 @@ function Detail({ id }: { id: string }) {
 }
 
 function ClusterView({ cluster }: { cluster: Cluster }) {
+  const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("moderation");
   const tListing = useTranslations("listings");
   const locale = useLocale() as AppLocale;
@@ -142,7 +144,7 @@ function ClusterView({ cluster }: { cluster: Cluster }) {
                 <dt className="text-muted">{t("dup.listingStatus")}</dt>
                 <dd className="text-default">{tListing.has(`status.${l.status}`) ? tListing(`status.${l.status}`) : l.status}</dd>
                 <dt className="text-muted">{t("dup.created")}</dt>
-                <dd className="text-default">{formatDate(l.created_at, { locale })}</dd>
+                <dd className="text-default">{formatDate(l.created_at, { locale, timeZone })}</dd>
               </dl>
               <div className="mt-auto">
                 <Button variant="secondary" size="sm" onClick={() => setSplitting(l)}>
@@ -168,7 +170,7 @@ function ClusterView({ cluster }: { cluster: Cluster }) {
           options={cluster.listings.map((l) => ({
             value: l.id,
             label: <bdi>{l.title || t("items.untitled")}</bdi>,
-            description: [formatDate(l.created_at, { locale }), listerLabel(l)].join(" · "),
+            description: [formatDate(l.created_at, { locale, timeZone }), listerLabel(l)].join(" · "),
           }))}
         />
         <Button onClick={confirm} loading={action.isPending && action.variables?.action === "confirm"}>

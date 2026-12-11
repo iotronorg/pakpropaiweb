@@ -163,7 +163,7 @@ export const agentsRejectCreate = (
       options);
     }
   /**
- * GET /agents/{id}/stats/?period=weekly|monthly
+ * FBG-160: report readers of the active organization (any of its agents) or the agent themself; only the active organization's leads count. `organization_id` names it (null: every organization, for platform admins or an agent with no active organization).
  */
 export const agentsStatsRetrieve = (
     id: number,
@@ -188,7 +188,18 @@ export const agentsAvailableList = (
       options);
     }
   /**
- * Creates (201) or updates (200) the caller's profile; agents only.
+ * FBG-158: the caller's licence and its status (agents only).
+ */
+export const agentsFreelanceProfileRetrieve = (
+
+ options?: SecondParameter<typeof apiRequest<FreelanceProfile>>,) => {
+      return apiRequest<FreelanceProfile>(
+      {url: `/api/v1/agents/freelance-profile/`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * FBG-158: sets ``Agent.license_number`` (the licence the listing check reads; same format check as ``agents/me/``) and answers the profile. Agents only. The status is the agent's approval: ``verified`` once verified, ``rejected`` if the application was refused, ``pending`` with a licence, ``unverified`` without one.
  */
 export const agentsFreelanceProfileCreate = (
     freelanceProfileRequestRequest?: BodyType<FreelanceProfileRequestRequest>,
@@ -337,6 +348,7 @@ export type AgentsAvailabilityPartialUpdateResult = NonNullable<Awaited<ReturnTy
 export type AgentsRejectCreateResult = NonNullable<Awaited<ReturnType<typeof agentsRejectCreate>>>
 export type AgentsStatsRetrieveResult = NonNullable<Awaited<ReturnType<typeof agentsStatsRetrieve>>>
 export type AgentsAvailableListResult = NonNullable<Awaited<ReturnType<typeof agentsAvailableList>>>
+export type AgentsFreelanceProfileRetrieveResult = NonNullable<Awaited<ReturnType<typeof agentsFreelanceProfileRetrieve>>>
 export type AgentsFreelanceProfileCreateResult = NonNullable<Awaited<ReturnType<typeof agentsFreelanceProfileCreate>>>
 export type AgentsLeaderboardRetrieveResult = NonNullable<Awaited<ReturnType<typeof agentsLeaderboardRetrieve>>>
 export type AgentsMeRetrieveResult = NonNullable<Awaited<ReturnType<typeof agentsMeRetrieve>>>

@@ -59,12 +59,14 @@ export type Thread = {
   subject: string;
   counterpart: { name: string | null; phone: string | null };
   unread: boolean;
+  /** Our side shares its contact details; `contacts_shared`: both sides do; `blocked`: our side blocked theirs. */
+  sharing: boolean;
   contacts_shared: boolean;
   blocked: boolean;
   created_at: string;
   last_message_at: string | null;
 };
-export type ThreadMessage = { id: string; side: "user" | "responder"; body: string; attachments: unknown[]; warnings: string[]; created_at: string };
+export type ThreadMessage = { id: string; side: "user" | "responder"; body: string; attachments: readonly { id: string }[]; warnings: string[]; created_at: string };
 
 export const inboxKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "inbox"),
@@ -146,6 +148,7 @@ export function useThread(orgId: WorkspaceOrgId, id: string, enabled: boolean) {
     queryFn: ({ signal }) => api.get<Thread>(`/threads/${encodeURIComponent(id)}/`, { signal }).then((r) => r.data),
     enabled,
     retry: false,
+    refetchInterval: POLL_LIST, // the other side can share, stop sharing or close
   });
 }
 

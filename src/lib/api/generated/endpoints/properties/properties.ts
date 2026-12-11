@@ -6,7 +6,9 @@ import type {
   BulkTransitionResult,
   ImageOrderRequest,
   ImageUploadRequest,
+  ListingDescribeRequestRequest,
   ListingLifecycle,
+  ListingMissingInfo,
   ListingTaxonomy,
   MarketTrends,
   PaginatedPriceHistoryList,
@@ -14,9 +16,6 @@ import type {
   PaginatedPropertyListList,
   PatchedPropertyDetailRequest,
   PatchedPropertyImageRequest,
-  PropertiesAiDescribeCreateBodyOne,
-  PropertiesAiDescribeCreateBodyThree,
-  PropertiesAiDescribeCreateBodyTwo,
   PropertiesAiExtractCreateBodyOne,
   PropertiesAiExtractCreateBodyThree,
   PropertiesAiExtractCreateBodyTwo,
@@ -106,11 +105,12 @@ export const propertiesCreate = (
     }
   export const propertiesAiDescribeCreate = (
     id: string,
-    propertiesAiDescribeCreateBody?: BodyType<PropertiesAiDescribeCreateBodyOne | PropertiesAiDescribeCreateBodyTwo | PropertiesAiDescribeCreateBodyThree>,
+    listingDescribeRequestRequest?: BodyType<ListingDescribeRequestRequest>,
  options?: SecondParameter<typeof apiRequest<void>>,) => {
       return apiRequest<void>(
       {url: `/api/v1/properties/${id}/ai/describe/`, method: 'POST',
-      data: propertiesAiDescribeCreateBody
+      headers: {'Content-Type': 'application/json', },
+      data: listingDescribeRequestRequest
     },
       options);
     }
@@ -126,8 +126,8 @@ export const propertiesCreate = (
     }
   export const propertiesAiMissingInfoRetrieve = (
     id: string,
- options?: SecondParameter<typeof apiRequest<void>>,) => {
-      return apiRequest<void>(
+ options?: SecondParameter<typeof apiRequest<ListingMissingInfo>>,) => {
+      return apiRequest<ListingMissingInfo>(
       {url: `/api/v1/properties/${id}/ai/missing-info/`, method: 'GET'
     },
       options);

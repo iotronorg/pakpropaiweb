@@ -8,15 +8,17 @@
  *                                     stripped, longest side 1024 px). Organization, agent/employment type,
  *                                     active, featured and availability are read-only here (FBG-079); the
  *                                     licence is format-checked for the organization's market (FBG-078).
- *                                     `languages` and `years_experience` exist on the model but not in the
- *                                     serializer — they can't be read or saved (FBG-157).
+ *                                     `languages` (codes, at most 10) and `years_experience` (0–70) since
+ *                                     backend session 52 (FBG-157); an older backend sends neither.
  *   PATCH agents/me/availability/     {availability_status: available|busy|offline}.
  *
- * Not used: `agents/freelance-profile/` is POST-only and nothing reviews what it stores (FBG-158).
+ * Not used: `agents/freelance-profile/` — retired (owner decision 2026-12-11, FBG-158): the licence on this page
+ * is the one licence, and its status is the agent's own approval shown in the summary.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { meKey } from "@/lib/api/query-keys";
+import { toLanguageCodes } from "@/lib/format/language";
 
 export type Availability = "available" | "busy" | "offline";
 export const AVAILABILITY: readonly Availability[] = ["available", "busy", "offline"];
@@ -41,6 +43,9 @@ export type AgentMe = {
   areas: string[];
   primary_city: string;
   license_number: string;
+  /** Codes, or names in older profiles. Absent before backend session 52. */
+  languages?: string[];
+  years_experience?: number;
   is_verified: boolean;
   is_active: boolean;
   is_featured: boolean;
@@ -58,6 +63,8 @@ export const LIMITS = { name: 200, company_name: 200, designation: 100, primary_
 /** Cities and areas: a JSON list on the model; kept to a size a person can read. */
 export const MAX_PLACES = 30;
 export const MAX_PLACE = 100;
+export const MAX_LANGUAGES = 10;
+export const MAX_YEARS = 70;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // settings.IMAGE_MAX_BYTES
 
@@ -84,7 +91,7 @@ function useStore() {
 export function useSaveAgentMe() {
   const store = useStore();
   return useMutation({
-    mutationFn: (changes: Partial<Draft> | { profile_photo: null }) => api.patch<AgentMe>("/agents/me/", changes).then((r) => r.data),
+    mutationFn: (changes: Changes | { profile_photo: null }) => api.patch<AgentMe>("/agents/me/", changes).then((r) => r.data),
     onSuccess: store,
   });
 }
@@ -131,10 +138,15 @@ export type Draft = {
   areas: string[];
   specializations: string[];
   license_number: string;
+  languages: string[];
+  /** As typed. */
+  years_experience: string;
 };
+/** The PATCH body: changed fields only. */
+export type Changes = Partial<Omit<Draft, "years_experience">> & { years_experience?: number };
 export type DraftField = keyof Draft;
 const TEXT_FIELDS = ["name", "designation", "company_name", "email", "whatsapp_number", "bio", "primary_city", "license_number"] as const;
-const LIST_FIELDS = ["cities", "areas", "specializations"] as const;
+const LIST_FIELDS = ["cities", "areas", "specializations", "languages"] as const;
 
 export function toDraft(p: AgentMe): Draft {
   return {
@@ -149,6 +161,8 @@ export function toDraft(p: AgentMe): Draft {
     areas: p.areas ?? [],
     specializations: p.specializations ?? [],
     license_number: p.license_number ?? "",
+    languages: toLanguageCodes(p.languages ?? []),
+    years_experience: String(p.years_experience ?? 0),
   };
 }
 
@@ -163,18 +177,20 @@ function norm(k: (typeof TEXT_FIELDS)[number], v: string): string {
 }
 
 /** The fields that differ from the saved profile, cleaned — the PATCH body. */
-export function diff(saved: AgentMe, draft: Draft): Partial<Draft> {
+export function diff(saved: AgentMe, draft: Draft): Changes {
   const base = toDraft(saved);
-  const out: Partial<Draft> = {};
+  const out: Changes = {};
   for (const k of TEXT_FIELDS) {
     const v = norm(k, draft[k]);
     if (v !== norm(k, base[k])) out[k] = v;
   }
   for (const k of LIST_FIELDS) if (draft[k].join("\n") !== base[k].join("\n")) out[k] = draft[k];
+  const years = draft.years_experience.trim();
+  if (years !== base.years_experience) out.years_experience = Number(years);
   return out;
 }
 
-export type Problem = "required" | "tooLong" | "email" | "phone";
+export type Problem = "required" | "tooLong" | "email" | "phone" | "years";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** International format; the backend stores whatever is sent (20 characters at most). */
 const PHONE = /^\+[1-9]\d{6,14}$/;
@@ -189,5 +205,7 @@ export function problems(d: Draft): Partial<Record<DraftField, Problem>> {
   if (!out.email && clean(d.email) && !EMAIL.test(clean(d.email))) out.email = "email";
   const wa = d.whatsapp_number.replace(/[\s-]/g, "");
   if (wa && !PHONE.test(wa)) out.whatsapp_number = "phone";
+  const years = d.years_experience.trim();
+  if (!/^\d{1,2}$/.test(years) || Number(years) > MAX_YEARS) out.years_experience = "years";
   return out;
 }

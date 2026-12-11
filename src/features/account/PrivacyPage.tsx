@@ -19,7 +19,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader, IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { logout } from "@/lib/api";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatArea, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { sessionClosed } from "@/lib/session/expiry";
 import { useSession } from "@/lib/session/use-session";
@@ -52,6 +53,7 @@ export function PrivacyPage() {
 /* ── Choices ──────────────────────────────────────────────────────────────── */
 
 function ConsentCard() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountPrivacy.choices");
   const q = useConsents();
   const set = useSetConsent();
@@ -120,6 +122,7 @@ function useMemoryValue() {
 }
 
 function MemoryCard() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountPrivacy.memory");
   const q = useMemory();
   const setMemory = useSetMemory();
@@ -196,6 +199,7 @@ function MemoryCard() {
 /* ── Data export ──────────────────────────────────────────────────────────── */
 
 function ExportCard() {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("accountPrivacy.export");
   const router = useRouter();
   const toast = useToast();

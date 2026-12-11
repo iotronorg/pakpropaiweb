@@ -20,6 +20,9 @@ export const SEED = {
   agentListing: "E2E 10 Marla House, DHA Phase 6",
   freelanceListing: "E2E Shop, Gulberg III",
   privateListing: "E2E Private Flat, Bahria Town",
+  agent: "Agent Ayesha",
+  /** Walkin Waleed's, who has two leads in the organization and one in the other. */
+  duplicatePhone: /55\s?0120/,
 };
 
 /** Ready WS-ORG items (nav.ts `ready: true`); unbuilt AI assistant and Billing aren't checked. */
@@ -46,7 +49,7 @@ export const ORG_PAGES: Record<Exclude<OrgNav, "home" | "listings">, { path: str
 /** Console pages checked per platform role (§5.2). */
 export type AdminPage =
   | "users" | "organizations" | "agents" | "admins" | "properties" | "verification" | "fraud"
-  | "ai" | "aiCosts" | "aiKillSwitches" | "compliance" | "config" | "auditEvents";
+  | "ai" | "aiCosts" | "aiKillSwitches" | "compliance" | "config" | "auditEvents" | "billing";
 export const ADMIN_PAGES: Record<AdminPage, string> = {
   users: "/admin/users",
   organizations: "/admin/organizations",
@@ -61,6 +64,7 @@ export const ADMIN_PAGES: Record<AdminPage, string> = {
   compliance: "/admin/compliance",
   config: "/admin/system/config",
   auditEvents: "/admin/audit-events",
+  billing: "/admin/billing",
 };
 const ADMIN_ALL = Object.keys(ADMIN_PAGES) as AdminPage[];
 
@@ -128,7 +132,7 @@ export const ROLES: Role[] = [
     code: "R-CMP", label: "compliance admin", phone: phone(17), landing: "/admin", moderation: "global",
     admin: ["users", "organizations", "agents", "verification", "fraud", "compliance", "auditEvents"],
   },
-  { code: "R-BIL", label: "billing admin", phone: phone(18), landing: "/admin", admin: ["organizations", "aiCosts"] },
+  { code: "R-BIL", label: "billing admin", phone: phone(18), landing: "/admin", admin: ["organizations", "aiCosts", "billing"] },
   { code: "R-SUP", label: "support admin", phone: phone(19), landing: "/admin", admin: ["users", "organizations", "agents"] },
 ];
 

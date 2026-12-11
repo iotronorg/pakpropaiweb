@@ -16,7 +16,7 @@ export const W = `/w/${ORG_ID}`;
 export const ROUTES: Array<[string, Who]> = [
   ...["/login", "/forgot-password", "/register", "/register/organization", "/terms", "/privacy-policy", "/login/account-deleted", "/403"].map((p): [string, Who] => [p, PUBLIC]),
   ...[
-    W, `${W}/leads`, `${W}/contacts`, `${W}/pipeline`, `${W}/offers`, `${W}/inbox`, `${W}/tasks`, `${W}/calendar`, `${W}/availability`, `${W}/profile`, `${W}/listings`, `${W}/listings/new`, `${W}/listings/search`, `${W}/listings/compare`,
+    W, `${W}/leads`, `${W}/leads/duplicates`, `${W}/contacts`, `${W}/pipeline`, `${W}/offers`, `${W}/inbox`, `${W}/tasks`, `${W}/calendar`, `${W}/availability`, `${W}/profile`, `${W}/listings`, `${W}/listings/new`, `${W}/listings/search`, `${W}/listings/compare`,
     `${W}/team`, `${W}/routing`, `${W}/analytics`, `${W}/analytics/funnel`, `${W}/analytics/listings`, `${W}/ai`, `${W}/ai/knowledge`, `${W}/reports`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
     `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/whatsapp`,
     "/account", "/account/security", "/account/notifications", "/account/privacy", "/account/invites",
@@ -28,7 +28,7 @@ export const ROUTES: Array<[string, Who]> = [
     "/admin/verification/documents",
     "/admin/fraud", "/admin/fraud/blacklist", "/admin/fraud/users", "/admin/ai", "/admin/ai/traces", "/admin/ai/prompts", "/admin/ai/models", "/admin/ai/tools", "/admin/ai/evals", "/admin/ai/costs", "/admin/ai/kill-switches",
     "/admin/compliance", "/admin/compliance/sanctions", "/admin/compliance/privacy", "/admin/system/config", "/admin/system/sla",
-    "/admin/system/security", "/admin/audit-events", "/admin/observability", "/admin/analytics", "/admin/reports", "/admin/notifications", "/admin/market-trends", "/admin/audit", "/admin/audit/benchmarks", "/admin/audit-log", "/admin/leads", "/admin/leads/duplicates",
+    "/admin/system/security", "/admin/audit-events", "/admin/observability", "/admin/billing", "/admin/analytics", "/admin/reports", "/admin/notifications", "/admin/market-trends", "/admin/audit", "/admin/audit/benchmarks", "/admin/audit-log", "/admin/leads", "/admin/leads/duplicates",
   ].map((p): [string, Who] => [p, SUPER]),
 ];
 

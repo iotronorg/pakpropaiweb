@@ -21,7 +21,8 @@ import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { newIdempotencyKey } from "@/lib/api";
-import { errorMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { isPlausiblePhone } from "@/lib/format/phone";
 import { useMarketConfig } from "@/lib/market/api";
 import { FALLBACK_MARKETS, DEFAULT_MARKET, type MarketCode } from "@/lib/market/fallback";
@@ -36,6 +37,7 @@ const FIELDS: FieldName[] = ["name", "phone", "intent", "budget_min", "budget_ma
 const fieldId = (f: FieldName) => `new-lead-${f}`;
 
 export function NewLeadDialog({ orgId, onClose }: { orgId: string; onClose: () => void }) {
+  const errorMessage = useErrorMessage();
   const t = useTranslations("leadList.new");
   const tLead = useTranslations("lead");
   const router = useRouter();
