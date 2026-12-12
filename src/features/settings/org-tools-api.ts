@@ -13,7 +13,8 @@
  *   POST external/keys/ {name, scopes, expires_at?}  201 with the raw token, shown once
  *   DELETE external/keys/{id}/              204; 404 `api_keys.not_found` (unknown or already revoked)
  *   inventory/connections/ (paged CRUD; api_key/api_secret read back masked as "••••••" and kept when sent
- *        back unchanged), …/{id}/test/ {status, detail, listings}, …/{id}/sync/ 202, …/{id}/logs/ (≤ 100)
+ *        back unchanged), …/{id}/test/ {status, detail, listings} or {status: "error", code, detail} (code
+ *        `inventory.portal_*`, backend KI-149), …/{id}/sync/ 202, …/{id}/logs/ (≤ 100)
  *   inventory/conflicts/ (paged), …/{id}/resolve/ {resolution}  400 `inventory.invalid_resolution`
  *   compliance/*                            the organization's rows (FBG-082); see features/admin/compliance-api.ts
  */
@@ -190,6 +191,16 @@ export const BASE_URL_MAX = 200;
 export const PAGE_SIZE = 20;
 /** While a sync runs, the connection is read again this often. */
 export const SYNC_POLL_MS = 4000;
+
+/** Why a connection test failed: the backend's `inventory.portal_*` code (KI-149), `other` when it sent none. */
+export const TEST_REASONS = ["auth", "not_found", "rejected", "unreachable", "bad_response"] as const;
+export type TestReason = (typeof TEST_REASONS)[number] | "other";
+export type TestResult = { ok: true; listings: number } | { ok: false; code?: string };
+
+export function testReason(code: string | undefined): TestReason {
+  const reason = code?.startsWith("inventory.portal_") ? code.slice("inventory.portal_".length) : "";
+  return (TEST_REASONS as readonly string[]).includes(reason) ? (reason as TestReason) : "other";
+}
 
 export type ConnectionForm = {
   platform: string;

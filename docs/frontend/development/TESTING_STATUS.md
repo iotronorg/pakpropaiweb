@@ -1437,3 +1437,26 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | 1405 passed, 1 skipped, **3 failed** (9.1 min): timeouts in the a11y sweep on `/w/:org/ai/knowledge`, `/admin/ai/kill-switches`, `/w/:org/offers` (routes not touched) | Run right after the 15‑min backend suite |
 | Playwright (rerun) | `… --last-failed` | ✔ **3/3 passed** | Timing, not a regression |
 | Not run | a browser pass against a running backend; role suite (`E2E_ROLES=1`) | — | Contract covered by backend tests (real endpoints, 11) and the generated schema |
+
+## Session 77 — 2026‑12‑12 — FE‑INV‑001 (backend KI‑149 / FBG‑176 adopted; master session 9)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (1008 files) | Snapshot from backend session 63 (`spectacular --validate --fail-on-warn`); additive only |
+| Changed suite | `npx jest src/__tests__/org-tools.test.tsx` | ✔ 20/20 | +1 test (each `code` → its advice, missing code → fallback, a later success replaces the error; axe) + `testReason` cases. With the HEAD page swapped in, the new test **fails** (then restored) |
+| Unit | `npx jest` | ✔ **1276/1276** (107 suites) | |
+| Build | `npm run build` | ✔ | |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.0 min) | Run alone, after the backend suite |
+| Not run | a browser pass against a running backend; any real partner portal | — | Contract covered by backend tests and the generated schema; no partner keys |
+
+## Session 78 — 2026‑12‑12 — FE‑ADM‑ROLE (KI‑FE‑109), FE‑DEP‑001 (Docker) (master session 10)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint | `npx tsc --noEmit`, `npm run lint` | ✔ / ✔ (0 warnings) | Run again after the `next.config.ts` change |
+| Changed suites | `npx jest src/__tests__/{admin-console,admin-users}.test.tsx` | ✔ 25/25 | Role‑less admin: no platform column, no `admin.*` capability, still routed to `/admin`; the console refuses with "No access to the platform console" and no link back (axe) |
+| Unit | `npx jest` | ✔ **1276/1276** (107 suites) | |
+| Build | `npm run build` | ✔ | |
+| Docker image | `docker compose --env-file <test values> -f docker-compose.prod.yml build` + `up -d` | ✔ after a fix: first run never became healthy (KI‑FE‑178, `localhost` = `::1`); with `127.0.0.1` **healthy**; `/login` 200; CSP `connect-src 'self' https://api.example.test wss://api.example.test`; WhatsApp number in the page; compose refuses to start without the two URLs. Test container and image removed | Test values only (`*.example.test`) |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.1 min) | Run after the backend suite |
+| Not run | a real server, TLS proxy and domain (owner deploys); a browser pass against a running backend | — | |

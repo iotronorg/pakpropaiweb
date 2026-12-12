@@ -44,7 +44,8 @@ export function AccessDenied({ session, reason = "no_access" }: { session: Sessi
   const router = useRouter();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
-  const workspaces = session ? workspacesFor(session) : [];
+  // A role-less admin is sent to the console and refused there: don't offer it again.
+  const workspaces = session ? workspacesFor(session).filter((w) => reason !== "console" || w.kind !== "admin") : [];
 
   const [titleKey, bodyKey] = MESSAGES[reason];
   const title = t(titleKey);

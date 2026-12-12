@@ -9,6 +9,14 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-12 — Frontend session 78: FE‑ADM‑ROLE, FE‑DEP‑001
+
+- Owner decisions 2026‑12‑12: no role‑less admin fallback (SEC‑ADM‑001); both apps in Docker, deployed by the owner. KI‑FE‑109, KI‑FE‑127 fixed; KI‑FE‑178 found and fixed. README deployment section rewritten for Docker (Vercel option removed). Arabic copy review: 1 text.
+
+## 2026-12-12 — Frontend session 77: FE‑INV‑001
+
+- Gap analysis v1.52: FBG‑176 added and closed (backend session 63, KI‑149). API map: integration test answers carry a `code` on `error`. Arabic copy review: 8 texts.
+
 ## 2026-12-12 — Frontend session 76: FE‑ORG‑APP
 
 - Gap analysis v1.51: FBG‑175 added and closed (backend session 62). Screen inventory SCR‑ORG‑090: Applications tab. API map: agent applications Integrated. Role matrix: `team.manage` covers applications. KI‑FE‑085 fixed. Arabic copy review: 22 texts.

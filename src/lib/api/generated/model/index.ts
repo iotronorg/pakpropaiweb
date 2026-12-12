@@ -244,6 +244,7 @@ export * from './conflictResolutionEnum';
 export * from './conflictResolveRequestResolutionEnum';
 export * from './connectionSyncQueued';
 export * from './connectionTestResult';
+export * from './connectionTestResultCodeEnum';
 export * from './connectionTestResultStatusEnum';
 export * from './consentChoice';
 export * from './consentRequestRequest';

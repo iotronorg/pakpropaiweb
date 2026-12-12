@@ -123,7 +123,7 @@ export const inventoryConnectionsLogsList = (
       options);
     }
   /**
- * Queues a sync; `sync_status` becomes `syncing` until it finishes (`idle`) or fails (`error`, with `error_detail`).
+ * Queues a sync; `sync_status` becomes `syncing` until it finishes (`idle`) or fails (`error`, with `error_detail`: a fixed English sentence). A refused key or wrong address fails at once; an unreachable platform is retried for about 30 minutes first.
  */
 export const inventoryConnectionsSyncCreate = (
     id: string,
@@ -134,7 +134,7 @@ export const inventoryConnectionsSyncCreate = (
       options);
     }
   /**
- * Asks the platform for one listing with the stored credentials. A platform that refuses or cannot be reached usually answers `connected` with `listings` 0.
+ * Asks the platform for one listing with the stored credentials. `connected` with `listings` 0 means the platform accepted the key and has no listings; a refused key, a wrong address, an unreachable platform or a body that is not a feed answer `error` with a `code`.
  */
 export const inventoryConnectionsTestCreate = (
     id: string,

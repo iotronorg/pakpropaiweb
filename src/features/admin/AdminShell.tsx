@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Alert, IconButton } from "@/components/ui/Surface";
+import { IconButton } from "@/components/ui/Surface";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { ConsoleNotificationBell } from "@/features/notifications";
@@ -129,8 +129,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const allowed = capabilitiesFor(session).has(requiredCapability(pathname));
   const other = workspacesFor(session).find((w) => w.kind !== "admin");
-  const legacyAdmin = session.platformRole === null;
-  const roleLabel = legacyAdmin ? t("role.legacy") : t(`role.${role}`);
+  const roleLabel = t(`role.${role}`);
 
   async function leave() {
     await signOut(queryClient);
@@ -189,11 +188,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </header>
 
               <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-3 py-6 focus:outline-none md:px-6">
-                {legacyAdmin && (
-                  <Alert tone="warning" title={t("legacy.title")} className="mb-4">
-                    {t("legacy.body")}
-                  </Alert>
-                )}
                 {allowed ? children : <SectionDenied />}
               </main>
             </div>

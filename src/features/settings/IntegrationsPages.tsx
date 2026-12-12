@@ -6,8 +6,9 @@
  * or its own REST feed), and the conflicts a sync found. Owners and org admins (`integrations.manage`).
  *
  * Keys and secrets are write-only: the backend reads them back masked; an empty box keeps the stored one.
- * "Test" asks the portal for one listing; most portals answer an unusable key with no listings rather than an
- * error, so the page says "no listings came back" instead of claiming the connection works.
+ * "Test" asks the portal for one listing. A refused key, a wrong address, an unreachable portal or an answer
+ * that is not a feed comes back as `error` with a `code` (backend KI-149), shown with its own advice;
+ * `connected` with no listings means the key works and the account is empty.
  */
 import { ArrowLeft, Lock, Plug, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
@@ -49,10 +50,12 @@ import {
   useConnections,
   useResolveConflict,
   useSaveConnection,
+  testReason,
   validBaseUrl,
   type ConnectionForm,
   type ExternalPlatformConnection,
   type SyncConflictAlert,
+  type TestResult,
 } from "./org-tools-api";
 import { SettingsHeader, SettingsLayout, useUnsavedWarning } from "./parts";
 
@@ -393,7 +396,7 @@ function Detail({ orgId, id }: { orgId: string; id: string }) {
   const q = useConnection(orgId, id);
   const action = useConnectionAction(orgId, id);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; listings: number } | null>(null);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [round, setRound] = useState(0);
 
   // The page keeps a heading while the connection loads or can't be read.
@@ -424,9 +427,14 @@ function Detail({ orgId, id }: { orgId: string; id: string }) {
           {c.error_detail || t("syncErrorBody")}
         </Alert>
       )}
-      {testResult && (
-        <Alert tone={testResult.ok && testResult.listings > 0 ? "success" : "warning"} title={testResult.ok && testResult.listings > 0 ? t("test.ok") : t("test.none")}>
-          {testResult.ok && testResult.listings > 0 ? t("test.okBody") : t("test.noneBody")}
+      {testResult?.ok === false && (
+        <Alert tone="danger" title={t("test.error")}>
+          {t(`test.reasons.${testReason(testResult.code)}`)}
+        </Alert>
+      )}
+      {testResult?.ok && (
+        <Alert tone={testResult.listings > 0 ? "success" : "warning"} title={testResult.listings > 0 ? t("test.ok") : t("test.none")}>
+          {testResult.listings > 0 ? t("test.okBody") : t("test.noneBody")}
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
@@ -438,8 +446,10 @@ function Detail({ orgId, id }: { orgId: string; id: string }) {
           onClick={() =>
             action.mutate("test", {
               onSuccess: (r) => {
-                const res = r as { status?: string; listings?: number };
-                setTestResult({ ok: res.status === "connected", listings: res.listings ?? 0 });
+                const res = r as { status?: string; listings?: number; code?: string };
+                setTestResult(
+                  res.status === "connected" ? { ok: true, listings: res.listings ?? 0 } : { ok: false, code: res.code },
+                );
               },
               onError: (e) => toast({ tone: "error", title: t("test.failed"), description: errorMessage(e) }),
             })

@@ -937,3 +937,17 @@ Meaningful implementation changes, newest last.
 - **API:** snapshot and client regenerated from backend session 62 (1007 files; additive only).
 - **Files:** `src/features/team/{api.ts,TeamPage.tsx}`, `src/app/organization/team/page.tsx`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, generated client, `src/__tests__/{team,migration}.test.tsx`.
 - **Verification:** TESTING_STATUS session 76.
+
+### 2026‑12‑12 · FE‑INV‑001 · Integration test says why a portal can't be read (session 77)
+- **Why:** backend KI‑149 (fixed in backend session 63, FBG‑176). The page used to say "no listings came back" for every outcome except listings, because a wrong key looked the same as an empty account.
+- **Details:** `testReason(code)` maps `inventory.portal_*` to a message key, `other` for anything else (an older backend sends no code). `TestResult` is `{ok: true, listings}` or `{ok: false, code}`; the detail page shows a danger alert for `ok: false` and keeps the success/empty alerts for `ok: true`, with the empty case reworded (the key was accepted).
+- **API:** schema snapshot and client regenerated from backend session 63 (1008 files; additive: optional `code` enum on `ConnectionTestResult`).
+- **Files:** `src/features/settings/{org-tools-api.ts,IntegrationsPages.tsx}`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, generated client, `src/__tests__/org-tools.test.tsx`.
+- **Verification:** TESTING_STATUS session 77.
+
+### 2026‑12‑12 · FE‑ADM‑ROLE, FE‑DEP‑001 · Console without the fallback; Docker production setup (session 78)
+- **Why:** owner decisions 2026‑12‑12: role‑less admins become super admins by a backend migration and the fallback goes (SEC‑ADM‑001, backend session 64); both apps run in Docker, deployed by the owner.
+- **Console:** `platformColumn` (`src/lib/permissions/capabilities.ts`) no longer maps a missing role to `super_admin`; `AdminShell` loses the legacy banner; `AccessDenied` leaves the console out of the list on the console refusal; `AdminsPage` comment; messages en/ar/ur (`admin.role.legacy`, `admin.legacy.*` removed; `admin.admins.withoutRoleBody` reworded).
+- **Docker:** `Dockerfile` (all `NEXT_PUBLIC_*` as build args, empty ones unset before `next build`; health check on `127.0.0.1:3000/login`), `docker-compose.prod.yml` (env file, required URLs, 127.0.0.1 port, `API_INTERNAL_URL`, `host.docker.internal`), `.env.production.example` (+ `.gitignore` exception), `next.config.ts` (Cloudinary instead of R2/Render), `vercel.json` removed, README "Docker on your server".
+- **API:** none changed.
+- **Verification:** TESTING_STATUS session 78.

@@ -4,8 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-// Security headers for every deployment (Docker/standalone as well as Vercel,
-// where vercel.json sets the same values). The nonce-based script CSP is a
+// Security headers for every deployment (production runs in Docker: owner decision
+// 2026-12-12). The nonce-based script CSP is a
 // per-request header set in src/proxy.ts (FE-FOUND-018); this static one keeps
 // framing blocked on paths the proxy skips (static files).
 const SECURITY_HEADERS = [
@@ -31,10 +31,8 @@ const nextConfig: NextConfig = {
       // Local dev media
       { protocol: "http", hostname: "localhost", port: "8000", pathname: "/media/**" },
       { protocol: "http", hostname: "127.0.0.1", port: "8000", pathname: "/media/**" },
-      // Cloudflare R2 public bucket
-      { protocol: "https", hostname: "*.r2.dev", pathname: "/**" },
-      // Render production API
-      { protocol: "https", hostname: "pakpropai-api.onrender.com", pathname: "/media/**" },
+      // Media storage (backend uses Cloudinary). Pages use <img>, so this only matters for next/image.
+      { protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" },
     ],
   },
 };

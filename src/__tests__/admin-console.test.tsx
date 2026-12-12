@@ -93,9 +93,11 @@ describe("sections and routes", () => {
     }
   });
 
-  it("an admin account with no platform role is a legacy full admin; nobody else is staff", () => {
-    expect(platformColumn(staff(null))).toBe("super_admin");
-    expect(capabilitiesFor(staff(null)).has("admin.platform_roles")).toBe(true);
+  it("an admin account with no platform role has no console access (SEC-ADM-001); nobody else is staff", () => {
+    expect(platformColumn(staff(null))).toBeNull();
+    expect(capabilitiesFor(staff(null)).has("admin.platform_roles")).toBe(false);
+    expect([...capabilitiesFor(staff(null))].filter((c) => c.startsWith("admin."))).toEqual([]);
+    // It still lands on the console, which explains what's missing.
     expect(workspacesFor(staff(null)).map((w) => w.kind)).toContain("admin");
     expect(loginDestination(staff(null), "/legacy")).toBe("/admin");
     // Moderation still needs a moderating role (backend MODERATOR_ROLES).
@@ -148,10 +150,13 @@ describe("guard", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("an admin with no platform role gets in, with a warning to get one", () => {
-    renderWithProviders(<AdminShell>content</AdminShell>, { session: staff(null) });
-    expect(screen.getByText("content")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Your account has no platform role");
+  it("an admin with no platform role is refused and told why, without a link back to the console", async () => {
+    const { container } = renderWithProviders(<AdminShell>content</AdminShell>, { session: staff(null) });
+    expect(screen.queryByText("content")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "No access to the platform console" })).toBeInTheDocument();
+    expect(screen.getByText(/Your account doesn't have one/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /console/i })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("phones: the menu opens the same sections", async () => {
@@ -222,7 +227,7 @@ describe("overview", () => {
       "/ai/kill-switches/": () => apiError(403, "permission_denied", "no"),
       "/organizations/": () => (fail ? apiError(500, "server_error", "boom") : HttpResponse.json({ count: 9, next: null, previous: null, results: [] })),
     });
-    renderWithProviders(<OverviewPage />, { session: staff(null) });
+    renderWithProviders(<OverviewPage />, { session: staff("super_admin") });
     expect(await screen.findByText("USD 1.25")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("AI stops in force")).not.toBeInTheDocument());
     const retry = await screen.findByRole("button", { name: "Try again" });

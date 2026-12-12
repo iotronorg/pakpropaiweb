@@ -91,14 +91,12 @@ export function orgColumnForRoute(session: Session, orgId: WorkspaceOrgId | null
 
 /**
  * The platform column that applies to this person, or null for anyone who isn't platform staff.
- * An admin account with **no** platform role is a legacy full admin: the backend still lets it
- * through every `platform_roles(...)` check (apps/core/permissions.py, FBG-038 follow-up), so the
- * console treats it as a super admin and says so (KI-FE-109). Endpoints that check one exact role
- * (`IsAIAdmin`, `IsOpsAdmin`, …) refuse it; screens hide what they're refused.
+ * An admin account with **no** platform role is not staff: the backend refuses it everywhere since
+ * SEC-ADM-001 (backend migration `users 0018` gave existing ones `super_admin`; KI-FE-109 fixed).
  */
 export function platformColumn(session: Session): PlatformRole | null {
   if (session.user.accountType !== "admin") return null;
-  return session.platformRole ?? "super_admin";
+  return session.platformRole ?? null;
 }
 
 export function capabilitiesFor(session: Session, ctx: CapabilityContext = {}): Set<Capability> {

@@ -5565,12 +5565,7 @@
       "compliance_admin": "Compliance admin",
       "billing_admin": "Billing admin",
       "support_admin": "Support admin",
-      "legacy": "Admin, no platform role",
       "none": "No platform role"
-    },
-    "legacy": {
-      "title": "Your account has no platform role",
-      "body": "It works as a full admin for now, but some sections refuse it and this will end. Ask a super admin to give you the role you need."
     },
     "denied": {
       "title": "This section isn't part of your role",
@@ -5753,7 +5748,7 @@
       "title": "Platform admins",
       "subtitle": "RealTron staff accounts and what each may do in the console.",
       "withoutRole": "{count, plural, =1 {1 admin account has no platform role} other {# admin accounts have no platform role}}",
-      "withoutRoleBody": "Without a role an admin account works as a full admin for now. Give each one the role they need.",
+      "withoutRoleBody": "Without a role an admin account can't use the console. Give each one the role they need.",
       "list": "Admin accounts",
       "empty": "No admin accounts.",
       "noMfa": "No two-step sign-in",
@@ -9061,7 +9056,16 @@
         "ok": "The portal answered",
         "okBody": "It returned listings with this key.",
         "none": "No listings came back",
-        "noneBody": "The key or address may be wrong, or the account has no listings yet.",
+        "noneBody": "The portal accepted the key, but this account has no listings yet.",
+        "error": "The portal couldn't be read",
+        "reasons": {
+          "auth": "The portal refused the key. Check it, save it again, then test.",
+          "not_found": "Nothing answers at the feed address. Check the address.",
+          "rejected": "The portal rejected the request. Check the key, the address and the field mapping.",
+          "unreachable": "The portal couldn't be reached. Try again in a few minutes.",
+          "bad_response": "The address answered, but not with a listing feed. Check the address.",
+          "other": "Check the key and address, then try again."
+        },
         "failed": "Couldn't run the test"
       },
       "form": {

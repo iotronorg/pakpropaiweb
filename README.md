@@ -207,9 +207,8 @@ https://api.your-domain.com   → backend: /api/v1/ (HTTP) and /ws/ (WebSockets,
 
 - **`/ws/` routed to the backend's ASGI server** on the API host. Live updates connect to
   `wss://api.your-domain.com/ws/...`. If `/ws/` isn't routed yet, build with `NEXT_PUBLIC_REALTIME=off`.
-- **Images:** listing photos load through `next/image`. Only the hosts in `next.config.ts` →
-  `images.remotePatterns` are allowed (local media, `*.r2.dev`, `pakpropai-api.onrender.com`). Add your
-  media host there if photos come from somewhere else.
+- **Images:** listing photos are plain `<img>` tags; the Content‑Security‑Policy allows any `https:` image
+  host, so Cloudinary (the backend's media storage) needs no setting here.
 - **Build values for this app:** at least `NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1` and
   `NEXT_PUBLIC_APP_URL=https://app.your-domain.com`.
 
@@ -217,39 +216,42 @@ Security headers are set by the app itself on every response: a per‑request no
 Content‑Security‑Policy (`src/proxy.ts`, `src/lib/security/csp.ts`), plus `X-Frame-Options`,
 `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (`next.config.ts`).
 
-### Option A — Docker (VPS, Render, Railway, any container host)
+### Docker on your server (owner decision 2026‑12‑12: both apps in Docker, deployed by the owner)
 
-`Dockerfile` builds a small standalone image: non‑root user, health check, port 3000.
-
-```bash
-docker build \
-  --build-arg NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1 \
-  -t realtron-frontend:$(git rev-parse --short HEAD) .
-
-docker run -d --name realtron-frontend --restart unless-stopped \
-  -p 127.0.0.1:3000:3000 realtron-frontend:<tag>
-```
-
-Or with `docker-compose.prod.yml` (it refuses to build without `NEXT_PUBLIC_API_URL`):
+`Dockerfile` builds a small standalone image: non‑root user, health check, port 3000. Every `NEXT_PUBLIC_*`
+value in the table above is a build argument. `docker-compose.prod.yml` passes them from an env file and
+binds the port to `127.0.0.1`, for a reverse proxy on the same host.
 
 ```bash
-# .env next to the compose file (not committed):
-#   NEXT_PUBLIC_API_URL=https://api.your-domain.com/api/v1
-#   IMAGE_TAG=2026-12-08
-#   FRONTEND_PORT=3000
-docker compose -f docker-compose.prod.yml up -d --build
+cp .env.production.example .env.production      # fill in; never commit it
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env.production -f docker-compose.prod.yml ps   # "healthy" after ~30 s
 ```
 
-> The `Dockerfile` passes only `NEXT_PUBLIC_API_URL` into the build. To set other `NEXT_PUBLIC_*` values
-> (`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_WA_DEMO_NUMBER`, …), add matching
-> `ARG`/`ENV` lines in the builder stage. Without them the defaults in the table above apply.
-> Run‑time values (`API_INTERNAL_URL`, `CSP_REPORT_ONLY`) go to `docker run -e …`.
+The compose file refuses to build without `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_APP_URL`. Changing a
+`NEXT_PUBLIC_*` value means `up -d --build` again; `API_INTERNAL_URL` and `CSP_REPORT_ONLY` only need
+`up -d`. To roll back, set `IMAGE_TAG` to the previous tag and `up -d` (the old image is still local).
 
-On Render or Railway, choose the Docker runtime with `./Dockerfile` and set `NEXT_PUBLIC_API_URL` as a
-**build** argument/variable.
+**One server for both apps.** The backend runs from its repo (`pakpropai/docs/runbooks/deploy.md`: `web`
+on 127.0.0.1:8000, `ws` on 127.0.0.1:8001). Set `API_INTERNAL_URL=http://host.docker.internal:8000/api/v1`
+so server‑rendered pages reach the API without leaving the host. One Caddy file then serves both hosts
+with automatic HTTPS:
 
-On a VPS, put a TLS reverse proxy in front of the container (the WebSockets go to the API host, so
-this one needs nothing special):
+```caddy
+app.your-domain.com {
+    reverse_proxy 127.0.0.1:3000
+}
+api.your-domain.com {
+    handle /ws/* {
+        reverse_proxy 127.0.0.1:8001
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
+    }
+}
+```
+
+With nginx, the API host needs the two upstreams from the backend's deploy runbook, and this app:
 
 ```nginx
 server {
@@ -268,19 +270,8 @@ server {
 server { listen 80; server_name app.your-domain.com; return 301 https://$host$request_uri; }
 ```
 
-Certificate: `sudo certbot --nginx -d app.your-domain.com`.
-
-### Option B — Vercel
-
-1. Import the repository in Vercel (framework: Next.js, build `npm run build`).
-2. Project → Settings → Environment Variables: set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL` and any
-   others from the table above, for Production (and Preview if used).
-3. Add the custom domain `app.your-domain.com`. The `*.vercel.app` address can't share cookies with your
-   API (see above).
-
-> **`vercel.json` sets `NEXT_PUBLIC_API_URL` to `https://pakpropai-api.onrender.com/api/v1`.** Change or
-> remove that `env` entry before deploying against another backend, then check in the deployed page's
-> response headers (`Content-Security-Policy` → `connect-src`) that the right API host is in it.
+Certificate: `sudo certbot --nginx -d app.your-domain.com`. Backend `.env` for this layout:
+`FRONTEND_URL=https://app.your-domain.com`, `AUTH_COOKIE_DOMAIN=.your-domain.com`.
 
 ### After every deployment
 

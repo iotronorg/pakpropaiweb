@@ -2,7 +2,7 @@
 
 Prepared in frontend session 56 (FE‑ANL‑007) for the Arabic reviewer the owner appoints. All of this text was written by Claude and **has not been read by a native speaker**. Phase 6 asks for a sign‑off before the UAE launch.
 
-**1301 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), "Enquiry threads" in session 69, "Team: agent applications" in session 76 (2026‑12‑12). The rest of the interface is tracked as KI‑FE‑013.
+**1310 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), "Enquiry threads" in session 69, "Team: agent applications" in session 76 (2026‑12‑12), "Integrations: why a test failed" in session 77 (`noneBody` reworded), "Platform admins without a role" in session 78. The rest of the interface is tracked as KI‑FE‑013.
 
 How to review: change the "Arabic" text, or write OK in the last column. Words in `{braces}` and tags like `<b>` are filled in by the app: keep them exactly. "—" in English means the English text comes from the market data. The text lives in `src/messages/ar.json` under the key shown.
 
@@ -1416,3 +1416,22 @@ Words in code rather than in the messages file (`src/lib/format/index.ts`): the 
 | `teamPage.applications.rejected` | Application from {name} rejected | تم رفض طلب {name} | |
 | `teamPage.applications.noSeat` | Your plan has no free agent seat. Upgrade in Billing, or remove an agent, then approve again. | لا يوجد مقعد وكيل متاح في خطتك. قم بالترقية من صفحة الفوترة أو أزل وكيلًا، ثم وافق مرة أخرى. | |
 | `teamPage.applications.alreadyDecided` | Someone already decided this application. The list has been refreshed. | اتخذ شخص آخر قرارًا بشأن هذا الطلب. تم تحديث القائمة. | |
+
+## Integrations: why a test failed (session 77) (8)
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `orgTools.integrations.test.noneBody` | The portal accepted the key, but this account has no listings yet. | قبلت البوابة المفتاح، لكن لا توجد عقارات في هذا الحساب بعد. | |
+| `orgTools.integrations.test.error` | The portal couldn't be read | تعذّرت قراءة البوابة | |
+| `orgTools.integrations.test.reasons.auth` | The portal refused the key. Check it, save it again, then test. | رفضت البوابة المفتاح. تحقّق منه واحفظه مرة أخرى، ثم أعد الاختبار. | |
+| `orgTools.integrations.test.reasons.not_found` | Nothing answers at the feed address. Check the address. | لا شيء يستجيب على عنوان الخلاصة. تحقّق من العنوان. | |
+| `orgTools.integrations.test.reasons.rejected` | The portal rejected the request. Check the key, the address and the field mapping. | رفضت البوابة الطلب. تحقّق من المفتاح والعنوان وربط الحقول. | |
+| `orgTools.integrations.test.reasons.unreachable` | The portal couldn't be reached. Try again in a few minutes. | تعذّر الوصول إلى البوابة. حاول مرة أخرى بعد بضع دقائق. | |
+| `orgTools.integrations.test.reasons.bad_response` | The address answered, but not with a listing feed. Check the address. | استجاب العنوان، لكن ليس بخلاصة عقارات. تحقّق من العنوان. | |
+| `orgTools.integrations.test.reasons.other` | Check the key and address, then try again. | تحقّق من المفتاح والعنوان، ثم حاول مرة أخرى. | |
+
+## Platform admins without a role (session 78) (1)
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `admin.admins.withoutRoleBody` | Without a role an admin account can't use the console. Give each one the role they need. | لا يستطيع حساب المسؤول بلا دور استخدام لوحة التحكم. امنح كل حساب الدور الذي يحتاجه. | |

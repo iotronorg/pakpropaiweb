@@ -20,6 +20,7 @@ import {
   missingForGateway,
   paymentBody,
   paymentForm,
+  testReason,
   validBaseUrl,
   type ApiKeyList,
   type ExternalPlatformConnection,
@@ -123,6 +124,11 @@ describe("helpers", () => {
     expect(validBaseUrl("https://feed.example.com/v1")).toBe(true);
     expect(validBaseUrl("http://feed.example.com")).toBe(false);
     expect(validBaseUrl("not a url")).toBe(false);
+    expect(testReason("inventory.portal_auth")).toBe("auth");
+    expect(testReason("inventory.portal_bad_response")).toBe("bad_response");
+    expect(testReason("inventory.portal_something_new")).toBe("other");
+    expect(testReason("billing.forbidden")).toBe("other");
+    expect(testReason(undefined)).toBe("other");
     expect(connectionBody({ ...emptyConnection, api_key: " k " })).toEqual({
       platform: "zameen",
       base_url: "",
@@ -368,6 +374,7 @@ describe("SCR-ORG-108 Integrations", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Test" }));
     expect(await screen.findByText("No listings came back")).toBeInTheDocument();
+    expect(screen.getByText("The portal accepted the key, but this account has no listings yet.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Sync started.")).toBeInTheDocument();
     expect(synced).toBe(true);
@@ -377,6 +384,43 @@ describe("SCR-ORG-108 Integrations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Connection saved.")).toBeInTheDocument();
     expect(patches).toEqual([{ platform: "zameen", base_url: "", sync_direction: "bidirectional", conflict_resolution: "manual", is_active: true }]);
+  });
+
+  it("a failed test says why (KI-149), and replaces an earlier result", async () => {
+    let answer: Record<string, unknown> = { status: "error", code: "inventory.portal_auth", detail: "The platform refused the key." };
+    server.use(
+      http.get(apiUrl("/inventory/connections/c1/"), () => HttpResponse.json(connection())),
+      http.get(apiUrl("/inventory/connections/c1/logs/"), () => HttpResponse.json([])),
+      http.post(apiUrl("/inventory/connections/c1/test/"), () => HttpResponse.json(answer)),
+    );
+    const { container } = render(<IntegrationDetailPage orgId={TEST_ORG_ID} id="c1" />);
+    expect(await screen.findByRole("heading", { level: 1, name: /Zameen/ })).toBeInTheDocument();
+    const runTest = async (body: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Test" }));
+      expect(await screen.findByText(body)).toBeInTheDocument();
+    };
+
+    await runTest("The portal refused the key. Check it, save it again, then test.");
+    expect(screen.getByText("The portal couldn't be read")).toBeInTheDocument();
+    expect(screen.queryByText("No listings came back")).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+
+    for (const [code, body] of [
+      ["inventory.portal_not_found", "Nothing answers at the feed address. Check the address."],
+      ["inventory.portal_rejected", "The portal rejected the request. Check the key, the address and the field mapping."],
+      ["inventory.portal_unreachable", "The portal couldn't be reached. Try again in a few minutes."],
+      ["inventory.portal_bad_response", "The address answered, but not with a listing feed. Check the address."],
+    ]) {
+      answer = { status: "error", code, detail: "x" };
+      await runTest(body);
+    }
+    // An older backend answers `error` without a code.
+    answer = { status: "error", detail: "The platform could not be reached." };
+    await runTest("Check the key and address, then try again.");
+
+    answer = { status: "connected", detail: "Got 1 listing(s)", listings: 1 };
+    await runTest("It returned listings with this key.");
+    expect(screen.queryByText("The portal couldn't be read")).not.toBeInTheDocument();
   });
 
   it("other roles see why, and nothing is requested", async () => {

@@ -1837,3 +1837,25 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 75 and 76 (owner commits, together with backend sessions 61–62).
 
 **Next session starts with:** no engineering task is free of owner inputs (M3 inputs; Arabic/Urdu reviewer).
+
+## Session 77 — 2026‑12‑12 — FE‑INV‑001 (backend KI‑149 / FBG‑176 adopted; master session 9)
+
+- **Objective:** adopt backend session 63: the integration test says why a portal can't be read.
+- **Starting state:** clean; the owner had committed sessions 75–76 (`cc536d8` "frontend session 72").
+- **Completed:** FE‑INV‑001 (see IMPLEMENTATION_LOG). **Closed:** FBG‑176.
+- **Tests:** TESTING_STATUS session 77.
+- **Decisions:** master MAD‑011 (routine).
+- **Problems:** Arabic/Urdu texts unreviewed (8 added to ARABIC_COPY_REVIEW). Not checked against a real partner. No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 77 (owner commits, together with backend session 63).
+
+**Next session starts with:** no engineering task is free of owner inputs (M3 inputs; partner keys for a live portal check; Arabic/Urdu reviewer).
+
+## Session 78 — 2026‑12‑12 — FE‑ADM‑ROLE (KI‑FE‑109), FE‑DEP‑001 (master session 10)
+
+- **Objective:** the owner's answers (2026‑12‑12): no role‑less admin fallback (backend session 64 migrates them to super admin); both apps in Docker, deployed by the owner.
+- **Completed:** FE‑ADM‑ROLE, FE‑DEP‑001 (see IMPLEMENTATION_LOG). **Fixed:** KI‑FE‑109, KI‑FE‑127; **found and fixed:** KI‑FE‑178 (the image's health check could never pass).
+- **Tests:** TESTING_STATUS session 78.
+- **Decisions:** master MAD‑012, MAD‑013 (owner).
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 77–78 (owner commits, together with backend sessions 63–64). No container or server left running.
+
+**Next session starts with:** no engineering task is free of owner inputs: the owner's server and domains (then FE‑QA‑005 on it), Cloudinary backups key, provider credentials, Arabic/Urdu reviewer.

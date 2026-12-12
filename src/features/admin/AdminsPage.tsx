@@ -4,7 +4,7 @@
  * SCR-ADM-005 Platform admins (FE-ADMIN-002, `admin.platform_roles`): every admin account with its
  * platform role, what each role may do, and — for super admins — granting, changing or removing a role
  * (never your own; the person is signed out when an existing role changes). Admin accounts without a
- * role are full admins until given one (KI-FE-109): they are listed first with a warning.
+ * role can't use the console until given one (SEC-ADM-001): they are listed first with a warning.
  */
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
