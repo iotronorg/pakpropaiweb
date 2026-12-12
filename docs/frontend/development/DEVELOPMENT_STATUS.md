@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑12 · end of session 78 · branch `development` @ `cc536d8` ("frontend session 72" = session 76) — the owner has committed **everything up to session 76**. Uncommitted: sessions 77 (FE‑INV‑001) and 78 (FE‑ADM‑ROLE, FE‑DEP‑001). Backend `pakpropai` @ `301e141` (up to session 62) + uncommitted sessions 63–64.
+Last updated: 2026‑12‑12 · end of session 78 · branch `development` @ `9c9d0a2` ("frontend session 73" = sessions 77–78) — the owner has committed **everything up to session 78**; tree clean (checked 2026‑12‑12, master session 11). Backend session 65 (ADR‑109, WhatsApp re‑delivery guard) changes no API, schema or event: nothing to adopt here. Backend `pakpropai` @ `301e141` (up to session 62) + uncommitted sessions 63–64.
 
 ## Snapshot
 
