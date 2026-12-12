@@ -27,10 +27,10 @@ export function notificationHref(n: NotificationTarget, currentOrgId: string, me
 /**
  * A few alerts carry a whole workspace address instead of a workspace-relative one: `ai.budget_alert` sends
  * `/w/{org}/ai` (FBG-131, FE-ANL-004); `report.ready` and `report.failed` send `/w/{org}/reports` (backend
- * session 51, FBG-142; FE-FOUND-025). It opens only in an organization the person belongs to. `undefined` = not
+ * session 51, FBG-142; FE-FOUND-025); `billing.payment_failed` sends `/w/{org}/billing` (backend s60, KI-150). It opens only in an organization the person belongs to. `undefined` = not
  * such an address.
  */
-const WORKSPACE_PAGES = /^\/w\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(ai|reports)\/?$/i;
+const WORKSPACE_PAGES = /^\/w\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(ai|billing|reports)\/?$/i;
 function workspacePage(path: string, memberOrgIds: readonly string[]): string | null | undefined {
   const m = WORKSPACE_PAGES.exec(path);
   if (!m) return undefined;

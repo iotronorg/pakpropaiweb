@@ -373,12 +373,11 @@ describe("Features", () => {
 /* ── Hub ────────────────────────────────────────────────────────────────── */
 
 describe("Settings hub (FE-ORG-002)", () => {
-  it("owner: profile, branding and features open in /w; the rest stays on the old page", async () => {
+  it("owner: profile, branding and features open in /w", async () => {
     const { container } = renderWithProviders(<SettingsPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
     expect(screen.getByRole("link", { name: /Organization profile/ })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/profile`);
     expect(screen.getByRole("link", { name: /Branding/ })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/branding`);
     expect(screen.getByRole("link", { name: /^Features/ })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/features`);
-    expect(screen.getByRole("link", { name: /Plan, payments, team and notifications/ })).toHaveAttribute("href", "/organization/settings");
     expect(await axe(container)).toHaveNoViolations();
   });
 });

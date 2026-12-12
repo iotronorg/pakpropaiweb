@@ -9,6 +9,10 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-11 — Frontend session 74: FE‑LEG‑002, FE‑NOT‑ORG
+
+- Gap analysis v1.50: FBG‑174 (notifications per organization) added and closed (backend session 60). API map and screen inventory: SCR‑ORG‑004 is per workspace. KI‑FE‑061 fixed, KI‑FE‑052 narrowed.
+
 ## 2026-12-11 — Frontend session 69: FE‑WA‑004, FE‑WA‑005
 
 - Screen inventory: SCR‑ORG‑022 (enquiry thread) built in full; SCR‑ORG‑024 checked live. KI‑FE‑058 and KI‑FE‑176 fixed.

@@ -314,17 +314,17 @@ describe("Settings hub", () => {
   const renderHub = (session: ReturnType<typeof as>) =>
     renderWithProviders(<SettingsPage orgId={TEST_ORG_ID} />, { session, orgId: TEST_ORG_ID });
 
-  it("owner (organization account): WhatsApp in /w, the rest on the old page", async () => {
+  it("owner: every area opens in /w, none on an old page (FE-LEG-002)", async () => {
     const { container } = renderHub(as("owner"));
     expect(screen.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/whatsapp`);
-    expect(screen.getByRole("link", { name: /Plan, payments/ })).toHaveAttribute("href", "/organization/settings");
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("href")).toMatch(new RegExp(`^/w/${TEST_ORG_ID}/`));
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("client-account owner: no legacy page, marked Soon", () => {
+  it("client-account owner: the same areas; nothing old or promised for later", () => {
     renderHub(as("owner", "client"));
-    expect(screen.queryByRole("link", { name: /Plan, payments/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Soon")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Organization profile/ })).toBeInTheDocument();
+    expect(screen.queryByText(/^(Soon|Old version)$/)).not.toBeInTheDocument();
   });
 
   it("agents can't open settings", () => {

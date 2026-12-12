@@ -54,7 +54,8 @@ export const notificationsDevicesDestroy = (
     }
   /**
  * POST /notifications/mark-read/ — mark notifications as read.
- * Body: { "ids": ["uuid1", "uuid2"] } or {} to mark all as read.
+ * Body: { "ids": ["uuid1", "uuid2"] } or {} to mark all as read; with "organization", all that
+ * GET lists for it (UG-022).
  */
 export const notificationsMarkReadCreate = (
     markReadRequestRequest?: BodyType<MarkReadRequestRequest>,

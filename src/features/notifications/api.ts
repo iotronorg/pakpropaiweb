@@ -4,14 +4,14 @@
  * FE-CRM-007 notifications in /w (SCR-ORG-000 bell, SCR-ORG-004 page) against pakpropai@b25ddb2
  * `apps/notifications/views.py`:
  *
- *   GET  notifications/?limit=&offset=&unread=true   {count, unread_count, results: [{id, title, message,
+ *   GET  notifications/?limit=&offset=&unread=true&organization=   {count, unread_count, results: [{id, title, message,
  *                                                     channel, status, is_read, created_at, sent_at,
  *                                                     event, path, entity, organization_id}]}
  *                                                     newest first; limit ≤ 200 (default 50)
- *   POST notifications/mark-read/ {ids?: string[]}   {marked_read}; no ids = mark all read
+ *   POST notifications/mark-read/ {ids?, organization?}   {marked_read}; no ids = mark all (listed) read
  *
- * Per user: the list has no organization filter, so every workspace shows all of a person's
- * notifications; rows from another organization are labelled with it (FBG-007 `organization_id`).
+ * In a workspace `organization` (UG-022, backend session 60) leaves out the person's other workspaces; rows of no
+ * organization, or of one the person isn't in, show in every workspace. The console asks for everything.
  * `path` → a /w link via `links.ts`. `status`/`channel` are the WhatsApp copy's delivery state,
  * not the in-app one: not shown.
  */
@@ -43,31 +43,31 @@ const POLL = 30_000;
 /** User-level (not org-scoped); sign-out clears the whole cache. */
 export const notificationKeys = {
   all: ["me", "notifications"] as const,
-  list: (unreadOnly: boolean) => ["me", "notifications", "list", unreadOnly ? "unread" : "all"] as const,
-  bell: () => ["me", "notifications", "bell"] as const,
+  list: (unreadOnly: boolean, orgId?: string) => ["me", "notifications", "list", unreadOnly ? "unread" : "all", orgId ?? "*"] as const,
+  bell: (orgId?: string) => ["me", "notifications", "bell", orgId ?? "*"] as const,
 };
 
-const fetchPage = (limit: number, offset: number, unreadOnly: boolean, signal?: AbortSignal) =>
+const fetchPage = (limit: number, offset: number, unreadOnly: boolean, orgId?: string, signal?: AbortSignal) =>
   api
-    .get<ListBody>("/notifications/", { params: { limit, offset, ...(unreadOnly ? { unread: "true" } : {}) }, signal })
+    .get<ListBody>("/notifications/", { params: { limit, offset, ...(unreadOnly ? { unread: "true" } : {}), ...(orgId ? { organization: orgId } : {}) }, signal })
     .then((r) => r.data);
 
 /** Newest few + the unread count, for the header bell. Polls. */
-export function useBell() {
+export function useBell(orgId?: string) {
   return useQuery({
-    queryKey: notificationKeys.bell(),
-    queryFn: ({ signal }) => fetchPage(BELL_SIZE, 0, false, signal),
+    queryKey: notificationKeys.bell(orgId),
+    queryFn: ({ signal }) => fetchPage(BELL_SIZE, 0, false, orgId, signal),
     refetchInterval: POLL,
     refetchIntervalInBackground: false,
   });
 }
 
-export function useNotificationList(unreadOnly: boolean) {
+export function useNotificationList(unreadOnly: boolean, orgId?: string) {
   return useInfiniteQuery({
-    queryKey: notificationKeys.list(unreadOnly),
+    queryKey: notificationKeys.list(unreadOnly, orgId),
     initialPageParam: 0,
     queryFn: async ({ pageParam, signal }) => {
-      const body = await fetchPage(PAGE_SIZE, pageParam, unreadOnly, signal);
+      const body = await fetchPage(PAGE_SIZE, pageParam, unreadOnly, orgId, signal);
       return { ...adaptLimitOffset(body, PAGE_SIZE, pageParam), unread: body.unread_count };
     },
     getNextPageParam: (last) => (last.hasMore ? (last.nextOffset ?? undefined) : undefined),
@@ -75,19 +75,19 @@ export function useNotificationList(unreadOnly: boolean) {
   });
 }
 
-/** Mark some (ids) or all (no ids) read; patches cached rows at once, then refetches. */
-export function useMarkRead() {
+/** Mark some (ids) or all this workspace lists (no ids) read; patches its cached rows at once, then refetches. */
+export function useMarkRead(orgId?: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (ids?: string[]) => api.post<{ marked_read: number }>("/notifications/mark-read/", ids ? { ids } : {}).then((r) => r.data),
+    mutationFn: (ids?: string[]) => api.post<{ marked_read: number }>("/notifications/mark-read/", ids ? { ids } : orgId ? { organization: orgId } : {}).then((r) => r.data),
     onMutate: async (ids) => {
       await qc.cancelQueries({ queryKey: notificationKeys.all });
       const hit = (n: Notification) => !ids || ids.includes(n.id);
-      qc.setQueriesData<ListBody>({ queryKey: notificationKeys.bell() }, (b) =>
+      qc.setQueriesData<ListBody>({ queryKey: notificationKeys.bell(orgId) }, (b) =>
         b ? { ...b, unread_count: ids ? Math.max(0, b.unread_count - b.results.filter((n) => !n.is_read && hit(n)).length) : 0, results: b.results.map((n) => (hit(n) ? { ...n, is_read: true } : n)) } : b,
       );
       for (const unreadOnly of [false, true]) {
-        qc.setQueryData<{ pages: Array<{ items: Notification[] }>; pageParams: unknown[] }>(notificationKeys.list(unreadOnly), (d) =>
+        qc.setQueryData<{ pages: Array<{ items: Notification[] }>; pageParams: unknown[] }>(notificationKeys.list(unreadOnly, orgId), (d) =>
           d ? { ...d, pages: d.pages.map((p) => ({ ...p, items: p.items.map((n) => (hit(n) ? { ...n, is_read: true } : n)) })) } : d,
         );
       }

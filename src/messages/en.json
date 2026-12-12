@@ -3260,12 +3260,6 @@
       "title": "WhatsApp",
       "body": "Your business number, connection to Meta, AI replies, business profile and going live."
     },
-    "organization": {
-      "title": "Plan, payments, team and notifications",
-      "body": "Your plan and usage, payment gateway, team members, notifications and password."
-    },
-    "oldVersion": "Old version",
-    "soon": "Soon",
     "back": "Settings",
     "profile": {
       "title": "Organization profile",

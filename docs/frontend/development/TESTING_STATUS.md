@@ -1402,3 +1402,13 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Playwright (new routes) | `E2E_SERVER=start npx playwright test tests/a11y/routes.spec.ts tests/security/csp.spec.ts -g "settings/(api-keys\|integrations\|compliance\|payments)"` | First run 67 passed, **3 failed** (integration detail without `h1` when data fails — a real defect, fixed); after the fix ✔ **70/70** | axe, failing data, skip link, CSP × desktop / 375 / RTL |
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.0 min) | Seven new routes in the a11y and CSP sweeps |
 | Not run | live portal feeds, live erasure, backend role suite | — | No partner keys; erasure tested against fakes |
+
+## Session 74 — 2026‑12‑11 — FE‑LEG‑002, FE‑NOT‑ORG; backend session 60 adopted (master session 6)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (1004 files) | Snapshot from backend session 60 (`spectacular --validate --fail-on-warn`) |
+| Unit | `npx jest` | ✔ **1264/1264** (107 suites) | `migration` (+settings redirect), `notifications` (+workspace switch, +Billing link; mark‑all names the workspace), settings hub |
+| Build | `npm run build` | ✔ | |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.1 min) | Run alone, after the backend suite |
+| Not run | backend role suite (`E2E_ROLES=1`); live check of the filter against a running backend | — | Contract covered by backend tests and the generated schema |

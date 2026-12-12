@@ -1803,3 +1803,14 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: session 73 (owner commits, together with backend session 59).
 
 **Next session starts with:** FE‑LEG‑002 — retire the legacy `/organization/settings` page once each of its cards is confirmed to have a `/w` or `/account` home (likely: billing, profile/AI language/units, branding, features, WhatsApp, team, notifications, security, deal payments; still to check: dashboard language, AI usage/token budget); then UG‑022 (notifications per organization, backend + frontend).
+
+## Session 74 — 2026‑12‑11 — FE‑LEG‑002, FE‑NOT‑ORG; backend session 60 adopted (master session 6)
+
+- **Objective:** retire legacy `/organization/settings` (UG‑010); notifications per organization (UG‑022).
+- **Starting state:** `development` @ `856daae` ("frontend session 70" = session 73), clean. Backend `7914eb9` ("session 108" = session 59), clean.
+- **Completed:** FE‑LEG‑002, FE‑NOT‑ORG (see IMPLEMENTATION_LOG). **Fixed:** KI‑FE‑061; KI‑FE‑052 narrowed. **Closed:** FBG‑174 (backend s60).
+- **Tests:** TESTING_STATUS session 74. **Decisions:** none needing an ADR (backend ADR‑104 holds the contract).
+- **Problems:** `package.json` `name` was changed to `realtron` during the session by someone else; left as is. No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 74 (owner commits, together with backend session 60).
+
+**Next session starts with:** KI‑FE‑096 (sockets after signing in again: open a chat, let the session end, sign in, check that live updates resume).

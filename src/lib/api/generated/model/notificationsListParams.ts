@@ -5,5 +5,7 @@
 export type NotificationsListParams = {
   limit?: number;
   offset?: number;
+  /** Leave out notifications of the caller's other organizations (the counts follow). Those of no organization, or of one the caller is not a member of, are always listed. */
+  organization?: string;
   unread?: boolean;
 };

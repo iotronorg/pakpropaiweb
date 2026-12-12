@@ -194,8 +194,8 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=` → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at, event, path, entity {type, id}, organization_id}]}` | **Integrated with links** (FE‑CRM‑007: s7 bell polls `limit=6` every 30 s, page `limit=30` + offset; s9 `path` → `/w` route by known shape, in the row's organization — FE‑ADR‑028; per person, no org filter) | Realtime `notification.created` (FBG‑006) not yet used |
-| Mark read | SCR‑ORG‑004, bell | `notifications/mark-read/` | POST | `{ids:[…]}` or `{}` = all unread → `{marked_read}` | **Integrated** (FE‑CRM‑007, s7) | — |
+| List | SCR‑ORG‑004, bell | `notifications/` | GET | `?unread=true&limit=&offset=&organization=` (s74: leaves out the person's other workspaces, counts included) → `{count, unread_count, results:[{id, channel, title, message, status, is_read, created_at, sent_at, event, path, entity {type, id}, organization_id}]}` | **Integrated with links** (FE‑CRM‑007: s7 bell polls `limit=6` every 30 s, page `limit=30` + offset; s9 `path` → `/w` route by known shape, in the row's organization — FE‑ADR‑028; per person, no org filter) | Realtime `notification.created` (FBG‑006) not yet used |
+| Mark read | SCR‑ORG‑004, bell | `notifications/mark-read/` | POST | `{ids:[…]}`, `{organization}` = all that workspace lists (s74), or `{}` = all unread → `{marked_read}` | **Integrated** (FE‑CRM‑007, s7) | — |
 | Push devices | SCR‑ACC‑007 | `notifications/devices/` | GET/POST/DELETE | FCM token, platform `web` | Ready (needs Firebase) | — |
 | Event types emitted today | — | `enquiry.new`, `lead_task.due`, `billing_payment_failed`, `ops.alert` (+ saved search alerts, viewing notices via `notify_user` with `path`) | — | — | **Backend ready (s46)**: FE to adopt | FBG‑007: emit `lead.assigned`, `handoff.requested`, `viewing.booked/changed`, `listing.moderated`, `invite.received`, `ai_task.completed` |
 

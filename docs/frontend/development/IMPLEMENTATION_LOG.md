@@ -914,3 +914,10 @@ Meaningful implementation changes, newest last.
 - **API:** backend session 59 schema; snapshot and client regenerated (1003 files): new `ConnectionTestResult`, `ConnectionSyncQueued`, `WebhookDeliveryRecord`, `ConflictResolveRequest`; `inventoryConnectionsLogsRetrieve` became `inventoryConnectionsLogsList` (only the legacy page used the hand‑written call, unaffected).
 - **Found by the a11y sweep:** the integration detail lost its `h1` while loading or failing; fixed (placeholder heading).
 - **Verification:** TESTING_STATUS session 73.
+
+### 2026‑12‑11 · FE‑LEG‑002, FE‑NOT‑ORG · Legacy settings retired; notifications per organization (session 74)
+- **Why:** master gaps UG‑010 and UG‑022: the last legacy page linked from `/w`, and one inbox shown in every workspace.
+- **Details:** see DEVELOPMENT_TASKS. `useBell`, `useNotificationList` and `useMarkRead` take the workspace's organization id; without one (console) they ask for everything.
+- **API:** backend session 60 schema (`organization` on the list and on mark‑read; notification rows fully described); snapshot and client regenerated (1004 files).
+- **Files:** `src/app/organization/settings/page.tsx`, `src/features/settings/SettingsPage.tsx`, `src/features/notifications/{api.ts,NotificationsPage.tsx,NotificationBell.tsx,links.ts}`, `src/messages/{en,ar,ur}.json` (three unused texts removed), `openapi/openapi.yaml`, generated client, 4 test files.
+- **Verification:** TESTING_STATUS session 74.

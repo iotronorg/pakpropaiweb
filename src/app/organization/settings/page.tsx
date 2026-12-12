@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useSession } from "@/lib/session/use-session";
 import { primaryOrgId } from "@/lib/session/workspaces";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -140,7 +141,7 @@ function OrgTokenBudgetPanel() {
   );
 }
 
-export default function OrgSettingsPage() {
+function OrgSettingsPage() {
   const qc = useQueryClient();
   const [showPricing, setShowPricing] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -666,5 +667,14 @@ export default function OrgSettingsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** FE-LEG-002: every card has a /w or /account home; members go to the workspace's settings. */
+export default function LegacyOrgSettingsPage() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/settings`}>
+      <OrgSettingsPage />
+    </LegacyRedirect>
   );
 }

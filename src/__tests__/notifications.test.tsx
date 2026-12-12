@@ -81,7 +81,7 @@ describe("Notifications page", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
     expect(await screen.findByText("All notifications marked as read")).toBeInTheDocument();
-    expect(calls.filter((c) => c.path === "mark").at(-1)?.body).toEqual({});
+    expect(calls.filter((c) => c.path === "mark").at(-1)?.body).toEqual({ organization: TEST_ORG_ID });
     await waitFor(() => expect(screen.getByRole("button", { name: "Mark all as read" })).toBeDisabled());
     expect(screen.queryByRole("button", { name: /^Mark ".*" as read$/ })).not.toBeInTheDocument();
   });
@@ -93,6 +93,8 @@ describe("Notifications page", () => {
     expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
     expect(calls.some((c) => c.query?.includes("unread=true"))).toBe(true);
+    // UG-022: every request names the workspace.
+    expect(calls.every((c) => c.query?.includes(`organization=${TEST_ORG_ID}`))).toBe(true);
   });
 
   it("loads older notifications page by page (limit/offset)", async () => {
@@ -111,6 +113,24 @@ describe("Notifications page", () => {
     mockApi([]);
     render(<NotificationsPage orgId={TEST_ORG_ID} />);
     expect(await screen.findByText("No notifications yet")).toBeInTheDocument();
+  });
+
+  it("switching workspace never shows the other one's notifications (UG-022)", async () => {
+    const asked: Array<string | null> = [];
+    server.use(
+      http.get(apiUrl("/notifications/"), ({ request }) => {
+        const org = new URL(request.url).searchParams.get("organization");
+        asked.push(org);
+        const results = [n(org!, "2026-12-02T09:00:00Z", false, { title: org === TEST_ORG_ID ? "In Alpha" : "In Beta" })];
+        return HttpResponse.json({ count: 1, unread_count: 1, results });
+      }),
+    );
+    const view = render(<NotificationsPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText("In Alpha")).toBeInTheDocument();
+    view.rerender(<ToastProvider><NotificationsPage orgId={OTHER_ORG} /></ToastProvider>);
+    expect(await screen.findByText("In Beta")).toBeInTheDocument();
+    expect(screen.queryByText("In Alpha")).not.toBeInTheDocument();
+    expect(new Set(asked)).toEqual(new Set([TEST_ORG_ID, OTHER_ORG]));
   });
 });
 
@@ -136,6 +156,9 @@ describe("notificationHref (FBG-007 path → /w)", () => {
     expect(href(`/w/${TEST_ORG_ID}/reports/`)).toBe(`/w/${TEST_ORG_ID}/reports`);
     expect(href("/w/99999999-9999-4999-8999-999999999999/reports")).toBeNull();
     expect(href(`/w/${TEST_ORG_ID}/reports/../settings`)).toBeNull();
+  });
+  it("opens Billing for a failed payment (backend s60)", () => {
+    expect(href(`/w/${TEST_ORG_ID}/billing`, TEST_ORG_ID)).toBe(`/w/${TEST_ORG_ID}/billing`);
   });
   it("never follows paths without a /w screen or of unknown shape", () => {
     for (const p of [null, "", "/saved-searches/1", "/moderation", "https://evil.example/leads/1", "//evil.example", "/leads/../admin", "/leads/a%2Fb", "/leads/1?x=1"])
@@ -190,6 +213,6 @@ describe("Notification bell", () => {
     expect(within(pop).getByRole("link", { name: "See all notifications" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/notifications`);
     fireEvent.click(within(pop).getByRole("button", { name: "Mark all as read" }));
     expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
-    expect(calls.find((c) => c.path === "mark")?.body).toEqual({});
+    expect(calls.find((c) => c.path === "mark")?.body).toEqual({ organization: TEST_ORG_ID });
   });
 });

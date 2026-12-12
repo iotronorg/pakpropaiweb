@@ -63,17 +63,20 @@ export function useConsoleLinks(): LinkFor {
 const TABS = ["all", "unread"] as const;
 
 export function NotificationsPage({ orgId }: { orgId: string }) {
-  return <NotificationCenter linkFor={useWorkspaceLinks(orgId)} />;
+  return <NotificationCenter linkFor={useWorkspaceLinks(orgId)} orgId={orgId} />;
 }
 
-/** `console`: the platform console's wording (what admins are sent differs from a workspace's). */
-export function NotificationCenter({ linkFor, variant = "workspace" }: { linkFor: LinkFor; variant?: "workspace" | "console" }) {
+/**
+ * `console`: the platform console's wording (what admins are sent differs from a workspace's). `orgId`: the workspace
+ * shown — without it, everything the person was sent.
+ */
+export function NotificationCenter({ linkFor, orgId, variant = "workspace" }: { linkFor: LinkFor; orgId?: string; variant?: "workspace" | "console" }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("notificationCenter");
   const [tab, setTab] = useTabParam(TABS);
-  const all = useNotificationList(false);
+  const all = useNotificationList(false, orgId);
   const unread = all.data?.pages[0]?.unread ?? 0;
-  const markRead = useMarkRead();
+  const markRead = useMarkRead(orgId);
   const toast = useToast();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
@@ -104,21 +107,21 @@ export function NotificationCenter({ linkFor, variant = "workspace" }: { linkFor
           <TabsTrigger value="unread">{unread > 0 ? t("tabs.unreadCount", { count: unread }) : t("tabs.unread")}</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
-          <List linkFor={linkFor} variant={variant} unreadOnly={false} />
+          <List linkFor={linkFor} orgId={orgId} variant={variant} unreadOnly={false} />
         </TabsContent>
         <TabsContent value="unread">
-          <List linkFor={linkFor} variant={variant} unreadOnly />
+          <List linkFor={linkFor} orgId={orgId} variant={variant} unreadOnly />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function List({ linkFor, variant, unreadOnly }: { linkFor: LinkFor; variant: "workspace" | "console"; unreadOnly: boolean }) {
+function List({ linkFor, orgId, variant, unreadOnly }: { linkFor: LinkFor; orgId?: string; variant: "workspace" | "console"; unreadOnly: boolean }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
-  const q = useNotificationList(unreadOnly);
+  const q = useNotificationList(unreadOnly, orgId);
   if (q.isPending) return <SkeletonRows rows={6} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const rows = q.data.pages.flatMap((p) => p.items);
@@ -142,7 +145,7 @@ function List({ linkFor, variant, unreadOnly }: { linkFor: LinkFor; variant: "wo
           <Card>
             <ul className="divide-y divide-default">
               {g.rows.map((n) => (
-                <NotificationRow key={n.id} n={n} link={linkFor(n)} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
+                <NotificationRow key={n.id} n={n} orgId={orgId} link={linkFor(n)} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
               ))}
             </ul>
           </Card>
@@ -161,6 +164,7 @@ function List({ linkFor, variant, unreadOnly }: { linkFor: LinkFor; variant: "wo
 
 export function NotificationRow({
   n,
+  orgId,
   link,
   time,
   full,
@@ -168,6 +172,8 @@ export function NotificationRow({
   onOpen,
 }: {
   n: Notification;
+  /** The workspace whose cached lists a "mark read" updates. */
+  orgId?: string;
   link: NotificationLink;
   time: string;
   full: string;
@@ -176,7 +182,7 @@ export function NotificationRow({
   onOpen?: () => void;
 }) {
   const t = useTranslations("notificationCenter");
-  const markRead = useMarkRead();
+  const markRead = useMarkRead(orgId);
   const { href, place: otherOrg } = link;
   // Platform alerts are written in English: a translated heading by event, their own words as the detail.
   // Rows written before backend s50 may still have no title.

@@ -541,6 +541,7 @@ export * from './narrativeSentence';
 export * from './narrativeUnknown';
 export * from './nearby';
 export * from './nearbyItem';
+export * from './notificationEntity';
 export * from './notificationInbox';
 export * from './notificationItem';
 export * from './notificationPreference';

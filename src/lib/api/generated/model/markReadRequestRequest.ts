@@ -5,4 +5,6 @@
 export interface MarkReadRequestRequest {
   /** Leave out to mark everything read */
   ids?: string[];
+  /** Only what the list shows for this organization */
+  organization?: string;
 }

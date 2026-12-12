@@ -9097,6 +9097,14 @@ paths:
         schema:
           type: integer
       - in: query
+        name: organization
+        schema:
+          type: string
+          format: uuid
+        description: Leave out notifications of the caller's other organizations (the
+          counts follow). Those of no organization, or of one the caller is not a
+          member of, are always listed.
+      - in: query
         name: unread
         schema:
           type: boolean
@@ -9154,7 +9162,8 @@ paths:
       operationId: notifications_mark_read_create
       description: |-
         POST /notifications/mark-read/ — mark notifications as read.
-        Body: { "ids": ["uuid1", "uuid2"] } or {} to mark all as read.
+        Body: { "ids": ["uuid1", "uuid2"] } or {} to mark all as read; with "organization", all that
+        GET lists for it (UG-022).
       tags:
       - notifications
       requestBody:
@@ -22301,6 +22310,10 @@ components:
             type: string
             format: uuid
           description: Leave out to mark everything read
+        organization:
+          type: string
+          format: uuid
+          description: Only what the list shows for this organization
     MarkReadResult:
       type: object
       properties:
@@ -23266,6 +23279,16 @@ components:
       - about_km
       - kind
       - name
+    NotificationEntity:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+      required:
+      - id
+      - type
     NotificationInbox:
       type: object
       properties:
@@ -23305,12 +23328,33 @@ components:
           - string
           - 'null'
           format: date-time
+        event:
+          type:
+          - string
+          - 'null'
+        path:
+          type:
+          - string
+          - 'null'
+        entity:
+          oneOf:
+          - $ref: '#/components/schemas/NotificationEntity'
+          - type: 'null'
+        organization_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
       required:
       - channel
       - created_at
+      - entity
+      - event
       - id
       - is_read
       - message
+      - organization_id
+      - path
       - sent_at
       - status
       - title

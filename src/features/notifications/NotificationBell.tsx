@@ -18,20 +18,20 @@ import { NotificationRow, useConsoleLinks, useWorkspaceLinks, type LinkFor } fro
 import { useBell, useMarkRead } from "./api";
 
 export function NotificationBell({ orgId }: { orgId: string }) {
-  return <BellView linkFor={useWorkspaceLinks(orgId)} allHref={`/w/${orgId}/notifications`} />;
+  return <BellView orgId={orgId} linkFor={useWorkspaceLinks(orgId)} allHref={`/w/${orgId}/notifications`} />;
 }
 
 export function ConsoleNotificationBell() {
   return <BellView linkFor={useConsoleLinks()} allHref="/admin/notifications" />;
 }
 
-function BellView({ linkFor, allHref }: { linkFor: LinkFor; allHref: string }) {
+function BellView({ orgId, linkFor, allHref }: { orgId?: string; linkFor: LinkFor; allHref: string }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const [open, setOpen] = useState(false);
-  const bell = useBell();
-  const markRead = useMarkRead();
+  const bell = useBell(orgId);
+  const markRead = useMarkRead(orgId);
   const unread = bell.data?.unread_count ?? 0;
   const rows = bell.data?.results ?? [];
   const badge = unread > 99 ? "99+" : formatNumber(unread, { locale });
@@ -70,6 +70,7 @@ function BellView({ linkFor, allHref }: { linkFor: LinkFor; allHref: string }) {
               <NotificationRow
                 key={n.id}
                 n={n}
+                orgId={orgId}
                 link={linkFor(n)}
                 compact
                 onOpen={() => setOpen(false)}
