@@ -9,6 +9,14 @@ Records every change to the frontend specification set in `docs/frontend/`, and 
 
 ---
 
+## 2026-12-12 — Frontend session 76: FE‑ORG‑APP
+
+- Gap analysis v1.51: FBG‑175 added and closed (backend session 62). Screen inventory SCR‑ORG‑090: Applications tab. API map: agent applications Integrated. Role matrix: `team.manage` covers applications. KI‑FE‑085 fixed. Arabic copy review: 22 texts.
+
+## 2026-12-12 — Frontend session 75: FE‑WS‑096
+
+- Trackers: FE‑WS‑096 added and Completed; KI‑FE‑096 fixed (re‑described: expired cookie on reconnect); FE‑ADR‑074. No backend gaps added; no API change.
+
 ## 2026-12-11 — Frontend session 74: FE‑LEG‑002, FE‑NOT‑ORG
 
 - Gap analysis v1.50: FBG‑174 (notifications per organization) added and closed (backend session 60). API map and screen inventory: SCR‑ORG‑004 is per workspace. KI‑FE‑061 fixed, KI‑FE‑052 narrowed.

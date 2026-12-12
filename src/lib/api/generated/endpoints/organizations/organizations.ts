@@ -4,6 +4,9 @@
 import type {
   AdminOrgMemberPage,
   OrgActionReasonRequest,
+  OrgApplication,
+  OrgApplicationApproveResponse,
+  OrgApplicationRejectRequest,
   OrgInvite,
   OrgInviteResponse,
   OrgMember,
@@ -428,6 +431,42 @@ export const organizationsMeAiStatsRetrieve = (
       options);
     }
   /**
+ * FBG-175 (Team page): applications waiting for a decision. Identity numbers are never included.
+ */
+export const organizationsMeApplicationsList = (
+
+ options?: SecondParameter<typeof apiRequest<OrgApplication[]>>,) => {
+      return apiRequest<OrgApplication[]>(
+      {url: `/api/v1/organizations/me/applications/`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * POST /api/v1/organizations/me/applications/{id}/approve/ — the applicant joins as an agent.
+ */
+export const organizationsMeApplicationsApproveCreate = (
+    agentId: number,
+ options?: SecondParameter<typeof apiRequest<OrgApplicationApproveResponse>>,) => {
+      return apiRequest<OrgApplicationApproveResponse>(
+      {url: `/api/v1/organizations/me/applications/${agentId}/approve/`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * POST /api/v1/organizations/me/applications/{id}/reject/ — {rejection_reason}; the applicant is told why.
+ */
+export const organizationsMeApplicationsRejectCreate = (
+    agentId: number,
+    orgApplicationRejectRequest: BodyType<OrgApplicationRejectRequest>,
+ options?: SecondParameter<typeof apiRequest<void>>,) => {
+      return apiRequest<void>(
+      {url: `/api/v1/organizations/me/applications/${agentId}/reject/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: orgApplicationRejectRequest
+    },
+      options);
+    }
+  /**
  * GET  /api/v1/organizations/me/config/  — org feature flags (org overrides + platform fallback)
  * PATCH /api/v1/organizations/me/config/ — set org-level feature flag overrides
  * DELETE /api/v1/organizations/me/config/<key>/ — reset key to platform default
@@ -642,6 +681,9 @@ export type OrganizationsInvitesDeclineCreateResult = NonNullable<Awaited<Return
 export type OrganizationsMeRetrieveResult = NonNullable<Awaited<ReturnType<typeof organizationsMeRetrieve>>>
 export type OrganizationsMePartialUpdateResult = NonNullable<Awaited<ReturnType<typeof organizationsMePartialUpdate>>>
 export type OrganizationsMeAiStatsRetrieveResult = NonNullable<Awaited<ReturnType<typeof organizationsMeAiStatsRetrieve>>>
+export type OrganizationsMeApplicationsListResult = NonNullable<Awaited<ReturnType<typeof organizationsMeApplicationsList>>>
+export type OrganizationsMeApplicationsApproveCreateResult = NonNullable<Awaited<ReturnType<typeof organizationsMeApplicationsApproveCreate>>>
+export type OrganizationsMeApplicationsRejectCreateResult = NonNullable<Awaited<ReturnType<typeof organizationsMeApplicationsRejectCreate>>>
 export type OrganizationsMeConfigRetrieveResult = NonNullable<Awaited<ReturnType<typeof organizationsMeConfigRetrieve>>>
 export type OrganizationsMeConfigPartialUpdateResult = NonNullable<Awaited<ReturnType<typeof organizationsMeConfigPartialUpdate>>>
 export type OrganizationsMeConfigDestroyResult = NonNullable<Awaited<ReturnType<typeof organizationsMeConfigDestroy>>>

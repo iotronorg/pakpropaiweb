@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getAgentsList, approveAgent, rejectAgent, createAgent,
@@ -17,7 +18,7 @@ const STATUS_TABS: { key: RegStatus | "all"; label: string }[] = [
   { key: "rejected", label: "Rejected"   },
 ];
 
-export default function OrgTeamPage() {
+function OrgTeamPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"all" | RegStatus>("all");
   const [showAdd, setShowAdd] = useState(false);
@@ -236,5 +237,14 @@ export default function OrgTeamPage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** KI-FE-085 (owner 2026-12-12): agent applications are on the /w Team page now, so members go there (FE-LEG-001 pattern). */
+export default function OrgTeamPageRoute() {
+  return (
+    <LegacyRedirect to={(orgId) => `/w/${orgId}/team`}>
+      <OrgTeamPage />
+    </LegacyRedirect>
   );
 }

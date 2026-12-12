@@ -921,3 +921,19 @@ Meaningful implementation changes, newest last.
 - **API:** backend session 60 schema (`organization` on the list and on mark‑read; notification rows fully described); snapshot and client regenerated (1004 files).
 - **Files:** `src/app/organization/settings/page.tsx`, `src/features/settings/SettingsPage.tsx`, `src/features/notifications/{api.ts,NotificationsPage.tsx,NotificationBell.tsx,links.ts}`, `src/messages/{en,ar,ur}.json` (three unused texts removed), `openapi/openapi.yaml`, generated client, 4 test files.
 - **Verification:** TESTING_STATUS session 74.
+
+### 2026‑12‑12 · FE‑WS‑096 · Live updates resume after the cookie expires or a new sign‑in (session 75)
+- **Why:** KI‑FE‑096, the last engineering task free of owner inputs (master task FE‑WS‑096).
+- **Found:** the backend checks the socket's cookie only on the upgrade; the cookie lasts 15 minutes; sockets don't refresh it. A drop on an idle page retried with an expired cookie (the workspace stayed on "Reconnecting" until something else called the API; the copilot gave up after four tries). After an ended session and a new sign‑in, the room waited up to 30 s.
+- **Details:** `ensureSignedIn()` (new, `src/lib/realtime/session.ts`) makes one `auth/me/` call through the shared client: refresh on 401, or wait for the new sign‑in (FE‑ADR‑041). `RealtimeManager` gets `beforeRetry`, run after the back‑off delay and before each retry, cancelled by `stop()`, going offline or a newer connection; `RealtimeProvider` passes `ensureSignedIn`. The inbox copilot awaits it before each reconnect. FE‑ADR‑074.
+- **API:** none changed (uses `auth/me/`, `auth/token/refresh/` as before).
+- **Files:** `src/lib/realtime/{session.ts (new),manager.ts,react.tsx}`, `src/features/inbox/copilot.ts`, `src/__tests__/{realtime,inbox-copilot,session-expired}.test.tsx`.
+- **Verification:** TESTING_STATUS session 75.
+
+### 2026‑12‑12 · FE‑ORG‑APP · Agent applications on the Team page (session 76)
+- **Why:** KI‑FE‑085; owner decision 2026‑12‑12 to fold applications into Team.
+- **Backend first (session 62, FBG‑175, ADR‑105):** the old endpoints needed the legacy `developer` account role, and pending/rejected applicants were listed as members (KI‑154). New membership‑scoped `organizations/me/applications/` + approve/reject sharing one path with the console.
+- **Details:** `useApplications` / `useDecideApplication` in `features/team/api.ts` (generated `OrgApplication` type); `ApplicationsList` in `TeamPage.tsx` with two `ConfirmDialog`s (reject carries a required reason, ≤ 500 characters); refusals mapped to translated messages (402 seat, 404/409 already decided, else the general one). The tab label counts what waits. The legacy link and `useActor().legacy` removed; `/organization/team` wrapped in `LegacyRedirect`.
+- **API:** snapshot and client regenerated from backend session 62 (1007 files; additive only).
+- **Files:** `src/features/team/{api.ts,TeamPage.tsx}`, `src/app/organization/team/page.tsx`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, generated client, `src/__tests__/{team,migration}.test.tsx`.
+- **Verification:** TESTING_STATUS session 76.

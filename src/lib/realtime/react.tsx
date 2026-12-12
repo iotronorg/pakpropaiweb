@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { orgRoomUrl, RealtimeManager, type RealtimeEvent, type RealtimeStatus } from "./manager";
 import { keysForEvent, liveKeys } from "./routes";
+import { ensureSignedIn } from "./session";
 
 const Ctx = createContext<RealtimeManager | null>(null);
 
@@ -28,7 +29,8 @@ export function RealtimeProvider({ orgId, enabled = true, children }: { orgId: s
 
   useEffect(() => {
     if (orgId === "me" || !enabled || !realtimeEnabled()) return;
-    const m = new RealtimeManager({ url: orgRoomUrl(orgId) });
+    // Each retry first makes sure the cookie is fresh, or waits for a new sign-in (KI-FE-096).
+    const m = new RealtimeManager({ url: orgRoomUrl(orgId), beforeRetry: ensureSignedIn });
     const queue = pending.current;
 
     const flush = () => {

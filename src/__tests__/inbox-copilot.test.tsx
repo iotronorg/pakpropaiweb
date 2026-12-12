@@ -47,6 +47,9 @@ class FakeSocket {
 const copilots = () => FakeSocket.all.filter((s) => s.url.includes("/copilot/"));
 const copilot = () => copilots().at(-1)!;
 
+// The real check (an API call) is covered in session-expired.test.tsx; here it answers at once.
+jest.mock("@/lib/realtime/session", () => ({ ensureSignedIn: jest.fn(() => Promise.resolve()) }));
+
 setupMswServer();
 const realWs = globalThis.WebSocket;
 beforeEach(() => {
@@ -169,7 +172,7 @@ it("stops waiting when nothing comes", () => {
   expect(within(panel()).getByRole("status")).toHaveTextContent("Listening");
 });
 
-it("reconnects after a drop, gives up when refused, and tries again when asked", () => {
+it("reconnects after a drop (checking the sign-in first), gives up when refused, and tries again when asked", async () => {
   jest.useFakeTimers();
   mount();
   start();
@@ -179,7 +182,7 @@ it("reconnects after a drop, gives up when refused, and tries again when asked",
   expect(within(panel()).getByRole("status")).toHaveTextContent("Reconnecting");
   // Three more refusals in a row.
   for (let n = 2; n <= 4; n++) {
-    act(() => void jest.advanceTimersByTime(30_000));
+    await act(async () => void jest.advanceTimersByTime(30_000));
     expect(copilots()).toHaveLength(n);
     act(() => copilot().drop());
   }

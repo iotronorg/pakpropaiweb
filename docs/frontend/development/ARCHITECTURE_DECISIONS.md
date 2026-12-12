@@ -233,7 +233,7 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Context:** FE‑ORG‑004. `membership.py` refuses owner grants, owner changes/removal, and org‑admin grants/changes/removal by anyone but the owner; transfer needs an active org admin on a developer account. Transferring ownership changes the caller's own capabilities.
 - **Decision:** (1) `grantableRoles`/`canManageMember`/`transferCandidates` in `features/team/api.ts` mirror the backend rules so the UI offers only actions that can succeed (plus no self‑change); the backend's message is still shown when it refuses (e.g. a client‑account admin as transfer target — not detectable from the roster). (2) Mutations that change the session (transfer) invalidate it without awaiting, as FE‑ADR‑032: the refetch unmounts the dialog. (3) Confirm dialogs get a rejecting promise so the error stays in the dialog. (4) Membership endpoints are membership‑based (`X-Organization-ID`), unlike `organizations/me/` (FBG‑072), so no id check is needed.
 - **Alternatives:** Offer every action and rely on 403s (noisy, invites admins to try forbidden things); hide the agent‑applications link (removes a working legacy function — not allowed without approval).
-- **Consequences:** If the backend policy changes, the helpers must follow (unit tests pin them). Agent applications stay legacy (KI‑FE‑085); invite acceptance waits for FE‑ACC‑002 (KI‑FE‑084).
+- **Consequences:** If the backend policy changes, the helpers must follow (unit tests pin them). Agent applications stay legacy (KI‑FE‑085); invite acceptance waits for FE‑ACC‑002 (KI‑FE‑084). **Update s76:** the owner folded agent applications into Team (2026‑12‑12): an Applications tab under `team.manage`, no new capability (backend FBG‑175, ADR‑105).
 - **Modules:** `src/features/team/{api.ts,TeamPage.tsx,index.ts}`, `src/app/w/[orgId]/team/page.tsx`, `src/components/layout/workspace/nav.ts`
 
 ## FE‑ADR‑034 · `/account` is a signed‑in area for every account type; invites reach people wherever they land
@@ -539,3 +539,11 @@ Decisions taken while implementing. Specification‑level decisions (FE‑ARCH�
 - **Consequences:** no all‑time totals, platform rating or "closed deals" for another agent on the page; figures follow the period in the address, like Performance. A CRM operator (routing yes, reports no) sees the page without figures.
 - **Modules:** `src/features/team-agent/AgentPage.tsx`, `src/features/analytics/PerformancePage.tsx`, `src/features/routing/RoutingPage.tsx`
 
+## FE‑ADR‑074 · A socket checks the sign‑in before each retry
+
+- **Date:** 2026‑12‑12 (session 75, FE‑WS‑096 / KI‑FE‑096)
+- **Context:** the backend reads the `access_token` cookie only on the upgrade (`apps/whatsapp/middleware.py`; an open socket isn't closed when it expires) and the cookie lasts 15 minutes. Sockets don't pass through the Axios client that refreshes it and joins the session‑ended wait (FE‑ADR‑041), and a refused upgrade looks like any network failure (1006).
+- **Decision:** before each retry (not the first connection) a socket awaits `ensureSignedIn()` — one `auth/me/` through the shared client. A 401 refreshes the cookie (single‑flight); a refused refresh joins the wait, so the socket reconnects the moment the same person signs in; offline or a server error resolves and the socket is tried as before. `RealtimeManager` takes it as an option (`beforeRetry`, cancelled by `stop()`, going offline or a newer connection); the inbox copilot calls it directly.
+- **Alternatives:** refresh on a timer (rotates the refresh token for nothing on idle tabs); call `auth/token/refresh/` directly (bypasses the single‑flight and the wait); retry on `signedInAgain()` only (misses the commoner case: the cookie expired while the session is fine).
+- **Consequences:** one small request per retry (at most every 30 s while the server is down). An ended session found by a socket shows the same message as one found by a request.
+- **Modules:** `src/lib/realtime/{session.ts,manager.ts,react.tsx}`, `src/features/inbox/copilot.ts`

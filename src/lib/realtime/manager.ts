@@ -15,7 +15,10 @@
  *   reports as a plain 1006, the same as "server down". So until a socket has been confirmed once,
  *   failures stay quiet (`connecting`) and after `giveUpAfter` in a row the manager stops (`unavailable`)
  *   — retried when the browser comes back online. Once confirmed, drops show `reconnecting` and retry
- *   forever (the API client refreshes the cookie on its next call).
+ *   forever.
+ * - The cookie is read only on the upgrade and lasts 15 minutes, so each retry first runs `beforeRetry`
+ *   (KI-FE-096): the workspace passes `ensureSignedIn`, which refreshes the cookie through the API client or,
+ *   when the session has ended, waits until the person signs in again — then the socket reconnects at once.
  * - Events (`{type, org_id, at, data}`, API map §15.6) go to subscribers by type and to `"*"`.
  *   They are best effort, so subscribers also get a "reconnected" call to refetch what they show.
  */
@@ -63,6 +66,8 @@ export type RealtimeOptions = {
   isOnline?: () => boolean;
   /** failed attempts in a row, before any socket opened, after which the manager stops */
   giveUpAfter?: number;
+  /** Runs after the backoff delay, before each retry (not the first connection); the retry waits for it. */
+  beforeRetry?: () => Promise<unknown>;
 };
 
 const OPEN = 1;
@@ -91,7 +96,8 @@ export function backoffDelay(attempt: number, random: () => number = Math.random
 }
 
 export class RealtimeManager {
-  private readonly opts: Required<Omit<RealtimeOptions, "target">> & { target: RealtimeOptions["target"] };
+  private readonly opts: Required<Omit<RealtimeOptions, "target" | "beforeRetry">> &
+    Pick<RealtimeOptions, "target" | "beforeRetry">;
   private socket: SocketLike | null = null;
   private _status: RealtimeStatus = "idle";
   private attempt = 0;
@@ -101,6 +107,8 @@ export class RealtimeManager {
   private confirmed = false;
   private running = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** bumped to cancel a retry that is waiting for `beforeRetry` */
+  private retryRun = 0;
   private beatTimer: ReturnType<typeof setInterval> | null = null;
   private lastHeard = 0;
   /** `unavailable` because handshakes kept failing (not a 4003): coming back online tries again */
@@ -266,7 +274,14 @@ export class RealtimeManager {
     this.attempt += 1;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
-      if (this.running) this.open();
+      if (!this.running) return;
+      const before = this.opts.beforeRetry;
+      if (!before) return this.open();
+      const run = ++this.retryRun;
+      const go = () => {
+        if (this.running && run === this.retryRun) this.open();
+      };
+      before().then(go, go);
     }, delay);
   }
 
@@ -303,6 +318,7 @@ export class RealtimeManager {
   };
 
   private clearTimers() {
+    this.retryRun += 1;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     if (this.beatTimer) clearInterval(this.beatTimer);
     this.retryTimer = null;

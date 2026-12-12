@@ -3775,7 +3775,9 @@
     },
     "tabs": {
       "members": "Members",
-      "invites": "Pending invites"
+      "invites": "Pending invites",
+      "applications": "Applications",
+      "applicationsCount": "Applications ({count})"
     },
     "search": "Search by name or phone",
     "count": "{count, plural, =0 {No members} one {# member} other {# members}}",
@@ -3802,10 +3804,27 @@
     "manage": "Manage",
     "manageLabel": "Manage {name}",
     "cancel": "Cancel",
-    "oldVersion": "Old version",
     "applications": {
-      "title": "Agent applications",
-      "body": "Approve or reject agents who applied to join — still on the old page."
+      "empty": "No applications waiting",
+      "emptyBody": "Agents who apply to join your organization from the sign-up page appear here for you to approve or reject.",
+      "pending": "Waiting for you",
+      "licence": "Licence <number></number>",
+      "noLicence": "No licence number given",
+      "experience": "{years, plural, =0 {New to real estate} one {# year of experience} other {# years of experience}}",
+      "applied": "Applied {date}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve this agent?",
+      "approveBody": "{name} joins your team as an agent, can sign in, and takes one agent seat on your plan.",
+      "approved": "{name} has joined your team",
+      "rejectTitle": "Reject this application?",
+      "rejectBody": "{name} is told the application was not accepted, with your reason, and can’t sign in.",
+      "reason": "Reason",
+      "reasonHelp": "Sent to the applicant. Up to 500 characters.",
+      "reasonRequired": "Say why the application is not accepted.",
+      "rejected": "Application from {name} rejected",
+      "noSeat": "Your plan has no free agent seat. Upgrade in Billing, or remove an agent, then approve again.",
+      "alreadyDecided": "Someone already decided this application. The list has been refreshed."
     },
     "member": {
       "role": "Role",

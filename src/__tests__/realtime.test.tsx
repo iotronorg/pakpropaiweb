@@ -12,6 +12,9 @@ import { RealtimeProvider, useRealtimeEvent } from "@/lib/realtime/react";
 import { keysForEvent, liveKeys } from "@/lib/realtime/routes";
 import { renderWithProviders } from "@/test/render";
 
+// The real check (an API call) is covered in session-expired.test.tsx; here it answers at once.
+jest.mock("@/lib/realtime/session", () => ({ ensureSignedIn: jest.fn(() => Promise.resolve()) }));
+
 const ORG = "11111111-1111-4111-8111-111111111111";
 
 class FakeSocket {
@@ -227,7 +230,7 @@ describe("RealtimeManager", () => {
     m.stop();
   });
 
-  it("retries after 4001 (cookie expired) — the API client refreshes it", () => {
+  it("retries after 4001 (cookie expired)", () => {
     const { m } = makeManager();
     m.start();
     last().open();
@@ -279,6 +282,60 @@ describe("RealtimeManager", () => {
     last().open();
     expect(reconnected).toHaveBeenCalledTimes(1);
     m.stop();
+  });
+
+  it("before each retry waits for beforeRetry (fresh cookie or a new sign-in), then connects at once (KI-FE-096)", async () => {
+    let signIn!: () => void;
+    const beforeRetry = jest.fn(() => new Promise<void>((r) => (signIn = r)));
+    const { m } = makeManager({ beforeRetry });
+    const reconnected = jest.fn();
+    m.onReconnect(reconnected);
+    m.start();
+    expect(beforeRetry).not.toHaveBeenCalled(); // the first connection doesn't ask
+    last().open();
+    last().drop(4001);
+    jest.advanceTimersByTime(750);
+    expect(beforeRetry).toHaveBeenCalledTimes(1);
+    expect(FakeSocket.all).toHaveLength(1); // waiting: the session ended
+    jest.advanceTimersByTime(600_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(m.status).toBe("reconnecting");
+    await act(async () => signIn());
+    expect(FakeSocket.all).toHaveLength(2);
+    last().open();
+    expect(m.status).toBe("open");
+    expect(reconnected).toHaveBeenCalledTimes(1);
+    // A failed check (offline, server error) still tries the socket.
+    beforeRetry.mockImplementationOnce(() => Promise.reject(new Error("down")));
+    last().drop();
+    jest.advanceTimersByTime(750);
+    await act(async () => undefined);
+    expect(FakeSocket.all).toHaveLength(3);
+    m.stop();
+  });
+
+  it("a retry waiting for beforeRetry is dropped by stop(), going offline, or a newer connection", async () => {
+    const pending: Array<() => void> = [];
+    const beforeRetry = () => new Promise<void>((r) => pending.push(r));
+    const { m, goOffline, goOnline } = makeManager({ beforeRetry });
+    m.start();
+    last().open();
+    last().drop();
+    jest.advanceTimersByTime(750);
+    goOffline();
+    goOnline(); // opens at once; the waiting retry must not open a second socket over it
+    expect(FakeSocket.all).toHaveLength(2);
+    const current = last();
+    current.open();
+    await act(async () => pending.forEach((r) => r()));
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(current.closedWith).toBeUndefined();
+    current.drop();
+    jest.advanceTimersByTime(750);
+    m.stop();
+    await act(async () => pending.forEach((r) => r()));
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(m.status).toBe("idle");
   });
 
   it("stop() closes the socket, cancels retries and ignores late callbacks", () => {
@@ -365,12 +422,15 @@ describe("RealtimeProvider + indicator", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("refetches the live screens after a reconnect", () => {
+  it("refetches the live screens after a reconnect, checking the sign-in first", async () => {
+    const { ensureSignedIn } = jest.requireMock("@/lib/realtime/session") as { ensureSignedIn: jest.Mock };
+    ensureSignedIn.mockClear();
     const { queryClient } = renderWithProviders(<RealtimeProvider orgId={ORG}>{null}</RealtimeProvider>);
     const spy = jest.spyOn(queryClient, "invalidateQueries");
     act(() => last().open());
     act(() => last().drop());
-    act(() => jest.advanceTimersByTime(1000)); // first retry: 0.5–1 s
+    await act(async () => void jest.advanceTimersByTime(1000)); // first retry: 0.5–1 s
+    expect(ensureSignedIn).toHaveBeenCalledTimes(1);
     expect(FakeSocket.all).toHaveLength(2);
     act(() => last().open());
     act(() => jest.advanceTimersByTime(250));

@@ -20,9 +20,17 @@
  *   POST   organizations/me/ownership/transfer/   {membership_id: int} → {organization_id, owner}. Target must be
  *                                                  an active org admin on a developer account (400 otherwise);
  *                                                  the previous owner stays as org admin.
+ *
+ * Agent applications (KI-FE-085, owner 2026-12-12: on the Team page; backend FBG-175) — owners/org admins:
+ *   GET    organizations/me/applications/              pending applications, oldest first (no identity numbers)
+ *   POST   organizations/me/applications/{id}/approve/ → {detail, member_id}. 402 no free agent seat;
+ *                                                  409 `applications.not_pending`; 404 `applications.not_found`
+ *   POST   organizations/me/applications/{id}/reject/  {rejection_reason} → 204; the applicant is told the reason.
+ *   Others: 403 `applications.forbidden`. An applicant isn't listed as a member until approved.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { OrgApplication } from "@/lib/api/generated/model";
 import { orgKey } from "@/lib/api/query-keys";
 import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import type { OrgRole, WorkspaceOrgId } from "@/lib/session/types";
@@ -61,7 +69,10 @@ export const teamKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "team"),
   members: (orgId: WorkspaceOrgId) => orgKey(orgId, "team", "members"),
   invites: (orgId: WorkspaceOrgId) => orgKey(orgId, "team", "invites"),
+  applications: (orgId: WorkspaceOrgId) => orgKey(orgId, "team", "applications"),
 };
+
+export type Application = OrgApplication;
 
 /** Owner first, then by role rank, then by name. */
 export function sortMembers(list: Member[]): Member[] {
@@ -83,6 +94,14 @@ export function useInvites(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery({
     queryKey: teamKeys.invites(orgId),
     queryFn: ({ signal }) => api.get<Invite[]>("/organizations/me/invites/", { signal }).then((r) => r.data),
+    enabled,
+  });
+}
+
+export function useApplications(orgId: WorkspaceOrgId, enabled: boolean) {
+  return useQuery({
+    queryKey: teamKeys.applications(orgId),
+    queryFn: ({ signal }) => api.get<Application[]>("/organizations/me/applications/", { signal }).then((r) => r.data),
     enabled,
   });
 }
@@ -170,5 +189,17 @@ export function useTransferOwnership(orgId: WorkspaceOrgId) {
       void qc.invalidateQueries({ queryKey: teamKeys.all(orgId) });
       void qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     },
+  });
+}
+
+/** Approve or reject an application; either way the lists (applications, members) are refetched. */
+export function useDecideApplication(orgId: WorkspaceOrgId) {
+  const refresh = useRefresh(orgId);
+  return useMutation({
+    mutationFn: (d: { id: number; approve: true } | { id: number; approve: false; reason: string }) =>
+      d.approve
+        ? api.post(`/organizations/me/applications/${d.id}/approve/`).then(() => undefined)
+        : api.post(`/organizations/me/applications/${d.id}/reject/`, { rejection_reason: d.reason.trim() }).then(() => undefined),
+    onSettled: () => void refresh(),
   });
 }

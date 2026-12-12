@@ -2,7 +2,7 @@
 
 Prepared in frontend session 56 (FE‑ANL‑007) for the Arabic reviewer the owner appoints. All of this text was written by Claude and **has not been read by a native speaker**. Phase 6 asks for a sign‑off before the UAE launch.
 
-**1279 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), the last section in session 69. The rest of the interface is tracked as KI‑FE‑013.
+**1301 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), "Enquiry threads" in session 69, "Team: agent applications" in session 76 (2026‑12‑12). The rest of the interface is tracked as KI‑FE‑013.
 
 How to review: change the "Arabic" text, or write OK in the last column. Words in `{braces}` and tags like `<b>` are filled in by the app: keep them exactly. "—" in English means the English text comes from the market data. The text lives in `src/messages/ar.json` under the key shown.
 
@@ -1389,3 +1389,30 @@ Words in code rather than in the messages file (`src/lib/format/index.ts`): the 
 | `inbox.thread.unblockBody` | They can send you new enquiries again. Closed enquiries stay closed. | سيتمكن من إرسال استفسارات جديدة إليك. تبقى الاستفسارات المغلقة مغلقة. | |
 | `inbox.thread.unblockDone` | Person unblocked | أُلغي حظر الشخص | |
 | `consumer.thread.photo.hidden` | Photo. It shows while you both share contact details. | صورة. تظهر ما دام كلاكما يشارك بيانات التواصل. | |
+
+## Team: agent applications (session 76) (22)
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `teamPage.tabs.applications` | Applications | الطلبات | |
+| `teamPage.tabs.applicationsCount` | Applications ({count}) | الطلبات ({count}) | |
+| `teamPage.applications.empty` | No applications waiting | لا توجد طلبات بانتظار المراجعة | |
+| `teamPage.applications.emptyBody` | Agents who apply to join your organization from the sign-up page appear here for you to approve or reject. | يظهر هنا الوكلاء الذين يتقدمون للانضمام إلى مؤسستك من صفحة التسجيل لتوافق عليهم أو ترفضهم. | |
+| `teamPage.applications.pending` | Waiting for you | بانتظارك | |
+| `teamPage.applications.licence` | Licence <number></number> | الترخيص <number></number> | |
+| `teamPage.applications.noLicence` | No licence number given | لم يُذكر رقم ترخيص | |
+| `teamPage.applications.experience` | {years, plural, =0 {New to real estate} one {# year of experience} other {# years of experience}} | {years, plural, =0 {جديد في العقارات} one {سنة خبرة واحدة} two {سنتا خبرة} few {# سنوات خبرة} many {# سنة خبرة} other {# سنة خبرة}} | |
+| `teamPage.applications.applied` | Applied {date} | تقدّم في {date} | |
+| `teamPage.applications.approve` | Approve | موافقة | |
+| `teamPage.applications.reject` | Reject | رفض | |
+| `teamPage.applications.approveTitle` | Approve this agent? | الموافقة على هذا الوكيل؟ | |
+| `teamPage.applications.approveBody` | {name} joins your team as an agent, can sign in, and takes one agent seat on your plan. | ينضم {name} إلى فريقك كوكيل، ويمكنه تسجيل الدخول، ويشغل مقعد وكيل واحدًا في خطتك. | |
+| `teamPage.applications.approved` | {name} has joined your team | انضم {name} إلى فريقك | |
+| `teamPage.applications.rejectTitle` | Reject this application? | رفض هذا الطلب؟ | |
+| `teamPage.applications.rejectBody` | {name} is told the application was not accepted, with your reason, and can’t sign in. | سيُبلَّغ {name} بأن الطلب لم يُقبل مع ذكر السبب، ولن يتمكن من تسجيل الدخول. | |
+| `teamPage.applications.reason` | Reason | السبب | |
+| `teamPage.applications.reasonHelp` | Sent to the applicant. Up to 500 characters. | يُرسل إلى مقدّم الطلب. حتى 500 حرف. | |
+| `teamPage.applications.reasonRequired` | Say why the application is not accepted. | اذكر سبب عدم قبول الطلب. | |
+| `teamPage.applications.rejected` | Application from {name} rejected | تم رفض طلب {name} | |
+| `teamPage.applications.noSeat` | Your plan has no free agent seat. Upgrade in Billing, or remove an agent, then approve again. | لا يوجد مقعد وكيل متاح في خطتك. قم بالترقية من صفحة الفوترة أو أزل وكيلًا، ثم وافق مرة أخرى. | |
+| `teamPage.applications.alreadyDecided` | Someone already decided this application. The list has been refreshed. | اتخذ شخص آخر قرارًا بشأن هذا الطلب. تم تحديث القائمة. | |

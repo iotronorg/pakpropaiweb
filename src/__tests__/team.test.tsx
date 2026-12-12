@@ -19,6 +19,7 @@ import {
   type Invite,
   type Member,
 } from "@/features/team";
+import type { Application } from "@/features/team/api";
 import { visibleNav } from "@/components/layout/workspace/nav";
 import { capabilitiesFor } from "@/lib/permissions";
 import { renderWithProviders } from "@/test/render";
@@ -62,11 +63,30 @@ const page = (session = as("owner")) =>
 /** Roster without phones, as non-admin staff receive it (FBG-037). */
 const hidePhones = (list: Member[]) => list.map((m) => ({ ...m, user_phone: null }));
 
-function mockTeam(opts: { members?: Member[]; invites?: Invite[] } = {}) {
+const APPLICANT: Application = {
+  id: 41, name: "Dania Applicant", phone: "+971501112233", email: "dania@example.com", agent_type: "individual",
+  employment_type: "internal", license_number: "BRN-5521", years_experience: 3, primary_city: "Dubai", cities: ["Dubai"],
+  areas: [], specializations: [], bio: "", registration_status: "pending", applied_at: "2026-12-10T09:00:00Z",
+} as Application;
+
+function mockTeam(opts: { members?: Member[]; invites?: Invite[]; applications?: Application[]; decide?: () => Response | undefined } = {}) {
   const log: Array<{ method: string; path: string; body?: unknown }> = [];
   let members = [...(opts.members ?? ROSTER)];
   let invites = [...(opts.invites ?? [])];
+  let applications = [...(opts.applications ?? [])];
   server.use(
+    http.get(apiUrl("/organizations/me/applications/"), () => {
+      log.push({ method: "GET", path: "applications" });
+      return HttpResponse.json(applications);
+    }),
+    http.post(apiUrl("/organizations/me/applications/:id/:action/"), async ({ params, request }) => {
+      const body = params.action === "reject" ? await request.json() : undefined;
+      log.push({ method: "POST", path: `applications/${params.id}/${params.action}`, body });
+      const refused = opts.decide?.();
+      if (refused) return refused;
+      applications = applications.filter((a) => String(a.id) !== params.id);
+      return params.action === "approve" ? HttpResponse.json({ detail: "Agent approved.", member_id: "9" }) : new HttpResponse(null, { status: 204 });
+    }),
     http.get(apiUrl("/organizations/me/members/"), () => {
       log.push({ method: "GET", path: "members" });
       return HttpResponse.json(members);
@@ -181,7 +201,7 @@ describe("Team page", () => {
     expect(screen.queryByRole("columnheader", { name: "Phone" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Manage|Invite member/ })).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
-    expect(log.some((l) => l.path === "invites")).toBe(false);
+    expect(log.some((l) => l.path === "invites" || l.path === "applications")).toBe(false);
   });
 
   it("no team capability: explanation, no requests", async () => {
@@ -347,3 +367,78 @@ describe("ownership transfer", () => {
     expect(await screen.findByText("No one can receive ownership yet")).toBeInTheDocument();
   });
 });
+
+describe("agent applications (KI-FE-085, FBG-175)", () => {
+  const openTab = async (name: RegExp | string) => {
+    await screen.findByRole("table");
+    const tab = await screen.findByRole("tab", { name });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+  };
+
+  it("the tab counts waiting applications; approving confirms, sends, and empties the list; accessible", async () => {
+    const log = mockTeam({ applications: [APPLICANT] });
+    const { container } = page(as("org_admin", ADMIN.user_id));
+    await openTab("Applications (1)");
+    expect(await screen.findByText("Dania Applicant")).toBeInTheDocument();
+    expect(screen.getByText("BRN-5521")).toBeInTheDocument();
+    expect(screen.getByText(/3 years of experience/)).toBeInTheDocument();
+    expect(screen.queryByText(/old page/i)).toBeNull(); // the legacy link is gone
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const confirm = await screen.findByRole("dialog", { name: "Approve this agent?" });
+    expect(within(confirm).getByText(/takes one agent seat/)).toBeInTheDocument();
+    fireEvent.click(within(confirm).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(log.some((l) => l.path === "applications/41/approve")).toBe(true));
+    expect(await screen.findByText("Dania Applicant has joined your team")).toBeInTheDocument();
+    expect(await screen.findByText("No applications waiting")).toBeInTheDocument();
+    // The roster is marked stale too: back on Members it is asked for again (the new agent shows there).
+    const before = log.filter((l) => l.path === "members").length;
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Members" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Members" }));
+    await waitFor(() => expect(log.filter((l) => l.path === "members").length).toBeGreaterThan(before));
+  });
+
+  it("rejecting needs a reason, then sends it", async () => {
+    const log = mockTeam({ applications: [APPLICANT] });
+    page();
+    await openTab("Applications (1)");
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog", { name: "Reject this application?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    expect((await within(dialog).findAllByText("Say why the application is not accepted.")).length).toBeGreaterThan(0);
+    expect(log.some((l) => l.path.endsWith("/reject"))).toBe(false);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), { target: { value: "  No licence on file " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(log.find((l) => l.path === "applications/41/reject")?.body).toEqual({ rejection_reason: "No licence on file" }));
+    expect(await screen.findByText("No applications waiting")).toBeInTheDocument();
+  });
+
+  it("no free seat: explains in the dialog and keeps it open", async () => {
+    mockTeam({ applications: [APPLICANT], decide: () => HttpResponse.json({ detail: "Agent seat limit reached.", code: "plan_limit_exceeded" }, { status: 402 }) });
+    page();
+    await openTab("Applications (1)");
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    const confirm = await screen.findByRole("dialog", { name: "Approve this agent?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Approve" }));
+    expect(await within(confirm).findByText(/no free agent seat/)).toBeInTheDocument();
+  });
+
+  it("decided by someone else meanwhile: says so", async () => {
+    mockTeam({ applications: [APPLICANT], decide: () => apiError(409, "applications.not_pending", "This application has already been decided.") });
+    page();
+    await openTab("Applications (1)");
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    const confirm = await screen.findByRole("dialog", { name: "Approve this agent?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Approve" }));
+    expect(await within(confirm).findByText(/Someone already decided this application/)).toBeInTheDocument();
+  });
+
+  it("nothing waiting: plain tab label and an empty state", async () => {
+    mockTeam();
+    page();
+    await openTab("Applications");
+    expect(await screen.findByText("No applications waiting")).toBeInTheDocument();
+  });
+});
+

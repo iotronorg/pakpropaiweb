@@ -1814,3 +1814,26 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: session 74 (owner commits, together with backend session 60).
 
 **Next session starts with:** KI‑FE‑096 (sockets after signing in again: open a chat, let the session end, sign in, check that live updates resume).
+
+## Session 75 — 2026‑12‑12 — FE‑WS‑096 (KI‑FE‑096) (master session 7)
+
+- **Objective:** master task FE‑WS‑096: check that live updates resume after signing in again; fix if not.
+- **Starting state:** `development` @ `b72306a` ("frontend session 71" = session 74), clean. Backend `087a76a` ("session 109" = session 60), clean.
+- **Completed:** FE‑WS‑096 (see IMPLEMENTATION_LOG); KI‑FE‑096 fixed (it was worse than recorded: an expired cookie, not only an ended session, stalled reconnects). FE‑ADR‑074.
+- **Tests:** TESTING_STATUS session 75. Backend session 61 ran the live stack and fixed its journey script (KI‑153).
+- **Problems:** none open. No server or container left running.
+- **Stopped at:** nothing half‑built. Uncommitted: session 75 (owner commits, together with backend session 61).
+
+**Next session starts with:** no engineering task is free of owner inputs. Owner decision KI‑FE‑085 (where agent applications to an organization belong in `/w`), then M3 inputs (staging, Stripe test keys, an org WhatsApp number with approved templates, partner keys).
+
+## Session 76 — 2026‑12‑12 — FE‑ORG‑APP (KI‑FE‑085); backend session 62 adopted (master session 8)
+
+- **Objective:** the owner's decision (2026‑12‑12): fold agent applications into the Team page.
+- **Starting state:** session 75 uncommitted on `b72306a`; backend session 61 uncommitted on `087a76a`.
+- **Completed:** FE‑ORG‑APP (see IMPLEMENTATION_LOG); KI‑FE‑085 fixed. **Closed:** FBG‑175 (backend s62, which also fixed KI‑154).
+- **Tests:** TESTING_STATUS session 76.
+- **Decisions:** owner decision recorded (master MAD‑010); FE‑ADR‑033 updated.
+- **Problems:** three Playwright timeouts on untouched routes, passed on rerun. Arabic/Urdu texts unreviewed (22 added to ARABIC_COPY_REVIEW). No server left running.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 75 and 76 (owner commits, together with backend sessions 61–62).
+
+**Next session starts with:** no engineering task is free of owner inputs (M3 inputs; Arabic/Urdu reviewer).

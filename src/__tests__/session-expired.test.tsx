@@ -7,6 +7,8 @@ import { leave, SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
 import { installInterceptors } from "@/lib/api/interceptors";
 import { isExpired, sessionClosed, sessionStarted, signedInAgain } from "@/lib/session/expiry";
+import { RealtimeManager } from "@/lib/realtime/manager";
+import { ensureSignedIn } from "@/lib/realtime/session";
 import { renderWithProviders } from "@/test/render";
 import { API_BASE, apiError, apiUrl, server, setupMswServer } from "@/test/server";
 
@@ -95,4 +97,102 @@ it("after signing out on purpose, or before any session, there is no message", a
   await expect(client.get("/leads/")).rejects.toBeDefined();
   expect(onSessionExpired).toHaveBeenCalledTimes(1);
   expect(isExpired()).toBe(false);
+});
+
+/**
+ * KI-FE-096: sockets. The backend reads the cookie only on the upgrade, so before each retry the socket asks
+ * the API client (`ensureSignedIn`), which refreshes the cookie or joins the wait for a new sign-in.
+ */
+describe("live updates after the cookie expires or the session ends (KI-FE-096)", () => {
+  class Socket {
+    static all: Socket[] = [];
+    readyState = 0;
+    onopen: ((ev: unknown) => void) | null = null;
+    onclose: ((ev: { code: number }) => void) | null = null;
+    onerror: ((ev: unknown) => void) | null = null;
+    onmessage: ((ev: { data: unknown }) => void) | null = null;
+    /** What the backend middleware decides on the upgrade: admitted only with a signed-in cookie. */
+    admitted = signedIn !== null;
+    constructor() {
+      Socket.all.push(this);
+      setTimeout(() => (this.admitted ? this.accept() : this.drop()), 0);
+    }
+    send() {}
+    close() {
+      this.readyState = 3;
+    }
+    accept() {
+      this.readyState = 1;
+      this.onopen?.({});
+      this.onmessage?.({ data: JSON.stringify({ type: "connected" }) });
+    }
+    drop() {
+      this.readyState = 3;
+      this.onclose?.({ code: 1006 });
+    }
+  }
+  const live = () => {
+    Socket.all = [];
+    const m = new RealtimeManager({
+      url: "ws://api.test/ws/agent/org/o/",
+      createSocket: () => new Socket(),
+      minDelayMs: 1,
+      maxDelayMs: 2,
+      target: null,
+      beforeRetry: ensureSignedIn,
+    });
+    const reconnected = jest.fn();
+    m.onReconnect(reconnected);
+    m.start();
+    return { m, reconnected };
+  };
+
+  it("an idle page whose cookie expired refreshes it and reconnects, with no message", async () => {
+    signedIn = "u-1";
+    const { m, reconnected } = live();
+    await waitFor(() => expect(m.status).toBe("open"));
+    signedIn = null; // the 15-minute cookie expired while nothing else called the API
+    refreshAnswer = () => {
+      signedIn = "u-1";
+      return HttpResponse.json({});
+    };
+    Socket.all.at(-1)!.drop(); // e.g. a deploy restarts the socket server
+    await waitFor(() => expect(reconnected).toHaveBeenCalledTimes(1));
+    expect(m.status).toBe("open");
+    expect(refreshes).toBe(1);
+    expect(isExpired()).toBe(false);
+    m.stop();
+  });
+
+  it("when the session has ended, waits with the message and reconnects as soon as the same person signs in", async () => {
+    show();
+    signedIn = "u-1";
+    const { m, reconnected } = live();
+    await waitFor(() => expect(m.status).toBe("open"));
+    signedIn = null; // refresh refused (beforeEach): the session has ended
+    Socket.all.at(-1)!.drop();
+    await screen.findByText("Your session has ended");
+    const tried = Socket.all.length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(Socket.all).toHaveLength(tried); // no retries with a dead cookie while waiting
+    expect(m.status).toBe("reconnecting");
+    signedIn = "u-1"; // signed in again in another tab
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(reconnected).toHaveBeenCalledTimes(1));
+    expect(m.status).toBe("open");
+    expect(Socket.all).toHaveLength(tried + 1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    m.stop();
+  });
+
+  it("a server error during the check doesn't stop the socket from trying", async () => {
+    server.use(http.get(apiUrl("/auth/me/"), () => apiError(503, "server_error", "x")));
+    signedIn = "u-1";
+    const { m, reconnected } = live();
+    await waitFor(() => expect(m.status).toBe("open"));
+    Socket.all.at(-1)!.drop();
+    await waitFor(() => expect(reconnected).toHaveBeenCalledTimes(1));
+    expect(isExpired()).toBe(false);
+    m.stop();
+  });
 });

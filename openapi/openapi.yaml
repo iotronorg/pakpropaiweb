@@ -9813,6 +9813,97 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
         '404':
           description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/organizations/me/applications/:
+    get:
+      operationId: organizations_me_applications_list
+      description: 'FBG-175 (Team page): applications waiting for a decision. Identity
+        numbers are never included.'
+      tags:
+      - organizations
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrgApplication'
+          description: ''
+        '403':
+          description: '403 `applications.forbidden`: not an owner or org admin'
+  /api/v1/organizations/me/applications/{agent_id}/approve/:
+    post:
+      operationId: organizations_me_applications_approve_create
+      description: POST /api/v1/organizations/me/applications/{id}/approve/ — the
+        applicant joins as an agent.
+      parameters:
+      - in: path
+        name: agent_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgApplicationApproveResponse'
+          description: ''
+        '402':
+          description: '402 `plan_limit_exceeded`: no free agent seat on the plan'
+        '403':
+          description: 403 `applications.forbidden`
+        '404':
+          description: '404 `applications.not_found`: not an application to this organization'
+        '409':
+          description: '409 `applications.not_pending`: already approved or rejected'
+  /api/v1/organizations/me/applications/{agent_id}/reject/:
+    post:
+      operationId: organizations_me_applications_reject_create
+      description: POST /api/v1/organizations/me/applications/{id}/reject/ — {rejection_reason};
+        the applicant is told why.
+      parameters:
+      - in: path
+        name: agent_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgApplicationRejectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrgApplicationRejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrgApplicationRejectRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          description: 400 `applications.reason_required`
+        '403':
+          description: 403 `applications.forbidden`
+        '404':
+          description: 404 `applications.not_found`
+        '409':
+          description: 409 `applications.not_pending`
   /api/v1/organizations/me/config/:
     get:
       operationId: organizations_me_config_retrieve
@@ -23607,6 +23698,116 @@ components:
           minLength: 1
       required:
       - reason
+    OrgApplication:
+      type: object
+      description: 'FBG-175: an agent application as an organization''s owner/org
+        admin sees it (no identity numbers, KI-145).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: Primary contact number (with country code, e.g. +923001234567)
+        email:
+          type: string
+          format: email
+          readOnly: true
+        agent_type:
+          allOf:
+          - $ref: '#/components/schemas/AgentTypeEnum'
+          readOnly: true
+        employment_type:
+          allOf:
+          - $ref: '#/components/schemas/AgentEmploymentTypeEnum'
+          readOnly: true
+          description: |-
+            Internal = employed by the organization; Freelance = independent contractor
+
+            * `internal` - Internal (Employee)
+            * `freelance` - Freelance (Independent)
+        license_number:
+          type: string
+          readOnly: true
+          description: REAP / PBTE / local authority registration number
+        years_experience:
+          type: integer
+          readOnly: true
+          description: Years of active experience in real estate
+        primary_city:
+          type: string
+          readOnly: true
+          description: Main city of operation (used for priority matching)
+        cities:
+          readOnly: true
+          description: Cities covered, e.g. ["Lahore", "Islamabad"]
+        areas:
+          readOnly: true
+          description: Specific areas/societies, e.g. ["DHA Phase 5", "Gulberg III",
+            "F-7"]
+        specializations:
+          readOnly: true
+          description: 'List of specialization keys: residential_buy, residential_rent,
+            commercial, plots, new_projects, luxury, industrial'
+        bio:
+          type: string
+          readOnly: true
+          description: Short professional bio shown to users (2-4 sentences)
+        registration_status:
+          allOf:
+          - $ref: '#/components/schemas/RegistrationStatusEnum'
+          readOnly: true
+          description: |-
+            Approval state — pending until admin/developer reviews the application
+
+            * `pending` - Pending Approval
+            * `approved` - Approved
+            * `rejected` - Rejected
+        applied_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - agent_type
+      - applied_at
+      - areas
+      - bio
+      - cities
+      - email
+      - employment_type
+      - id
+      - license_number
+      - name
+      - phone
+      - primary_city
+      - registration_status
+      - specializations
+      - years_experience
+    OrgApplicationApproveResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        member_id:
+          type:
+          - string
+          - 'null'
+      required:
+      - detail
+      - member_id
+    OrgApplicationRejectRequest:
+      type: object
+      properties:
+        rejection_reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - rejection_reason
     OrgBillingState:
       type: object
       description: Schema of ``GET billing/admin/organizations/{id}/`` (FBG-040).

@@ -7,10 +7,11 @@
  * Staff read the roster (`team.view`; phone numbers only reach owners/org admins — FBG-037). Owners and org
  * admins (`team.manage`) invite existing RealTron accounts by phone, see and revoke pending invites, change
  * roles and remove members within the backend's grant policy (owner untouchable; org admin owner-only; no
- * self-change). The owner (`team.transfer_ownership`) hands ownership to an org admin. Agent applications
- * stay on the legacy page for now (no /w screen or org capability in the spec — KI-FE-085).
+ * self-change). The owner (`team.transfer_ownership`) hands ownership to an org admin. Owners and org admins
+ * also approve or reject agents who applied to join (Applications tab; KI-FE-085, owner 2026-12-12; backend
+ * FBG-175) — under `team.manage`, no separate capability.
  */
-import { Crown, ExternalLink, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
+import { Crown, Inbox, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -20,7 +21,7 @@ import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field } from "@/components/ui/Field";
-import { Input } from "@/components/ui/Input";
+import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
@@ -34,13 +35,14 @@ import { formatDate, formatPhone, type AppLocale } from "@/lib/format";
 import { useCan, useCapabilities } from "@/lib/permissions/react";
 import type { OrgRole } from "@/lib/session/types";
 import { useSession } from "@/lib/session/use-session";
-import { roleHomePath } from "@/lib/utils";
 import { ltr } from "@/features/settings/parts";
 import {
   EMPLOYMENT_TYPES,
   canManageMember,
   grantableRoles,
   transferCandidates,
+  useApplications,
+  useDecideApplication,
   useInviteMember,
   useInvites,
   useMembers,
@@ -49,6 +51,7 @@ import {
   useTransferOwnership,
   useUpdateMember,
   validPhone,
+  type Application,
   type EmploymentType,
   type Invite,
   type Member,
@@ -64,8 +67,6 @@ function useActor(orgId: string) {
     orgName: membership?.organization.name ?? "",
     selfId: session?.user.id,
     timeZone: session?.timeZone ?? undefined,
-    // The legacy pages live under /organization, which the proxy opens to organization accounts only.
-    legacy: session ? roleHomePath(session.user.accountType) === "/organization" : false,
   };
 }
 
@@ -75,10 +76,11 @@ export function TeamPage({ orgId }: { orgId: string }) {
   const canView = caps.has("team.view") || caps.has("team.manage");
   const canManage = caps.has("team.manage");
   const canTransfer = caps.has("team.transfer_ownership");
-  const actor = useActor(orgId);
   const [inviting, setInviting] = useState(false);
   const [transferring, setTransferring] = useState(false);
   const [tab, setTab] = useState("members");
+  const applications = useApplications(orgId, canManage);
+  const waiting = applications.data?.length ?? 0;
 
   if (!canView) {
     return (
@@ -117,6 +119,7 @@ export function TeamPage({ orgId }: { orgId: string }) {
           <TabsList aria-label={t("title")}>
             <TabsTrigger value="members">{t("tabs.members")}</TabsTrigger>
             <TabsTrigger value="invites">{t("tabs.invites")}</TabsTrigger>
+            <TabsTrigger value="applications">{waiting ? t("tabs.applicationsCount", { count: waiting }) : t("tabs.applications")}</TabsTrigger>
           </TabsList>
           <TabsContent value="members" className="pt-4">
             <MembersList orgId={orgId} canManage />
@@ -124,23 +127,12 @@ export function TeamPage({ orgId }: { orgId: string }) {
           <TabsContent value="invites" className="pt-4">
             <InvitesList orgId={orgId} onInvite={() => setInviting(true)} />
           </TabsContent>
+          <TabsContent value="applications" className="pt-4">
+            <ApplicationsList orgId={orgId} />
+          </TabsContent>
         </Tabs>
       ) : (
         <MembersList orgId={orgId} canManage={false} />
-      )}
-
-      {canManage && actor.legacy && (
-        <a
-          href="/organization/team"
-          className="flex items-center gap-2 rounded-card border border-default bg-surface p-4 text-sm text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="font-medium">{t("applications.title")}</span>
-            <span className="block text-muted">{t("applications.body")}</span>
-          </span>
-          <StatusBadge tone="neutral" label={t("oldVersion")} />
-          <ExternalLink aria-hidden className="size-4 text-muted" />
-        </a>
       )}
 
       {canManage && <InviteDialog orgId={orgId} open={inviting} onOpenChange={setInviting} onSent={() => setTab("invites")} />}
@@ -439,6 +431,124 @@ function InvitesList({ orgId, onInvite }: { orgId: string; onInvite: () => void 
           revoke.mutateAsync(confirm.id).then(() => toast({ tone: "success", title: t("invites.revoked") }))
         }
       />
+    </>
+  );
+}
+
+/* ── Agent applications (KI-FE-085, FBG-175) ─────────────────────────────── */
+
+function ApplicationsList({ orgId }: { orgId: string }) {
+  const t = useTranslations("teamPage.applications");
+  const tTeam = useTranslations("teamPage");
+  const locale = useLocale() as AppLocale;
+  const actor = useActor(orgId);
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const q = useApplications(orgId, true);
+  const decide = useDecideApplication(orgId);
+  const [approving, setApproving] = useState<Application | null>(null);
+  const [rejecting, setRejecting] = useState<Application | null>(null);
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+
+  if (q.isPending) return <SkeletonRows rows={3} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
+  if (q.data.length === 0) return <EmptyState icon={<Inbox />} title={t("empty")} description={t("emptyBody")} />;
+
+  /** A refusal in the person's language: no free seat, decided by someone else, or the general message. */
+  const explain = (e: unknown): never => {
+    const err = toApiError(e);
+    if (err.status === 402) throw new Error(t("noSeat"));
+    if (err.code === "applications.not_pending" || err.code === "applications.not_found") throw new Error(t("alreadyDecided"));
+    throw new Error(errorMessage(e));
+  };
+  const date = (v: string) => formatDate(v, { locale, timeZone: actor.timeZone });
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x) : []);
+
+  return (
+    <>
+      <ul className="space-y-2">
+        {q.data.map((a) => {
+          const places = [a.primary_city, ...list(a.cities).filter((c) => c !== a.primary_city)].filter(Boolean);
+          return (
+            <li key={a.id}>
+              <Card>
+                <div className="flex flex-wrap items-start gap-3 p-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="flex flex-wrap items-center gap-2 font-medium text-default">
+                      <bdi>{a.name}</bdi>
+                      <StatusBadge tone="warning" label={t("pending")} />
+                    </p>
+                    <p className="text-sm text-muted">
+                      <bdi dir="ltr">{formatPhone(a.phone)}</bdi>
+                      {a.email && (
+                        <>
+                          {" · "}
+                          <bdi dir="ltr">{a.email}</bdi>
+                        </>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {a.license_number ? t.rich("licence", { number: () => <bdi dir="ltr">{a.license_number}</bdi> }) : t("noLicence")}
+                      {" · "}
+                      {t("experience", { years: a.years_experience })}
+                      {places.length > 0 && <> · <bdi>{places.join(", ")}</bdi></>}
+                      {" · "}
+                      {t("applied", { date: date(a.applied_at) })}
+                    </p>
+                    {a.bio && <p className="text-sm text-default"><bdi>{a.bio}</bdi></p>}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => { setReason(""); setTried(false); setRejecting(a); }}>
+                      {t("reject")}
+                    </Button>
+                    <Button size="sm" onClick={() => setApproving(a)}>
+                      {t("approve")}
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+      <ConfirmDialog
+        open={!!approving}
+        onOpenChange={(o) => !o && setApproving(null)}
+        title={t("approveTitle")}
+        description={approving ? t("approveBody", { name: approving.name }) : ""}
+        confirmLabel={t("approve")}
+        cancelLabel={tTeam("cancel")}
+        onConfirm={() =>
+          approving &&
+          decide.mutateAsync({ id: approving.id, approve: true }).then(
+            () => toast({ tone: "success", title: t("approved", { name: approving.name }) }),
+            explain,
+          )
+        }
+      />
+      <ConfirmDialog
+        open={!!rejecting}
+        onOpenChange={(o) => !o && setRejecting(null)}
+        title={t("rejectTitle")}
+        description={rejecting ? t("rejectBody", { name: rejecting.name }) : ""}
+        confirmLabel={t("reject")}
+        cancelLabel={tTeam("cancel")}
+        destructive
+        onConfirm={() => {
+          setTried(true);
+          if (!rejecting) return;
+          if (!reason.trim()) throw new Error(t("reasonRequired"));
+          return decide.mutateAsync({ id: rejecting.id, approve: false, reason }).then(
+            () => toast({ tone: "success", title: t("rejected", { name: rejecting.name }) }),
+            explain,
+          );
+        }}
+      >
+        <Field label={t("reason")} required helper={t("reasonHelp")} error={tried && !reason.trim() ? t("reasonRequired") : undefined}>
+          <Textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </ConfirmDialog>
     </>
   );
 }

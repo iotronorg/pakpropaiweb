@@ -113,7 +113,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `reports.view_org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | — | — | ✔ ⚠ | — | `reports/*` mix `User.role` and membership checks; verify per endpoint (FBG‑009) |
 | `reports.generate` | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | — | `reports/generate/`, `mine/`, `download/` (any signed‑in person; KI‑085 decision) |
 | `team.view` (read‑only roster) | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `organizations/me/members/` read: `IsAdminOrOrgAdmin` ⚠ (non‑admins cannot list members; FBG‑037). CRM operators need it to assign leads; viewers see team performance in Analytics/reports instead (owner decision v1.1) |
-| `team.manage` | ✔ | ✔ | — | — | — | — | — | — | `IsAdminOrOrgAdmin`; org_admin grant/revoke owner‑only; owner never grantable |
+| `team.manage` | ✔ | ✔ | — | — | — | — | — | — | `IsAdminOrOrgAdmin`; org_admin grant/revoke owner‑only; owner never grantable. Also agent applications: `organizations/me/applications/`, approve/reject (FBG‑175, owner 2026‑12‑12: no separate capability) |
 | `team.transfer_ownership` | ✔ | — | — | — | — | — | — | — | `me/ownership/transfer/` owner only |
 | `campaigns.manage` | ✔ | ✔ | — | — | — | — | — | — | `campaigns/` (verify scope; P2) |
 | `ai.configure` (knowledge) | ✔ | ✔ | — | — | — | — | — | — | `ai/knowledge/*`: `IsOrgAdmin` |

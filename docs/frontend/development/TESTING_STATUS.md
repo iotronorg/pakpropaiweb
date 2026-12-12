@@ -1412,3 +1412,28 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Build | `npm run build` | ✔ | |
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.1 min) | Run alone, after the backend suite |
 | Not run | backend role suite (`E2E_ROLES=1`); live check of the filter against a running backend | — | Contract covered by backend tests and the generated schema |
+
+## Session 75 — 2026‑12‑12 — FE‑WS‑096 (KI‑FE‑096) (master session 7)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| New tests on the old code | the three suites with `manager.ts`, `react.tsx`, `copilot.ts` from `HEAD` | 6 failed, 27 passed | Then the new code restored |
+| Changed suites | `npx jest src/__tests__/{realtime,inbox-copilot,session-expired}.test.tsx` | ✔ 33/33 | +2 manager tests (`beforeRetry` waits, then connects at once; cancelled by stop/offline/newer socket), +3 with the real client and MSW (expired cookie refreshed silently; ended session → message → same person signs in → reconnects and refetches; server error still retries); 2 updated for the async retry |
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (1004 files) | |
+| Unit | `npx jest` | ✔ **1269/1269** (107 suites) | The MSW "unhandled PATCH" warning in `session-expired` is from the existing "another person" test (checked: not from the new ones) |
+| Build | `npm run build` | ✔ | |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.3 min) | |
+| Live (protocol) | backend `scripts/dev/e2e.sh` stack (daphne + Postgres + Redis), Python websocket client | ✔ 9/9 | The premise of the fix, checked live: expired cookie refused on upgrade; open socket unaffected; refresh through the API restores the upgrade. Backend TESTING_STATUS session 61 |
+| Not run | a browser pass (Chrome) through an actual session end and re‑sign‑in on `/w` | — | Covered by the MSW tests with the real API client and the live protocol check |
+
+## Session 76 — 2026‑12‑12 — FE‑ORG‑APP (KI‑FE‑085); backend session 62 adopted (master session 8)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, API client | `npx tsc --noEmit`, `npm run lint`, `npm run api:check` | ✔ / ✔ (0 warnings) / ✔ (1007 files) | Snapshot from backend session 62 (`spectacular --validate --fail-on-warn`); additive only |
+| Changed suites | `npx jest src/__tests__/{team,migration}.test.tsx` | ✔ 52/52 | +5 applications (count in the tab, approve with confirmation + roster stale, reject needs a reason, 402 seat, 409 decided elsewhere, empty state; axe), +1 legacy team redirect |
+| Unit | `npx jest` | ✔ **1275/1275** (107 suites) | The unhandled `auth/me/` warning in `team` comes from the existing ownership‑transfer test |
+| Build | `npm run build` | ✔ | |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | 1405 passed, 1 skipped, **3 failed** (9.1 min): timeouts in the a11y sweep on `/w/:org/ai/knowledge`, `/admin/ai/kill-switches`, `/w/:org/offers` (routes not touched) | Run right after the 15‑min backend suite |
+| Playwright (rerun) | `… --last-failed` | ✔ **3/3 passed** | Timing, not a regression |
+| Not run | a browser pass against a running backend; role suite (`E2E_ROLES=1`) | — | Contract covered by backend tests (real endpoints, 11) and the generated schema |

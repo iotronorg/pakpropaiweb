@@ -12,10 +12,11 @@
  *    the client's message, with `alternatives` (no item when the model fails), and the cards are the organization's
  *    listings matching the chat's last search (`basis: conversation_search`; none without a search). An older
  *    backend sends a draft from what the message seems to be about and the three highest-scored listings whatever
- *    was asked (no `basis`) — the panel says which. Not read: `tax_sheet` and `doc_link`.
+ *    was asked (no `basis`) — the panel says which. Not read: `tax_sheet` and `doc_link`. *  - Each retry first makes sure the sign-in cookie is fresh, or waits for a new sign-in (KI-FE-096).
  */
 import { useCallback, useEffect, useState } from "react";
 import { backoffDelay, realtimeBase } from "@/lib/realtime/manager";
+import { ensureSignedIn } from "@/lib/realtime/session";
 
 export type CopilotStatus = "connecting" | "live" | "reconnecting" | "unavailable";
 export type CopilotUpdate = {
@@ -70,6 +71,7 @@ export function useCopilot(sessionId: string): { status: CopilotStatus; update: 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
     let liveSince: number | null = null;
+    let stopped = false;
     const open = () => {
       socket = new WebSocket(`${realtimeBase()}/ws/agent/copilot/session/${encodeURIComponent(sessionId)}/`);
       socket.onopen = () => {
@@ -86,11 +88,17 @@ export function useCopilot(sessionId: string): { status: CopilotStatus; update: 
         if (failures >= GIVE_UP_AFTER) return setStatus("unavailable");
         setStatus(liveSince !== null ? "reconnecting" : "connecting");
         liveSince = null;
-        timer = setTimeout(open, backoffDelay(failures - 1));
+        timer = setTimeout(() => {
+          const go = () => {
+            if (!stopped) open();
+          };
+          void ensureSignedIn().then(go, go);
+        }, backoffDelay(failures - 1));
       };
     };
     open();
     return () => {
+      stopped = true;
       clearTimeout(timer);
       if (!socket) return;
       // Detached first: closing must not schedule another connection.
