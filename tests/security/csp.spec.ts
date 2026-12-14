@@ -115,6 +115,7 @@ test("sign-in ignores a next link that leads off the site (KI-FE-128)", async ({
   await page.locator('input[type="password"]').fill("a-password");
   await page.locator('input[type="password"]').press("Enter");
 
-  await expect(page).toHaveURL(new RegExp(`^http://localhost:3000/w/${ORG_ID}$`));
+  const origin = new URL(test.info().project.use.baseURL!).origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page).toHaveURL(new RegExp(`^${origin}/w/${ORG_ID}$`));
   expect(leftSite).toBe(false);
 });

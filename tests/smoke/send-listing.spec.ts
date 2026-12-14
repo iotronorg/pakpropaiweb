@@ -43,7 +43,7 @@ test("a listing goes to the client from the conversation", async ({ page }, info
   let sent: unknown;
   await page.route(`**/leads/${LEAD}/send-listing/`, async (route) => {
     sent = route.request().method() === "POST" ? route.request().postDataJSON() : sent;
-    await route.fulfill({ status: 201, json: { message_id: "m1", status: "queued" }, headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true", "access-control-allow-headers": "*" } });
+    await route.fulfill({ status: 201, json: { message_id: "m1", status: "queued" }, headers: { "access-control-allow-origin": new URL(test.info().project.use.baseURL!).origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "*" } });
   });
   await page.goto(`/w/${ORG_ID}/inbox?wa=${SID}`);
   await page.getByRole("button", { name: msg(info, "inbox.sendListing.open") }).click();

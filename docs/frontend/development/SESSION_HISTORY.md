@@ -1930,3 +1930,10 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 85–86.
 
 **Next:** the UX redesign plan (UX‑LND‑001 … UX‑QA‑001) is complete. Open owner items: native review of the Arabic/Urdu landing copy and of the manuals before translating them; a designed social preview image.
+
+## Session 87 — 2026‑12‑14 — social preview image; ports in browser tests
+- **Completed:** social preview image (LANDING_PAGE_REDESIGN "Follow‑up"); `playwright.config.ts` port from `E2E_PORT` (default 3000); `smoke/inbox-thread`, `smoke/send-listing`, `security/csp` and `rtl-layout` take the origin from `baseURL` instead of `localhost:3000`, so the suite runs on any port.
+- **Tests:** TESTING_STATUS session 87.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 85–87.
+
+**Next:** owner items only — native review of the Arabic/Urdu copy (landing, client page) and of the manuals before translation.

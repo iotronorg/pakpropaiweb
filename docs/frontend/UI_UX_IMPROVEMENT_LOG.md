@@ -63,3 +63,7 @@ Status values: Not Started · In Progress · Completed · Blocked · Requires Ap
 - **Files:** `public/help-images/*.png` (18), `docs/user-manuals/*` (images), `src/features/docs/manuals.ts` (captioned images), `src/app/globals.css` (`.docs-shot`), `src/proxy.ts`, `src/messages/*.json` (`consumer.client.whatsappBody`, KI‑FE‑181), `tests/screens/*`, tests.
 - **What:** sample‑data screenshots in the guides; signed‑in a11y/responsive sweep clean.
 - **The redesign plan is complete.** Remaining owner items: native ar/ur review, social preview image.
+
+### 2026‑12‑14 — Social preview image (session 87)
+- **Files:** `src/app/opengraph-image.tsx`, `src/lib/social-image.ts`, `src/app/docs/{page,[slug]/page}.tsx`, `src/proxy.ts`.
+- **What:** see LANDING_PAGE_REDESIGN "Follow‑up".

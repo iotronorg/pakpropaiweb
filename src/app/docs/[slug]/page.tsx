@@ -10,6 +10,7 @@ import { JsonLd, ManualBody } from "@/features/docs/ManualHtml";
 import { DocsSearch } from "@/features/docs/DocsSearch";
 import { linkClass } from "@/features/auth/parts";
 import { cn } from "@/lib/utils";
+import { SOCIAL_IMAGE } from "@/lib/social-image";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description: manual.description,
     alternates: { canonical: `/docs/${manual.slug}` },
-    openGraph: { title, description: manual.description, type: "article", url: `/docs/${manual.slug}` },
+    openGraph: { title, description: manual.description, type: "article", url: `/docs/${manual.slug}`, images: [SOCIAL_IMAGE] },
   };
 }
 

@@ -7,7 +7,8 @@ const ID = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const PHOTO = "a1b2c3d4-0000-4000-8000-000000000009";
 const at = "2026-12-02T10:00:00Z";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC", "base64");
-const cors = { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true", "access-control-allow-headers": "*" };
+// The app's own origin, from the project's baseURL, so the spec runs on any port.
+const cors = () => ({ "access-control-allow-origin": new URL(test.info().project.use.baseURL!).origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "*" });
 
 const thread = (shared: boolean) => ({
   id: ID, side: "responder", kind: "organization", status: "open", listing: null, subject: "Corner house with a long title, DHA Phase 5, Lahore",
@@ -22,11 +23,11 @@ test("staff share contact details, see the person's photo, and answer with one",
   await page.route(`**/api/v1/threads/${ID}/**`, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname.split(`/threads/${ID}/`)[1];
-    if (path?.startsWith("attachments/")) return route.fulfill({ body: PNG, contentType: "image/png", headers: cors });
+    if (path?.startsWith("attachments/")) return route.fulfill({ body: PNG, contentType: "image/png", headers: cors() });
     if (path === "sharing/" && req.method() === "POST") shared = req.postDataJSON().share;
-    if (path !== "messages/") return route.fulfill({ json: thread(shared), headers: cors });
-    if (req.method() === "POST") return route.fulfill({ status: 201, json: { id: "m2", side: "responder", body: "[photo]", attachments: [], warnings: [], created_at: at }, headers: cors });
-    return route.fulfill({ json: [{ id: "m1", side: "user", body: "[photo]", attachments: shared ? [{ id: PHOTO, content_type: "image/png", size: 80, width: 10, height: 10 }] : [], warnings: [], created_at: at }], headers: cors });
+    if (path !== "messages/") return route.fulfill({ json: thread(shared), headers: cors() });
+    if (req.method() === "POST") return route.fulfill({ status: 201, json: { id: "m2", side: "responder", body: "[photo]", attachments: [], warnings: [], created_at: at }, headers: cors() });
+    return route.fulfill({ json: [{ id: "m1", side: "user", body: "[photo]", attachments: shared ? [{ id: PHOTO, content_type: "image/png", size: 80, width: 10, height: 10 }] : [], warnings: [], created_at: at }], headers: cors() });
   });
   await page.goto(`/w/${ORG_ID}/inbox?thread=${ID}`);
   await expect(page.getByText(msg(info, "inbox.thread.photoHidden"))).toBeVisible();

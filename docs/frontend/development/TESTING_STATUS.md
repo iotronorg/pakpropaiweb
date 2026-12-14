@@ -1545,3 +1545,12 @@ Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.ne
 | Unit | `npx jest` | ✔ 1305/1305 (111 suites) | docs‑portal: every screenshot exists, is under `/help-images/`, ends "(sample data)", has a caption; proxy: `/help-images/` public; KI‑FE‑181 copy guard |
 | Lint / types / build | `npx eslint .`, `tsc` (src), `npm run build` | ✔ | |
 | Playwright (fresh production server on :3125) | `rtl-layout`, `smoke/*`, `security/csp` | ✔ 385 passed, 1 skipped; 7 failed only because `smoke/inbox-thread`, `smoke/send-listing` and `security/csp` hard‑code `localhost:3000` (CORS headers / URL). Copies with the port swapped, same server: ✔ 110 passed | On the owner's `next dev` (:3000) the same specs passed except `inbox-thread` [rtl], which timed out at 45 s twice (dev compile); it passes on the production build. **Test‑infra note:** those three specs should derive the origin from `baseURL` so they run on any port |
+
+## Session 87 — 2026‑12‑14 — social image, test ports
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit | `npx jest` | ✔ 1305/1305 | proxy: `/opengraph-image` public |
+| Lint / types / build | `npx eslint .`, `tsc`, `npm run build` | ✔ | `/opengraph-image` static (○) |
+| Live (`next start -p 3127`, stopped after) | curl | ✔ | `og:image` on `/`, `/docs`, `/docs/agent-guide`; image 200 `image/png` 1200×630, reviewed |
+| **E2E default (mocks), production server** | `CI=1 E2E_SERVER=start E2E_PORT=3125 npx playwright test --workers=4` | ✔ **1398 passed**, 1 legacy skip | First full run on a non‑default port: the owner's `next dev` stayed on :3000 untouched |

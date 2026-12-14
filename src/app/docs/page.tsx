@@ -5,13 +5,14 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { CATEGORIES, listManuals } from "@/features/docs/manuals";
 import { DocsSearch } from "@/features/docs/DocsSearch";
+import { SOCIAL_IMAGE } from "@/lib/social-image";
 
 export const metadata: Metadata = {
   title: "Help and user guides — RealTron AI",
   description:
     "User guides for RealTron AI: WhatsApp for clients, listing a property, and the workspace for agency owners, managers, agents and viewers.",
   alternates: { canonical: "/docs" },
-  openGraph: { title: "Help and user guides — RealTron AI", type: "website", url: "/docs" },
+  openGraph: { title: "Help and user guides — RealTron AI", type: "website", url: "/docs", images: [SOCIAL_IMAGE] },
 };
 
 export default async function DocsIndexPage() {

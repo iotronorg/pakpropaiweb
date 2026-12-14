@@ -16,7 +16,8 @@ import { defineConfig, devices } from "@playwright/test";
  * `tests/roles/seed_roles.py` (recipe: TESTING_STATUS session 45). They replace the mock projects:
  *   E2E_ROLES=1 npx playwright test           (a reused `next dev` must point at that backend)
  */
-const PORT = 3000;
+/** E2E_PORT: run on another port when one is taken (e.g. a `next dev` not started with the stub API). */
+const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = `http://localhost:${PORT}`;
 const production = process.env.E2E_SERVER === "start";
 const PUBLIC_API_PORT = 3999;
