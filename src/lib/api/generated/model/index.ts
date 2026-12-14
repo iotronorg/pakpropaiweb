@@ -147,6 +147,7 @@ export * from './auditEventDetails';
 export * from './auditEventMeta';
 export * from './auditEventPage';
 export * from './auditEventsRetrieveCategory';
+export * from './auditEventsRetrieveKind';
 export * from './auditEventsRetrieveParams';
 export * from './auditLogEntry';
 export * from './auditLogListParams';

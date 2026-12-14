@@ -12,6 +12,11 @@ export interface AuditEvent {
   action: string;
   /** @nullable */
   actor_id: string | null;
+  /**
+     * Platform admins only; null for organizations
+     * @nullable
+     */
+  actor_phone: string | null;
   /** @nullable */
   organization_id: string | null;
   target_type: string;

@@ -253,8 +253,8 @@
 | Compliance (organization) | SCR‑ORG‑903 | `compliance/pii-detections/summary/`, `screenings/` (+`export/`), `privacy-audit/` (+`export/`), `rtbf/initiate/`, `rtbf/` (owner only) | GET/POST | Owner/org admin; rows filtered to the organization (FBG‑082); erasure only of the organization's own customers (backend s59, KI‑148) | Built s73 |
 | SLA | SCR‑ADM‑036 | `sla/status/`, `sla/circuits/{service}/reset/` | GET/POST | Used s42 (FE‑ADMIN‑007; FBG‑120, 122) | — |
 | Observability | SCR‑ADM‑037 | `observability/metrics/`, `traces/`, `health/` | GET | Ready | — |
-| Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Used s42 (FE‑ADMIN‑007; FBG‑121, 123) | — |
-| Audit | SCR‑ADM‑039/040 | `audit-events/`, `audit-events/verify/`, `audit-log/` | GET | Used s42 (FE‑ADMIN‑007: `audit-events/` + `verify/`; `audit-log/` still the legacy page; FBG‑121) | — |
+| Security events | SCR‑ADM‑038 | `security/events/`, `security/chain-verify/` | GET | Used s42 (FE‑ADMIN‑007; FBG‑121, 123). Read from the audit trail since backend s71 (KI‑123), same shape; an erased person's events come without address and details (KI‑163); the chain check covers the newest trail events | — |
+| Audit | SCR‑ADM‑039/040 | `audit-events/` (`kind`, phone in `actor`, `actor_phone`: backend s70), `audit-events/verify/` | GET | Used s42 (FE‑ADMIN‑007), s80 (FE‑ADMIN‑021: the system log is part of the trail; `audit-log/` deprecated and unused) | — |
 | Audit PDFs & benchmarks | SCR‑ADM‑045/046 | `audit/`, `audit/download/{id}/`, `audit/benchmarks/`, `…/{id}/` | GET/POST/PATCH/DELETE | Ready | — |
 | Org knowledge (admin) | SCR‑ORG‑121 | `ai/knowledge/`, `ai/knowledge/{source}/` | GET/POST/DELETE | Ready · **used s57** (text is kept as written, contact details included — backend KI‑142) | — |
 | External API keys | SCR‑ORG‑107 | `external/keys/` (plain list, revoked keys with `is_active` false), POST `{name, scopes, expires_at?}` → token once, DELETE `…/{key_id}/` | GET/POST/DELETE | Owner/org admin by membership (backend s59, FBG‑172); 403 `api_keys.forbidden`, 404 `api_keys.not_found` | Built s73 |

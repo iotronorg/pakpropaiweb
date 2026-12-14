@@ -958,3 +958,15 @@ Meaningful implementation changes, newest last.
 - **API:** snapshot and client regenerated from backend session 69 (additive `also_listed`, `also_listed_count` on `PublicListing`). Backend KI‑158 tightened admin endpoints to the rules the console already applies: no console change.
 - **Files:** `src/features/public-listing/{ListingPage.tsx,data.ts}`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, `publicListing.ts` (generated), `src/__tests__/public-listing.test.tsx`, `tests/smoke/listing.spec.ts`, `tests/support/public-api.mjs`.
 - **Verification:** TESTING_STATUS session 79.
+
+### 2026‑12‑14 · FE‑ADMIN‑021 · System log merged into the audit trail (session 80)
+- **Why:** two pages showed the same admin actions; the older one read a table that is being retired (backend KI‑123).
+- **Details:** the trail shows the kind of action, filters by kind and by phone, and shows the phone, detail and before/after after "Show personal details". The System log entry left the console menu; old links redirect with their filters.
+- **API:** snapshot and client regenerated from backend session 70 (additive). **The backend must be deployed first:** an older one ignores `kind`.
+- **Files:** `src/features/admin/{SystemPages.tsx,system-api.ts,audit-address.ts,sections.ts,index.ts}`, `src/app/admin/audit-log/page.tsx`, `src/components/layout/Sidebar.tsx`, `src/lib/api.ts` (unused `getAuditLog` removed), messages, schema and client, tests.
+- **Verification:** TESTING_STATUS session 80.
+
+### 2026‑12‑14 · FE‑ADMIN‑022 · Security events from the audit trail adopted (session 81)
+- **Why:** the backend (session 71, KI‑123, KI‑163) reads security events from the audit trail, and the chain check covers the trail's newest events.
+- **Change:** the help text of "Check the event chain" says so (en, ar, ur); schema snapshot and client regenerated (one description). Same requests, fields and filters.
+- **Verification:** TESTING_STATUS session 81.

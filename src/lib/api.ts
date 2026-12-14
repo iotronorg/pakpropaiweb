@@ -206,10 +206,6 @@ export const updateBenchmark = (id: number, data: Record<string, unknown>) =>
 export const deleteBenchmark = (id: number) =>
   api.delete(`/audit/benchmarks/${id}/`);
 
-// System audit log (admin-only)
-export const getAuditLog = (params?: Record<string, unknown>) =>
-  api.get("/audit-log/", { params });
-
 // ── Deal Locks ────────────────────────────────────────────────────────────────
 export const getDealLocks = (params?: Record<string, unknown>) =>
   api.get("/deals/", { params });

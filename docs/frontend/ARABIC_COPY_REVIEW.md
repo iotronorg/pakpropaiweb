@@ -1443,3 +1443,18 @@ Words in code rather than in the messages file (`src/lib/format/index.ts`): the 
 | `publicListing.copies.title` | Also listed | معروض أيضًا | |
 | `publicListing.copies.hint` | Other listings of what looks like the same property. | إعلانات أخرى لما يبدو أنه العقار نفسه. | |
 | `publicListing.copies.more` | {count, plural, one {and # more} other {and # more}} | {count, plural, one {وإعلان آخر} two {وإعلانان آخران} few {و# إعلانات أخرى} many {و# إعلانًا آخر} other {و# إعلان آخر}} | |
+
+Session 80 (audit trail; the kinds of action moved unchanged from the system log):
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `admin.system.audit.filter.kind` | Kind of action | نوع الإجراء | |
+| `admin.system.audit.filter.actor` | By (phone or user ID) | بواسطة (الهاتف أو معرّف المستخدم) | |
+| `admin.system.audit.filter.actorHelp` | Part of the phone number, or the exact user ID. | جزء من رقم الهاتف، أو معرّف المستخدم بالضبط. | |
+| `admin.system.audit.actorPhone` | Phone | الهاتف | |
+
+Session 81 (security events are read from the audit trail):
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `admin.system.security.chain.help` | Recomputes the fingerprints of the newest audit trail events, which include these, to show whether any of them was changed or removed. | يعيد حساب بصمات أحدث أحداث سجل التدقيق، ومنها هذه الأحداث، ليبيّن هل غُيّر أي منها أو حُذف. | |

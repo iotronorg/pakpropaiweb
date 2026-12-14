@@ -13,7 +13,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Limit 50 by default, at most 200; newest first.
+ * Replaced by `audit-events/`, which has the same entries and filters (KI-123). Limit 50 by default, at most 200; newest first.
+ * @deprecated
  */
 export const auditLogList = (
     params?: AuditLogListParams,

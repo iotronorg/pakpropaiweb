@@ -37,7 +37,7 @@ export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin/observability", "admin.system"],
   ["/admin/audit", "admin.system"], // property audits (SCR-ADM-046) and benchmarks (SCR-ADM-045)
   ["/admin/deals", "admin.system"], // frozen (SCR-ADM-900)
-  ["/admin/audit-log", "admin.audit"],
+  ["/admin/audit-log", "admin.audit"], // redirects to /admin/audit-events (KI-123)
   ["/admin/audit-events", "admin.audit"],
   ["/admin/billing", "admin.billing"],
   ["/admin/analytics", "admin.reports"],
@@ -90,7 +90,6 @@ export type AdminNavKey =
   | "config"
   | "sla"
   | "observability"
-  | "systemLog"
   | "auditTrail"
   | "securityEvents"
   | "billing"
@@ -189,7 +188,6 @@ export const ADMIN_NAV: ReadonlyArray<{ group: AdminNavGroup; items: AdminNavIte
     items: [
       { key: "auditTrail", href: "/admin/audit-events", icon: ScrollText, need: "admin.audit" },
       { key: "securityEvents", href: "/admin/system/security", icon: ShieldEllipsis, need: "admin.audit" },
-      { key: "systemLog", href: "/admin/audit-log", icon: FileText, need: "admin.audit" },
     ],
   },
   {

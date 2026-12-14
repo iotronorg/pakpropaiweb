@@ -1,11 +1,7 @@
-import { Suspense } from "react";
-import { SystemLogPage } from "@/features/admin";
+import { redirect } from "next/navigation";
+import { trailAddress } from "@/features/admin/audit-address";
 
-/** SCR-ADM-040 System log — the older admin log (FE-ADMIN-020). Suspense: filters live in the URL. */
-export default function AdminAuditLogPage() {
-  return (
-    <Suspense>
-      <SystemLogPage />
-    </Suspense>
-  );
+/** SCR-ADM-040 System log: the audit trail has its entries and filters (KI-123), so old links go there. */
+export default async function AdminAuditLog({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(trailAddress(await searchParams));
 }

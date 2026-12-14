@@ -15,7 +15,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Checks the hash chain of the newest `limit` security events; `records_checked` is the number actually read (FBG-123).
+ * Checks the hash chain of the newest `limit` audit trail events, which include the security events; `records_checked` is the number actually read (FBG-123, KI-123).
  */
 export const securityChainVerifyRetrieve = (
     params?: SecurityChainVerifyRetrieveParams,

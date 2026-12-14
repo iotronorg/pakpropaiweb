@@ -5542,7 +5542,6 @@
         "config": "Configuration and flags",
         "sla": "SLA and circuits",
         "observability": "Observability",
-        "systemLog": "System log",
         "analytics": "Analytics",
         "reports": "Reports",
         "marketTrends": "Market trends",
@@ -7652,7 +7651,7 @@
         "empty": "No security events match",
         "chain": {
           "title": "Check the event chain",
-          "help": "Recomputes the fingerprints of the newest events, to show whether any of them was changed or removed.",
+          "help": "Recomputes the fingerprints of the newest audit trail events, which include these, to show whether any of them was changed or removed.",
           "limit": "Events to check",
           "run": "Check chain",
           "valid": "The chain is intact",
@@ -7688,14 +7687,15 @@
         "empty": "No events match",
         "filter": {
           "category": "Category",
+          "kind": "Kind of action",
           "all": "All",
           "from": "From (UTC day)",
           "to": "To (UTC day)",
           "organization": "Organization",
           "action": "Action",
           "actionHelp": "Exact code, e.g. organization.suspended.",
-          "actor": "By (user ID)",
-          "actorHelp": "Exact user ID.",
+          "actor": "By (phone or user ID)",
+          "actorHelp": "Part of the phone number, or the exact user ID.",
           "targetType": "Target type",
           "targetId": "Target ID",
           "apply": "Apply filters",
@@ -7714,7 +7714,21 @@
           "valid": "{count, plural, =0 {The trail is empty} =1 {Intact: 1 event checked} other {Intact: {shown} events checked}}",
           "head": "Latest event: {seq}",
           "broken": "Broken at event {seq}"
-        }
+        },
+        "kind": {
+          "create": "Created",
+          "update": "Updated",
+          "delete": "Deleted",
+          "login": "Signed in",
+          "logout": "Signed out",
+          "approve": "Approved",
+          "reject": "Rejected",
+          "ban": "Suspended",
+          "config": "Setting changed"
+        },
+        "actorPhone": "Phone",
+        "before": "Before",
+        "after": "After"
       }
     },
     "marketTrends": {
@@ -7909,54 +7923,6 @@
         "no": "Area not approved"
       },
       "updatedOn": "Updated {date}"
-    },
-    "systemLog": {
-      "title": "System log",
-      "subtitle": "The older record of admin actions: approvals, suspensions, setting changes and more.",
-      "older": {
-        "title": "Older log",
-        "body": "Everything written here is also copied to the <trail>audit trail</trail>, which is tamper‑evident and covers more. Use this page for entries from before the trail."
-      },
-      "count": "{count, plural, =1 {1 entry} other {{shown} entries}}",
-      "empty": "No entries match.",
-      "system": "System",
-      "open": "Details",
-      "openNamed": "Details of entry {id}",
-      "col": {
-        "when": "When",
-        "action": "Action",
-        "target": "Record",
-        "actor": "By",
-        "detail": "Summary",
-        "open": "Details"
-      },
-      "filter": {
-        "action": "Action",
-        "all": "All actions",
-        "actor": "By (phone)",
-        "actorHelp": "Part of the phone number.",
-        "model": "Record type",
-        "modelHelp": "e.g. EscrowDeal, ManualInvoice",
-        "targetId": "Record ID",
-        "apply": "Apply filters",
-        "clear": "Clear filters"
-      },
-      "dialogTitle": "Entry {id}",
-      "ip": "IP address",
-      "before": "Before",
-      "after": "After",
-      "noChanges": "No before or after values were recorded.",
-      "action": {
-        "create": "Created",
-        "update": "Updated",
-        "delete": "Deleted",
-        "login": "Signed in",
-        "logout": "Signed out",
-        "approve": "Approved",
-        "reject": "Rejected",
-        "ban": "Suspended",
-        "config": "Setting changed"
-      }
     },
     "leads": {
       "title": "Leads",

@@ -155,8 +155,8 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `admin.ai.kill_switch` | ✔ | ✔ | ✔ | — | — | — | `IsAIAdmin \| IsOpsAdmin` |
 | `admin.ai.costs` | ✔ | ✔ | ✔ | — | ✔ | — | `ai/costs/`, `ai/token-usage/` |
 | `admin.compliance` | ✔ | — | — | ✔ | — | — | `compliance/screenings`, `sanctions`, `pii-detections`, `privacy-audit` |
-| `admin.audit` | ✔ | ✔ | — | ✔ | — | — | `audit-events/`, `audit-events/verify/`, `audit-log/`, `security/events/` |
-| `admin.system` (flags, SLA circuits, observability) | ✔ | ✔ | — | — | — | — | `config/` (`IsAdmin`), `sla/*`, `observability/*` |
+| `admin.audit` | ✔ | ✔ | — | ✔ | — | — | `audit-events/`, `audit-events/verify/`, `audit-log/` (deprecated), `security/events/` |
+| `admin.system` (flags, SLA circuits, observability) | ✔ | ✔ | — | — | — | — | `config/` (`IsAdmin`), `sla/*`, `observability/*`, `audit/*` (property audits), `inventory/*` (portal connections; no console page) — enforced by the backend since its session 70 (KI‑160) |
 | `admin.billing` | ✔ | — | — | — | ✔ | — | `reports/revenue/`, billing views |
 | `admin.reports` | ✔ | ✔ | — | — | ✔ | — | `reports/*` platform scope |
 | Read leads, tasks, offers, contacts (console: `admin.orgs.read`) | ✔ | ✔ | — | ✔ | ✔ | ✔ | `leads/*` (`LEAD_ADMINS`) |

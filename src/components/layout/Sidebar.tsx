@@ -80,7 +80,7 @@ const NAV_GROUPED: Record<string, NavGroupDef[]> = {
         { key: "reports",       href: "/admin/reports",            icon: FileBarChart },
         { key: "auditLog",      href: "/admin/audit",              icon: FileText, exact: true },
         { key: "benchmarks",    href: "/admin/audit/benchmarks",   icon: SlidersHorizontal },
-        { key: "systemLog",     href: "/admin/audit-log",          icon: FolderOpen },
+        { key: "systemLog",     href: "/admin/audit-events",       icon: FolderOpen },
         { key: "notifications", href: "/admin/notifications",      icon: Bell, badge: true },
         { key: "systemSetup",   href: "/admin/setup",              icon: Settings },
         { key: "settings",      href: "/admin/settings",           icon: Settings2 },

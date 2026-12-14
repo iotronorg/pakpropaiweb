@@ -1471,3 +1471,15 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Not run | role suite and a browser pass against a running backend | — | |
 
 Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.next/cache/fetch-cache` before a local run; CI and Docker builds start without it.
+
+## Session 80 — 2026‑12‑14 — FE‑ADMIN‑021 (master session 15)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, build, API client | `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run api:check` | ✔ (1009 files) | Snapshot identical to backend session 70 |
+| Unit | `npx jest --ci` | ✔ **1278/1278** (107 suites) | `admin-system-log` rewritten for the merged page |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | **1398 passed, 1 skipped, 0 failed** (10.3 min) | Run after the backend suite |
+| Not run | role suite and a browser pass against a running backend | — | |
+
+## Session 81 — 2026‑12‑14 — FE‑ADMIN‑022 (master session 16)
+- tsc, lint, build, api:check, Jest 1278/1278, admin Playwright specs 24/24 (dev server); full Playwright not run again (one text changed).

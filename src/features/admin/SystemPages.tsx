@@ -3,7 +3,8 @@
 /**
  * FE-ADMIN-007 system and audit pages: SCR-ADM-035 platform configuration and feature flags (`admin.system`),
  * SCR-ADM-036 circuits and queue isolation (`admin.system`), SCR-ADM-038 API security events with the chain
- * check and SCR-ADM-039 the unified audit trail with its chain check (`admin.audit`). Replace the legacy
+ * check and SCR-ADM-039 the unified audit trail with its chain check (`admin.audit`), which took over the older
+ * system log (SCR-ADM-040, KI-123). Replace the legacy
  * `/admin/setup` and `/admin/sla` pages (now redirects).
  *
  * Secrets never come back from the backend (only "set" / "not set"); typing one replaces it, leaving it empty
@@ -37,6 +38,7 @@ import { OrgPicker } from "./OrgPicker";
 import { Pager } from "./Pager";
 import {
   AUDIT_CATEGORIES,
+  AUDIT_KINDS,
   AUDIT_PAGE,
   EVENT_TYPES,
   FROZEN_REFUSED,
@@ -48,11 +50,6 @@ import {
   isIp,
   isOn,
   readAuditFilters,
-  readLogFilters,
-  LOG_ACTIONS,
-  LOG_PAGE,
-  useSystemLog,
-  type AuditLogEntry,
   readSecurityFilters,
   show,
   useAuditChainCheck,
@@ -589,6 +586,19 @@ function SecurityChainCheck() {
 
 /* ── SCR-ADM-039 Audit trail ──────────────────────────────────────────────── */
 
+const KIND_TONE: Record<string, Tone> = {
+  create: "success", update: "info", delete: "danger", approve: "success", reject: "warning", ban: "danger", config: "warning", login: "neutral", logout: "neutral",
+};
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The kind of an admin action ("Suspended", "Approved"…); events that have none show nothing. */
+function KindBadge({ event }: { event: AuditEvent }) {
+  const t = useTranslations("admin.system.audit.kind");
+  const kind = event.meta?.kind;
+  if (typeof kind !== "string" || !t.has(kind as "create")) return null;
+  return <StatusBadge tone={KIND_TONE[kind] ?? "neutral"} label={t(kind as "create")} />;
+}
+
 export function AuditEventsPage() {
   const t = useTranslations("admin.system.audit");
   const when = useWhen();
@@ -619,6 +629,7 @@ export function AuditEventsPage() {
             <Code>{row.original.action}</Code>
             <span className="flex flex-wrap gap-1">
               <StatusBadge tone="neutral" label={category(row.original.category)} />
+              <KindBadge event={row.original} />
               {row.original.redacted && <StatusBadge tone="warning" label={t("redacted")} />}
             </span>
           </span>
@@ -661,7 +672,7 @@ export function AuditEventsPage() {
               {openButton(e)}
             </div>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <StatusBadge tone="neutral" label={category(e.category)} /> #{n(e.seq)} · {when.rel(e.at)}
+              <StatusBadge tone="neutral" label={category(e.category)} /> <KindBadge event={e} /> #{n(e.seq)} · {when.rel(e.at)}
             </p>
           </div>
         )}
@@ -679,7 +690,7 @@ function AuditFilterForm() {
   const f = readAuditFilters(search);
   const [v, setV] = useState({ action: f.action, actor: f.actor, targetType: f.targetType, targetId: f.targetId, from: f.from, to: f.to });
   const category = (c: string) => (t.has(`category.${c}`) ? t(`category.${c}` as "category.admin") : c);
-  const any = f.category || f.action || f.actor || f.org || f.targetType || f.targetId || f.from || f.to;
+  const any = f.category || f.kind || f.action || f.actor || f.org || f.targetType || f.targetId || f.from || f.to;
   return (
     <Card className="p-4">
       <form
@@ -691,6 +702,9 @@ function AuditFilterForm() {
       >
         <Field label={t("filter.category")}>
           <Select value={f.category || "all"} onValueChange={(x) => setParams({ category: x === "all" ? null : x })} options={[{ value: "all", label: t("filter.all") }, ...AUDIT_CATEGORIES.map((c) => ({ value: c, label: category(c) }))]} />
+        </Field>
+        <Field label={t("filter.kind")}>
+          <Select value={f.kind || "all"} onValueChange={(x) => setParams({ kind: x === "all" ? null : x })} options={[{ value: "all", label: t("filter.all") }, ...AUDIT_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))]} />
         </Field>
         <Field label={t("filter.from")}>
           <Input type="date" value={v.from} max={v.to || undefined} onChange={(e) => setV({ ...v, from: e.target.value })} />
@@ -714,7 +728,7 @@ function AuditFilterForm() {
         <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
           <Button type="submit">{t("filter.apply")}</Button>
           {any && (
-            <Button type="button" variant="secondary" onClick={() => setParams({ category: null, action: null, actor: null, org: null, target_type: null, target_id: null, from: null, to: null })}>
+            <Button type="button" variant="secondary" onClick={() => setParams({ category: null, kind: null, action: null, actor: null, org: null, target_type: null, target_id: null, from: null, to: null })}>
               {t("filter.clear")}
             </Button>
           )}
@@ -750,7 +764,11 @@ function AuditEventDialog({ event, onClose, category }: { event: AuditEvent; onC
   const t = useTranslations("admin.system.audit");
   const when = useWhen();
   const [personal, setPersonal] = useState(false);
-  const details = Object.keys(event.details ?? {}).length;
+  // The actor's phone counts as a personal detail: shown with the others, on request.
+  const { before, after, ...rest } = event.details ?? {};
+  const shown = { ...(event.actor_phone ? { [t("actorPhone")]: event.actor_phone } : {}), ...rest };
+  const details = Object.keys(shown).length + (before == null ? 0 : 1) + (after == null ? 0 : 1);
+  const side = (v: unknown, label: string) => (v == null ? null : <Pairs data={isRecord(v) ? v : { [label]: v }} label={label} />);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={t("dialogTitle", { seq: formatNumber(event.seq, { locale: when.locale }) })} description={when.full(event.at)}>
@@ -772,11 +790,14 @@ function AuditEventDialog({ event, onClose, category }: { event: AuditEvent; onC
             </dd>
           </dl>
           <Pairs data={event.meta} label={t("meta")} />
-          {event.redacted ? (
-            <p className="text-sm text-muted">{t("redactedHelp")}</p>
-          ) : details > 0 ? (
+          {event.redacted && <p className="text-sm text-muted">{t("redactedHelp")}</p>}
+          {details > 0 ? (
             personal ? (
-              <Pairs data={event.details} label={t("personal")} />
+              <>
+                <Pairs data={shown} label={t("personal")} />
+                {side(before, t("before"))}
+                {side(after, t("after"))}
+              </>
             ) : (
               <Button variant="secondary" size="sm" onClick={() => setPersonal(true)}>
                 {t("showPersonal", { count: details })}
@@ -823,166 +844,5 @@ function AuditChainCheck() {
           ))}
       </div>
     </Card>
-  );
-}
-
-/* ── System log (SCR-ADM-040, FE-ADMIN-020) ───────────────────────────────── */
-
-const LOG_TONE: Record<string, "success" | "info" | "danger" | "warning" | "neutral"> = {
-  create: "success", update: "info", delete: "danger", approve: "success", reject: "warning", ban: "danger", config: "warning", login: "neutral", logout: "neutral",
-};
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * The older admin log (`audit-log/`), replacing the legacy page (English only, fixed record-type list that didn't
- * match what the backend writes, no error state). Filters in the address go to the backend; entries open a dialog
- * with before/after. Points to the audit trail, which mirrors this log and is where readers are moving.
- */
-export function SystemLogPage() {
-  const t = useTranslations("admin.systemLog");
-  const when = useWhen();
-  const search = useSearchParams();
-  const setParams = useSetParams();
-  const filters = readLogFilters(search);
-  const list = useSystemLog(filters);
-  const [open, setOpen] = useState<AuditLogEntry | null>(null);
-  const action = (a: string) => (t.has(`action.${a}`) ? t(`action.${a}` as "action.create") : a);
-  const pages = list.data ? Math.max(1, Math.ceil(list.data.count / LOG_PAGE)) : 1;
-  const n = (v: number) => formatNumber(v, { locale: when.locale });
-  const openButton = (e: AuditLogEntry) => (
-    <Button size="sm" variant="secondary" onClick={() => setOpen(e)} aria-label={t("openNamed", { id: n(e.id) })}>
-      {t("open")}
-    </Button>
-  );
-
-  const columns = useMemo<ColumnDef<AuditLogEntry>[]>(
-    () => [
-      { id: "when", header: t("col.when"), enableSorting: false, cell: ({ row }) => when.time(row.original.created_at) },
-      { id: "action", header: t("col.action"), enableSorting: false, cell: ({ row }) => <StatusBadge tone={LOG_TONE[row.original.action] ?? "neutral"} label={action(row.original.action)} /> },
-      {
-        id: "target",
-        header: t("col.target"),
-        enableSorting: false,
-        cell: ({ row }) => (row.original.target_model ? <Code>{row.original.target_id ? `${row.original.target_model} · ${row.original.target_id.slice(0, 12)}` : row.original.target_model}</Code> : <span className="text-subtle">—</span>),
-      },
-      { id: "actor", header: t("col.actor"), enableSorting: false, cell: ({ row }) => (row.original.actor_phone ? <bdi className="font-mono text-xs">{row.original.actor_phone}</bdi> : <span className="text-sm text-muted">{t("system")}</span>) },
-      { id: "detail", header: t("col.detail"), enableSorting: false, cell: ({ row }) => <span className="line-clamp-2 max-w-sm text-sm" dir="auto">{row.original.detail || "—"}</span> },
-      { id: "open", header: () => <span className="sr-only">{t("col.open")}</span>, enableSorting: false, cell: ({ row }) => openButton(row.original) },
-    ],
-    // The helpers only read the values listed here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, when.locale],
-  );
-
-  return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Header title={t("title")} subtitle={t("subtitle")} />
-      <Alert tone="info" title={t("older.title")}>
-        {t.rich("older.body", { trail: (chunks) => <Link href="/admin/audit-events" className="font-medium underline">{chunks}</Link> })}
-      </Alert>
-      <SystemLogFilters key={search.toString()} />
-      {list.data && <p className="text-sm text-muted">{t("count", { count: list.data.count, shown: n(list.data.count) })}</p>}
-      <DataTable
-        caption={t("title")}
-        data={list.data?.results ?? []}
-        columns={columns}
-        getRowId={(e) => String(e.id)}
-        loading={list.isPending}
-        error={list.error}
-        onRetry={() => void list.refetch()}
-        empty={<EmptyState title={t("empty")} />}
-        renderCard={(e) => (
-          <div className="space-y-1">
-            <div className="flex items-start justify-between gap-2">
-              <StatusBadge tone={LOG_TONE[e.action] ?? "neutral"} label={action(e.action)} />
-              {openButton(e)}
-            </div>
-            {e.target_model && <Code>{e.target_model}</Code>}
-            <p className="text-xs text-muted">{when.rel(e.created_at)}</p>
-          </div>
-        )}
-      />
-      <Pager page={filters.page} pages={pages} onPage={(p) => setParams({ page: p > 1 ? String(p) : null })} />
-      {open && <SystemLogDialog entry={open} action={action(open.action)} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-function SystemLogFilters() {
-  const t = useTranslations("admin.systemLog");
-  const search = useSearchParams();
-  const setParams = useSetParams();
-  const f = readLogFilters(search);
-  const [v, setV] = useState({ actor: f.actor, model: f.model, targetId: f.targetId });
-  const action = (a: string) => (t.has(`action.${a}`) ? t(`action.${a}` as "action.create") : a);
-  const any = f.action || f.actor || f.model || f.targetId;
-  return (
-    <Card className="p-4">
-      <form
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParams({ actor: v.actor.trim() || null, model: v.model.trim() || null, target_id: v.targetId.trim() || null });
-        }}
-      >
-        <Field label={t("filter.action")}>
-          <Select value={f.action || "all"} onValueChange={(x) => setParams({ action: x === "all" ? null : x })} options={[{ value: "all", label: t("filter.all") }, ...LOG_ACTIONS.map((a) => ({ value: a, label: action(a) }))]} />
-        </Field>
-        <Field label={t("filter.actor")} helper={t("filter.actorHelp")}>
-          <Input dir="ltr" inputMode="tel" maxLength={100} value={v.actor} onChange={(e) => setV({ ...v, actor: e.target.value })} />
-        </Field>
-        <Field label={t("filter.model")} helper={t("filter.modelHelp")}>
-          <Input dir="ltr" maxLength={100} spellCheck={false} value={v.model} onChange={(e) => setV({ ...v, model: e.target.value })} />
-        </Field>
-        <Field label={t("filter.targetId")}>
-          <Input dir="ltr" maxLength={100} spellCheck={false} value={v.targetId} onChange={(e) => setV({ ...v, targetId: e.target.value })} />
-        </Field>
-        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
-          <Button type="submit">{t("filter.apply")}</Button>
-          {any && (
-            <Button type="button" variant="secondary" onClick={() => setParams({ action: null, actor: null, model: null, target_id: null })}>
-              {t("filter.clear")}
-            </Button>
-          )}
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-function SystemLogDialog({ entry, action, onClose }: { entry: AuditLogEntry; action: string; onClose: () => void }) {
-  const t = useTranslations("admin.systemLog");
-  const when = useWhen();
-  const side = (v: unknown, label: string) =>
-    isRecord(v) ? (
-      <Pairs data={v} label={label} />
-    ) : v == null ? null : (
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-default">{label}</h3>
-        <Code>{show(v)}</Code>
-      </div>
-    );
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={t("dialogTitle", { id: formatNumber(entry.id, { locale: when.locale }) })} description={when.full(entry.created_at)}>
-        <div className="space-y-4">
-          <dl className="grid grid-cols-3 gap-2 text-sm">
-            <dt className="text-muted">{t("col.action")}</dt>
-            <dd className="col-span-2">{action}</dd>
-            <dt className="text-muted">{t("col.target")}</dt>
-            <dd className="col-span-2">{entry.target_model ? <Code>{[entry.target_model, entry.target_id].filter(Boolean).join(" · ")}</Code> : "—"}</dd>
-            <dt className="text-muted">{t("col.actor")}</dt>
-            <dd className="col-span-2">{entry.actor_phone ? <bdi className="font-mono">{entry.actor_phone}</bdi> : t("system")}</dd>
-            <dt className="text-muted">{t("ip")}</dt>
-            <dd className="col-span-2">{entry.ip_address ? <Code>{entry.ip_address}</Code> : "—"}</dd>
-            <dt className="text-muted">{t("col.detail")}</dt>
-            <dd className="col-span-2 whitespace-pre-line" dir="auto">{entry.detail || "—"}</dd>
-          </dl>
-          {side(entry.before, t("before"))}
-          {side(entry.after, t("after"))}
-          {entry.before == null && entry.after == null && <p className="text-sm text-muted">{t("noChanges")}</p>}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

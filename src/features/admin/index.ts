@@ -20,7 +20,7 @@ export { ObservabilityPage } from "./ObservabilityPage";
 export { AnalyticsPage } from "./AnalyticsPage";
 export { ReportsPage } from "./ReportsPage";
 export { ScreeningsPage, ScreeningDetailPage, SanctionsPage, PrivacyPage } from "./CompliancePages";
-export { ConfigPage, SlaPage, SecurityEventsPage, AuditEventsPage, SystemLogPage } from "./SystemPages";
+export { ConfigPage, SlaPage, SecurityEventsPage, AuditEventsPage } from "./SystemPages";
 export { NotificationsAdminPage } from "./NotificationsAdminPage";
 export { MarketTrendsPage } from "./MarketTrendsPage";
 export { AuditsPage } from "./AuditsPage";

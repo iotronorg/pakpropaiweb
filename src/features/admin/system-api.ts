@@ -12,16 +12,13 @@
  *   sla/circuits/{service}/reset/  POST         PlatformSystem; audited as `circuit.reset`
  *   security/events/               GET          PlatformAudit (super, ops, compliance); 20 a page;
  *                                               `event_type`, `ip`, `org_id`
- *   security/chain-verify/         GET          PlatformAudit; checks the NEWEST `limit` rows (default 1000);
- *                                               `records_checked` is the number actually read
+ *   security/chain-verify/         GET          PlatformAudit; checks the NEWEST `limit` audit trail rows
+ *                                               (default 1000; KI-123); `records_checked` is the number read
  *   audit-events/                  GET          AuditEventPage
  *   audit-events/verify/           GET          AuditChainVerdict
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditEventsRetrieve, auditEventsVerifyRetrieve } from "@/lib/api/generated/endpoints/audit-events/audit-events";
-import { auditLogList } from "@/lib/api/generated/endpoints/audit-log/audit-log";
-import type { AuditLogEntry } from "@/lib/api/generated/model/auditLogEntry";
-import type { AuditLogListParams } from "@/lib/api/generated/model/auditLogListParams";
 import { configPartialUpdate, configRetrieve } from "@/lib/api/generated/endpoints/config/config";
 import { securityChainVerifyRetrieve, securityEventsList } from "@/lib/api/generated/endpoints/security/security";
 import { slaCircuitsResetCreate, slaStatusRetrieve } from "@/lib/api/generated/endpoints/sla/sla";
@@ -50,7 +47,6 @@ export const systemKeys = {
   sla: () => [...systemKeys.all, "sla"] as const,
   security: (f: SecurityFilters) => [...systemKeys.all, "security", f] as const,
   audit: (f: AuditFilters) => [...systemKeys.all, "audit", f] as const,
-  log: (f: LogFilters) => [...systemKeys.all, "log", f] as const,
 };
 
 /* ── Configuration ────────────────────────────────────────────────────────── */
@@ -304,12 +300,15 @@ export const AUDIT_CATEGORIES = ["admin", "organization", "privacy", "security",
 export const AUDIT_PAGE = 50;
 
 
-export type AuditFilters = { category: string; action: string; actor: string; org: string; targetType: string; targetId: string; from: string; to: string; page: number };
+/** The kinds of admin action (`core.AuditLog.Action`); events from elsewhere have none. */
+export const AUDIT_KINDS = ["create", "update", "delete", "login", "logout", "approve", "reject", "ban", "config"] as const;
+export type AuditFilters = { category: string; kind: string; action: string; actor: string; org: string; targetType: string; targetId: string; from: string; to: string; page: number };
 export const AUDIT_TEXT = ["action", "actor", "targetType", "targetId"] as const;
 const PARAM: Record<(typeof AUDIT_TEXT)[number], "action" | "actor" | "target_type" | "target_id"> = { action: "action", actor: "actor", targetType: "target_type", targetId: "target_id" };
 
 export function readAuditFilters(q: URLSearchParams): AuditFilters {
   const category = q.get("category") ?? "";
+  const kind = q.get("kind") ?? "";
   const org = q.get("org") ?? "";
   const clip = (k: string) => (q.get(k) ?? "").trim().slice(0, 100);
   let from = q.get("from") ?? "";
@@ -319,6 +318,7 @@ export function readAuditFilters(q: URLSearchParams): AuditFilters {
   if (from && to && from > to) [from, to] = [to, from];
   return {
     category: (AUDIT_CATEGORIES as readonly string[]).includes(category) ? category : "",
+    kind: (AUDIT_KINDS as readonly string[]).includes(kind) ? kind : "",
     action: clip("action"),
     actor: clip("actor"),
     org: UUID.test(org) ? org.toLowerCase() : "",
@@ -333,6 +333,7 @@ export function readAuditFilters(q: URLSearchParams): AuditFilters {
 export function auditQuery(f: AuditFilters): AuditEventsRetrieveParams {
   const p: AuditEventsRetrieveParams = { limit: AUDIT_PAGE, offset: (f.page - 1) * AUDIT_PAGE };
   if (f.category) p.category = f.category as AuditEventsRetrieveParams["category"];
+  if (f.kind) p.kind = f.kind as AuditEventsRetrieveParams["kind"];
   for (const k of AUDIT_TEXT) if (f[k]) p[PARAM[k]] = f[k];
   if (f.org) p.organization = f.org;
   if (f.from) p.from = f.from;
@@ -358,46 +359,4 @@ export function show(v: unknown): string {
   if (typeof v === "string") return v;
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   return JSON.stringify(v);
-}
-
-/* ── System log (SCR-ADM-040, FE-ADMIN-020) ───────────────────────────────── */
-
-/**
- * `GET audit-log/` (`apps/core/views.AuditLogView` @ fdd14d2, `PlatformAudit` = super, ops, compliance):
- * the older admin log (`core.AuditLog`), mirrored into the audit trail as it is written (`apps/core/audit.py`).
- * Filters: `actor` = phone contains, `action` exact, `target_model` case-insensitive exact, `target_id` exact;
- * `limit` ≤ 200 (default 50), `offset`; newest first; `{count, limit, offset, results}`.
- */
-export type { AuditLogEntry };
-export const LOG_ACTIONS = ["create", "update", "delete", "login", "logout", "approve", "reject", "ban", "config"] as const;
-export const LOG_PAGE = 50;
-export type LogFilters = { action: string; actor: string; model: string; targetId: string; page: number };
-
-export function readLogFilters(q: URLSearchParams): LogFilters {
-  const action = q.get("action") ?? "";
-  const clip = (k: string) => (q.get(k) ?? "").trim().slice(0, 100);
-  return {
-    action: (LOG_ACTIONS as readonly string[]).includes(action) ? action : "",
-    actor: clip("actor"),
-    model: clip("model"),
-    targetId: clip("target_id"),
-    page: pageOf(q.get("page")),
-  };
-}
-
-export function logQuery(f: LogFilters): AuditLogListParams {
-  const p: AuditLogListParams = { limit: LOG_PAGE, offset: (f.page - 1) * LOG_PAGE };
-  if (f.action) p.action = f.action;
-  if (f.actor) p.actor = f.actor;
-  if (f.model) p.target_model = f.model;
-  if (f.targetId) p.target_id = f.targetId;
-  return p;
-}
-
-export function useSystemLog(f: LogFilters) {
-  return useQuery({
-    queryKey: systemKeys.log(f),
-    queryFn: ({ signal }) => auditLogList(logQuery(f), { signal }),
-    placeholderData: keepPreviousData,
-  });
 }

@@ -1869,3 +1869,22 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: session 79 (owner commits, together with backend session 69).
 
 **Next session starts with:** KI‑123 (backend): what `/admin/audit-log` shows against `audit-events/`. KI‑159 was decided and done in the backend the same day; the console already matched, no frontend code change.
+
+## Session 80 — 2026‑12‑14 — FE‑ADMIN‑021 (master session 15)
+
+- **Starting state:** clean at `aa8c773` (up to session 79).
+- **Completed:** FE‑ADMIN‑021, with backend session 70.
+- **Tests:** TESTING_STATUS session 80.
+- **Problems:** 4 new Arabic and Urdu texts unreviewed (Arabic ones added to ARABIC_COPY_REVIEW).
+- **Stopped at:** nothing half‑built. Uncommitted: session 80 (owner commits, together with backend session 70).
+
+**Next session starts with:** KI‑123, rest (backend): the privacy log and security events readers against `audit-events/`.
+
+## Session 81 — 2026‑12‑14 — FE‑ADMIN‑022 (master session 16)
+- **Starting state:** session 80 uncommitted on `aa8c773`.
+- **Completed:** FE‑ADMIN‑022, with backend session 71.
+- **Tests:** TESTING_STATUS session 81.
+- **Problems:** one changed Arabic and Urdu text unreviewed (Arabic in ARABIC_COPY_REVIEW).
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 80 and 81.
+
+**Next session starts with:** no approved frontend task is free of owner inputs; see the master tracker.
