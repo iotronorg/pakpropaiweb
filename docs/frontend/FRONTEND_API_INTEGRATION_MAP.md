@@ -175,7 +175,7 @@
 
 | Feature | Screen | Endpoint | Method | Payload / data | Status | Backend work |
 |---|---|---|---|---|---|---|
-| Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready · **used s33** (server read, no credentials, revalidate 60 s; no contact field FBG‑098, no attribute labels FBG‑099) | — |
+| Public listing | SCR‑PUB‑011 | `public/listings/{slug_or_id}/` | GET | explicit public field list, ETag, 60 s cache | Ready · **used s33** (server read, no credentials, revalidate 60 s; no contact field FBG‑098, no attribute labels FBG‑099); **s79** `also_listed` (≤ 5) + `also_listed_count` (backend s69, KI‑126) | — |
 | Public search | SCR‑PUB‑014/019 | `public/listings/search/` | GET | collapse duplicates | Ready · **used s33** for "similar" on SCR‑PUB‑011 (market, purpose, category, city, limit 5) | — |
 | Public compare | SCR‑PUB‑017 | `public/listings/compare/` | GET | `?ids=` (2–4), `display_currency`; 400 bad ids, 404 fewer than two public. Items carry no `id` (use `listing.id`; `best` values are listing ids), amenities as keys only | Ready · **used s35** (server, no credentials, FE‑ADR‑049); `amenity_labels` used s42 | FBG‑103 |
 | Saved searches | SCR‑PUB‑014 | `me/saved-searches/`, `…/{id}/` | GET/PATCH/DELETE | consumer | Ready · **used s34** (GET/PATCH frequency, is_active; criteria have no readable place, FBG‑100; matches via `POST search/`) | — |

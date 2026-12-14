@@ -48,6 +48,7 @@ beforeEach(() => {
 
 const ID = "0f0e0d0c-0b0a-4908-8706-050403020100";
 const image = (n: number) => ({ url: `https://media.example/p${n}.jpg`, thumbnail_url: `https://media.example/p${n}t.jpg`, alt_text: "", width: 1200, height: 800 });
+const copy = (id: string, over = {}) => ({ id, ref_no: `RT-${id}`, slug: `copy-${id}`, price: 24500000, currency: "PKR", price_type: "total", lister_type: "organization", lister_name: "Copycat Realty", verified: false, ...over });
 const LISTING = {
   id: ID,
   ref_no: "RT-LHR-2026-000000001",
@@ -94,6 +95,8 @@ const LISTING = {
   published_at: "2026-11-01T10:00:00Z",
   updated_at: "2026-12-01T10:00:00Z",
   nearby: { items: [{ kind: "school", name: "Beaconhouse", about_km: 0.8 }], approximate: true, attribution: "© OpenStreetMap contributors" },
+  also_listed: [],
+  also_listed_count: 0,
 } as unknown as PublicListing;
 
 describe("data", () => {
@@ -126,6 +129,9 @@ describe("data", () => {
     const cards = await getSimilarListings(LISTING);
     expect(cards.map((c) => c.id)).toEqual(["a", "b"]);
     for (const part of ["market=PK", "purpose=sale", "category=residential", "location=Lahore", "collapse_duplicates=true", "limit=5"]) expect(query).toContain(part);
+    // Another copy of this property is not "similar": it has its own card.
+    const withCopy = { ...LISTING, also_listed: [copy("a")], also_listed_count: 1 } as unknown as PublicListing;
+    expect((await getSimilarListings(withCopy)).map((c) => c.id)).toEqual(["b"]);
     server.use(http.get(apiUrl("/public/listings/search/"), () => apiError(400, "bad_request", "x")));
     expect(await getSimilarListings(LISTING)).toEqual([]);
   });
@@ -226,6 +232,23 @@ describe("page", () => {
     unmount();
     renderWithProviders(await ListingPage({ listing: LISTING, signedIn: false }));
     expect(screen.queryByRole("heading", { name: "Market details" })).not.toBeInTheDocument();
+  });
+
+  it("lists the other copies of the property with price and lister; none → no card (KI-126)", async () => {
+    const copies = [copy("a", { verified: true }), copy("b", { price: null, lister_type: "client", lister_name: null })];
+    const withCopies = { ...LISTING, also_listed: copies, also_listed_count: 4 } as unknown as PublicListing;
+    const { container, unmount } = renderWithProviders(await ListingPage({ listing: withCopies, signedIn: false }));
+    const card = screen.getByRole("heading", { name: "Also listed" }).parentElement!;
+    const links = within(card).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/listings/copy-a", "/listings/copy-b"]);
+    expect(links[0]).toHaveTextContent(/PKR.*Copycat Realty/);
+    expect(links[1]).toHaveTextContent("Price on request · Private owner");
+    expect(within(card).getAllByText("Verified")).toHaveLength(1);
+    expect(within(card).getByText("and 2 more")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
+    renderWithProviders(await ListingPage({ listing: LISTING, signedIn: false }));
+    expect(screen.queryByRole("heading", { name: "Also listed" })).not.toBeInTheDocument();
   });
 
   it("price on request and rent per month; licence numbers where a market requires them", async () => {

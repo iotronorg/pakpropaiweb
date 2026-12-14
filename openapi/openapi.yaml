@@ -29035,7 +29035,18 @@ components:
           - $ref: '#/components/schemas/PublicContact'
           - type: 'null'
           description: '"Ask on WhatsApp" (FBG-098); null = no button'
+        also_listed:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingCopy'
+          description: Other public listings of what looks like the same property,
+            at most 5 (KI-126)
+        also_listed_count:
+          type: integer
+          description: All of them, including those not in `also_listed`
       required:
+      - also_listed
+      - also_listed_count
       - amenities
       - attribute_labels
       - attributes

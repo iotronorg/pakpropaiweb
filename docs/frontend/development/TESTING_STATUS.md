@@ -1460,3 +1460,14 @@ Backend `pakpropai` @ `6b40a04` (its working tree holds backend session 51, unco
 | Docker image | `docker compose --env-file <test values> -f docker-compose.prod.yml build` + `up -d` | ✔ after a fix: first run never became healthy (KI‑FE‑178, `localhost` = `::1`); with `127.0.0.1` **healthy**; `/login` 200; CSP `connect-src 'self' https://api.example.test wss://api.example.test`; WhatsApp number in the page; compose refuses to start without the two URLs. Test container and image removed | Test values only (`*.example.test`) |
 | Playwright (full) | `E2E_SERVER=start npx playwright test` | ✔ **1408 passed, 1 skipped, 0 failed** (8.1 min) | Run after the backend suite |
 | Not run | a real server, TLS proxy and domain (owner deploys); a browser pass against a running backend | — | |
+
+## Session 79 — 2026‑12‑14 — FE‑PUB‑007 (master session 14)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, build, API client | `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run api:check` | ✔ (1008 files) | Snapshot identical to backend session 69 |
+| Unit | `npx jest` | ✔ **1277/1277** (107 suites) | +1 |
+| Playwright (full) | `E2E_SERVER=start npx playwright test` | **1407 passed, 1 skipped, 1 failed** (8.0 min); the failed listing spec rerun in all three projects: **15/15 passed** (first visit got an old listing from the local `.next/cache/fetch-cache`, kept from earlier runs; not a page defect) | Run after the backend suite |
+| Not run | role suite and a browser pass against a running backend | — | |
+
+Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.next/cache/fetch-cache` before a local run; CI and Docker builds start without it.

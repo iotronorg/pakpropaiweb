@@ -5105,6 +5105,11 @@
     },
     "published": "Listed {date}",
     "updated": "updated {date}",
+    "copies": {
+      "title": "Also listed",
+      "hint": "Other listings of what looks like the same property.",
+      "more": "{count, plural, one {and # more} other {and # more}}"
+    },
     "similar": "Similar listings",
     "notPublicTitle": "This listing isn't available",
     "notPublicBody": "It may have been sold, rented or removed, or it isn't public yet.",

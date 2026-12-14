@@ -28,6 +28,8 @@ const LISTING = {
   lister: { type: "organization", name: "Crescent Homes", slug: "crescent", licences: null },
   published_at: "2026-11-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z",
   nearby: { items: [{ kind: "school", name: "Beaconhouse", about_km: 0.8 }, { kind: "park", name: "Model Park", about_km: 1.2 }], approximate: true, attribution: "© OpenStreetMap contributors" },
+  also_listed: [{ id: "a0000000-0000-4000-8000-000000000009", ref_no: "RT-LHR-2026-000000009", slug: "corner-plot-house-rt-lhr-2026-000000009", price: 24500000, currency: "PKR", price_type: "total", lister_type: "organization", lister_name: "Ravi Estates", verified: false }],
+  also_listed_count: 1,
 };
 const card = (id, title) => ({ ...LISTING, id, title, slug: `${title.toLowerCase().replace(/\W+/g, "-")}-rt-lhr-2026-00000000${id.slice(-1)}` });
 const SEARCH = {

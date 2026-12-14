@@ -2,7 +2,8 @@
  * SCR-PUB-011 public listing page (FE-PUB-002), rendered on the server from the public endpoint:
  * photos, price, key facts, market details, description, amenities, the approximate place with nearby
  * places (OSM, with attribution), the lister (and licence numbers where a market requires them), share,
- * "Ask on WhatsApp" and "Message the lister" (FE-PUB-005, `ContactLister`), similar listings. The manager of the listing also sees its status (ManageBanner).
+ * "Ask on WhatsApp" and "Message the lister" (FE-PUB-005, `ContactLister`), other listings of the same
+ * property (backend KI-126), similar listings. The manager of the listing also sees its status (ManageBanner).
  *
  * Backend s48 (FE-PUB-006): "Ask on WhatsApp" opens the answer's `contact.whatsapp_url` — the organization's
  * own number once Meta confirmed it, else the platform's; no button when `contact` is null (FBG-098).
@@ -98,6 +99,8 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
     : [];
   const path = listingPath(l.slug);
   const market = attributeRows(l.attributes, l.attribute_labels, t, locale);
+  const copies = l.also_listed ?? [];
+  const moreCopies = (l.also_listed_count ?? 0) - copies.length;
   const listerName = l.lister.name || label(t, `publicListing.listerType.${l.lister.type}`, t("publicListing.listerType.client"));
 
   return (
@@ -289,6 +292,25 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                 {t("publicListing.updated", { date: formatDate(l.updated_at, { locale }) })}
               </p>
             </Card>
+
+            {copies.length > 0 && (
+              <Card className="space-y-2 p-4">
+                <h2 className="text-sm font-semibold text-default">{t("publicListing.copies.title")}</h2>
+                <p className="text-sm text-muted">{t("publicListing.copies.hint")}</p>
+                <ul className="divide-y divide-default">
+                  {copies.map((c) => (
+                    <li key={c.id} className="py-2">
+                      <Link href={listingPath(c.slug)} className="block text-sm text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+                        <bdi className="font-medium tabular-nums">{priceText(c, t, locale)}</bdi> ·{" "}
+                        <bdi>{c.lister_name || label(t, `publicListing.listerType.${c.lister_type}`, t("publicListing.listerType.client"))}</bdi>
+                      </Link>
+                      {c.verified && <p className="text-xs text-success-fg">{t("publicListing.verified")}</p>}
+                    </li>
+                  ))}
+                </ul>
+                {moreCopies > 0 && <p className="text-xs text-subtle">{t("publicListing.copies.more", { count: moreCopies })}</p>}
+              </Card>
+            )}
           </aside>
         </div>
 

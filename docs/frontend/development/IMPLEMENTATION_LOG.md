@@ -951,3 +951,10 @@ Meaningful implementation changes, newest last.
 - **Docker:** `Dockerfile` (all `NEXT_PUBLIC_*` as build args, empty ones unset before `next build`; health check on `127.0.0.1:3000/login`), `docker-compose.prod.yml` (env file, required URLs, 127.0.0.1 port, `API_INTERNAL_URL`, `host.docker.internal`), `.env.production.example` (+ `.gitignore` exception), `next.config.ts` (Cloudinary instead of R2/Render), `vercel.json` removed, README "Docker on your server".
 - **API:** none changed.
 - **Verification:** TESTING_STATUS session 78.
+
+### 2026‑12‑14 · FE‑PUB‑007 · Other listings of the same property on the listing page (session 79)
+- **Why:** search has said "Also listed by…" since s58; the listing page did not (backend KI‑126, session 69).
+- **Details:** card under "Listed by" when `also_listed` is not empty; "Similar listings" leaves those copies out.
+- **API:** snapshot and client regenerated from backend session 69 (additive `also_listed`, `also_listed_count` on `PublicListing`). Backend KI‑158 tightened admin endpoints to the rules the console already applies: no console change.
+- **Files:** `src/features/public-listing/{ListingPage.tsx,data.ts}`, `src/messages/{en,ar,ur}.json`, `openapi/openapi.yaml`, `publicListing.ts` (generated), `src/__tests__/public-listing.test.tsx`, `tests/smoke/listing.spec.ts`, `tests/support/public-api.mjs`.
+- **Verification:** TESTING_STATUS session 79.

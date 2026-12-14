@@ -2,7 +2,7 @@
 
 Prepared in frontend session 56 (FE‑ANL‑007) for the Arabic reviewer the owner appoints. All of this text was written by Claude and **has not been read by a native speaker**. Phase 6 asks for a sign‑off before the UAE launch.
 
-**1310 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), "Enquiry threads" in session 69, "Team: agent applications" in session 76 (2026‑12‑12), "Integrations: why a test failed" in session 77 (`noneBody` reworded), "Platform admins without a role" in session 78. The rest of the interface is tracked as KI‑FE‑013.
+**1313 texts.** Sections from "Analytics: texts added since session 56" on were added in session 68 (2026‑12‑11), "Enquiry threads" in session 69, "Team: agent applications" in session 76 (2026‑12‑12), "Integrations: why a test failed" in session 77 (`noneBody` reworded), "Platform admins without a role" in session 78. The rest of the interface is tracked as KI‑FE‑013.
 
 How to review: change the "Arabic" text, or write OK in the last column. Words in `{braces}` and tags like `<b>` are filled in by the app: keep them exactly. "—" in English means the English text comes from the market data. The text lives in `src/messages/ar.json` under the key shown.
 
@@ -1435,3 +1435,11 @@ Words in code rather than in the messages file (`src/lib/format/index.ts`): the 
 | Key | English | Arabic | OK / change |
 |---|---|---|---|
 | `admin.admins.withoutRoleBody` | Without a role an admin account can't use the console. Give each one the role they need. | لا يستطيع حساب المسؤول بلا دور استخدام لوحة التحكم. امنح كل حساب الدور الذي يحتاجه. | |
+
+## Listing page: other listings of the property (session 79) (3)
+
+| Key | English | Arabic | OK / change |
+|---|---|---|---|
+| `publicListing.copies.title` | Also listed | معروض أيضًا | |
+| `publicListing.copies.hint` | Other listings of what looks like the same property. | إعلانات أخرى لما يبدو أنه العقار نفسه. | |
+| `publicListing.copies.more` | {count, plural, one {and # more} other {and # more}} | {count, plural, one {وإعلان آخر} two {وإعلانان آخران} few {و# إعلانات أخرى} many {و# إعلانًا آخر} other {و# إعلان آخر}} | |

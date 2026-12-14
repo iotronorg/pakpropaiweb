@@ -159,8 +159,11 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `admin.system` (flags, SLA circuits, observability) | ✔ | ✔ | — | — | — | — | `config/` (`IsAdmin`), `sla/*`, `observability/*` |
 | `admin.billing` | ✔ | — | — | — | ✔ | — | `reports/revenue/`, billing views |
 | `admin.reports` | ✔ | ✔ | — | — | ✔ | — | `reports/*` platform scope |
+| Read leads, tasks, offers, contacts (console: `admin.orgs.read`) | ✔ | ✔ | — | ✔ | ✔ | ✔ | `leads/*` (`LEAD_ADMINS`) |
+| Read chats, calls, viewings (no console page for these roles yet) | ✔ | ✔ | — | — | — | ✔ | `inbox/*`, `whatsapp/history/*`, `leads/appointments/` (`CHAT_ADMINS`) |
+| Deals and deal payments (console: `admin.system`) | ✔ | ✔ | — | — | — | — | `deals/*`, `payments/` (`DEAL_ADMINS`) |
 
-> Several platform endpoints use `IsAdminUser` (any `role=admin`) rather than a sub‑role permission. The UI applies the **narrower** product rule above; the backend permission is broader. Recorded as FBG‑038 (enhancement: tighten backend to sub‑roles).
+> Several platform endpoints use `IsAdminUser` (any `role=admin`) rather than a sub‑role permission. The UI applies the **narrower** product rule above; the backend permission is broader. Recorded as FBG‑038 (enhancement: tighten backend to sub‑roles). **Update 2026‑12‑14:** the audit, compliance, AI cost and report rows are enforced by the backend since its session 69 (KI‑158). The last three rows were decided by the owner the same day and are enforced by the backend (KI‑159, ADR‑113); changing that data needs `admin.orgs.write`. Property audits and portal connections still answer to any admin account (backend KI‑160).
 
 ## 5. Navigation per role
 

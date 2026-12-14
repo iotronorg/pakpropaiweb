@@ -52,8 +52,12 @@ export const getPublicListing = cache(async (slugOrId: string): Promise<ListingR
 
 export const SIMILAR_COUNT = 4;
 
-/** Public listings like this one (same market, purpose, category and city); never fails the page. */
+/**
+ * Public listings like this one (same market, purpose, category and city), without its own copies (they
+ * have their own card); never fails the page.
+ */
 export async function getSimilarListings(l: PublicListing): Promise<PublicCard[]> {
+  const same = new Set([l.id, ...(l.also_listed ?? []).map((c) => c.id)]);
   const q = new URLSearchParams({
     market: l.country,
     purpose: l.purpose,
@@ -66,7 +70,7 @@ export async function getSimilarListings(l: PublicListing): Promise<PublicCard[]
     const res = await publicGet(`/public/listings/search/?${q}`);
     if (!res.ok) return [];
     const body = (await res.json()) as PublicSearch;
-    return (body.results ?? []).map((h) => h.listing).filter((c) => c.id !== l.id).slice(0, SIMILAR_COUNT);
+    return (body.results ?? []).map((h) => h.listing).filter((c) => !same.has(c.id)).slice(0, SIMILAR_COUNT);
   } catch {
     return [];
   }

@@ -25,6 +25,8 @@ test("a visitor sees the listing: photos, facts, place, lister, similar", async 
   await expect(page.getByRole("heading", { name: msg(info, "publicListing.keyFacts") })).toBeVisible();
   await expect(page.getByText("© OpenStreetMap contributors")).toBeVisible();
   await expect(page.getByText("Crescent Homes")).toBeVisible();
+  await expect(page.getByRole("heading", { name: msg(info, "publicListing.copies.title") })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Ravi Estates/ })).toHaveAttribute("href", "/listings/corner-plot-house-rt-lhr-2026-000000009");
   await expect(page.getByRole("heading", { name: msg(info, "publicListing.similar") })).toBeVisible();
   await expect(page.getByRole("link", { name: /Family home DHA 6/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Corner house/ })).toHaveCount(0); // never itself
