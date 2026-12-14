@@ -1,6 +1,7 @@
 "use client";
 
 /** Shared pieces of the public auth pages (FE-AUTH-005): page shell, password field, WhatsApp code form. */
+import { BrandLogo } from "@/components/BrandLogo";
 import { isAxiosError } from "axios";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
@@ -45,11 +46,8 @@ export function AuthShell({ title, subtitle, wide = false, children, footer }: {
     <main id="main-content" className="min-h-dvh bg-canvas px-4 py-8">
       <div className={cn("mx-auto w-full space-y-6", wide ? "max-w-2xl" : "max-w-sm")}>
         <div className="flex items-center justify-between gap-3">
-          <Link href="/" className={cn(linkClass, "flex items-center gap-2 font-semibold text-default")}>
-            <span aria-hidden className="flex size-8 items-center justify-center rounded-control bg-brand-solid text-sm font-bold text-on-brand">
-              R
-            </span>
-            <bdi>RealTron AI</bdi>
+          <Link href="/" className={cn(linkClass, "flex shrink-0 items-center")}>
+            <BrandLogo label="RealTron AI" className="h-9 w-auto" />
           </Link>
           <LanguagePicker />
         </div>

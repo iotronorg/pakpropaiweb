@@ -41,6 +41,8 @@ The account menu also has **My agent profile**; your **Viewing hours** are linke
 
 ## Home
 
+![Agent Home: the welcome, today's figures, what needs attention, tasks due today and the pipeline (sample data)](/help-images/agent-home.png)
+
 Home shows what needs you today:
 
 - **Needs attention**: conversations that need a reply, overdue tasks, upcoming viewings not yet confirmed.
@@ -50,6 +52,8 @@ Home shows what needs you today:
 "All clear — nothing is waiting on you" means you are up to date.
 
 ## Conversations (Inbox)
+
+![Inbox with a client who asked for a person: the conversation, the "They asked for a person" notice and Take over (sample data)](/help-images/agent-inbox.png)
 
 The **Inbox** lists your WhatsApp conversations and enquiries. Filters: **All**, **Needs reply**, **Mine**, **AI handling**, **Enquiries**. Search by name or phone.
 
@@ -88,6 +92,8 @@ WhatsApp only allows free replies within **24 hours** of the client's last messa
 
 ## Leads
 
+![A lead page: stage, status and agent, the tabs, details and what makes up the score (sample data)](/help-images/agent-lead.png)
+
 **Leads** lists the leads assigned to you. Views: **All**, **Needs reply**.
 
 Open a lead to see:
@@ -107,9 +113,13 @@ From a lead, choose **Find listings for this lead**, or open **Listings → Sear
 
 ## Pipeline
 
+![Pipeline board with lead cards in the New, Contacted, Qualified and Viewing columns (sample data)](/help-images/agent-pipeline.png)
+
 **Pipeline** shows your leads by stage. Move a card by dragging its handle, or open its menu and choose **Move to…** (easier on a phone or with a keyboard). **Undo** appears for a few seconds after a move.
 
 ## Tasks
+
+![Tasks due today, one of them overdue (sample data)](/help-images/agent-tasks.png)
 
 **Tasks** has tabs **Due today**, **Overdue**, **Upcoming** and **Done**.
 
@@ -121,6 +131,8 @@ Tick a task to mark it done; **Undo** appears briefly.
 
 ## Viewings (Calendar)
 
+![Calendar of upcoming viewings, confirmed and not confirmed (sample data)](/help-images/agent-calendar.png)
+
 **Calendar** shows your viewings, **Upcoming** and **Past**.
 
 - **Book a viewing yourself**: **New viewing** → choose the client (lead), optionally the listing, date and time, length, where to meet (or a video call link) → **Book viewing**. The client gets a confirmation.
@@ -129,6 +141,8 @@ Tick a task to mark it done; **Undo** appears briefly.
 - After the visit, record the outcome and **Feedback**. Viewings that need an outcome are marked.
 
 ## Offers
+
+![Offers page with one open offer from a client (sample data)](/help-images/agent-offers.png)
 
 **Offers** lists offers and counter-offers on your leads. **Record offer** on a lead to log an offer: who made it, the amount and any conditions. Open the negotiation to add a counter-offer, or mark it **accepted**, **rejected** or **withdrawn**. Recording an offer doesn't move money or change the listing; move the lead on when the deal closes.
 

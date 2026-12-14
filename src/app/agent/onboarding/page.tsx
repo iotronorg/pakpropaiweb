@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from "@/components/BrandLogo";
 import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 
 import { useState } from 'react';
@@ -44,11 +45,8 @@ function FreelanceOnboardingPage() {
       <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border)] shadow-lg p-8 w-full max-w-md">
 
         {/* Branding */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-sm" aria-hidden="true">
-            <span className="text-white font-bold text-xs">R</span>
-          </div>
-          <span className="font-bold text-[var(--text-primary)]">RealTron<span className="text-blue-600"> AI</span></span>
+        <div className="flex justify-center mb-6">
+          <BrandLogo label="RealTron AI" className="h-10 w-auto" />
         </div>
 
         {/* Step progress bar with labels */}

@@ -31,6 +31,8 @@ You don't see individual leads, conversations, tasks or viewings, and you can't 
 
 ## Using analytics
 
+![Analytics performance tab: period, headline figures and the by-agent table (sample data)](/help-images/viewer-analytics.png)
+
 1. Open **Analytics**.
 2. Choose the period at the top. Figures are compared with the previous period.
 3. Switch between **Performance**, **Funnel** and **Listings**.

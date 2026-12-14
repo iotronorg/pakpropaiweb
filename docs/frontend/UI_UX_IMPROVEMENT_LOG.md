@@ -46,3 +46,20 @@ Status values: Not Started · In Progress · Completed · Blocked · Requires Ap
 - **What:** see LANDING_PAGE_REDESIGN "delivered".
 - **Remaining:** native review of Arabic/Urdu copy; social preview image.
 - **Next:** UX‑HELP‑001.
+
+### 2026‑12‑14 — UX‑HELP‑001 In‑app help — Completed (session 85)
+- **Files:** `src/features/help/{help-links.ts,WelcomeCard.tsx}`, `src/components/layout/workspace/AppShell.tsx`, `src/features/home/HomeDashboard.tsx`, `src/messages/*.json` (`workspace.shell.help`, `help.welcome`), USER_GUIDE.
+- **What:** account menu "Help for this page" opens the role's guide at the page's section; dismissible role‑aware welcome on Home.
+- **Remaining:** check in a signed‑in browser with the role suite (UX‑QA‑001).
+- **Next:** UX‑APP‑001.
+
+### 2026‑12‑14 — UX‑APP‑001 Consistency pass — Completed (session 85)
+- **Files:** `src/components/ui/{Pagination,LoadingSpinner}.tsx`, `src/app/admin/settings/page.tsx` (→ `/account`), `src/features/admin/sections.ts`, `eslint.config.mjs`, `src/__tests__/components.test.tsx`.
+- **What:** see DEVELOPMENT_TASKS UX‑APP‑001. Live screens: no raw palette, no untranslated text.
+- **Left:** frozen/retired screens keep the old styling until the owner revives or removes them.
+- **Next:** UX‑QA‑001.
+
+### 2026‑12‑14 — UX‑QA‑001 Screenshots and QA sweep — Completed (session 86)
+- **Files:** `public/help-images/*.png` (18), `docs/user-manuals/*` (images), `src/features/docs/manuals.ts` (captioned images), `src/app/globals.css` (`.docs-shot`), `src/proxy.ts`, `src/messages/*.json` (`consumer.client.whatsappBody`, KI‑FE‑181), `tests/screens/*`, tests.
+- **What:** sample‑data screenshots in the guides; signed‑in a11y/responsive sweep clean.
+- **The redesign plan is complete.** Remaining owner items: native ar/ur review, social preview image.

@@ -115,6 +115,9 @@ input, textarea, select { color: var(--foreground); }
   .docs-prose h2 { margin-top: 2.5rem; font-size: 1.25rem; font-weight: 600; scroll-margin-top: 1.5rem; }
   .docs-prose h3 { margin-top: 1.75rem; font-size: 1.0625rem; font-weight: 600; scroll-margin-top: 1.5rem; }
   .docs-prose h4 { margin-top: 1.25rem; font-weight: 600; }
+  .docs-prose .docs-shot { display: block; }
+  .docs-prose .docs-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--ds-border-default); border-radius: var(--radius-card, 0.75rem); }
+  .docs-prose .docs-shot-caption { display: block; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ds-fg-muted); }
   .docs-prose p, .docs-prose li { color: var(--ds-fg-default); }
   .docs-prose ul { list-style: disc; padding-inline-start: 1.5rem; }
   .docs-prose ol { list-style: decimal; padding-inline-start: 1.5rem; }

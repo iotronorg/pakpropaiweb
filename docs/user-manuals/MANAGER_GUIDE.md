@@ -28,6 +28,8 @@ If you also have an agent profile, you get **My agent profile** and **Viewing ho
 
 ## Start of day
 
+![Team manager Home: needs attention (including leads with no agent), today's viewings, team results and the pipeline (sample data)](/help-images/manager-home.png)
+
 Open **Home** and clear **Needs attention**:
 
 - **Leads with no agent**: assign them (below).
@@ -37,6 +39,8 @@ Open **Home** and clear **Needs attention**:
 Home also shows **Today's viewings**, the **Pipeline** totals, the **AI assistant**'s activity and **Team results**.
 
 ## Assign leads
+
+![Leads list for a manager, with scores, stages and leads that need a reply (sample data)](/help-images/manager-leads.png)
 
 - **One lead**: open it and choose **Assign** (or **Reassign**). The dialog lists the best matches under your organization's routing rules.
 - **Several leads**: in **Leads**, tick them and choose **Assign**. The agent gets one notification for the batch.
@@ -58,9 +62,13 @@ When the same person has more than one lead, open **Leads → Duplicates**. For 
 
 ## Routing (team managers change it; others read it)
 
+![Routing settings: who gets the lead, and matching on city and area (sample data)](/help-images/manager-routing.png)
+
 **Routing** decides who gets new leads: **Best match**, **Fewest open leads** or **Round robin**, with **Matching** on city, area, language and specialization (**Ignore**, **Prefer**, **Require**) and limits per agent. See [Decide how leads reach your agents](ORGANIZATION_ADMIN_GUIDE.md#decide-how-leads-reach-your-agents) for details.
 
 ## Team
+
+![Team page listing members and their roles (sample data)](/help-images/manager-team.png)
 
 **Team** shows the members, their roles, availability and workload. Contact details, invitations and role changes are for owners and admins. Open an agent to see their leads and routing details.
 

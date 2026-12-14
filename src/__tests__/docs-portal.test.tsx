@@ -44,6 +44,21 @@ describe("manuals in the repository", () => {
     }
   });
 
+  it("every screenshot exists, is captioned and is marked as sample data (UX-QA-001)", () => {
+    let count = 0;
+    for (const slug of PUBLIC) {
+      const html = getManual(slug)!.html;
+      for (const [, src, alt] of html.matchAll(/<img src="([^"]+)" alt="([^"]+)"/g)) {
+        count += 1;
+        expect(src).toMatch(/^\/help-images\/[a-z-]+\.png$/);
+        expect([src, fs.existsSync(path.join(process.cwd(), "public", src))]).toEqual([src, true]);
+        expect(alt).toMatch(/\(sample data\)$/);
+        expect(html).toContain(`<span class="docs-shot-caption" aria-hidden="true">${alt}</span>`);
+      }
+    }
+    expect(count).toBeGreaterThanOrEqual(18);
+  });
+
   it("has a table of contents, a search index and neighbours", () => {
     const agent = getManual("agent-guide")!;
     expect(agent.toc.map((i) => i.text)).toContain("Viewings (Calendar)");

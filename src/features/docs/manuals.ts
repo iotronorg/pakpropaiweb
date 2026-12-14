@@ -147,8 +147,11 @@ function render(body: string, published: Set<string>): { html: string; toc: TocI
       html(token: Tokens.HTML | Tokens.Tag) {
         return escapeHtml(token.text);
       },
+      // Screenshots (UX-QA-001): the alt text is also shown as the caption, so "(sample data)" is visible.
+      // Spans, not figure, because marked wraps a lone image in a paragraph.
       image(token: Tokens.Image) {
-        return `<img src="${escapeHtml(token.href)}" alt="${escapeHtml(token.text)}" loading="lazy" />`;
+        const alt = escapeHtml(token.text);
+        return `<span class="docs-shot"><img src="${escapeHtml(token.href)}" alt="${alt}" loading="lazy" width="1440" height="900" /><span class="docs-shot-caption" aria-hidden="true">${alt}</span></span>`;
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
         // Wide tables scroll inside their own box instead of widening the page.

@@ -61,6 +61,8 @@ You can go live with only the required item, but clients get a weaker first expe
 
 ## Connect your WhatsApp Business number
 
+![WhatsApp settings before a number is connected: overview, switches and connection details (sample data)](/help-images/admin-whatsapp.png)
+
 Open **Settings → WhatsApp**. The page shows the connection state (**Not set up**, **Details missing**, **Waiting for Meta**, **Connected**…) and the mode (**Sandbox**, **Going live…**, **Live**).
 
 Follow **How to connect your WhatsApp Business number** on that page:
@@ -135,6 +137,8 @@ Open **Pipeline** and choose **Edit stages**. Add, rename and reorder stages. Ch
 
 ## Teach the AI assistant about your business
 
+![Knowledge base with two ready documents (sample data)](/help-images/admin-knowledge.png)
+
 Open **AI assistant → Knowledge base**. Add documents such as FAQs, project notes and payment plans. The assistant answers from them only in your organization's conversations and says where an answer came from. Deleting a document stops the assistant using it at once.
 
 The **AI assistant** page also shows how the assistant is doing and what it costs: conversations, tokens, and recent activity.
@@ -164,6 +168,8 @@ Open **Campaigns** to send an approved WhatsApp template from your number to a g
 Only leads who may be contacted receive it: people who sent **STOP** or turned off marketing are skipped. A campaign can't be stopped once it starts sending. If no templates are listed, create one in WhatsApp Manager and wait for Meta to approve it.
 
 ## Billing
+
+![Billing page: current plan usage and the plans (sample data)](/help-images/admin-billing.png)
 
 Open **Billing** to see your **Current plan**, usage meters (agents, listings, AI replies this month) and the available plans.
 

@@ -99,6 +99,8 @@ Anything with consequences waits for your answer: sharing your contact details, 
 
 ## Links that open web pages
 
+![A client's page on the website: the WhatsApp note, Your enquiries and account pages (sample data)](/help-images/client-home.png)
+
 Some things are easier on a page, so the chat sends a link: a listing's photos and details, a comparison, your viewing, stopping an alert. If a page asks you to sign in, enter the WhatsApp number you chat with and the code we send you on WhatsApp.
 
 If you sign in on the website you also see **Your enquiries** (conversations with listers) and your account pages: profile, notifications, privacy and security.

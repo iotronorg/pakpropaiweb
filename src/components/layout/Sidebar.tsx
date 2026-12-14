@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/BrandLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -228,9 +229,7 @@ export function Sidebar() {
     >
       {/* Logo */}
       <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-5 py-4">
-        <div className={`h-7 w-7 rounded-lg ${rc.bg} flex items-center justify-center`}>
-          <span className="text-[10px] font-bold text-white">RT</span>
-        </div>
+        <BrandMark className="size-7 shrink-0" />
         <div className="flex items-baseline gap-1.5">
           <span className="text-base font-bold text-[var(--text-primary)]">RealTron</span>
           <span className={`rounded bg-sky-50 px-1 py-0.5 text-[10px] font-semibold text-sky-600 border border-sky-200`}>AI</span>

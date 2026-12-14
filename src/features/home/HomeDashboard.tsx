@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { hasAnyWidget, hasAttention, homeLayout } from "./layout";
 import { Insights, ListingsToFix, PlanUsageCard, TeamPerformance } from "./widgets-v2";
 import { AiHealth, KpiStrip, MyTasksToday, NeedsAttention, PipelineSnapshot, TodaysViewings, WhatsAppBanner } from "./widgets";
+import { WelcomeCard } from "@/features/help/WelcomeCard";
 
 export function HomeDashboard({ orgId }: { orgId: string }) {
   const t = useTranslations("home");
@@ -48,6 +49,7 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
         </p>
       </header>
 
+      <WelcomeCard userId={session.user.id} orgId={orgId} role={session.memberships.find((m) => m.organization.id === orgId)?.role ?? null} />
       {layout.whatsAppBanner && <WhatsAppBanner {...ctx} settingsHref={whatsAppSettings} />}
       {layout.kpis && <KpiStrip {...ctx} scope={layout.kpis} firstReply={layout.performance !== null} />}
 

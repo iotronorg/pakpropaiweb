@@ -15,7 +15,7 @@ import type { Capability } from "@/lib/permissions/matrix";
 export const ROUTES: ReadonlyArray<readonly [string, Capability]> = [
   ["/admin", "admin.overview"],
   ["/admin/notifications", "admin.overview"],
-  ["/admin/settings", "admin.overview"], // the person's own preferences and password
+  ["/admin/settings", "admin.overview"], // redirects to /account (UX-APP-001)
   ["/admin/users", "admin.users.read"],
   ["/admin/agents", "admin.users.read"], // People group: SA, OPS; CMP and SUP read (§5.2)
   ["/admin/organizations", "admin.orgs.read"],

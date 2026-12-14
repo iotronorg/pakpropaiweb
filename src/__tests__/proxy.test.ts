@@ -26,7 +26,7 @@ describe("proxy", () => {
   });
 
   it("opens the user guides (/docs) to everyone, signed in or not (UX-DOC-002)", () => {
-    for (const path of ["/docs", "/docs/agent-guide", "/docs/search-index", "/sitemap.xml", "/robots.txt"]) {
+    for (const path of ["/docs", "/docs/agent-guide", "/docs/search-index", "/sitemap.xml", "/robots.txt", "/help-images/agent-home.png"]) {
       expect(location(proxy(request(path)))).toBeNull();
       expect(location(proxy(request(path, { access_token: "t", user_role: "client" })))).toBeNull();
     }

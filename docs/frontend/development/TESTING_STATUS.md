@@ -1519,3 +1519,29 @@ Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.ne
 | Build | `npm run build` | ✔ | `/robots.txt`, `/sitemap.xml` static |
 | Live (`next start -p 3124`, stopped after) | Playwright script + axe‑core | ✔ | 0 px overflow and 0 axe violations at 1440/390 in en, ar, ur; no page errors; sections reach opacity 1 when scrolled into view; reduced motion shows everything at once; robots + sitemap (12 URLs) served. Pricing showed its loading/error state (backend CORS refuses the test port) |
 | Playwright | `rtl-layout`, `smoke/consumer`, `security/csp` | ✔ 119 passed, 1 skipped | |
+
+## Session 85 — 2026‑12‑14 — UX‑HELP‑001
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit | `npx jest` | ✔ 1305/1305 (111 suites) | `help-links.test.tsx`: every mapped anchor exists in its public guide; role → guide; path → section; welcome per role, dismiss persists, per person + workspace, axe |
+| Lint / types / build | eslint, `tsc` (src), `npm run build` | ✔ | |
+| Playwright | `rtl-layout`, `smoke/consumer`, `agent-handover` | ✔ 21 passed, 1 skipped | Not run: role suite (needs the seeded backend) — the menu item and welcome are not yet checked in a signed‑in browser |
+
+## Session 85 (cont.) — UX‑APP‑001
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit | `npx jest` | ✔ 1304/1304 (111 suites) | `components.test.tsx`: spinner sizes + spoken label; Pagination hidden for one page, labelled nav, range, Previous/Next, last page disabled, axe. `PageSkeleton` tests removed with the component |
+| Lint / types / build | `npx eslint .`, `tsc` (src), `npm run build` | ✔ | |
+| Playwright | `rtl-layout`, `smoke/*`, `security/csp`, `agent-handover` | ✔ 382 passed, 1 skipped | **Environment note:** with someone's `next dev` already on :3000 (not started with `API_INTERNAL_URL` → stub), Playwright reuses it and the listing/compare smoke specs render the real backend's listings and fail. Re‑run on a fresh server (temporary config copy, port 3125, `CI=1 E2E_SERVER=start`): `smoke/listing` + `smoke/thread` 30 passed. Use a free port or stop your dev server before running the smoke suite |
+
+## Session 86 — 2026‑12‑14 — UX‑QA‑001
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Live, signed in (throw‑away `fecheck` stack, backend image `pakpropai-web:latest`, repo mounted read‑only, `e2e_settings` + CORS for :3126; `next start` built with `NEXT_PUBLIC_API_URL=…:8001`) | Playwright script + axe‑core (WCAG 2.2 AA tags) | ✔ 60 page views, 0 violations, 0 px overflow, 0 page errors | Agent (Home, Inbox, Leads, Pipeline, Calendar, Tasks, Offers), manager (Routing, Team), owner (WhatsApp, Knowledge, Billing), viewer (Analytics), client (`/client`), `/docs/agent-guide`; en 1440, en 390, ar 1440, ur 390. Help menu item and Home welcome seen signed in |
+| Seeds reproducible | fresh stack, `seed_roles.py` → `seed_screens.py` → `seed_screens_extra.py` from the repo | ✔ 20 accounts, 12 leads, 8 chats, 5 viewings, 4 passages | |
+| Unit | `npx jest` | ✔ 1305/1305 (111 suites) | docs‑portal: every screenshot exists, is under `/help-images/`, ends "(sample data)", has a caption; proxy: `/help-images/` public; KI‑FE‑181 copy guard |
+| Lint / types / build | `npx eslint .`, `tsc` (src), `npm run build` | ✔ | |
+| Playwright (fresh production server on :3125) | `rtl-layout`, `smoke/*`, `security/csp` | ✔ 385 passed, 1 skipped; 7 failed only because `smoke/inbox-thread`, `smoke/send-listing` and `security/csp` hard‑code `localhost:3000` (CORS headers / URL). Copies with the port swapped, same server: ✔ 110 passed | On the owner's `next dev` (:3000) the same specs passed except `inbox-thread` [rtl], which timed out at 45 s twice (dev compile); it passes on the production build. **Test‑infra note:** those three specs should derive the origin from `baseURL` so they run on any port |

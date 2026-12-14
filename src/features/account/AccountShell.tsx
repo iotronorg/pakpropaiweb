@@ -6,6 +6,7 @@
  * Header: brand, a way back to the user's workspace (when they have one), sign out; below it the account
  * sections (Profile, Security, Notifications, Privacy, Invitations).
  */
+import { BrandMark } from "@/components/BrandLogo";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut } from "lucide-react";
 import Link from "next/link";
@@ -59,9 +60,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
         <div className="min-h-dvh bg-canvas">
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-default bg-surface px-3 md:px-4">
             <span className="flex items-center gap-2 font-semibold text-default">
-              <span aria-hidden className="flex size-7 items-center justify-center rounded-control bg-[var(--ds-brand-solid)] text-[13px] text-on-brand">
-                R
-              </span>
+              <BrandMark className="size-7" />
               RealTron
             </span>
             <div className="flex-1" />

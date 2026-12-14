@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { buttonClasses } from "@/components/ui/Button";
 import { LanguagePicker } from "@/features/auth/parts";
 import { cn } from "@/lib/utils";
@@ -34,11 +35,8 @@ export function LandingNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-default bg-surface/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" aria-label={t("home")} className="flex items-center gap-2 rounded-control font-semibold text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-control bg-brand-solid text-sm font-bold text-on-brand">
-            R
-          </span>
-          <bdi>RealTron AI</bdi>
+        <Link href="/" aria-label={t("home")} className="flex shrink-0 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <BrandLogo className="h-9 w-auto" />
         </Link>
 
         <nav aria-label={t("label")} className="hidden items-center gap-6 lg:flex">

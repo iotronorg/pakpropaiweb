@@ -1063,7 +1063,8 @@
       "openDashboard": "Open current dashboard",
       "oldVersion": "Old version",
       "accountSettings": "Account settings",
-      "agentProfile": "My agent profile"
+      "agentProfile": "My agent profile",
+      "help": "Help for this page"
     },
     "realtime": {
       "reconnecting": "Reconnecting",
@@ -5410,7 +5411,7 @@
       "hello": "Hello, {name}",
       "helloAnon": "Hello",
       "whatsappTitle": "Your assistant is on WhatsApp",
-      "whatsappBody": "Search for homes, book viewings and get answers in your WhatsApp chat with RealTron.",
+      "whatsappBody": "Message an agency's WhatsApp number to search for homes, ask about listings and book viewings. RealTron's own number helps with your account and passes a question about a listing to whoever listed it.",
       "openWhatsapp": "Open WhatsApp",
       "whatsappNoNumber": "Message the RealTron number you've been chatting with on WhatsApp.",
       "enquiries": "Your enquiries",
@@ -9489,6 +9490,20 @@
       "privacy": "Privacy policy",
       "terms": "Terms of service",
       "rights": "© {year} RealTron AI"
+    }
+  },
+  "help": {
+    "welcome": {
+      "title": "Welcome to RealTron AI",
+      "guide": "Read the guide for your role",
+      "dismiss": "Got it",
+      "hide": "Hide this welcome",
+      "body": {
+        "organization-admin-guide": "Start with the setup guide: connect your WhatsApp number, invite your team and decide how leads reach your agents.",
+        "manager-guide": "Clear “Needs attention” first: assign new leads and answer the chats nobody has picked up.",
+        "agent-guide": "Fill in your agent profile and viewing hours, so routing sends you the right clients and they can book viewings with you.",
+        "viewer-guide": "Your seat is read-only. Analytics and Reports show the organization's figures."
+      }
     }
   }
 }

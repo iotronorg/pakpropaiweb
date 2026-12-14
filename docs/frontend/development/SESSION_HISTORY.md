@@ -1913,3 +1913,20 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 82–84.
 
 **Next session starts with:** UX‑HELP‑001: "Help for this page" in the workspace linking to `/docs/{slug}#{section}`, and a dismissible role‑aware welcome on Home.
+
+## Session 85 — 2026‑12‑14 — UX‑HELP‑001 in‑app help (master session 17, continued)
+- **Starting state:** owner committed sessions 82–84 as `903e045`; an uncommitted brand‑logo change (`components/BrandLogo.tsx`, `brand/`, several shells) by someone else is in the tree and was left as is.
+- **Completed:** UX‑HELP‑001.
+- **Tests:** TESTING_STATUS session 85.
+- **Stopped at:** nothing half‑built. Uncommitted: session 85 (plus the brand‑logo change, not mine).
+
+**Next session starts with:** UX‑APP‑001 consistency pass (legacy screens outside the design‑system lint scope, empty/error states, labels), then UX‑QA‑001 (screenshots for the guides from the local backend with seed data, a11y/responsive sweep).
+- **Also completed in session 85:** UX‑APP‑001 consistency pass (see DEVELOPMENT_TASKS). **Next session starts with:** UX‑QA‑001: start the local backend with the role seed (`tests/roles/seed_roles.py`), run `E2E_ROLES=1` (checks the help menu item and the welcome signed in), take screenshots for the guides, a11y/responsive sweep.
+
+## Session 86 — 2026‑12‑14 — UX‑QA‑001 screenshots and QA sweep (master session 17, continued)
+- **Owner request:** "continue and add dummy data where needed in the screenshots".
+- **Completed:** UX‑QA‑001 (DEVELOPMENT_TASKS); KI‑FE‑181 fixed.
+- **Environment:** throw‑away `fecheck-*` containers on :8001 and my `next start` on :3126, all removed afterwards; the normal build restored. The owner's Docker stack (:8000) and `next dev` (:3000) were not touched.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 85–86.
+
+**Next:** the UX redesign plan (UX‑LND‑001 … UX‑QA‑001) is complete. Open owner items: native review of the Arabic/Urdu landing copy and of the manuals before translating them; a designed social preview image.

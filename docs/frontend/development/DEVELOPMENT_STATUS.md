@@ -1,6 +1,6 @@
 # Frontend Development Status
 
-Last updated: 2026‑12‑14 · end of session 84 · branch `development` @ `23925b4` (up to session 81 committed). **Uncommitted:** sessions 82–84 (UX‑LND‑001, manuals, `/docs` portal, KI‑FE‑179/180, UX‑LND‑002 landing; new dependency `marked`). Backend `pakpropai` @ `5b52796`, clean.
+Last updated: 2026‑12‑14 · end of session 86 · branch `development` @ `903e045` (owner commit of sessions 82–84). **Uncommitted:** sessions 85–86 (UX‑HELP‑001, UX‑APP‑001, UX‑QA‑001 + KI‑FE‑181) and a brand‑logo change not made in these sessions. Backend `pakpropai` @ `5b52796`, clean.
 
 ## Snapshot
 

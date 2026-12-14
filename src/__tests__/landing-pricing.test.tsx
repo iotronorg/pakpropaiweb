@@ -94,6 +94,9 @@ describe("Landing copy (owner decision 2026-12-14: nothing invented)", () => {
   it("doesn't promise property search on RealTron's own number", () => {
     expect(en.landing.faq.items.number.a).toMatch(/RealTron's own number only helps with accounts/);
     expect(JSON.stringify(en.landing.cta)).not.toMatch(/find a property|search/i);
+    // The consumer page (found in UX-QA-001): searching is on an agency's number.
+    expect(en.consumer.client.whatsappBody).toMatch(/^Message an agency's WhatsApp number to search/);
+    expect(en.consumer.client.whatsappBody).toMatch(/RealTron's own number helps with your account/);
   });
 });
 

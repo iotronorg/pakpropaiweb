@@ -25,11 +25,14 @@ Only roles that exist in `ROLE_AND_PERMISSION_MATRIX.md` have manuals. There is 
 
 Button names and page titles come from `src/messages/en.json`. Who can see what comes from `src/lib/permissions/matrix.ts` and `components/layout/workspace/nav.ts`. WhatsApp behaviour comes from the backend (`apps/ai/tool_registry.py`, `apps/ai/confirmation.py`, `apps/whatsapp/optout.py`, `apps/whatsapp/router.py`, `apps/ai/platform_concierge.py`) and feature defaults from `apps/config/models.py`.
 
+## Screenshots
+
+18 screenshots in `public/help-images/` (served at `/help-images/…`), taken 2026‑12‑14 from a throw‑away backend with fictional sample data (`tests/screens/`, UX‑QA‑001). Each one's alt text ends "(sample data)" and is shown as its caption. When a screen changes, re‑take its picture with `tests/screens/take-screenshots.mjs` and review it before replacing the file.
+
 ## Keeping them current
 
 When a change alters a button label, a menu, a role's access or a WhatsApp behaviour, update the manual in the same change and its `updated` date. No known limitations are stated in the manuals at present (KI‑FE‑179 owner replies and KI‑FE‑180 appeals were fixed on 2026‑12‑14 and the guides describe the new screens).
 
 ## Not yet included
 
-- Screenshots (UX‑QA‑001, from the local backend with seed data).
 - Urdu and Arabic versions (after the English manuals are reviewed).

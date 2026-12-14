@@ -2,6 +2,7 @@
  * Landing sections (UX-LND-002). Every claim was checked against the code and default feature flags
  * (docs/frontend/LANDING_PAGE_REDESIGN.md); copy lives in `messages/*.json` under `landing`.
  */
+import { BrandLogo } from "@/components/BrandLogo";
 import {
   ArrowRight,
   BarChart3,
@@ -388,12 +389,7 @@ export async function Footer() {
     <footer className="border-t border-default bg-surface px-4 py-12 sm:px-6">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="space-y-3">
-          <p className="flex items-center gap-2 font-semibold text-default">
-            <span aria-hidden className="flex size-8 items-center justify-center rounded-control bg-brand-solid text-sm font-bold text-on-brand">
-              R
-            </span>
-            <bdi>RealTron AI</bdi>
-          </p>
+          <BrandLogo label="RealTron AI" className="h-9 w-auto" />
           <p className="max-w-xs text-sm text-muted">{t("tagline")}</p>
         </div>
         {groups.map(([title, links]) => (

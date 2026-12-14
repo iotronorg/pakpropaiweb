@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import Link from "next/link";
 import { LanguagePicker, linkClass } from "@/features/auth/parts";
 import { cn } from "@/lib/utils";
@@ -9,11 +10,8 @@ export function PublicHeader() {
   return (
     <header className="border-b border-default bg-surface">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link href="/" className={cn(linkClass, "flex items-center gap-2 font-semibold text-default")}>
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-control bg-brand-solid text-sm font-bold text-on-brand">
-            R
-          </span>
-          <bdi>RealTron AI</bdi>
+        <Link href="/" className={cn(linkClass, "flex shrink-0 items-center")}>
+          <BrandLogo label="RealTron AI" className="h-9 w-auto" />
         </Link>
         <LanguagePicker />
       </div>

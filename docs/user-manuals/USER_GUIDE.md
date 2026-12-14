@@ -85,7 +85,9 @@ After you sign in you land in your organization's workspace. If you belong to mo
 - **Sidebar** (on a computer): the sections you are allowed to use. What you see depends on your role, so two people in the same team may see different menus. You can collapse the sidebar.
 - **Bottom bar** (on a phone): Home, Inbox, Leads, Calendar and **More** for everything else.
 - **Bell**: your notifications. **See all notifications** opens the full list, where you can mark items read.
-- **Account menu**: **Account settings**, **My agent profile** (agents), **Switch workspace** and **Sign out**.
+- **Account menu**: **Account settings**, **My agent profile** (agents), **Help for this page**, **Switch workspace** and **Sign out**.
+
+The first time you open a workspace, **Home** shows a short welcome with a link to the guide for your role. Choose **Got it** to hide it.
 
 The sections are:
 
@@ -135,6 +137,10 @@ See [Frequently asked questions and troubleshooting](FAQ.md). Common cases:
 - **"Too many tries"**: wait the time shown, then try again.
 
 ## Getting help
+
+![Account menu open in the workspace, showing Help for this page (sample data)](/help-images/help-menu.png)
+
+In the workspace, open the account menu and choose **Help for this page**. The guide for your role opens in a new tab, at the section about the page you are on. All guides are at **/docs** on the RealTron website.
 
 - **Inside your organization:** ask your owner or admin; they manage roles, settings and the plan.
 - **RealTron:** message the RealTron WhatsApp number and ask for a person, or contact us from the website.

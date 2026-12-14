@@ -9,12 +9,14 @@
  *
  * Rendered inside OrgWorkspaceGuard, so a session and capabilities exist.
  */
+import { BrandMark } from "@/components/BrandLogo";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   ChevronsUpDown,
   IdCard,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   UserRound,
   Menu,
@@ -37,6 +39,7 @@ import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { InvitesBanner } from "@/features/account/InvitesBanner";
 import { PendingActionsBanner } from "@/features/pending-actions";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { helpHref } from "@/features/help/help-links";
 import { RealtimeIndicator } from "@/features/workspace/RealtimeIndicator";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { isRTL, type Locale } from "@/i18n/config";
@@ -305,6 +308,8 @@ function ProfileMenu({ session, orgId }: { session: Session; orgId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const legacyHome = roleHomePath(session.user.accountType);
+  const pathname = usePathname() ?? "";
+  const role = session.memberships.find((m) => m.organization.id === orgId)?.role ?? null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -343,6 +348,10 @@ function ProfileMenu({ session, orgId }: { session: Session; orgId: string }) {
         )}
         <DropdownMenuItem icon={<UserRound />} onSelect={() => router.push("/account")}>
           {t("shell.accountSettings")}
+        </DropdownMenuItem>
+        {/* UX-HELP-001: the role's guide, at the section for this page, in a new tab so work isn't lost. */}
+        <DropdownMenuItem icon={<LifeBuoy />} onSelect={() => window.open(helpHref(pathname, role), "_blank", "noopener,noreferrer")}>
+          {t("shell.help")}
         </DropdownMenuItem>
         <DropdownMenuItem
           icon={<LogOut />}
@@ -407,12 +416,7 @@ export function AppShell({
             expanded ? "justify-start" : "justify-center",
           )}
         >
-          <span
-            aria-hidden
-            className="flex size-7 items-center justify-center rounded-control bg-brand-solid text-[13px] font-bold text-on-brand"
-          >
-            R
-          </span>
+          <BrandMark className="size-7 shrink-0" />
           {expanded && (
             <span className="ms-2 text-[15px] font-semibold">RealTron</span>
           )}

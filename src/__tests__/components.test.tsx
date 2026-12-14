@@ -4,7 +4,7 @@
  * Coverage:
  *   Badge          — renders label text; applies correct variant CSS class
  *   StatsCard      — renders label + value; shows trend icon; skeleton renders
- *   LoadingSpinner — renders for sm/md/lg; PageSkeleton renders shimmer rows
+ *   LoadingSpinner — renders for sm/md/lg with a spoken label
  *
  * framer-motion is mocked to avoid jsdom animation issues.
  */
@@ -155,46 +155,43 @@ describe('StatsCardSkeleton', () => {
 
 // ── LoadingSpinner ────────────────────────────────────────────────────────────
 
-import { LoadingSpinner, PageSkeleton } from '@/components/ui/LoadingSpinner';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { renderWithProviders } from '@/test/render';
 
 describe('LoadingSpinner', () => {
-  it('renders for default (md) size', () => {
-    const { container } = render(<LoadingSpinner />);
-    expect(container.querySelector('[style*="width: 32"]')).toBeInTheDocument();
-  });
-
-  it('renders for sm size', () => {
-    const { container } = render(<LoadingSpinner size="sm" />);
-    expect(container.querySelector('[style*="width: 16"]')).toBeInTheDocument();
-  });
-
-  it('renders for lg size', () => {
-    const { container } = render(<LoadingSpinner size="lg" />);
-    expect(container.querySelector('[style*="width: 48"]')).toBeInTheDocument();
-  });
-
-  it('renders spinner ring element', () => {
-    const { container } = render(<LoadingSpinner />);
-    const ring = container.querySelector('.rounded-full');
-    expect(ring).toBeInTheDocument();
+  it.each(['sm', 'md', 'lg'] as const)('renders the %s ring with a spoken label', (size) => {
+    const { container } = renderWithProviders(<LoadingSpinner size={size} />);
+    expect(container.querySelector(`[data-size="${size}"]`)).toHaveClass('animate-spin', 'motion-reduce:animate-none');
+    expect(screen.getByText('Loading…')).toHaveClass('sr-only');
   });
 });
 
-describe('PageSkeleton', () => {
-  it('renders without crashing', () => {
-    const { container } = render(<PageSkeleton />);
-    expect(container.firstChild).toBeInTheDocument();
+// ── Pagination (UX-APP-001) ───────────────────────────────────────────────────
+
+import { fireEvent } from '@testing-library/react';
+import { axe } from 'jest-axe';
+import { Pagination } from '@/components/ui/Pagination';
+
+describe('Pagination', () => {
+  it('is hidden for one page', () => {
+    const { container } = renderWithProviders(<Pagination page={1} pageSize={20} total={20} onPage={() => {}} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders shimmer placeholder rows', () => {
-    const { container } = render(<PageSkeleton />);
-    const shimmers = container.querySelectorAll('.shimmer');
-    expect(shimmers.length).toBeGreaterThan(0);
+  it('labels the nav, summarises the range and moves a page at a time; accessible', async () => {
+    const onPage = jest.fn();
+    const { container } = renderWithProviders(<Pagination page={2} pageSize={20} total={57} onPage={onPage} />);
+    expect(screen.getByRole('navigation', { name: 'Pages' })).toBeInTheDocument();
+    expect(screen.getByText('21–40 of 57')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onPage.mock.calls).toEqual([[1], [3]]);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders 4 stat card skeletons', () => {
-    const { container } = render(<PageSkeleton />);
-    const cards = container.querySelectorAll('.rounded-xl');
-    expect(cards.length).toBeGreaterThanOrEqual(4);
+  it('disables Next on the last page', () => {
+    renderWithProviders(<Pagination page={3} pageSize={20} total={57} onPage={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByText('41–57 of 57')).toBeInTheDocument();
   });
 });

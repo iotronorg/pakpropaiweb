@@ -46,6 +46,8 @@ If the page asks you to sign in, enter the WhatsApp number you chatted from and 
 
 ## Answering buyers
 
+![An enquiry about your listing: the buyer's question and your reply (sample data)](/help-images/seller-thread.png)
+
 When a buyer asks about your listing, you get a WhatsApp message telling you there is a new enquiry.
 
 1. Open the link in the message, or sign in on the website and open **Enquiries on your listings** on your page.
