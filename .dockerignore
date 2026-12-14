@@ -3,3 +3,6 @@ node_modules
 .git
 *.md
 .env*
+# Internal manuals (moderators, platform admins) never go into the image; the public ones
+# in docs/user-manuals/ are read at build time for /docs (UX-DOC-002).
+docs/user-manuals/internal

@@ -3,7 +3,8 @@
 /**
  * SCR-AUTH-009 `/client`: a consumer signed in on the web. RealTron is WhatsApp-first for clients, so
  * this is not a dashboard: it points to WhatsApp, lists the person's own enquiries (the conversations
- * with listers that happen on the web, `threads/?side=user`), and links to their account, privacy and
+ * with listers that happen on the web, `threads/?side=user`), enquiries on listings the person owns as a
+ * private seller or landlord (`side=responder`, KI-FE-179; shown only when there are some), and links to their account, privacy and
  * notification settings. Anyone with a workspace is sent there instead.
  *
  * The WhatsApp button uses the platform number (`NEXT_PUBLIC_WA_DEMO_NUMBER`), as the public listing
@@ -26,7 +27,7 @@ import { formatRelative, type AppLocale } from "@/lib/format";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { homePathFor, workspacesFor } from "@/lib/session/workspaces";
 import { ConsumerFrame, ConsumerLoading } from "./ConsumerFrame";
-import { useMyThreads } from "./thread-api";
+import { isWebThread, useMyThreads, type ThreadSide } from "./thread-api";
 
 const WHATSAPP = (process.env.NEXT_PUBLIC_WA_DEMO_NUMBER ?? "").replace(/\D/g, "");
 
@@ -81,7 +82,9 @@ export function ClientHome() {
 
       <PendingActions />
 
-      <Enquiries />
+      <Enquiries side="responder" />
+
+      <Enquiries side="user" />
 
       <nav aria-label={t("accountNav")}>
         <Card className="divide-y divide-default">
@@ -118,29 +121,38 @@ export function ClientHome() {
   );
 }
 
-function Enquiries() {
+/** `user`: the person's own enquiries. `responder`: enquiries on their own listings, hidden when there are none. */
+function Enquiries({ side }: { side: ThreadSide }) {
   const timeZone = useSession().data?.timeZone ?? undefined;
   const t = useTranslations("consumer.client");
   const tt = useTranslations("consumer.thread");
   const locale = useLocale() as AppLocale;
   const [page, setPage] = useState(1);
-  const list = useMyThreads(page);
+  const list = useMyThreads(page, side);
+  const owner = side === "responder";
+  const rows = list.data?.results.filter((th) => isWebThread(th) && th.side === side) ?? [];
+  // A buyer who owns no listing never sees the owner's section, not even while it loads.
+  if (owner && (list.isPending || list.isError || (rows.length === 0 && page === 1))) return null;
+  const titleId = `enquiries-${side}`;
   return (
-    <section aria-labelledby="enquiries" className="space-y-3">
-      <h2 id="enquiries" className="text-lg font-semibold text-default">
-        {t("enquiries")}
-      </h2>
+    <section aria-labelledby={titleId} className="space-y-3">
+      <div className="space-y-1">
+        <h2 id={titleId} className="text-lg font-semibold text-default">
+          {owner ? t("ownerEnquiries") : t("enquiries")}
+        </h2>
+        {owner && <p className="text-sm text-muted">{t("ownerEnquiriesHelp")}</p>}
+      </div>
       {list.isPending ? (
         <SkeletonRows rows={3} />
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-      ) : list.data.results.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState title={t("noEnquiries")} description={t("noEnquiriesBody")} />
       ) : (
         <>
           <Card>
             <ul className="divide-y divide-default">
-              {list.data.results.map((th) => (
+              {rows.map((th) => (
                 <li key={th.id}>
                   <Link
                     href={`/threads/${encodeURIComponent(th.id)}`}
@@ -156,7 +168,7 @@ function Enquiries() {
                         <bdi className={th.unread ? "truncate font-semibold text-default" : "truncate font-medium text-default"}>{th.subject || tt("untitled")}</bdi>
                       </span>
                       <span className="block truncate text-sm text-muted">
-                        <bdi>{th.counterpart.name || tt("lister")}</bdi> · {formatRelative(th.last_message_at, { locale, timeZone })}
+                        <bdi>{th.counterpart.name || (owner ? tt("ownerLister") : tt("lister"))}</bdi> · {formatRelative(th.last_message_at, { locale, timeZone })}
                       </span>
                     </span>
                     <StatusBadge tone={th.status === "open" ? "success" : "neutral"} label={tt(`status.${th.status === "open" ? "open" : "closed"}`)} />

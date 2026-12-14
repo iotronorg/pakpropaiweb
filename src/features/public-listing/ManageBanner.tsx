@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { AppealListing } from "@/features/listing-appeal/AppealListing";
 import { probeOrder } from "@/features/links/resolve";
 import { toApiError } from "@/lib/api/errors";
 import { propertiesRetrieve } from "@/lib/api/generated/endpoints/properties/properties";
@@ -70,6 +71,7 @@ export function ManageBanner({ id }: { id: string }) {
         <p className="font-medium text-default">{t("manage.title", { status })}</p>
         <p className="text-muted">{hint}</p>
       </div>
+      {m.status === "suspended" && <AppealListing listingId={id} orgId={m.orgId} />}
       {m.orgId ? (
         <Link
           href={`/w/${encodeURIComponent(m.orgId)}/listings/${encodeURIComponent(id)}`}

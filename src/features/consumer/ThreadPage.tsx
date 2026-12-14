@@ -5,6 +5,7 @@
  * photos, safety warnings on the other side's messages, contact sharing (both must share before
  * phone numbers and photos show), report, block / unblock, close. No socket for consumers: the page
  * looks for replies every 30 s while open and marks the thread read when something new arrives.
+ * A private owner answering an enquiry on their listing gets the same page from the other side (KI-FE-179).
  */
 import { MoreHorizontal, Phone, Send, ShieldAlert } from "lucide-react";
 import Link from "next/link";
@@ -38,15 +39,29 @@ import {
   useSendMessage,
   useSharing,
   useThreadMessages,
+  isOwnerSide,
   type Thread,
   type ThreadMessage,
 } from "./thread-api";
+
+/** Wording that differs when a private owner answers an enquiry on their listing (KI-FE-179). */
+type SideKey =
+  | "eyebrow" | "lister" | "them" | "blockedTitle" | "blockedBody" | "closedBody"
+  | "sharing.mine" | "sharing.none" | "sharing.consent" | "report.body"
+  | "block.action" | "block.title" | "block.body" | "block.done" | "block.undoTitle" | "block.undoBody" | "block.undone";
+
+function useSideText(th: Pick<Thread, "side">) {
+  const t = useTranslations("consumer");
+  const owner = isOwnerSide(th);
+  return (key: SideKey) => (owner ? t(`ownerThread.${key}`) : t(`thread.${key}`));
+}
 
 export function ThreadPage({ thread: th }: { thread: Thread }) {
   const t = useTranslations("consumer");
   const [count, setCount] = useState(PAGE);
   const messages = useThreadMessages(th.id, count);
   const markRead = useMarkRead(th.id);
+  const say = useSideText(th);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Something new from the lister: mark it read (once per new state).
@@ -56,7 +71,7 @@ export function ThreadPage({ thread: th }: { thread: Thread }) {
   }, [th.unread, th.last_message_at, read]);
 
   const open = th.status === "open";
-  const who = th.counterpart.name || t("thread.lister");
+  const who = th.counterpart.name || say("lister");
   const requirement = readRequirement(th.requirement);
 
   return (
@@ -64,7 +79,7 @@ export function ThreadPage({ thread: th }: { thread: Thread }) {
       <header className="space-y-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-muted">{t("thread.eyebrow")}</p>
+            <p className="text-sm text-muted">{say("eyebrow")}</p>
             <h1 className="text-2xl font-semibold text-default">
               <bdi>{th.subject || t("thread.untitled")}</bdi>
             </h1>
@@ -128,14 +143,14 @@ export function ThreadPage({ thread: th }: { thread: Thread }) {
       </section>
 
       {th.blocked ? (
-        <Alert tone="info" title={t("thread.blockedTitle")}>
-          {t("thread.blockedBody")}
+        <Alert tone="info" title={say("blockedTitle")}>
+          {say("blockedBody")}
         </Alert>
       ) : open ? (
         <Composer thread={th} />
       ) : (
         <Alert tone="info" title={t("thread.closedTitle")}>
-          {t("thread.closedBody")}
+          {say("closedBody")}
         </Alert>
       )}
     </ConsumerFrame>
@@ -159,7 +174,7 @@ function MessageList({ thread, messages }: { thread: Thread; messages: ThreadMes
         return (
           <li key={m.id}>
             {showDay && <p className="my-3 text-center text-xs font-medium text-muted">{d}</p>}
-            <Bubble threadId={thread.id} m={m} time={formatTime(m.created_at, { locale, timeZone })} />
+            <Bubble thread={thread} m={m} time={formatTime(m.created_at, { locale, timeZone })} />
           </li>
         );
       })}
@@ -168,14 +183,16 @@ function MessageList({ thread, messages }: { thread: Thread; messages: ThreadMes
   );
 }
 
-function Bubble({ threadId, m, time }: { threadId: string; m: ThreadMessage; time: string }) {
+function Bubble({ thread, m, time }: { thread: Thread; m: ThreadMessage; time: string }) {
   const t = useTranslations("consumer");
-  const mine = m.side === "user";
+  const say = useSideText(thread);
+  const threadId = thread.id;
+  const mine = m.side === thread.side;
   const photoOnly = m.body === PHOTO_ONLY;
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("max-w-[85%] rounded-card border px-3 py-2 text-sm", mine ? "border-transparent bg-brand-subtle" : "border-default bg-surface")}>
-        <span className="sr-only">{mine ? t("thread.you") : t("thread.them")}: </span>
+        <span className="sr-only">{mine ? t("thread.you") : say("them")}: </span>
         {m.warnings.length > 0 && (
           <div className="mb-2 rounded-control border border-warning-border bg-warning-subtle px-2 py-1.5 text-xs text-warning-fg">
             <p className="flex items-center gap-1 font-medium">
@@ -283,6 +300,7 @@ function Composer({ thread: th }: { thread: Thread }) {
 function SharingCard({ thread: th }: { thread: Thread }) {
   const t = useTranslations("consumer");
   const sharing = useSharing(th.id);
+  const say = useSideText(th);
   const phone = th.contacts_shared ? th.counterpart.phone : null;
   const digits = phone?.replace(/\D/g, "") ?? "";
   const state = th.contacts_shared ? "both" : th.sharing ? "mine" : "none";
@@ -290,7 +308,7 @@ function SharingCard({ thread: th }: { thread: Thread }) {
     <Card className="space-y-3 p-4">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-default">{t("thread.sharing.title")}</h2>
-        <p className="text-sm text-muted">{t(`thread.sharing.${state}`)}</p>
+        <p className="text-sm text-muted">{state === "both" ? t("thread.sharing.both") : say(`sharing.${state}`)}</p>
       </div>
       {phone && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -310,7 +328,7 @@ function SharingCard({ thread: th }: { thread: Thread }) {
       )}
       {!th.blocked && (
         <div className="space-y-2">
-          {!th.sharing && <p className="text-xs text-subtle">{t("thread.sharing.consent")}</p>}
+          {!th.sharing && <p className="text-xs text-subtle">{say("sharing.consent")}</p>}
           <Button variant="secondary" size="sm" loading={sharing.isPending} onClick={() => sharing.mutate(!th.sharing)}>
             {th.sharing ? t("thread.sharing.stop") : t("thread.sharing.start")}
           </Button>
@@ -327,6 +345,7 @@ function ThreadMenu({ thread: th, onNotice }: { thread: Thread; onNotice: (text:
   const t = useTranslations("consumer");
   const block = useBlock(th.id);
   const close = useCloseThread(th.id);
+  const say = useSideText(th);
   const [dialog, setDialog] = useState<"report" | "block" | "unblock" | "close" | null>(null);
   const canBlock = th.kind !== "platform";
   const shut = (o: boolean) => !o && setDialog(null);
@@ -342,37 +361,37 @@ function ThreadMenu({ thread: th, onNotice }: { thread: Thread; onNotice: (text:
           <DropdownMenuItem onSelect={() => setDialog("report")}>{t("thread.report.action")}</DropdownMenuItem>
           {canBlock && (
             <DropdownMenuItem onSelect={() => setDialog(th.blocked ? "unblock" : "block")} destructive={!th.blocked}>
-              {th.blocked ? t("thread.block.undo") : t("thread.block.action")}
+              {th.blocked ? t("thread.block.undo") : say("block.action")}
             </DropdownMenuItem>
           )}
           {th.status === "open" && <DropdownMenuItem onSelect={() => setDialog("close")}>{t("thread.close.action")}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ThreadReportDialog threadId={th.id} body={t("thread.report.body")} open={dialog === "report"} onOpenChange={shut} onDone={() => onNotice(t("thread.report.sent"))} />
+      <ThreadReportDialog threadId={th.id} body={say("report.body")} open={dialog === "report"} onOpenChange={shut} onDone={() => onNotice(t("thread.report.sent"))} />
       <ConfirmDialog
         open={dialog === "block"}
         onOpenChange={shut}
         destructive
-        title={t("thread.block.title")}
-        description={t("thread.block.body")}
+        title={say("block.title")}
+        description={say("block.body")}
         confirmLabel={t("thread.block.confirm")}
         cancelLabel={t("thread.keep")}
         onConfirm={async () => {
           await block.mutateAsync(true);
-          onNotice(t("thread.block.done"));
+          onNotice(say("block.done"));
         }}
       />
       <ConfirmDialog
         open={dialog === "unblock"}
         onOpenChange={shut}
-        title={t("thread.block.undoTitle")}
-        description={t("thread.block.undoBody")}
+        title={say("block.undoTitle")}
+        description={say("block.undoBody")}
         confirmLabel={t("thread.block.undo")}
         cancelLabel={t("thread.keep")}
         onConfirm={async () => {
           await block.mutateAsync(false);
-          onNotice(t("thread.block.undone"));
+          onNotice(say("block.undone"));
         }}
       />
       <ConfirmDialog

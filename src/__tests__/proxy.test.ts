@@ -25,6 +25,13 @@ describe("proxy", () => {
     }
   });
 
+  it("opens the user guides (/docs) to everyone, signed in or not (UX-DOC-002)", () => {
+    for (const path of ["/docs", "/docs/agent-guide", "/docs/search-index", "/sitemap.xml", "/robots.txt"]) {
+      expect(location(proxy(request(path)))).toBeNull();
+      expect(location(proxy(request(path, { access_token: "t", user_role: "client" })))).toBeNull();
+    }
+  });
+
   it("opens public listing pages to everyone, any role", () => {
     const path = "/listings/corner-house-rt-lhr-2026-000000001";
     expect(location(proxy(request(path)))).toBeNull();

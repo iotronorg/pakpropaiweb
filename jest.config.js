@@ -1,7 +1,7 @@
 /** @type {import('jest').Config} */
 
 // ESM-only packages pulled in by msw that Jest (CommonJS) must transform.
-const ESM_PACKAGES = ['rettime', 'until-async', '@open-draft', 'next-intl', 'use-intl', '@formatjs', 'intl-messageformat', 'icu-minify', '@schummar'];
+const ESM_PACKAGES = ['rettime', 'until-async', '@open-draft', 'next-intl', 'use-intl', '@formatjs', 'intl-messageformat', 'icu-minify', '@schummar', 'marked'];
 
 const config = {
   // jsdom with Node's fetch/streams globals restored — required by msw v2.

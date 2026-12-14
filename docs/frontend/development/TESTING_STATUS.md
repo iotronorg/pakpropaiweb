@@ -1483,3 +1483,39 @@ Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.ne
 
 ## Session 81 — 2026‑12‑14 — FE‑ADMIN‑022 (master session 16)
 - tsc, lint, build, api:check, Jest 1278/1278, admin Playwright specs 24/24 (dev server); full Playwright not run again (one text changed).
+
+## Session 82 — 2026‑12‑14 — UX‑LND‑001 (master session 17)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Types, lint, build | `npx tsc --noEmit`, `eslint` (landing, page, new test), `npm run build` | ✔ | |
+| Unit | `npx jest` | ✔ **1280/1280** (108 suites) | +2 `landing-pricing` (axe included) |
+| Playwright | `rtl-layout`, `security/csp`, `smoke/consumer`, `agent-handover`, `deal-lock` | ✔ 3 + 123 passed, 1 skipped | Specs that open `/`; full suite not run |
+| Visual | `next start` + Chromium at 1440 and 390 px | No horizontal overflow | Pricing showed its error state (no backend running) |
+| Not run | full Playwright, `api:check`, role suite | — | No API change |
+
+## Session 83 — 2026‑12‑14 — UX‑DOC‑001 (master session 17)
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Manual links | script over `docs/user-manuals/**/*.md` (files + heading anchors) | 0 broken | Front‑matter present on all 10 manuals; no public manual links into `internal/` |
+| Landing (CTA copy) | `tsc`, `eslint src/components/landing`, `jest landing-pricing` | ✔ (2/2) | |
+| `/docs` portal (UX‑DOC‑002) | `jest src/__tests__/docs-portal.test.tsx` | ✔ 10/10 | Public list and order; internal slugs null; every cross‑link resolves to a public page and heading; fixture: HTML escaped, sub‑folder ignored, unpublished links unlinked, unique ids; search ranking, load on first use, failure state, axe |
+| Proxy | `jest proxy.test.ts` | ✔ | `/docs`, `/docs/{slug}`, `/docs/search-index` open signed out and signed in |
+| Full Jest | `npx jest` | ✔ 1291/1291 (109 suites) | |
+| Lint / types | `eslint` on docs, landing, proxy, banner; `tsc` | ✔ / ✔ for `src` | `tsc` also reports `.next/dev/types/validator.ts` "/docs not assignable to LayoutRoutes": stale types of an already‑running `next dev` that hasn't seen the new route, not source code |
+| Build | `npm run build` | ✔ | No tracing warnings; standalone contains the 8 public manuals + index, no `internal/` |
+| Live (`next start -p 3124`, stopped after) | curl + Playwright script with axe‑core | ✔ | `/docs`, 3 manuals 200; `moderator-guide`, `platform-admin-guide`, `user-documentation-index` 404; search index 106 entries, public slugs only; 0 px overflow and 0 axe (wcag2a/aa, 21aa) violations at 1440/390 in en, ar, ur; search result click lands on the anchor; print hides chrome |
+| Playwright | `rtl-layout`, `smoke/consumer`, `security/csp` | ✔ 119 passed, 1 skipped | After the landing "Help" links |
+| KI‑FE‑179 / 180 | `npx jest` | ✔ 1297/1297 (110 suites) | New: owner thread page + `/client` owner list (consumer-thread), appeal form (listing-appeal), banner appeal (public-listing); axe on each |
+| Build, API contract, Playwright | `npm run build`, `npm run api:check`, `smoke/consumer` + `rtl-layout` | ✔ / ✔ / 18 passed, 1 skipped | |
+
+## Session 84 — 2026‑12‑14 — UX‑LND‑002
+
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| Unit | `npx jest` | ✔ 1300/1300 (110 suites) | `landing-pricing.test.tsx`: catalogue, error, header menu (Escape, axe), copy guard in en/ar/ur; proxy: sitemap/robots public |
+| Lint / types | eslint (landing in design‑system scope), `tsc` (src) | ✔ | |
+| Build | `npm run build` | ✔ | `/robots.txt`, `/sitemap.xml` static |
+| Live (`next start -p 3124`, stopped after) | Playwright script + axe‑core | ✔ | 0 px overflow and 0 axe violations at 1440/390 in en, ar, ur; no page errors; sections reach opacity 1 when scrolled into view; reduced motion shows everything at once; robots + sitemap (12 URLs) served. Pricing showed its loading/error state (backend CORS refuses the test port) |
+| Playwright | `rtl-layout`, `smoke/consumer`, `security/csp` | ✔ 119 passed, 1 skipped | |

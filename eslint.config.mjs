@@ -15,7 +15,9 @@ const MIGRATED = [
   "src/components/ui/{Avatar,Button,Choice,Combobox,DataTable,Dialog,DropdownMenu,EmptyState,ErrorState,Field,Input,MarketInputs,Popover,Select,Sheet,Skeleton,StatTile,StatusBadge,Stepper,Surface,Tabs,Toast,Tooltip}.tsx",
   "src/app/w/**/*.{ts,tsx}",
   "src/app/account/**/*.{ts,tsx}",
-  "src/app/{403,login,register,forgot-password,terms,privacy-policy}/**/*.{ts,tsx}",
+  "src/app/{403,login,register,forgot-password,terms,privacy-policy,docs}/**/*.{ts,tsx}",
+  // UX-LND-002 landing page
+  "src/app/{page,sitemap,robots}.{ts,tsx}",
   // FE-PUB-001 link resolver pages
   "src/app/{leads,appointments,viewings,threads,inbox}/**/*.{ts,tsx}",
   "src/lib/links/**/*.ts",

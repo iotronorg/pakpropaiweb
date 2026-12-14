@@ -37,7 +37,7 @@ export function CookieConsentBanner() {
 
   if (!inBrowser || hasDecided) return null;
   return (
-    <section ref={makeRoom} aria-label={t("label")} className="fixed inset-x-0 bottom-0 z-50 border-t border-default bg-surface shadow-e2">
+    <section ref={makeRoom} aria-label={t("label")} className="fixed inset-x-0 bottom-0 z-50 border-t border-default bg-surface shadow-e2 print:hidden">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
         <p className="text-xs text-muted sm:flex-1 sm:text-sm">
           {t("body")}{" "}

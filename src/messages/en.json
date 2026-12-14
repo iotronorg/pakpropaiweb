@@ -1337,7 +1337,7 @@
       "pendingTitle": "Waiting for review",
       "pendingBody": "A moderator checks this listing before clients can see it.",
       "suspendedTitle": "Suspended by a moderator",
-      "suspendedBody": "Clients can't see this listing. Contact support to ask why.",
+      "suspendedBody": "Clients can't see this listing. If you think this is a mistake, appeal once and a moderator will review it.",
       "description": "Description",
       "noDescription": "No description yet.",
       "noPhotos": "No photos yet",
@@ -5403,7 +5403,8 @@
         "body": "Neither of you can send more messages here.",
         "confirm": "Close enquiry",
         "done": "Enquiry closed."
-      }
+      },
+      "ownerLister": "The person who asked"
     },
     "client": {
       "hello": "Hello, {name}",
@@ -5429,7 +5430,34 @@
         "security": "Security",
         "securityHelp": "Password and two-step verification"
       },
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "ownerEnquiries": "Enquiries on your listings",
+      "ownerEnquiriesHelp": "People asking about properties you listed. Reply here."
+    },
+    "ownerThread": {
+      "eyebrow": "Enquiry about your listing",
+      "lister": "The person who asked",
+      "them": "Enquirer",
+      "blockedTitle": "You blocked this person",
+      "blockedBody": "You can't send messages to each other. Unblock them from the menu if you want to hear from them again.",
+      "closedBody": "No more messages can be sent here. They can send a new enquiry from your listing.",
+      "sharing": {
+        "mine": "You share your details. The person who asked hasn't shared theirs yet.",
+        "none": "You don't share your details. The person who asked sees your messages only.",
+        "consent": "When you both share, you see each other's name and phone number and can call or message directly. You can stop sharing at any time."
+      },
+      "report": {
+        "body": "A moderator may read this conversation. The person isn't told who reported it."
+      },
+      "block": {
+        "action": "Block this person",
+        "title": "Block this person?",
+        "body": "All your conversations with them close and they can't send you new enquiries here. You can unblock them later.",
+        "done": "Blocked. Your conversations with them are closed.",
+        "undoTitle": "Unblock this person?",
+        "undoBody": "They can send you new enquiries again. Closed conversations stay closed.",
+        "undone": "Unblocked."
+      }
     }
   },
   "compare": {
@@ -9154,6 +9182,313 @@
         "requested": "Requested {date}",
         "completed": "finished {date}"
       }
+    }
+  },
+  "docs": {
+    "title": "Help and user guides",
+    "subtitle": "How to use RealTron AI, for clients on WhatsApp, property owners and real estate teams.",
+    "home": "Documentation",
+    "search": {
+      "label": "Search the guides",
+      "placeholder": "Search, for example “viewing hours”",
+      "loading": "Loading…",
+      "none": "Nothing found for “{query}”.",
+      "failed": "Search isn't available right now.",
+      "results": "{count, plural, =1 {# result} other {# results}}"
+    },
+    "categories": {
+      "getting-started": "Getting started",
+      "clients": "Clients",
+      "owners": "Property owners",
+      "professionals": "Agencies and agents",
+      "support": "Help"
+    },
+    "audience": "For",
+    "updated": "Updated {date}",
+    "toc": "On this page",
+    "prev": "Previous",
+    "next": "Next",
+    "print": "Print or save as PDF",
+    "englishOnly": "These guides are in English for now.",
+    "breadcrumb": "Breadcrumb",
+    "signIn": "Sign in",
+    "backHome": "RealTron AI home",
+    "contents": "All guides"
+  },
+  "listingAppeal": {
+    "action": "Appeal",
+    "title": "Appeal the take-down",
+    "description": "Tell a moderator why this listing should be public again. You can appeal once for each take-down; you're told the decision.",
+    "reason": "Why should it be reinstated?",
+    "placeholder": "For example: the price was a typing mistake and is now corrected.",
+    "required": "Write a reason.",
+    "tooLong": "Use at most {max} characters.",
+    "count": "{n} / {max}",
+    "cancel": "Cancel",
+    "send": "Send appeal",
+    "sentTitle": "Appeal sent",
+    "sentBody": "A moderator will review it and either reinstate the listing or keep it down. You'll be told the decision.",
+    "error": {
+      "appealed": "This take-down was already appealed. A moderator will tell you the decision.",
+      "not_suspended": "This listing isn't taken down any more. Reload the page.",
+      "not_found": "You can't appeal this listing.",
+      "limit": "Too many tries today. Try again tomorrow.",
+      "other": "The appeal couldn't be sent. Try again."
+    }
+  },
+  "landing": {
+    "meta": {
+      "title": "RealTron AI — AI assistant and workspace for real estate teams",
+      "description": "RealTron AI answers property enquiries on your agency's WhatsApp number, qualifies each lead and hands it to the right agent. One workspace for inbox, leads, pipeline, viewings and listings."
+    },
+    "nav": {
+      "label": "Main",
+      "howItWorks": "How it works",
+      "clients": "For clients",
+      "teams": "For teams",
+      "pricing": "Pricing",
+      "help": "Help",
+      "signIn": "Sign in",
+      "start": "Start free trial",
+      "menu": "Open menu",
+      "close": "Close menu",
+      "home": "RealTron AI home"
+    },
+    "hero": {
+      "eyebrow": "AI assistant and workspace for real estate teams",
+      "title": "Answer every property enquiry. Give every serious buyer to the right agent.",
+      "body": "RealTron AI answers enquiries on your agency's own WhatsApp number, day and night. It qualifies each lead, books viewings once the client confirms, and passes the conversation to your team, who work it in one shared workspace.",
+      "primary": "Start free trial",
+      "secondary": "See how it works",
+      "note": "Every new organization starts on the free trial plan."
+    },
+    "example": {
+      "label": "Example",
+      "caption": "An illustration of the assistant and a lead card. Names, listings and prices are examples.",
+      "client": "Looking for a 2-bed flat to rent near Dubai Marina, up to AED 9,000 a month.",
+      "assistant": "I found 3 listings that match. The closest is a 2-bed in Marina Gate at AED 8,500 a month. The lister hasn't said whether it is furnished.",
+      "clientYes": "YES",
+      "booked": "Viewing booked: Saturday 10:00 with {name}.",
+      "leadTitle": "New lead",
+      "score": "Score {score}/100",
+      "assigned": "Assigned to {name} · best match",
+      "parts": {
+        "intent": "Intent",
+        "budget": "Budget",
+        "location": "Location",
+        "engagement": "Engagement",
+        "recency": "Recency"
+      },
+      "chat": "WhatsApp conversation",
+      "workspace": "In the workspace",
+      "slot": "Saturday at 10:00 is free for a viewing. Reply YES to book it."
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From the first message to a booked viewing",
+      "body": "The assistant does the repetitive work and shows its reasons. Your team decides.",
+      "steps": {
+        "discover": {
+          "title": "A client messages you",
+          "body": "From your ads, your listing pages or a QR code, on your agency's WhatsApp number."
+        },
+        "answer": {
+          "title": "The assistant answers honestly",
+          "body": "It finds matching listings, answers from the listing data and says when the lister hasn't given a detail."
+        },
+        "qualify": {
+          "title": "Every lead gets a score",
+          "body": "0 to 100 from intent, budget, location, engagement and recency, with the reasons shown."
+        },
+        "connect": {
+          "title": "The right agent takes over",
+          "body": "Managers assign leads, or routing rules do it for them. Any agent can take over the chat."
+        },
+        "book": {
+          "title": "Viewings get booked",
+          "body": "Inside the agent's viewing hours, only after the client replies YES. Tasks and reminders keep the follow-up on track."
+        }
+      }
+    },
+    "clients": {
+      "eyebrow": "For clients",
+      "title": "Everything on WhatsApp. No app, no account.",
+      "body": "Buyers and renters message the agency's WhatsApp number and get answers in their own language.",
+      "points": {
+        "describe": "Describe what you want in your own words, in English, Urdu, Roman Urdu or Arabic",
+        "reasons": "Get matching listings with the reasons, and compare them side by side",
+        "honest": "Ask anything; when the lister hasn't said, the assistant tells you",
+        "media": "Send a voice note, a photo or a location pin",
+        "confirm": "Book a viewing: nothing is booked until you reply YES",
+        "person": "Ask for a person at any time",
+        "stop": "Get alerts for new listings, and send STOP to end them"
+      },
+      "guide": "Read the WhatsApp guide"
+    },
+    "teams": {
+      "eyebrow": "For agencies and teams",
+      "title": "One workspace for the whole team",
+      "body": "Owners, managers and agents each see what their role needs.",
+      "features": {
+        "inbox": {
+          "title": "Shared inbox",
+          "body": "Every WhatsApp conversation in one place. Take over from the assistant and hand it back."
+        },
+        "score": {
+          "title": "Lead scoring",
+          "body": "A 0–100 score with its reasons, so the best leads are answered first."
+        },
+        "routing": {
+          "title": "Routing rules",
+          "body": "Best match, fewest open leads or round robin, with limits for each agent."
+        },
+        "pipeline": {
+          "title": "Pipeline and offers",
+          "body": "Your own stages, with offers and counter-offers recorded on each lead."
+        },
+        "viewings": {
+          "title": "Viewings calendar",
+          "body": "Clients book inside each agent's hours. Confirm, move or cancel in one place."
+        },
+        "listings": {
+          "title": "Listings with AI help",
+          "body": "Write descriptions from the facts, find missing details and see price context."
+        },
+        "replies": {
+          "title": "Suggested replies",
+          "body": "Drafts from the conversation. Nothing is sent until an agent sends it."
+        },
+        "knowledge": {
+          "title": "Your own knowledge",
+          "body": "Teach the assistant your projects, payment plans and policies."
+        },
+        "analytics": {
+          "title": "Analytics and reports",
+          "body": "Reply times, the funnel from lead to deal, and how listings perform."
+        }
+      },
+      "guide": "Read the guide for owners and admins"
+    },
+    "roles": {
+      "eyebrow": "For agents and owners",
+      "title": "Work on your own, or with a team",
+      "agent": {
+        "title": "Agents",
+        "body": "Your leads, inbox, calendar and listings in one place, with an agent profile that routing uses to send you the right clients. Work in an agency or on your own.",
+        "cta": "Apply as an agent",
+        "guide": "Agent guide"
+      },
+      "owner": {
+        "title": "Private sellers and landlords",
+        "body": "List a property through WhatsApp (Pakistan), answer buyers on the website, and appeal if a moderator takes your listing down.",
+        "guide": "Seller and landlord guide"
+      }
+    },
+    "trust": {
+      "eyebrow": "Trust and safety",
+      "title": "Built to be trusted",
+      "items": {
+        "facts": {
+          "title": "Answers from the listing, not guesses",
+          "body": "Property facts come only from listing data. Missing details are called missing; estimates are labelled."
+        },
+        "person": {
+          "title": "A person is one message away",
+          "body": "Clients can ask for a person, and any agent can take over a chat."
+        },
+        "yes": {
+          "title": "Nothing happens without a YES",
+          "body": "Viewings, enquiries and new listings need the client's confirmation first."
+        },
+        "moderation": {
+          "title": "Moderated listings",
+          "body": "Moderators review listings, duplicates and reported conversations. Owners can appeal once."
+        },
+        "scams": {
+          "title": "Scam warnings",
+          "body": "Messages with off-platform links or payment requests are flagged, and clients can run a scam check."
+        },
+        "data": {
+          "title": "Your data stays yours",
+          "body": "Each organization's data is kept apart. People can download or delete theirs, and two-step verification protects staff accounts."
+        }
+      }
+    },
+    "markets": {
+      "eyebrow": "Markets and languages",
+      "title": "Five markets. Three languages.",
+      "body": "Each market has its own currency, area units and listing rules. The website works in English, Urdu and Arabic, right to left included.",
+      "languages": "English · اردو · العربية"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Start with a free trial",
+      "body": "Every new organization starts on the trial plan. Plans differ in the number of agents, listings and AI replies a month.",
+      "loading": "Loading plans",
+      "error": "Plans couldn't be loaded right now.",
+      "retry": "Try again",
+      "currency": "Prices are per organization per month in {currency}. Your market's prices are shown after you register.",
+      "trialCta": "Start free trial",
+      "planCta": "Register your organization"
+    },
+    "help": {
+      "eyebrow": "Help",
+      "title": "A guide for every role",
+      "body": "Step-by-step guides for clients, owners, agents, managers and admins, open to everyone.",
+      "all": "Open the help centre",
+      "englishOnly": "Guides are in English for now."
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Frequently asked",
+      "items": {
+        "person": {
+          "q": "Is the assistant a person?",
+          "a": "No. It says it is an AI assistant, and a person from the agency can take over the conversation at any time."
+        },
+        "app": {
+          "q": "Do clients need an app or an account?",
+          "a": "No. Clients use WhatsApp with their own number. The website is optional."
+        },
+        "number": {
+          "q": "Which WhatsApp number does the assistant use?",
+          "a": "Your agency's own WhatsApp Business number, connected during setup. RealTron's own number only helps with accounts and questions about a specific listing."
+        },
+        "invent": {
+          "q": "Can it make up details about a property?",
+          "a": "It answers from what the lister provided. When a detail wasn't given, it says so, and estimates such as loan or tax figures are labelled as guidance."
+        },
+        "assign": {
+          "q": "Who decides which agent gets a lead?",
+          "a": "Your managers assign leads, or an owner or admin switches on routing rules so new leads are assigned automatically."
+        },
+        "cost": {
+          "q": "How much does it cost?",
+          "a": "New organizations start on a free trial. Plans and prices are shown on this page and in Billing."
+        }
+      },
+      "more": "More answers in the FAQ"
+    },
+    "cta": {
+      "title": "Ready to answer every enquiry?",
+      "body": "Register your organization and start on the free trial, or apply as an agent.",
+      "org": "Register your organization",
+      "agent": "Apply as an agent",
+      "whatsapp": "Message RealTron on WhatsApp",
+      "whatsappHelp": "For questions about RealTron or a listing reference"
+    },
+    "footer": {
+      "tagline": "AI assistant and workspace for real estate teams.",
+      "product": "Product",
+      "start": "Get started",
+      "help": "Help",
+      "legal": "Legal",
+      "helpCentre": "Help centre",
+      "faq": "FAQ",
+      "whatsappGuide": "WhatsApp guide",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "rights": "© {year} RealTron AI"
     }
   }
 }

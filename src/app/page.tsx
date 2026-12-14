@@ -1,107 +1,68 @@
-import { Cinzel } from "next/font/google";
-import Navbar from "@/components/landing/Navbar";
-import HeroSection from "@/components/landing/HeroSection";
-import TrustBar from "@/components/landing/TrustBar";
-import ProblemSection from "@/components/landing/ProblemSection";
-import HowItWorks from "@/components/landing/HowItWorks";
-import WhatsAppSection from "@/components/landing/WhatsAppSection";
-import FeaturesSection from "@/components/landing/FeaturesSection";
-import AiCapabilitiesSection from "@/components/landing/AiCapabilitiesSection";
-import DeveloperBenefits from "@/components/landing/DeveloperBenefits";
-import WhoIsItFor from "@/components/landing/WhoIsItFor";
-import GlobalSection from "@/components/landing/GlobalSection";
-import SocialProofSection from "@/components/landing/SocialProofSection";
-import PricingTeaser from "@/components/landing/PricingTeaser";
-import CtaSection from "@/components/landing/CtaSection";
-import LandingFooter from "@/components/landing/LandingFooter";
+/**
+ * `/` — the public landing page (UX-LND-002). Copy: `messages/*.json` `landing`; every claim checked
+ * against the code (docs/frontend/LANDING_PAGE_REDESIGN.md). Signed-in visitors are sent to their
+ * workspace by the proxy before this renders.
+ */
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { JsonLd } from "@/features/docs/ManualHtml";
+import { Hero } from "@/features/landing/Hero";
+import { LandingNav } from "@/features/landing/LandingNav";
+import { Pricing } from "@/features/landing/Pricing";
+import { Clients, FAQ_KEYS, Faq, FinalCta, Footer, Help, HowItWorks, Markets, Roles, Teams, Trust } from "@/features/landing/Sections";
 
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-  variable: "--font-cinzel",
-  display: "swap",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("landing.meta");
+  return {
+    title: t("title"),
+    description: t("description"),
+    alternates: { canonical: "/" },
+    openGraph: { title: t("title"), description: t("description"), url: "/", siteName: "RealTron AI", type: "website" },
+    twitter: { card: "summary", title: t("title"), description: t("description") },
+  };
+}
 
-const _TITLE = "RealTron AI — AI Sales Infrastructure for Real Estate";
-const _DESC  = "Enterprise AI platform for real estate developers, agencies, and brokerages. AI lead qualification, WhatsApp automation, CRM intelligence, and deal orchestration — across Pakistan, UAE, UK, and the US.";
-
-export const metadata = {
-  title:       _TITLE,
-  description: _DESC,
-  keywords: [
-    "AI real estate platform",
-    "real estate CRM",
-    "AI sales automation",
-    "WhatsApp real estate automation",
-    "real estate AI assistant",
-    "AI lead qualification",
-    "real estate sales infrastructure",
-  ],
-  openGraph: {
-    title:       _TITLE,
-    description: _DESC,
-    url:         "https://realtron.ai",
-    siteName:    "RealTron AI",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "RealTron AI platform" }],
-    type:        "website",
-    locale:      "en_US",
-  },
-  twitter: {
-    card:        "summary_large_image",
-    title:       _TITLE,
-    description: _DESC,
-    images:      ["/og-image.png"],
-  },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "RealTron AI",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  description: _DESC,
-  url: "https://realtron.ai",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-    description: "Free trial available",
-  },
-  featureList: [
-    "AI lead qualification",
-    "WhatsApp automation",
-    "CRM intelligence",
-    "Deal lock & escrow",
-    "AML compliance screening",
-    "Multi-market support (PK, AE, GB, US)",
-  ],
-};
-
-export default function LandingPage() {
+export default async function LandingPage() {
+  const t = await getTranslations("landing");
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://realtron.ai";
+  const structured = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "RealTron AI",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: t("meta.description"),
+      url: base,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ_KEYS.map((key) => ({
+        "@type": "Question",
+        name: t(`faq.items.${key}.q`),
+        acceptedAnswer: { "@type": "Answer", text: t(`faq.items.${key}.a`) },
+      })),
+    },
+  ];
   return (
-    <div className={`${cinzel.variable}`}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <Navbar />
-      <main>
-        <HeroSection />
-        <TrustBar />
-        <ProblemSection />
+    <>
+      <JsonLd data={structured} />
+      <LandingNav />
+      <main id="main-content">
+        <Hero />
         <HowItWorks />
-        <WhatsAppSection />
-        <FeaturesSection />
-        <AiCapabilitiesSection />
-        <DeveloperBenefits />
-        <WhoIsItFor />
-        <GlobalSection />
-        <SocialProofSection />
-        <PricingTeaser />
-        <CtaSection />
+        <Clients />
+        <Teams />
+        <Roles />
+        <Trust />
+        <Markets />
+        <Pricing />
+        <Help />
+        <Faq />
+        <FinalCta />
       </main>
-      <LandingFooter />
-    </div>
+      <Footer />
+    </>
   );
 }

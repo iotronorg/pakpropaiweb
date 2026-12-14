@@ -33,6 +33,7 @@ import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale }
 import { listingPrice, listingSize } from "@/lib/listings";
 import { marketName, useMarketConfig } from "@/lib/market/api";
 import { useSession } from "@/lib/session/use-session";
+import { AppealListing } from "@/features/listing-appeal/AppealListing";
 import { useListing, useListingLifecycle, useTransitionListing, type ListingDetail, type ListingTransitionRow } from "./api";
 import { lifecycleOptions, PUBLISH_FIELDS, type LifecycleOption } from "./lifecycle";
 import { EMPTY_INPUTS, canInvest } from "./investment";
@@ -119,7 +120,11 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
       </header>
 
       {p.status === "pending_review" && <Alert tone="warning" title={t("detail.pendingTitle")}>{t("detail.pendingBody")}</Alert>}
-      {p.status === "suspended" && <Alert tone="danger" title={t("detail.suspendedTitle")}>{t("detail.suspendedBody")}</Alert>}
+      {p.status === "suspended" && (
+        <Alert tone="danger" title={t("detail.suspendedTitle")} action={manage ? <AppealListing listingId={listingId} orgId={orgId} /> : undefined}>
+          {t("detail.suspendedBody")}
+        </Alert>
+      )}
 
       {/* Controlled: a tab picked before the manage check finishes stays picked. */}
       <Tabs value={tabFor(tab ?? initialTab, Boolean(manage), invest)} onValueChange={setTab}>

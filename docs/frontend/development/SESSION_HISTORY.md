@@ -1888,3 +1888,28 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 80 and 81.
 
 **Next session starts with:** no approved frontend task is free of owner inputs; see the master tracker.
+
+## Session 82 — 2026‑12‑14 — UX‑LND‑001 (master session 17)
+- **Starting state:** clean at `23925b4` (sessions up to 81 committed).
+- **Completed:** UX‑LND‑001 (landing integrity), after the owner approved the redesign plan.
+- **Tests:** TESTING_STATUS session 82.
+- **Problems:** landing copy is still English‑only and hard‑coded (moves to `messages` in UX‑LND‑002); pricing needs the backend to show plans (error + retry otherwise).
+- **Stopped at:** nothing half‑built. Uncommitted: session 82.
+
+**Next session starts with:** UX‑DOC‑001: write the manuals from the role matrix, screen inventory and WhatsApp spec, checking each step against the code.
+
+## Session 83 — 2026‑12‑14 — UX‑DOC‑001 (master session 17, continued)
+- **Starting state:** session 82 uncommitted on `23925b4`.
+- **Completed:** UX‑DOC‑001 (user manuals, `docs/user-manuals/`); landing CTA correction (platform number does not search); UX‑DOC‑002 (public `/docs` portal, `marked` added); KI‑FE‑179 (private owners answer enquiries on the web) and KI‑FE‑180 (appeal a take‑down), owner decision 2026‑12‑14, frontend only; seller/agent guides and FAQ updated.
+- **Found and fixed:** KI‑FE‑179, KI‑FE‑180.
+- **Tests:** TESTING_STATUS session 83.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 82–83.
+
+**Next session starts with:** UX‑LND‑002 landing redesign (tokens, i18n copy, drop Cinzel, docs section), then UX‑HELP‑001 (in‑app "Help for this page" linking to `/docs/{slug}#{section}`).
+
+## Session 84 — 2026‑12‑14 — UX‑LND‑002 landing redesign (master session 17, continued)
+- **Completed:** UX‑LND‑002 (LANDING_PAGE_REDESIGN "delivered"); `/sitemap.xml`, `/robots.txt`.
+- **Tests:** TESTING_STATUS session 84.
+- **Stopped at:** nothing half‑built. Uncommitted: sessions 82–84.
+
+**Next session starts with:** UX‑HELP‑001: "Help for this page" in the workspace linking to `/docs/{slug}#{section}`, and a dismissible role‑aware welcome on Home.

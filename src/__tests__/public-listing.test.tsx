@@ -328,6 +328,29 @@ describe("manager banner", () => {
     expect(screen.getByText("Manage it where you listed it.")).toBeInTheDocument();
   });
 
+  it("a private owner of a taken-down listing can appeal from the banner (KI-FE-180)", async () => {
+    let body: unknown = null;
+    let org: string | null = "unset";
+    server.use(
+      http.get(apiUrl(`/properties/${ID}/`), ({ request }) =>
+        request.headers.get("X-Organization-ID") ? apiError(404, "not_found", "x") : HttpResponse.json({ id: ID, status: "suspended", can_manage: true, organization_id: null }),
+      ),
+      http.post(apiUrl("/moderation/appeals/"), async ({ request }) => {
+        body = await request.json();
+        org = request.headers.get("X-Organization-ID");
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    renderWithProviders(<ManageBanner id={ID} />, { session: makeSession({ account: "client" }) });
+    expect(await screen.findByText("It was taken down and isn't public. You can appeal once.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Appeal" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: /Why should it be reinstated/ }), { target: { value: "The price is corrected." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send appeal" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Appeal sent.");
+    expect(body).toEqual({ listing_id: ID, text: "The price is corrected." });
+    expect(org).toBe("");
+  });
+
   it("someone who can read but not manage sees nothing; errors show nothing", async () => {
     server.use(http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ id: ID, status: "published", can_manage: false, organization_id: TEST_ORG_ID })));
     expect(await findManaged(ID, session)).toBeNull();

@@ -248,6 +248,24 @@ describe("thread page", () => {
     expect(screen.queryByRole("textbox", { name: "Your message" })).not.toBeInTheDocument();
   });
 
+  it("a private owner answering an enquiry on their listing gets the page from their side (KI-FE-179); accessible", async () => {
+    serve(thread({ side: "responder", kind: "owner", counterpart: { name: "", phone: null } as Thread["counterpart"], sharing: false }), [
+      msg("m1", "user", "Is it still available? Call me on 0300 http://x.example", { warnings: ["external_link"] }),
+      msg("m2", "responder", "Yes, it is."),
+    ]);
+    const { container } = renderWithProviders(<ThreadEntry id={ID} />, { session: client });
+    expect(await screen.findByText("Enquiry about your listing")).toBeInTheDocument();
+    expect(screen.getByText("The person who asked")).toBeInTheDocument();
+    const log = await screen.findByRole("log", { name: "Messages" });
+    expect(log).toHaveTextContent(/Enquirer: Be careful with this message.*You: Yes, it is\./);
+    expect(screen.getByText("You don't share your details. The person who asked sees your messages only.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Your message" })).toBeInTheDocument();
+    expect(screen.queryByText(/lister/i)).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Block this person" })).toBeInTheDocument();
+  });
+
   it("the responder side, or not a party: the professional link resolver", async () => {
     serve(thread({ side: "responder" }));
     const { unmount } = renderWithProviders(<ThreadEntry id={ID} />, { session: makeSession({ role: "agent" }) });
@@ -304,10 +322,11 @@ describe("link sign-in (SCR-PUB-016)", () => {
 describe("/client (SCR-AUTH-009)", () => {
   it("points to WhatsApp, lists the person's enquiries and account links; accessible", async () => {
     server.use(
-      http.get(apiUrl("/threads/"), ({ request }) => {
-        expect(new URL(request.url).searchParams.get("side")).toBe("user");
-        return HttpResponse.json(page([thread({ unread: true }), thread({ id: "t2", subject: "Flat in Gulberg", status: "closed" })]));
-      }),
+      http.get(apiUrl("/threads/"), ({ request }) =>
+        new URL(request.url).searchParams.get("side") === "user"
+          ? HttpResponse.json(page([thread({ unread: true }), thread({ id: "t2", subject: "Flat in Gulberg", status: "closed" })]))
+          : HttpResponse.json(page([])),
+      ),
     );
     const { container } = renderWithProviders(<ClientHome />, { session: client });
     expect(await screen.findByRole("heading", { name: "Your assistant is on WhatsApp" })).toBeInTheDocument();
@@ -318,6 +337,28 @@ describe("/client (SCR-AUTH-009)", () => {
     expect(screen.getByRole("link", { name: /Privacy & data/ })).toHaveAttribute("href", "/account/privacy");
     expect(screen.getByRole("link", { name: /Notifications/ })).toHaveAttribute("href", "/account/notifications");
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("a private owner also sees enquiries on their listings; a buyer with none doesn't see the section (KI-FE-179)", async () => {
+    server.use(
+      http.get(apiUrl("/threads/"), ({ request }) =>
+        new URL(request.url).searchParams.get("side") === "responder"
+          ? HttpResponse.json(page([thread({ id: "o1", side: "responder", kind: "owner", subject: "My flat, Bahria", counterpart: { name: "", phone: null } as Thread["counterpart"] })]))
+          : HttpResponse.json(page([])),
+      ),
+    );
+    const { container, unmount } = renderWithProviders(<ClientHome />, { session: client });
+    expect(await screen.findByRole("heading", { name: "Enquiries on your listings" })).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /My flat, Bahria/ });
+    expect(link).toHaveAttribute("href", "/threads/o1");
+    expect(link).toHaveTextContent("The person who asked");
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
+
+    server.use(http.get(apiUrl("/threads/"), () => HttpResponse.json(page([]))));
+    renderWithProviders(<ClientHome />, { session: client });
+    expect(await screen.findByText("No enquiries yet")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Enquiries on your listings" })).not.toBeInTheDocument();
   });
 
   it("no enquiries yet: says where they will appear", async () => {

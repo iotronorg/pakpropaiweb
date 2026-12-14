@@ -107,3 +107,53 @@ input, textarea, select { color: var(--foreground); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* User manuals on /docs (UX-DOC-002): Markdown rendered by src/features/docs/manuals.ts. */
+@layer components {
+  .docs-prose { color: var(--ds-fg-default); line-height: 1.7; font-size: 0.9375rem; }
+  .docs-prose > * + * { margin-top: 1rem; }
+  .docs-prose h2 { margin-top: 2.5rem; font-size: 1.25rem; font-weight: 600; scroll-margin-top: 1.5rem; }
+  .docs-prose h3 { margin-top: 1.75rem; font-size: 1.0625rem; font-weight: 600; scroll-margin-top: 1.5rem; }
+  .docs-prose h4 { margin-top: 1.25rem; font-weight: 600; }
+  .docs-prose p, .docs-prose li { color: var(--ds-fg-default); }
+  .docs-prose ul { list-style: disc; padding-inline-start: 1.5rem; }
+  .docs-prose ol { list-style: decimal; padding-inline-start: 1.5rem; }
+  .docs-prose li + li { margin-top: 0.375rem; }
+  .docs-prose a { color: var(--ds-brand-fg); text-decoration: underline; text-underline-offset: 2px; }
+  .docs-prose a:focus-visible { outline: 2px solid var(--ds-border-focus); outline-offset: 2px; border-radius: 2px; }
+  .docs-prose strong { font-weight: 600; }
+  .docs-prose code { font-family: var(--ds-font-mono); font-size: 0.875em; background: var(--ds-bg-muted); padding: 0.1rem 0.3rem; border-radius: 4px; }
+  .docs-prose blockquote { border-inline-start: 3px solid var(--ds-info-border); background: var(--ds-info-subtle); padding: 0.75rem 1rem; border-radius: 6px; }
+  .docs-prose blockquote > * + * { margin-top: 0.5rem; }
+  .docs-prose hr { border-color: var(--ds-border-default); margin-block: 2rem; }
+  .docs-prose img { max-width: 100%; height: auto; border: 1px solid var(--ds-border-default); border-radius: 10px; }
+  .docs-prose .docs-table { overflow-x: auto; border: 1px solid var(--ds-border-default); border-radius: 10px; }
+  .docs-prose .docs-table:focus-visible { outline: 2px solid var(--ds-border-focus); outline-offset: 2px; }
+  .docs-prose table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .docs-prose th { background: var(--ds-bg-subtle); text-align: start; font-weight: 600; }
+  .docs-prose th, .docs-prose td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ds-border-default); vertical-align: top; }
+  .docs-prose tr:last-child td { border-bottom: 0; }
+}
+
+@media print {
+  .docs-prose { font-size: 11pt; }
+  .docs-prose a { color: inherit; }
+  .docs-prose .docs-table { overflow: visible; border: 0; }
+  .docs-prose h2, .docs-prose h3 { break-after: avoid; }
+  .docs-prose tr, .docs-prose blockquote { break-inside: avoid; }
+}
+
+/* Landing motion (UX-LND-002): visible by default; only animated when motion is welcome and supported. */
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-enter { animation: landing-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--reveal-delay, 0s); }
+  @supports (animation-timeline: view()) {
+    .landing-reveal { animation: landing-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+@media print {
+  .landing-enter, .landing-reveal { animation: none; }
+}

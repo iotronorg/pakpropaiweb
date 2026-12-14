@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
   },
   // standalone is for production Docker builds only — Turbopack panics with it in dev
   output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
+  // /docs reads docs/user-manuals at runtime (UX-DOC-002); internal guides must never ship with it.
+  outputFileTracingExcludes: { "/*": ["./docs/user-manuals/internal/**"], "/docs/**": ["./docs/user-manuals/internal/**"] },
   images: {
     remotePatterns: [
       // Local dev media

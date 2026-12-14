@@ -45,6 +45,7 @@ export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const PAGE = 50;
+export type ThreadSide = "user" | "responder";
 /** No socket for consumers (live updates are organization-scoped): look for replies now and then. */
 export const POLL_MS = 30_000;
 export const REPORT_CATEGORIES = ["fraud", "spam", "abuse", "discrimination", "other"] as const;
@@ -56,16 +57,27 @@ export const threadKeys = {
   all: ["consumer", "thread"] as const,
   one: (id: string) => ["consumer", "thread", id] as const,
   messages: (id: string, count: number) => ["consumer", "thread", id, "messages", count] as const,
-  list: (page: number) => ["consumer", "threads", page] as const,
+  list: (page: number, side: ThreadSide = "user") => ["consumer", "threads", side, page] as const,
 };
 
-/** The caller's own enquiry (`side: user`). Anything else goes to the professional link resolver. */
+/**
+ * The thread is the caller's to read here: their own enquiry (`side: user`), or an enquiry on a private
+ * owner's listing that they answer (`side: responder`, `kind: owner`; KI-FE-179: owners have no workspace
+ * inbox). Anything else (agents, organizations, staff) goes to the professional link resolver.
+ */
 export type ThreadAnswer = { kind: "mine"; thread: Thread } | { kind: "not_mine" } | { kind: "link_scope" };
+
+export function isWebThread(thread: Pick<Thread, "side" | "kind">): boolean {
+  return thread.side === "user" || (thread.side === "responder" && thread.kind === "owner");
+}
+
+/** The private owner's side of a thread (KI-FE-179). */
+export const isOwnerSide = (thread: Pick<Thread, "side">) => thread.side === "responder";
 
 export async function fetchOwnThread(id: string, signal?: AbortSignal): Promise<ThreadAnswer> {
   try {
     const thread = await threadsRetrieve(enc(id), { signal });
-    return thread.side === "user" ? { kind: "mine", thread } : { kind: "not_mine" };
+    return isWebThread(thread) ? { kind: "mine", thread } : { kind: "not_mine" };
   } catch (e) {
     const err = toApiError(e);
     if (err.kind === "not_found") return { kind: "not_mine" };
@@ -154,11 +166,14 @@ export function fetchAttachment(threadId: string, attachmentId: string, signal?:
   return threadsAttachmentsRetrieve(enc(threadId), enc(attachmentId), { signal });
 }
 
-/** The caller's own enquiries, newest activity first (`/client`). */
-export function useMyThreads(page: number) {
+/**
+ * The caller's own enquiries (`user`), or enquiries on their own listings as a private owner (`responder`),
+ * newest activity first (`/client`).
+ */
+export function useMyThreads(page: number, side: ThreadSide = "user") {
   return useQuery({
-    queryKey: threadKeys.list(page),
-    queryFn: ({ signal }) => threadsList({ side: "user", page }, { signal }),
+    queryKey: threadKeys.list(page, side),
+    queryFn: ({ signal }) => threadsList({ side, page }, { signal }),
     placeholderData: keepPreviousData,
   });
 }

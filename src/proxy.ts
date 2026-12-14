@@ -7,7 +7,7 @@ import { buildCsp, createNonce } from "@/lib/security/csp";
 // `/viewings/` and `/threads/` open signed out too (FE-PUB-004): the page asks for the WhatsApp code
 // itself (SCR-PUB-016) and keeps the visitor there; a password sign-in is one link away.
 // `/suspended` (SCR-AUTH-010): the session was refused because the account was deactivated.
-const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/", "/compare", "/viewings/", "/threads/", "/suspended"];
+const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/terms", "/privacy-policy", "/payments/return", "/payments/deal-lock", "/listings/", "/l/", "/compare", "/viewings/", "/threads/", "/suspended", "/docs", "/sitemap.xml", "/robots.txt"];
 
 /**
  * Backend links (FE-PUB-001): the resolver page reads the session and redirects into `/w`, so
