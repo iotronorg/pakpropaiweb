@@ -29,7 +29,8 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - **Instrumented rerun (2026‑12‑15 06:19–06:29 UTC, 4 workers, `DEBUG=pw:webserver`, JSON timings, traces):** 1531 passed, 0 failed. Slowest test 6.0 s, median 0.9 s; no cluster of slow tests. Not reproduced.
 - **Ruled out:** the server‑side theme read (QA‑FE‑003): it went to the owner's dev API, but its calls during the failing runs took 14–273 ms.
 - **Next step:** keep `trace: 'retain-on-failure'` on full runs so the next occurrence leaves a trace of the stalled pages; until then, `retries: 1` in CI would keep the suite trustworthy (owner decision: a retry also hides real flakiness).
-- **Status:** IN PROGRESS (intermittent; cause unknown; not fixed)
+- **Owner decision 2026‑12‑15:** `retries: 1` in CI only (`playwright.config.ts`); a test that passes on its retry is reported "flaky", and the CI workflow now uploads `test-results/` (traces of failed attempts) on every run, not only on failure, so a stall leaves its trace.
+- **Status:** IN PROGRESS (intermittent; cause unknown; CI mitigated)
 
 ### QA‑FE‑003 — The tenant theme was read from the browser's API address on the server, with no timeout
 - **Severity:** P2 (availability) · **Module:** `src/lib/theme.ts` (`fetchTenantTheme`, awaited by the root layout on every page)

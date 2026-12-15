@@ -43,10 +43,12 @@ jobs:
         env:
           E2E_SERVER: start
           CI: "true"
-      - name: Keep Playwright traces on failure
-        if: failure()
+      # Also when a test passed only on its retry (flaky, QA-FE-002): the failed attempt's trace is the evidence.
+      - name: Keep Playwright traces of failed attempts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results
           path: test-results/
           retention-days: 7
+          if-no-files-found: ignore

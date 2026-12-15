@@ -42,7 +42,9 @@ export default defineConfig({
   testDir: "./tests",
   timeout: production ? 15_000 : 45_000, // dev compiles each route on first visit
   expect: { timeout: production ? 5_000 : 20_000 },
-  retries: 0,
+  // QA-FE-002 (owner 2026-12-15): in CI a failed test runs once more. A pass on the retry is reported as
+  // "flaky", not hidden, and the failed attempt keeps its trace (below) so the stall can be diagnosed.
+  retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: {
     baseURL: BASE_URL,
