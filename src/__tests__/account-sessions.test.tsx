@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { LicenceCard } from "@/features/account/LicenceCard";
 import { SessionsCard } from "@/features/account/SessionsCard";
 import { deviceName, type SignedInSession } from "@/features/account/sessions-api";
-import { fetchTenantTheme } from "@/lib/theme";
+import { fetchTenantTheme, PLATFORM_DEFAULTS, THEME_TIMEOUT_MS } from "@/lib/theme";
 import { makeSession } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
@@ -107,4 +107,37 @@ it("the tenant theme is asked for by the visitor's domain, without the port (FBG
   } finally {
     global.fetch = real;
   }
+});
+
+describe("the tenant theme read on the server (QA-FE-003)", () => {
+  const real = global.fetch;
+  const env = { ...process.env };
+  afterEach(() => {
+    global.fetch = real;
+    process.env = { ...env };
+    jest.useRealTimers();
+  });
+
+  it("uses the server's own address for the API when one is set", async () => {
+    process.env.API_INTERNAL_URL = "http://api.internal:8000/api/v1";
+    process.env.NEXT_PUBLIC_API_URL = "https://api.example.com/api/v1";
+    const f = jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    global.fetch = f as unknown as typeof fetch;
+    await fetchTenantTheme("homes.example.com");
+    expect(String(f.mock.calls[0][0])).toMatch(/^http:\/\/api\.internal:8000\/api\/v1\/theme\//);
+  });
+
+  it("gives up on a slow API and serves the platform colours", async () => {
+    let signal: AbortSignal | undefined;
+    global.fetch = jest.fn((_url: unknown, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise((_resolve, reject) =>
+        signal?.addEventListener("abort", () => reject(signal?.reason)));
+    }) as unknown as typeof fetch;
+    const started = Date.now();
+    const theme = await fetchTenantTheme("homes.example.com");
+    expect(signal).toBeDefined();
+    expect(theme).toEqual(PLATFORM_DEFAULTS);
+    expect(Date.now() - started).toBeLessThan(THEME_TIMEOUT_MS + 1500);
+  }, THEME_TIMEOUT_MS + 5000);
 });

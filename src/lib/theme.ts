@@ -73,13 +73,19 @@ export function workspaceBrandVars(theme: TenantTheme): string[] {
   ]
 }
 
+/** QA-FE-003: the root layout awaits the theme on every page, so a slow API must not hold pages up. */
+export const THEME_TIMEOUT_MS = 2000
+
 export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+  // QA-FE-003: server-side, so the server's address for the API (as for public listings); the E2E tests
+  // point it at their mock instead of whatever answers on localhost:8000.
+  const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
   try {
     // The server can't send another Host, so the visitor's domain is named (FBG-074).
     const domain = host.split(':')[0].toLowerCase()
     const res = await fetch(`${base}/theme/${domain ? `?domain=${encodeURIComponent(domain)}` : ''}`, {
       next: { revalidate: 300 },
+      signal: AbortSignal.timeout(THEME_TIMEOUT_MS),
     })
     if (!res.ok) return PLATFORM_DEFAULTS
     return themeFromApi(await res.json())

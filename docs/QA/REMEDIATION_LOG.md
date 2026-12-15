@@ -1,0 +1,9 @@
+# Frontend Remediation Log — QA engagement
+
+| Date | ID | Change | Evidence |
+|---|---|---|---|
+| 2026‑12‑15 | — | The backend fixes needed no client change (contract identical) | FRONTEND_TEST_RESULTS |
+| 2026‑12‑15 | QA‑FE‑001 | `AccountShell` sign‑out button: icon only below `sm`, `aria-label` for the name | width sweep 133/133 (failed before); Jest 1305/1305 |
+| 2026‑12‑15 | (test) | `tests/responsive/widths.spec.ts`: 19 pages × 7 widths, no horizontal overflow | 133/133 |
+| 2026‑12‑15 | QA‑FE‑003 | `src/lib/theme.ts`: server‑side theme read uses `API_INTERNAL_URL` first and gives up after 2 s (platform colours) | Jest 1307/1307 (2 new, failed before); build 0 warnings |
+| 2026‑12‑15 | QA‑FE‑002 | Instrumented full run (4 workers, timings, traces): 1531/1531, not reproduced; still open | FRONTEND_AUDIT |

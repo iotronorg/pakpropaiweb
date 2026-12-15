@@ -77,12 +77,14 @@ export function AccountShell({ children }: { children: ReactNode }) {
               variant="ghost"
               size="sm"
               icon={<LogOut aria-hidden className="size-4" />}
+              aria-label={t("signOut")}
               onClick={async () => {
                 await signOut(queryClient);
                 router.replace("/login");
               }}
             >
-              {t("signOut")}
+              {/* QA-FE-001: at 320 px the label pushed the page sideways; icon only below `sm` (name from aria-label) */}
+              <span className="hidden sm:inline">{t("signOut")}</span>
             </Button>
           </header>
           <nav aria-label={t("nav.label")} className="border-b border-default bg-surface px-3 md:px-4">
