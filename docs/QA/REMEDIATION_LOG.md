@@ -12,3 +12,4 @@
 | 2026‑12‑15 | QA‑FE‑002 | Closed: stalls were the Mac's idle sleep (trace gap 57 s = `pmset` sleep 58 s; earlier 61 s and 130 s match). Local remedy `caffeinate -i` | traces + `pmset -g log` |
 | 2026‑12‑16 | QA‑BE‑037 | `src/lib/api/interceptors.ts`: `auth.refresh_superseded` → pause and replay, never an ended session | Jest `api-core` 4 new (3 failed on the old interceptor) |
 | 2026‑12‑16 | QA‑FE‑004 | `src/lib/session/cross-tab.ts` (new); `signOut` and `usePostSignIn` announce; `Providers` listens | Jest `session-cross-tab` 9 new; full Jest 1320/1320 |
+| 2026‑12‑16 | (review) | Client‑side storage of personal data: no web change needed (FRONTEND_AUDIT, session 6); the API caching gap fixed on the backend (QA‑BE‑041). Web pages already `private, no-cache, no-store` (production build, `curl`) | `next start` header check |

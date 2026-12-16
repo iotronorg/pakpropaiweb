@@ -55,4 +55,13 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - Raw HTML sinks: still three (tenant CSS, JSON‑LD, manuals); Markdown only for repo manuals; stored URLs in `href`/`src` neutralised by React 19.2 for `javascript:`; `window.open` only for server‑generated URLs.
 - Throttling: countdowns from `retry_after` on the auth screens, AI assistant and compare; elsewhere the backend's message. The shared query retry (once) does not extend a DRF limit (refused requests are not recorded).
 
+### Client‑side storage of personal data (session 6, 2026‑12‑16), no frontend defect
+- **localStorage:** cookie consent choice; welcome‑card and onboarding "skip" flags (keyed by organization id); `realtron-shell` (user id → sidebar collapsed). No names, phone numbers, emails or message text. The legacy `realtron-auth` / `pakprop-auth` blobs (whole user incl. national ID, FE‑AUTH‑006) are removed on every load.
+- **sessionStorage:** dismissed banner ids (pending actions, invites); during agent registration only, the registering person's **own** number while the code is pending (KI‑FE‑100), removed once verified or changed; tab‑scoped.
+- **IndexedDB, Cache Storage, service worker, React Query persistence:** none.
+- **Cookies written by the app:** locale only (auth cookies are httpOnly, set by the API).
+- **Sign‑out:** query cache cleared, active organization and telemetry user dropped, other tabs told (QA‑FE‑004); in‑app navigation back re‑fetches and gets 401.
+- **Browser Sentry:** `sendDefaultPii` off; replay masks all text and inputs and blocks media; events, breadcrumbs and transactions scrubbed (KI‑FE‑130); user = id only.
+- **Gap found, fixed on the backend (QA‑BE‑041):** API JSON answers (the user, leads, messages) carried no `Cache-Control`, so the browser's HTTP disk cache could keep them after sign‑out on a shared computer. Now `private, no-store` on every `/api/` answer that sets no policy of its own. Next.js dynamic pages already send `no-store`.
+
 Open items carried in the frontend register, e.g. KI‑FE‑177 (keyboard spec fails on `next dev` only), native Arabic/Urdu review (owner).
