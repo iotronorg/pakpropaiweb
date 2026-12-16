@@ -41,4 +41,18 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - **Tests:** `src/__tests__/account-sessions.test.tsx` › "the tenant theme read on the server (QA‑FE‑003)" (2). Old code: the internal address was not used; a hung API never returned (test timed out at 7 s).
 - **Status:** VERIFIED (tsc, lint, build 0 warnings, Jest 1307/1307, Playwright 1531/1531; owner's backend received no theme call from the E2E server during the run, against one every ~5 min before)
 
+### QA‑FE‑004 — Signing out in one tab left the other tabs showing the person's data
+- **Severity:** P3 (privacy on shared and office computers) · **Modules:** `src/lib/session/cross-tab.ts` (new), `use-session.ts` (`signOut`), `post-sign-in.ts`, `src/app/providers.tsx`
+- **Root cause:** each tab keeps its own screens and query cache; only the cookies are shared. After a deliberate sign‑out in one tab, the others kept showing leads, client messages and contacts until they next made a request (then the session dialog opened over the same data). Signing in as someone else in one tab left the other tabs on the old person's pages while their requests carried the new person's cookies.
+- **Fix:** a `BroadcastChannel` (`realtron-session`). Sign‑out: other signed‑in tabs drop their cache, active organization and telemetry user and open sign‑in (a public page reloads). Sign‑in as a different person: other tabs reload from `/` (as the session dialog already does on focus). Sign‑in as the same person: a tab waiting in the session‑ended dialog continues at once. Messages carry a tab id (a tab ignores its own); a tab that never loaded a session ignores them; without `BroadcastChannel` the previous behaviour remains.
+- **Tests:** `src/__tests__/session-cross-tab.test.ts` (9: each case above, malformed messages, own messages, two channels end to end through a stand‑in channel, no `BroadcastChannel`). The module is new, so there is no old‑code run; the old behaviour (no listener anywhere) was read in code.
+- **Status:** VERIFIED (Jest 1320/1320, build 0 warnings, full Playwright 1531 passed, 0 failed)
+
+### Client side of QA‑BE‑037 (concurrent refresh)
+- `src/lib/api/interceptors.ts`: a refresh answered `auth.refresh_superseded` waits 300 ms and replays; one more refresh if the replay still gets a 401; losing twice fails the request only. Tests: `src/__tests__/api-core.test.ts` › "refresh lost to another tab (QA-BE-037)" (4; old interceptor: 3 failed, the control passed).
+
+### Checked, no defect (session 5)
+- Raw HTML sinks: still three (tenant CSS, JSON‑LD, manuals); Markdown only for repo manuals; stored URLs in `href`/`src` neutralised by React 19.2 for `javascript:`; `window.open` only for server‑generated URLs.
+- Throttling: countdowns from `retry_after` on the auth screens, AI assistant and compare; elsewhere the backend's message. The shared query retry (once) does not extend a DRF limit (refused requests are not recorded).
+
 Open items carried in the frontend register, e.g. KI‑FE‑177 (keyboard spec fails on `next dev` only), native Arabic/Urdu review (owner).

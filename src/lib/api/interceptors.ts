@@ -9,6 +9,9 @@
  *      `user_inactive`: the account was deactivated → `/suspended`, SCR-AUTH-010).
  *      Concurrent refreshes would race the backend's refresh-token rotation, so
  *      they must be single-flight.
+ *      A refresh answered `auth.refresh_superseded` (QA-BE-037) lost a race with another tab, whose new cookies
+ *      are already in the browser: pause briefly and replay; one more refresh is allowed if that replay still
+ *      gets a 401 (the winner's answer had not landed). Never an ended session.
  *   5. 403 "CSRF Failed" on a write → fetch a CSRF cookie once and replay (KI-FE-135: `auth/csrf/` is
  *      unauthenticated, so the backend's per-network anonymous limit can leave a page without the cookie;
  *      Django refuses such a request before the view runs, so the replay can't write twice).
@@ -36,7 +39,10 @@ const NO_REFRESH_PATHS = [
   "/auth/password/reset/",
 ];
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _csrfRetry?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _csrfRetry?: boolean; _superseded?: boolean };
+
+/** How long a request that lost a refresh race waits for the winning tab's cookies (QA-BE-037). */
+export const SUPERSEDED_PAUSE_MS = 300;
 
 export function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -61,6 +67,16 @@ function isLinkScoped(error: AxiosError): boolean {
 function isInactive(error: AxiosError): boolean {
   const data = error.response?.data as { code?: unknown; error_info?: { code?: unknown } } | undefined;
   return data?.code === "user_inactive" || data?.error_info?.code === "user_inactive";
+}
+
+/**
+ * The refresh lost a race with another tab (QA-BE-037): the backend refused a refresh token that a concurrent
+ * refresh of the same session replaced seconds ago, and left the browser's newer cookies alone.
+ */
+function isSuperseded(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 401) return false;
+  const data = error.response.data as { code?: unknown; error_info?: { code?: unknown } } | undefined;
+  return data?.code === "auth.refresh_superseded" || data?.error_info?.code === "auth.refresh_superseded";
 }
 
 function defaultAccountInactive(): void {
@@ -92,6 +108,8 @@ export type InterceptorOptions = {
   refresh?: () => Promise<unknown>;
   /** Injected for tests: sets the `csrftoken` cookie (`GET auth/csrf/`). */
   fetchCsrf?: () => Promise<unknown>;
+  /** Injected for tests: the wait after a lost refresh race. */
+  pause?: (ms: number) => Promise<void>;
 };
 
 function defaultSessionExpired(): void | Promise<void> {
@@ -116,6 +134,8 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
   const onAccountInactive = options.onAccountInactive ?? defaultAccountInactive;
   const fetchCsrf =
     options.fetchCsrf ?? (() => axios.get(`${options.baseUrl}/auth/csrf/`, { withCredentials: true }));
+
+  const pause = options.pause ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
   let refreshInFlight: Promise<unknown> | null = null;
   let csrfInFlight: Promise<unknown> | null = null;
@@ -174,6 +194,16 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
         }
         await refreshInFlight;
       } catch (refreshError) {
+        // Another tab refreshed first; its cookies are (about to be) in the browser. Once per request.
+        if (isSuperseded(refreshError)) {
+          // Lost twice in a row: fail this request, but the session is not over.
+          if (original._superseded) return Promise.reject(error);
+          original._superseded = true;
+          original._retry = false;
+          await pause(SUPERSEDED_PAUSE_MS);
+          original.headers.delete("X-Request-ID");
+          return instance(original);
+        }
         // Only a refusal ends the session; offline, throttled or a server error doesn't.
         const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
         if (axios.isAxiosError(refreshError) && status !== 401 && status !== 403) return Promise.reject(refreshError);

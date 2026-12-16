@@ -8,6 +8,8 @@ import { isRTL } from "@/i18n/config";
 import { SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
 import { readCookie } from "@/lib/api/interceptors";
+import { listenToOtherTabs } from "@/lib/session/cross-tab";
+import { clearLocalSession } from "@/lib/session/use-session";
 import { config as zodConfig } from "zod/v4/core";
 
 // KI-FE-133: Zod's one-time `new Function` probe is refused by the script policy (no 'unsafe-eval') and the
@@ -37,6 +39,9 @@ export function Providers({
     // against the backend's per-network anonymous limit (KI-FE-135); a write refused for CSRF fetches it again.
     if (!readCookie("csrftoken")) api.get("/auth/csrf/").catch(() => {});
   }, []);
+
+  // QA-FE-004: sign-out and sign-in in another tab reach this one.
+  useEffect(() => listenToOtherTabs(() => clearLocalSession(queryClient)), [queryClient]);
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">

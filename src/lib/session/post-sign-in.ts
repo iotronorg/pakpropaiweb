@@ -17,6 +17,7 @@ import type { User } from "@/types";
 import { roleHomePath } from "@/lib/utils";
 import { fetchSession, SESSION_QUERY_KEY } from "./use-session";
 import { loginDestination } from "./workspaces";
+import { announce } from "./cross-tab";
 import { LOCALE_COOKIE, locales, type Locale } from "@/i18n/config";
 import { readCookie } from "@/lib/api/interceptors";
 
@@ -35,6 +36,7 @@ export function usePostSignIn() {
     try {
       queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
       session = await queryClient.fetchQuery({ queryKey: SESSION_QUERY_KEY, queryFn: () => fetchSession() });
+      if (session) announce({ type: "signed-in", userId: session.user.id }); // QA-FE-004
     } catch {
       // Session lookup failed: the legacy dashboard still works.
     }

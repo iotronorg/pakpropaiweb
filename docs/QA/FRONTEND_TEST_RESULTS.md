@@ -28,6 +28,16 @@ History before this engagement: `docs/frontend/development/TESTING_STATUS.md`.
 | After QA‑FE‑003: full Playwright | **1531 passed, 0 failed** (10.3 min); no theme call reached the owner's API on :8000 during the run |
 | **After QA‑BE‑019 (client regenerated): build + full Playwright, CI mode** | build 0 warnings; **1527 passed, 4 flaky, 1 skipped, 0 failed** (10.4 min). The 4 failed together on the first attempt and passed on the retry; the Mac was in idle sleep 16:34:48–16:35:46 (QA‑FE‑002 root cause) |
 
+## QA session 5 — 2026‑12‑16 (QA‑BE‑037 client side, QA‑FE‑004)
+
+| Check | Result |
+|---|---|
+| tsc, lint (`--max-warnings=0`) | PASS |
+| Jest | **112 suites, 1320/1320** (13 new: `api-core` 4, `session-cross-tab` 9); old interceptor: 3 of the 4 new failed (control passed) |
+| Production build | PASS, 0 warnings |
+| API contract | backend schema regenerated: byte‑identical to `openapi/openapi.yaml` (no client change) |
+| Full Playwright, production server, CI mode, 4 workers, `caffeinate -i` | **1531 passed, 1 skipped, 0 failed, 0 flaky** (9.4 min) |
+
 ## Not run
 
 - Lighthouse / Core Web Vitals on a real host: needs a deployed server (PROD‑ENV‑001). Local builds report route sizes only.

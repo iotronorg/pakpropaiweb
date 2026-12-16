@@ -21,6 +21,7 @@ import { toApiError } from "@/lib/api/errors";
 import { setActiveOrganization } from "@/lib/api/request-context";
 import { setTelemetryUser } from "@/lib/telemetry/user";
 import { composeSession } from "./adapter";
+import { announce } from "./cross-tab";
 import { sessionClosed, sessionStarted } from "./expiry";
 import type { Session } from "./types";
 
@@ -75,6 +76,7 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
     /* proceed: cookies may already be gone */
   }
   clearLocalSession(queryClient);
+  announce({ type: "signed-out" }); // QA-FE-004: the other tabs drop this person's data too
 }
 
 /** The browser side of signing out, without a server call (e.g. the account no longer exists). */

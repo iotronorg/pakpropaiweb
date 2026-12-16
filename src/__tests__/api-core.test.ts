@@ -187,6 +187,66 @@ describe("interceptor pipeline", () => {
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
   });
 
+  describe("refresh lost to another tab (QA-BE-037)", () => {
+    const superseded = () => new AxiosError("fail", "ERR_BAD_REQUEST", undefined, undefined, {
+      status: 401, statusText: "", headers: {}, config: { headers: new AxiosHeaders() } as InternalAxiosRequestConfig,
+      data: { error: "This refresh token was just replaced.", code: "auth.refresh_superseded" },
+    });
+
+    function setup(respond: (n: number) => number, refresh: jest.Mock) {
+      const seen: string[] = [];
+      let n = 0;
+      const adapter: AxiosAdapter = async (cfg) => {
+        seen.push(cfg.url ?? "");
+        const status = respond(n++);
+        const response = { status, statusText: "", data: {}, headers: {}, config: cfg };
+        if (status >= 400) throw new AxiosError("fail", "ERR_BAD_RESPONSE", cfg, {}, response);
+        return response;
+      };
+      const client = axios.create({ adapter });
+      const onSessionExpired = jest.fn();
+      const pause = jest.fn().mockResolvedValue(undefined);
+      installInterceptors(client, { baseUrl: "http://api", refresh, onSessionExpired, pause });
+      return { client, seen, onSessionExpired, pause };
+    }
+
+    it("replays after a pause and never ends the session", async () => {
+      const refresh = jest.fn().mockRejectedValue(superseded());
+      // 401 (cookie expired), then the replay finds the winner's cookie.
+      const { client, seen, onSessionExpired, pause } = setup((n) => (n === 0 ? 401 : 200), refresh);
+      await expect(client.get("/leads/")).resolves.toMatchObject({ status: 200 });
+      expect(seen).toEqual(["/leads/", "/leads/"]);
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("refreshes once more when the replay still has the old cookie", async () => {
+      const refresh = jest.fn().mockRejectedValueOnce(superseded()).mockResolvedValueOnce({});
+      const { client, seen, onSessionExpired } = setup((n) => (n < 2 ? 401 : 200), refresh);
+      await expect(client.get("/leads/")).resolves.toMatchObject({ status: 200 });
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(seen).toHaveLength(3);
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("losing twice fails the request but does not end the session", async () => {
+      const refresh = jest.fn().mockRejectedValue(superseded());
+      const { client, onSessionExpired } = setup(() => 401, refresh);
+      await expect(client.get("/leads/")).rejects.toBeInstanceOf(AxiosError);
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("a plain refusal still ends the session", async () => {
+      const refusal = superseded();
+      (refusal.response!.data as { code: string }).code = "auth.refresh_invalid";
+      const { client, onSessionExpired, pause } = setup(() => 401, jest.fn().mockRejectedValue(refusal));
+      await expect(client.get("/leads/")).rejects.toBeInstanceOf(AxiosError);
+      expect(onSessionExpired).toHaveBeenCalledTimes(1);
+      expect(pause).not.toHaveBeenCalled();
+    });
+  });
+
   it("a one-page link session (401 link_scope) is not refreshed or ended", async () => {
     const refresh = jest.fn().mockResolvedValue({});
     const { client, onSessionExpired } = makeClient(() => ({ status: 401, data: { error_info: { status: 401, code: "link_scope", message: "x" } } }), refresh);
