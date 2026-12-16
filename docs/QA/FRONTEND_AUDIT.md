@@ -30,7 +30,9 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - **Ruled out:** the server‑side theme read (QA‑FE‑003): it went to the owner's dev API, but its calls during the failing runs took 14–273 ms.
 - **Next step:** keep `trace: 'retain-on-failure'` on full runs so the next occurrence leaves a trace of the stalled pages; until then, `retries: 1` in CI would keep the suite trustworthy (owner decision: a retry also hides real flakiness).
 - **Owner decision 2026‑12‑15:** `retries: 1` in CI only (`playwright.config.ts`); a test that passes on its retry is reported "flaky", and the CI workflow now uploads `test-results/` (traces of failed attempts) on every run, not only on failure, so a stall leaves its trace.
-- **Status:** IN PROGRESS (intermittent; cause unknown; CI mitigated)
+- **Root cause found (2026‑12‑15, from the first kept trace):** the test machine went into **idle sleep**. In the trace the page loaded in 0.15 s; the worker then recorded nothing for 57 s, and its own 15 s timeout fired 42 s late, so the runner process itself was frozen (one test even stalled while creating its browser context). macOS `pmset -g log`: *Entering Sleep state due to 'Idle Sleep' … Using Batt … 58 secs* at 16:34:48, woken by the trackpad at 16:35:46, the exact stall window. The two earlier stalls match too: sleeps of 61 s at 10:24:44 (the "1.0 min" run) and 130 s at 11:04:44 (the "2.2 min" run). Not a product or test defect; CI runners do not sleep.
+- **Local remedy:** run long suites with the Mac kept awake, e.g. `caffeinate -i npx playwright test` (and the backend's `caffeinate -i scripts/dev/test.sh`), or on mains power. The CI retry stays as a safety net.
+- **Status:** NOT APPLICABLE (test‑host sleep; closed)
 
 ### QA‑FE‑003 — The tenant theme was read from the browser's API address on the server, with no timeout
 - **Severity:** P2 (availability) · **Module:** `src/lib/theme.ts` (`fetchTenantTheme`, awaited by the root layout on every page)

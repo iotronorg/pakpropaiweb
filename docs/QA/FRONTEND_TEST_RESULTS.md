@@ -25,7 +25,8 @@ History before this engagement: `docs/frontend/development/TESTING_STATUS.md`.
 | Full Playwright, production server, 4 workers | **1527 passed, 4 failed, 1 skipped** (11.6 min). The 4 (`csp /admin/ai`, `a11y /admin/fraud`, `team-agent` not‑found, width `1024px /register/organization`) were adjacent and each hung exactly 2.2 min: all workers stalled at once. Re‑run: **4/4 passed** (< 2 s each). See QA‑FE‑002 |
 | Instrumented full Playwright (QA‑FE‑002) | **1531 passed, 0 failed** (9.5 min); slowest 6.0 s, median 0.9 s; stall not reproduced |
 | After QA‑FE‑003: tsc, lint, build, Jest | PASS; build 0 warnings; **111 suites, 1307/1307** (2 new tests failed on the old code) |
-| **After QA‑FE‑003: full Playwright** | **1531 passed, 0 failed** (10.3 min); no theme call reached the owner's API on :8000 during the run |
+| After QA‑FE‑003: full Playwright | **1531 passed, 0 failed** (10.3 min); no theme call reached the owner's API on :8000 during the run |
+| **After QA‑BE‑019 (client regenerated): build + full Playwright, CI mode** | build 0 warnings; **1527 passed, 4 flaky, 1 skipped, 0 failed** (10.4 min). The 4 failed together on the first attempt and passed on the retry; the Mac was in idle sleep 16:34:48–16:35:46 (QA‑FE‑002 root cause) |
 
 ## Not run
 

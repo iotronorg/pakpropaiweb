@@ -11,12 +11,12 @@
  *   GET/PATCH organizations/{id}/config/, DELETE …/config/{key}/   super/ops; platform-only keys never on
  *   GET   organizations/{id}/members/?page             platform org readers; active first, then by join date;
  *                                                      phone numbers only for super/ops admins (null otherwise)
- *   POST  organizations/{id}/ownership/transfer/ {membership_id}   any admin account; the target must be an
+ *   POST  organizations/{id}/ownership/transfer/ {membership_id}   super/ops (QA-BE-024); the target must be an
  *                                                      active org_admin with an organization (developer) account
  *                                                      (400 otherwise, 409 already owner); the old owner stays org_admin
  *   GET   agents/?status&page                          20 a page (`status` typed since s48, FBG-105)
- *   GET   agents/{id}/  · GET agents/{id}/stats/       any admin account
- *   POST  agents/{id}/approve/ · reject/ {rejection_reason}   any admin account (FBG-108); the reason is
+ *   GET   agents/{id}/  · GET agents/{id}/stats/       super/ops/compliance/support (FBG-108, QA-BE-026)
+ *   POST  agents/{id}/approve/ · reject/ {rejection_reason}   super/ops (FBG-108); the reason is
  *                                                      sent to the applicant; rejecting deactivates their account
  *   POST  agents/verify-companies-house/ {companies_house_number, agent_id}   super/ops for another agent;
  *                                                      `skipped` outside GB organizations; an active company marks
@@ -24,7 +24,7 @@
  *
  * Writes are offered by capability (`admin.orgs.write`, `admin.agents.approve`: super/ops); delete, plan
  * changes and the national ID / tax numbers the agent answer carries are never shown. The frontend is
- * stricter than the backend on transfer (any admin account there): only `admin.orgs.write`, matrix §5.
+ * the same as the backend: transfer needs `admin.orgs.write` (super/ops), matrix §5.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {

@@ -4,7 +4,7 @@
  * (backend: any admin account, `IsAdmin` = `role == 'admin'`):
  *
  *   GET    audit/                    the 100 newest property audits (bare array)
- *   GET    audit/download/{id}/      302 to the PDF with the API's own sign-in, cookies included (backend s50,
+ *   GET    audit/download/{id}/      the PDF itself (QA-BE-019; was a 302), API sign-in with cookies (backend s50,
  *                                    FBG-133); 404 `audit.not_found` / `audit.no_pdf`, 403 — opened as a link in
  *                                    a new tab (the PDF may live on another host, so it isn't fetched here)
  *   GET    audit/benchmarks/?city=   every benchmark (exact city, lower case)

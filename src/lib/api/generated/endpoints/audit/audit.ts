@@ -80,13 +80,14 @@ export const auditBenchmarksDestroy = (
       options);
     }
   /**
- * The audit's own user or an admin; signs in like every API route (cookies included).
+ * The audit's own user or an admin; signs in like every API route (cookies included). QA-BE-019: answers the file itself (it is private; it used to redirect).
  */
 export const auditDownloadPdf = (
     auditId: number,
- options?: SecondParameter<typeof apiRequest<unknown>>,) => {
-      return apiRequest<unknown>(
-      {url: `/api/v1/audit/download/${auditId}/`, method: 'GET'
+ options?: SecondParameter<typeof apiRequest<Blob>>,) => {
+      return apiRequest<Blob>(
+      {url: `/api/v1/audit/download/${auditId}/`, method: 'GET',
+        responseType: 'blob'
     },
       options);
     }

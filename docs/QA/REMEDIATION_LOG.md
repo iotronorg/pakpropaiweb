@@ -8,4 +8,6 @@
 | 2026‑12‑15 | QA‑FE‑003 | `src/lib/theme.ts`: server‑side theme read uses `API_INTERNAL_URL` first and gives up after 2 s (platform colours) | Jest 1307/1307 (2 new, failed before); build 0 warnings |
 | 2026‑12‑15 | QA‑FE‑002 | Instrumented full run (4 workers, timings, traces): 1531/1531, not reproduced; still open | FRONTEND_AUDIT |
 | 2026‑12‑15 | QA‑FE‑002 | `playwright.config.ts`: `retries: 1` in CI (owner decision); `.github/workflows/frontend-ci.yml`: traces uploaded on every run | config loads (1532 tests listed); CI 1 retry, local 0; workflow YAML parses |
+| 2026‑12‑15 | QA‑BE‑019 | `openapi/openapi.yaml` and generated `audit.ts` from the backend schema; `audit-api.ts` comment | `api:check` 1009 files; tsc, lint, Jest 1307/1307 |
+| 2026‑12‑15 | QA‑FE‑002 | Closed: stalls were the Mac's idle sleep (trace gap 57 s = `pmset` sleep 58 s; earlier 61 s and 130 s match). Local remedy `caffeinate -i` | traces + `pmset -g log` |
 
