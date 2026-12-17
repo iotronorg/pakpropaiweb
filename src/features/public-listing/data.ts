@@ -39,7 +39,9 @@ export type ListingResult = { kind: "found"; listing: PublicListing } | { kind: 
 /** One request per page render (page + metadata share it). */
 export const getPublicListing = cache(async (slugOrId: string): Promise<ListingResult> => {
   const key = slugOrId.trim().slice(0, 200);
-  if (!key) return { kind: "not_public" };
+  // QA-FE-006: encodeURIComponent keeps "." and "..", which the URL parser resolves: `/listings/..` would read
+  // `public/` on the server's (internal) API address. No reference, id or slug is a dot segment.
+  if (!key || key === "." || key === "..") return { kind: "not_public" };
   try {
     const res = await publicGet(`/public/listings/${encodeURIComponent(key)}/`);
     if (res.status === 404) return { kind: "not_public" };

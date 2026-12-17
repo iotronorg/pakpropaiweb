@@ -235,4 +235,24 @@ describe("Stage settings", () => {
     expect(await screen.findByText("Site visit added")).toBeInTheDocument();
     expect(sent).toContainEqual({ path: "add", body: { name: "Site visit", kind: "open", after: "s2" } });
   });
+
+  it("a failed archive stays open and shows why; trying again announces it again (QA-FE-007)", async () => {
+    mockApi();
+    server.use(http.post(apiUrl("/leads/pipeline/stages/:id/archive/"), () => apiError(409, "conflict", "This stage is still in use.")));
+    renderBoard();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit stages" }));
+    const sheet = await screen.findByRole("dialog", { name: "Pipeline stages" });
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Archive New" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Archive New?" }).catch(() => screen.findByRole("dialog", { name: "Archive New?" }));
+    const archive = within(confirm).getByRole("button", { name: "Archive stage" });
+    fireEvent.click(archive);
+    const first = await within(confirm).findByRole("alert");
+    expect(first).toHaveTextContent("This stage is still in use.");
+    expect(screen.queryByText(/archived;/)).toBeNull();
+    fireEvent.click(archive);
+    await waitFor(() => expect(within(confirm).queryByRole("alert")).toBeNull());
+    const second = await within(confirm).findByRole("alert");
+    expect(second).toHaveTextContent(first.textContent ?? "");
+    expect(second).not.toBe(first);
+  });
 });

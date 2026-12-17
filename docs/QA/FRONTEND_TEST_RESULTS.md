@@ -38,6 +38,26 @@ History before this engagement: `docs/frontend/development/TESTING_STATUS.md`.
 | API contract | backend schema regenerated: byte‑identical to `openapi/openapi.yaml` (no client change) |
 | Full Playwright, production server, CI mode, 4 workers, `caffeinate -i` | **1531 passed, 1 skipped, 0 failed, 0 flaky** (9.4 min) |
 
+## QA session 6 — 2026‑12‑16 (QA‑FE‑005, QA‑FE‑006; Next.js server side, client storage)
+
+| Check | Result |
+|---|---|
+| New Jest tests on the old code | 2 failed (malformed `Host` passed on; dot key fetched), 25 controls passed |
+| `tests/security/csp.spec.ts` with `poweredByHeader` removed | failed (`X-Powered-By` present); with it: 101/101 |
+| tsc, lint (whole repository) | PASS |
+| Jest | **1322/1322** (112 suites) |
+| Production build | PASS, 0 warnings, 0 source maps in `.next/static` (no Sentry token locally) |
+| Full Playwright, production server, 4 workers (`CI=1 E2E_SERVER=start E2E_PORT=3125`, `caffeinate -i`) | **1531 passed, 1 skipped, 0 failed, 0 flaky** (9.4 min) |
+| `api:check`, `npm ls` (CI parity) | client matches the schema (1009 files); dependency tree consistent |
+| Live (`next start`) | pages `private, no-cache, no-store`; `/listings/%2E%2E` normalised by Next to `/`; no `X-Powered-By` after the fix |
+
+## QA session 7 — 2026‑12‑16 (QA‑FE‑007 closed; no frontend code changed)
+
+| Check | Result |
+|---|---|
+| tsc, lint, production build | PASS, 0 warnings |
+| Full Playwright, production server, 4 workers (`CI=1 E2E_SERVER=start E2E_PORT=3125`, `caffeinate -i`) | **1531 passed, 1 skipped, 0 failed, 0 flaky** (10.0 min) |
+
 ## Not run
 
 - Lighthouse / Core Web Vitals on a real host: needs a deployed server (PROD‑ENV‑001). Local builds report route sizes only.

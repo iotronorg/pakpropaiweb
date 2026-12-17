@@ -109,6 +109,22 @@ it("the tenant theme is asked for by the visitor's domain, without the port (FBG
   }
 });
 
+it("a malformed Host is not passed on and is not its own cache entry (QA-FE-006)", async () => {
+  const real = global.fetch;
+  const f = jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+  global.fetch = f as unknown as typeof fetch;
+  try {
+    for (const host of ["evil.example/../x", "a b.example", "x".repeat(300) + ".example", "homes.example.com\\@evil", "[::1]:3000"]) {
+      await fetchTenantTheme(host);
+    }
+    for (const call of f.mock.calls) expect(String(call[0])).toMatch(/\/theme\/$/);
+    await fetchTenantTheme("xn--homes-9ra.example.com:443");
+    expect(String(f.mock.calls.at(-1)![0])).toMatch(/\?domain=xn--homes-9ra\.example\.com$/);
+  } finally {
+    global.fetch = real;
+  }
+});
+
 describe("the tenant theme read on the server (QA-FE-003)", () => {
   const real = global.fetch;
   const env = { ...process.env };

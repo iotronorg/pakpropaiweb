@@ -1,7 +1,7 @@
 "use client";
 import { X } from "lucide-react";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getAppointments, createAppointment,
@@ -26,7 +26,8 @@ const inputCls = "w-full rounded-lg border border-[var(--border)] px-3 py-2 text
 
 // ── Lead search dropdown ───────────────────────────────────────────────────────
 
-function LeadPicker({ value, label, onChange }: {
+function LeadPicker({ id, value, label, onChange }: {
+  id?: string;
   value: string;
   label: string;
   onChange: (id: string, display: string) => void;
@@ -67,6 +68,7 @@ function LeadPicker({ value, label, onChange }: {
     <div ref={ref} className="relative">
       <div className="flex gap-2">
         <input
+          id={id}
           className={inputCls}
           placeholder="Search by phone or name..."
           value={query}
@@ -107,6 +109,13 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
   const [duration, setDuration] = useState("60");
   const [notes, setNotes]       = useState("");
   const [error, setError]       = useState("");
+  const fid = useId(); // QA-FE-007: every field has a name (labels were not tied to their inputs)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const { data: agentsData } = useQuery({
     queryKey: ["agents-list-mini"],
@@ -123,6 +132,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
       duration_minutes: Number(duration),
       ...(notes ? { notes } : {}),
     }),
+    onMutate: () => setError(""), // QA-FE-007: a repeated error is a new alert, so it is announced again
     onSuccess: () => { onCreated(); onClose(); },
     onError: (e: unknown) => {
       const d = (e as { response?: { data?: Record<string, unknown> } })?.response?.data;
@@ -135,13 +145,14 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="book-appt-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
-          <h3 id="book-appt-title" className="font-semibold text-[var(--text-primary)]">Book Appointment</h3>
+          <h2 id="book-appt-title" className="font-semibold text-[var(--text-primary)]">Book Appointment</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors"><X size={16} aria-hidden="true" /></button>
         </div>
         <div className="px-6 py-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Lead <span className="text-red-500">*</span></label>
+            <label htmlFor={`${fid}-lead`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Lead <span className="text-red-500">*</span></label>
             <LeadPicker
+              id={`${fid}-lead`}
               value={leadId}
               label={leadLabel}
               onChange={(id, lbl) => { setLeadId(id); setLeadLabel(lbl); }}
@@ -149,8 +160,9 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Property ID (UUID, optional)</label>
+            <label htmlFor={`${fid}-property`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Property ID (UUID, optional)</label>
             <input
+              id={`${fid}-property`}
               className={inputCls}
               placeholder="e.g. 550e8400-e29b-41d4-a716..."
               value={propertyId}
@@ -159,8 +171,9 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Assign Agent (optional)</label>
+            <label htmlFor={`${fid}-agent`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Assign Agent (optional)</label>
             <select
+              id={`${fid}-agent`}
               className={inputCls}
               value={agentId}
               onChange={(e) => setAgentId(e.target.value)}
@@ -174,8 +187,9 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Scheduled At <span className="text-red-500">*</span></label>
+              <label htmlFor={`${fid}-at`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Scheduled At <span className="text-red-500">*</span></label>
               <input
+                id={`${fid}-at`}
                 type="datetime-local"
                 className={inputCls}
                 value={scheduledAt}
@@ -183,8 +197,8 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Duration (minutes)</label>
-              <select className={inputCls} value={duration} onChange={(e) => setDuration(e.target.value)}>
+              <label htmlFor={`${fid}-duration`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Duration (minutes)</label>
+              <select id={`${fid}-duration`} className={inputCls} value={duration} onChange={(e) => setDuration(e.target.value)}>
                 {["30", "45", "60", "90", "120"].map((d) => (
                   <option key={d} value={d}>{d} min</option>
                 ))}
@@ -193,8 +207,9 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Notes</label>
+            <label htmlFor={`${fid}-notes`} className="block text-xs font-medium text-[var(--text-muted)] mb-1">Notes</label>
             <textarea
+              id={`${fid}-notes`}
               rows={2}
               className={`${inputCls} resize-none`}
               placeholder="Optional notes about this visit..."

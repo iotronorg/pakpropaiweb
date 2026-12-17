@@ -13,3 +13,7 @@
 | 2026‑12‑16 | QA‑BE‑037 | `src/lib/api/interceptors.ts`: `auth.refresh_superseded` → pause and replay, never an ended session | Jest `api-core` 4 new (3 failed on the old interceptor) |
 | 2026‑12‑16 | QA‑FE‑004 | `src/lib/session/cross-tab.ts` (new); `signOut` and `usePostSignIn` announce; `Providers` listens | Jest `session-cross-tab` 9 new; full Jest 1320/1320 |
 | 2026‑12‑16 | (review) | Client‑side storage of personal data: no web change needed (FRONTEND_AUDIT, session 6); the API caching gap fixed on the backend (QA‑BE‑041). Web pages already `private, no-cache, no-store` (production build, `curl`) | `next start` header check |
+| 2026‑12‑16 | QA‑FE‑005 | `next.config.ts`: `deleteSourcemapsAfterUpload: true` (explicit) | build 0 maps; token build pending (checklist H) |
+| 2026‑12‑16 | QA‑FE‑006 | `next.config.ts` `poweredByHeader: false`; `src/lib/theme.ts` `themeDomain()`; `src/features/public-listing/data.ts` dot keys | Jest 2 new (failed on old code), CSP spec assertion; Playwright 1531/0 |
+| 2026‑12‑16 | QA‑FE‑007 | `StageSettings.tsx` (archive failure rejects; dialog shows it), `SessionExpiredDialog.tsx` (note cleared per check), `app/admin/appointments/page.tsx` (named fields, h2, Escape, error cleared) | Jest 5 new (all failed on old code); full Jest 1327/1327 |
+| 2026‑12‑16 | QA‑FE‑007 | Closed (no code change): full Playwright on the session‑6 code | 1531 passed, 1 skipped, 0 failed, 0 flaky |

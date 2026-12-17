@@ -76,13 +76,25 @@ export function workspaceBrandVars(theme: TenantTheme): string[] {
 /** QA-FE-003: the root layout awaits the theme on every page, so a slow API must not hold pages up. */
 export const THEME_TIMEOUT_MS = 2000
 
+/**
+ * QA-FE-006: the Host header is the client's. Only a well-formed DNS name (no port, IP literal, path or
+ * spaces; at most 253 characters) is passed on; anything else gets the platform colours, and cannot become
+ * a cache entry of its own. Unknown but well-formed names are the reverse proxy's to refuse (GO_LIVE).
+ */
+const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/
+
+export function themeDomain(host: string): string {
+  const name = host.replace(/:\d{1,5}$/, '').toLowerCase()
+  return HOSTNAME.test(name) ? name : ''
+}
+
 export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
   // QA-FE-003: server-side, so the server's address for the API (as for public listings); the E2E tests
   // point it at their mock instead of whatever answers on localhost:8000.
   const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
   try {
     // The server can't send another Host, so the visitor's domain is named (FBG-074).
-    const domain = host.split(':')[0].toLowerCase()
+    const domain = themeDomain(host)
     const res = await fetch(`${base}/theme/${domain ? `?domain=${encodeURIComponent(domain)}` : ''}`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(THEME_TIMEOUT_MS),

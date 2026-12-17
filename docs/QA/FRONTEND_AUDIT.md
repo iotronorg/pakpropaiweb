@@ -64,4 +64,36 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - **Browser Sentry:** `sendDefaultPii` off; replay masks all text and inputs and blocks media; events, breadcrumbs and transactions scrubbed (KI‑FE‑130); user = id only.
 - **Gap found, fixed on the backend (QA‑BE‑041):** API JSON answers (the user, leads, messages) carried no `Cache-Control`, so the browser's HTTP disk cache could keep them after sign‑out on a shared computer. Now `private, no-store` on every `/api/` answer that sets no policy of its own. Next.js dynamic pages already send `no-store`.
 
+### QA‑FE‑005 — Client source maps: deletion after the Sentry upload left to an SDK default
+- **Severity:** P3 (would publish the whole client source at `/_next/static/**.map`) · **Module:** `next.config.ts`
+- **Root cause:** `withSentryConfig({ sourcemaps: { disable: false } })` generates client source maps for the upload when `SENTRY_AUTH_TOKEN` is set. Whether they are then deleted is a default: the SDK's types say `true`, but its post‑compile path (Turbopack, Next 16's default bundler) falls back to `?? false` unless an earlier step filled it in. Not observable locally: without a token no maps are produced (0 in `.next/static`).
+- **Fix:** `deleteSourcemapsAfterUpload: true`, explicit.
+- **Tests:** build passes, 0 maps. The production confirmation (build with the token, then `find .next/static -name '*.map'` empty) is an operator row in PRODUCTION_READINESS_CHECKLIST H.
+- **Status:** FIXED — PENDING VERIFICATION (needs a build with the Sentry token)
+
+### QA‑FE‑006 — Server‑side hardening: framework header, client `Host`, dot‑segment listing keys
+- **Severity:** P3 (hardening) · **Modules:** `next.config.ts`, `src/lib/theme.ts`, `src/features/public-listing/data.ts`
+- **Found:** (1) every page sent `X-Powered-By: Next.js`. (2) The root layout asks the API for the tenant theme with the client's `Host` (minus the port), unchecked, and the answer is cached per URL for 300 s: any value, malformed ones included, was passed on and became its own cache entry. (3) `getPublicListing` kept `.` / `..` (not touched by `encodeURIComponent`), which the URL parser would resolve one level up on the internal API address. Checked live: Next itself normalises `/listings/%2E%2E` to `/` and redirects `%2e`, so (3) is **not reachable over HTTP**; fixed as defence in depth.
+- **Fix:** `poweredByHeader: false`; `themeDomain()` passes only a well‑formed DNS name (≤ 253 chars, no IP literal, path or space; port stripped), otherwise the platform colours without a request parameter; dot keys → not public, no request. Well‑formed but unknown names remain unlimited: the reverse proxy must refuse unknown hosts (checklist H).
+- **Tests:** Jest `account-sessions` (malformed hosts → no `domain`; a punycode name passes) and `public-listing` (dot keys → no fetch): both failed on the old code. Playwright `tests/security/csp.spec.ts` now asserts no `X-Powered-By` on every route: failed with the setting removed, 101/101 with it.
+- **Status:** VERIFIED (see FRONTEND_TEST_RESULTS, session 6)
+
+### QA‑FE‑007 — A failed stage archive vanished silently; repeated errors not announced; unnamed fields on a retired admin form
+- **Severity:** P3 (functional and accessibility, WCAG 4.1.3 / 1.3.1 / 4.1.2) · **Modules:** `src/features/pipeline/StageSettings.tsx`, `src/components/SessionExpiredDialog.tsx`, `src/app/admin/appointments/page.tsx`
+- **Found (accessibility re‑check of session‑related and error flows):**
+  1. **Stage archive (workspace pipeline):** `onConfirm` swallowed the failure (`.catch(() => undefined)`) after setting its own error, so `ConfirmDialog` saw success and closed: the dialog and its error disappeared together. Anyone whose archive was refused got no message (not a screen‑reader‑only issue). Probe on the old code: dialog closed, no alert, no toast.
+  2. **Session‑ended dialog:** "I've signed in" pressed again with the same answer left the `role="alert"` text unchanged, so screen readers stayed silent the second time.
+  3. **`/admin/appointments` "Book Appointment" (retired screen, super admins only):** six fields with visible labels not tied to them (no names for screen readers), heading level skipped, no Escape, error not cleared between attempts.
+- **Fix:** (1) `onConfirm` rejects on failure; `ConfirmDialog` stays open and shows the error, cleared before each try (its existing pattern); success toast unchanged. (2) the note is cleared when a check starts. (3) `useId` labels for every field (incl. the picker's input), `h2` title, Escape closes, error cleared on each attempt.
+- **Tests:** Jest `pipeline.test.tsx` (failed archive stays open, shows why, re‑announced), `session-expired.test.tsx` (new alert on each answer), new `admin-appointments.test.tsx` (3: names + axe, Escape, re‑announced error). Old code: each failed (5 of 5); controls passed.
+- **Swept, no change:** the sign‑in forms clear their error before each request (re‑announced); `ConfirmDialog` elsewhere (53 uses) rejects or toasts on failure; the throttle messages (assistant, compare) change at most once a minute; the resend countdown ticks inside the button label, not a live region. **Left as is (retired, super admins only):** `/admin/clients` and `/admin/developers` (`UserManagementPage`, name and email fields unnamed); `/organization/settings` cards redirect.
+- **Status:** VERIFIED (Jest 1327/1327, old‑code failures; session 7: tsc, lint, build 0 warnings, full Playwright on the production server **1531 passed, 1 skipped, 0 failed, 0 flaky**)
+
+### Next.js server side (session 6, 2026‑12‑16), reviewed
+- **Inventory:** one route handler (`/docs/search-index`, static, public manuals), no server actions, `src/proxy.ts`, server reads in the root layout (locale cookie, `Host` → theme), `i18n/request.ts`, the public listing page and `/docs/[slug]`.
+- **Proxy:** routing convenience only (cookie presence and the legacy `user_role` cookie); the API decides access. `?next=` is re‑checked by `safeNext()` on the login page. Per‑request CSP nonce (FE‑FOUND‑018).
+- **Server fetches:** listing and similar listings anonymous (no cookies, no organization header), same answer for everyone, cached 60 s; theme: 2 s timeout (QA‑FE‑003), colours validated before the raw `<style>` (KI‑FE‑129), host now validated (QA‑FE‑006).
+- **Files:** `/docs/[slug]` looks the slug up among the files found at load (no path from the URL); `internal/` never read and excluded from the build output. Locale cookie checked against the list before the dynamic import (layout and `i18n/request.ts`).
+- **Errors:** `global-error` shows a fixed message (no message, stack or digest); Next production builds hide server error details.
+
 Open items carried in the frontend register, e.g. KI‑FE‑177 (keyboard spec fails on `next dev` only), native Arabic/Urdu review (owner).

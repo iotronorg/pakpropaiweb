@@ -62,6 +62,21 @@ it("pauses reads and saves, shows one message, then finishes them after sign-in"
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
+it("each press of “I've signed in” announces its answer again, even the same one (a11y, WCAG 4.1.3)", async () => {
+  show();
+  void api.get("/leads/").catch(() => {});
+  await screen.findByText("Your session has ended");
+  const button = screen.getByRole("button", { name: "I've signed in" });
+  fireEvent.click(button);
+  const first = await screen.findByRole("alert");
+  expect(first).toHaveTextContent("You're not signed in yet.");
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull()); // cleared while checking
+  const second = await screen.findByRole("alert");
+  expect(second).toHaveTextContent("You're not signed in yet.");
+  expect(second).not.toBe(first); // a new alert: screen readers announce it
+});
+
 it("another person signing in reloads the app; nothing paused is sent as them", async () => {
   const to = jest.spyOn(leave, "to").mockImplementation(() => undefined);
   show();

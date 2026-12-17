@@ -155,14 +155,12 @@ function StageRowEditor({
 }
 
 function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: StageRow; rows: StageRow[]; onClose: () => void }) {
-  const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const toast = useToast();
   const archive = useArchiveStage(orgId);
   const others = rows.filter((r) => r.id !== stage.id);
   const hasLeads = (stage.count ?? 0) > 0;
   const [moveTo, setMoveTo] = useState(others.find((r) => r.kind === "open")?.id ?? others[0]?.id ?? "");
-  const [error, setError] = useState<string | null>(null);
   return (
     <ConfirmDialog
       open
@@ -171,18 +169,12 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
       description={hasLeads ? t("archiveBodyLeads", { count: stage.count ?? 0 }) : t("archiveBody")}
       confirmLabel={t("archiveConfirm")}
       destructive
-      onConfirm={() =>
-        archive.mutateAsync(
-          { id: stage.id, moveTo: hasLeads ? moveTo : undefined },
-          {
-            onSuccess: (r) => {
-              toast({ tone: "success", title: t("archived", { name: stage.name, count: r.moved }) });
-              onClose();
-            },
-            onError: (e) => setError(errorMessage(e)),
-          },
-        ).catch(() => undefined)
-      }
+      // QA-FE-007: a failure must reject, so ConfirmDialog stays open and shows it (as an alert, cleared
+      // before each try). Swallowing it made ConfirmDialog close the dialog: the error was never seen.
+      onConfirm={async () => {
+        const r = await archive.mutateAsync({ id: stage.id, moveTo: hasLeads ? moveTo : undefined });
+        toast({ tone: "success", title: t("archived", { name: stage.name, count: r.moved }) });
+      }}
     >
       {hasLeads && (
         <Select
@@ -193,7 +185,6 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
           className="mt-3 w-full"
         />
       )}
-      {error && <p className="mt-2 text-sm text-[var(--ds-danger-fg)]" role="alert">{error}</p>}
     </ConfirmDialog>
   );
 }

@@ -56,6 +56,7 @@ for (const [path, who] of ROUTES) {
     expect(directive(policy, "base-uri")).toEqual(["'self'"]);
     expect(directive(policy, "frame-ancestors")).toEqual(["'none'"]);
     expect(directive(policy, "form-action")).toEqual(["'self'"]);
+    expect(response!.headers()["x-powered-by"], "X-Powered-By (QA-FE-006)").toBeUndefined();
 
     const unnonced = executableScriptTags(await response!.text()).filter((tag) => !tag.includes(`nonce="${nonce}"`));
     expect(unnonced, "scripts without this response's nonce").toEqual([]);

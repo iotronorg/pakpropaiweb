@@ -29,7 +29,10 @@ function Expired() {
   const check = useCallback(async (asked: boolean) => {
     if (checking.current) return;
     checking.current = true;
-    if (asked) setBusy(true);
+    if (asked) {
+      setBusy(true);
+      setNote(null); // QA-FE-007: the same answer again is a new alert, so screen readers announce it
+    }
     try {
       // Plain axios: the shared client would wait for this very sign-in.
       const { data } = await axios.get<{ id: string }>(`${api.defaults.baseURL}/auth/me/`, { withCredentials: true });

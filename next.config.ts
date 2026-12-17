@@ -21,6 +21,7 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false, // QA-FE-006: do not advertise the framework
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
@@ -44,7 +45,9 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,
   widenClientFileUpload: true,
-  sourcemaps: { disable: false },
+  // QA-FE-005: upload client source maps to Sentry, then remove them from the build so they are never served
+  // (explicit: the SDK's default differs between its webpack and Turbopack paths).
+  sourcemaps: { disable: false, deleteSourcemapsAfterUpload: true },
   webpack: {
     treeshake: { removeDebugLogging: true },
     automaticVercelMonitors: false,

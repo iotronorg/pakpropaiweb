@@ -117,6 +117,18 @@ describe("data", () => {
     expect(await getPublicListing("  ")).toEqual({ kind: "not_public" });
   });
 
+  it("dot segments never reach the API (QA-FE-006): `/listings/..` would read one level up", async () => {
+    const real = global.fetch;
+    const f = jest.fn();
+    global.fetch = f as unknown as typeof fetch;
+    try {
+      for (const key of [".", "..", " .. "]) expect(await getPublicListing(key)).toEqual({ kind: "not_public" });
+      expect(f).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = real;
+    }
+  });
+
   it("similar: same market, purpose, category and city; never the listing itself; failures → none", async () => {
     let query = "";
     server.use(
