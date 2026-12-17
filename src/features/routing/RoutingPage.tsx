@@ -29,6 +29,7 @@ import { useErrorMessage } from "@/lib/api/use-error-message";
 import type { AppLocale } from "@/lib/format";
 import { languageName } from "@/lib/format/language";
 import { useCapabilities } from "@/lib/permissions/react";
+import { useJustDone } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   CAP_MAX,
@@ -66,6 +67,9 @@ export function RoutingPage({ orgId }: { orgId: string }) {
 function RoutingScreen({ orgId, canEdit }: { orgId: string; canEdit: boolean }) {
   const t = useTranslations("routing");
   const rules = useRules(orgId);
+  // The save lives here: the form is rebuilt when the rules reload after it, and the check must outlast that.
+  const save = useSaveRules(orgId);
+  const justDone = useJustDone(save.isSuccess);
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <header>
@@ -82,7 +86,7 @@ function RoutingScreen({ orgId, canEdit }: { orgId: string; canEdit: boolean }) 
         <ErrorState error={rules.error} onRetry={() => rules.refetch()} variant="page" />
       ) : (
         // Keyed by the saved data's time so a save (or refetch) starts a clean form.
-        <RulesForm key={rules.dataUpdatedAt} orgId={orgId} saved={rules.data} canEdit={canEdit} />
+        <RulesForm key={rules.dataUpdatedAt} saved={rules.data} canEdit={canEdit} save={save} justDone={justDone} />
       )}
       <TeamCard orgId={orgId} canEdit={canEdit} onlyAvailable={rules.data?.only_available ?? false} />
     </div>
@@ -94,11 +98,10 @@ function RoutingScreen({ orgId, canEdit }: { orgId: string; canEdit: boolean }) 
 type Draft = Omit<Rules, "max_open_leads"> & { cap: string };
 const toDraft = (r: Rules): Draft => ({ ...r, cap: r.max_open_leads == null ? "" : String(r.max_open_leads) });
 
-function RulesForm({ orgId, saved, canEdit }: { orgId: string; saved: RulesResponse; canEdit: boolean }) {
+function RulesForm({ saved, canEdit, save, justDone }: { saved: RulesResponse; canEdit: boolean; save: ReturnType<typeof useSaveRules>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("routing");
   const toast = useToast();
-  const save = useSaveRules(orgId);
   const initial = useMemo(() => toDraft(saved), [saved]);
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -235,7 +238,7 @@ function RulesForm({ orgId, saved, canEdit }: { orgId: string; saved: RulesRespo
               >
                 {t("discard")}
               </Button>
-              <Button type="submit" loading={save.isPending} disabled={!dirty || cap === "invalid"}>
+              <Button type="submit" loading={save.isPending} disabled={!dirty || cap === "invalid"} justDone={justDone}>
                 {t("save")}
               </Button>
             </div>

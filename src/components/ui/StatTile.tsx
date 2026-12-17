@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * StatTile — label, value (tabular figures), optional delta vs a comparison
  * period with an arrow and screen-reader text (FRONTEND_DESIGN_SYSTEM §6).
@@ -9,6 +11,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./Skeleton";
 import { useTranslations } from "next-intl";
+import { useChangeCount } from "@/lib/motion";
 
 export type StatDelta = {
   /** Change as a number (e.g. 12.5 for +12.5 %); 0 = no change. */
@@ -35,13 +38,17 @@ export function StatTile({
   loading?: boolean;
   className?: string;
 }) {
+  // UX-AUD-009: the value fades in once loaded; a number that later changes is highlighted for a moment.
+  const changes = useChangeCount(typeof value === "string" || typeof value === "number" ? value : null, !loading);
   return (
     <div className={cn("rounded-card border border-default bg-surface p-4", className)} aria-busy={loading || undefined}>
       <p className="text-sm text-muted">{label}</p>
       {loading ? (
         <Skeleton className="mt-2 h-7 w-20" />
       ) : (
-        <p className="mt-1 text-2xl font-semibold tabular-nums text-default"><bdi>{value}</bdi></p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums text-default animate-ds-content-in">
+          <bdi key={changes} className={cn(changes > 0 && "-mx-1 rounded-badge px-1 animate-ds-flash")}>{value}</bdi>
+        </p>
       )}
       {!loading && delta && <Delta {...delta} />}
       {!loading && hint && <p className="mt-1 text-xs text-subtle">{hint}</p>}

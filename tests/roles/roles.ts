@@ -10,6 +10,8 @@ import en from "../../src/messages/en.json";
 export const PASSWORD = "Role-E2E-pass-91!";
 export const ORG_ID = "e2e00000-0000-4000-8000-000000000001";
 export const OTHER_ORG_ID = "e2e00000-0000-4000-8000-000000000002";
+/** Independent agent's own one-person organization (seed_roles.py). */
+export const PERSONAL_ORG_ID = "e2e00000-0000-4000-8000-000000000003";
 export const W = `/w/${ORG_ID}`;
 
 /** Seeded people (lead names and listing titles) the journeys look for. */
@@ -119,8 +121,8 @@ export const ROLES: Role[] = [
     leads: { sees: [SEED.freelanceLead], hidden: [SEED.agentLead, SEED.unassignedLead] },
   },
   { code: "R-VWR", reports: "org", label: "viewer", phone: phone(9), landing: W, orgNav: ["home", "listings", "analytics", "reports", "ai"] },
-  // `/w/me` isn't built: a solo agent still lands on the legacy agent dashboard (workspaces.ts BUILT).
-  { code: "R-SOLO", label: "solo agent", phone: phone(10), landing: "/agent" },
+  // No solo mode (UX-AUD-004): an independent agent owns a one-person organization (FBG-011) and lands there.
+  { code: "R-IND", label: "independent agent", phone: phone(10), landing: `/w/${PERSONAL_ORG_ID}` },
   { code: "R-MOD", label: "market moderator", phone: phone(13), landing: "/moderation", moderation: "market" },
   { code: "R-SA", label: "super admin", phone: phone(14), landing: "/admin", admin: ADMIN_ALL, moderation: "global" },
   {

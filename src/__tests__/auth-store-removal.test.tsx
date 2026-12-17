@@ -92,7 +92,8 @@ describe("password reset", () => {
   }
   it("signs in and goes to the user's home", async () => {
     await reset(() => HttpResponse.json(ME));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/agent"));
+    // ME is an agent with no organization: the page that explains it (no solo mode, UX-AUD-004).
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/403"));
   });
   it("two-step verification continues at the second step", async () => {
     await reset(() => HttpResponse.json({ mfa_required: true, mfa_token: "t1", methods: ["totp"] }));

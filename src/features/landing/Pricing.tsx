@@ -42,7 +42,7 @@ function PlanCard({ plan, currency, highlight }: { plan: CataloguePlan; currency
     plan.code === "trial" ? t("free") : price?.amount != null ? formatMoney(price.amount, price.currency, { locale, period: "month" }) : t("priceTba");
   const limit = (v: number | null | undefined) => (v == null ? t("limits.unlimited") : formatNumber(v, { locale }));
   return (
-    <div className={cn("flex h-full flex-col gap-5 rounded-card border bg-surface p-6 shadow-e1", highlight ? "border-brand-solid ring-1 ring-brand-solid" : "border-default")}>
+    <div className={cn("landing-lift flex h-full flex-col gap-5 rounded-card border bg-surface p-6 shadow-e1", highlight ? "border-brand-solid ring-1 ring-brand-solid" : "border-default")}>
       <h3 className="text-lg font-semibold text-default">{name}</h3>
       <p className="text-2xl font-semibold tabular-nums text-default">{priceText}</p>
       <ul className="space-y-2.5 text-sm">

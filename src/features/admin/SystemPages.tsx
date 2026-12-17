@@ -266,7 +266,7 @@ function ConfigSection({ group, config }: { group: ConfigGroup; config: Platform
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!changed} loading={save.isPending}>
+          <Button type="submit" disabled={!changed} loading={save.isPending} done={save.isSuccess}>
             {changed ? t("save", { count: changed }) : t("noChanges")}
           </Button>
           {changed > 0 && (

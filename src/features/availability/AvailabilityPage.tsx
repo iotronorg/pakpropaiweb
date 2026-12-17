@@ -30,6 +30,7 @@ import { useErrorMessage } from "@/lib/api/use-error-message";
 import { dayKey, formatNumber, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
+import { useJustDone } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useAvailability, useSaveAvailability } from "./api";
 import {
@@ -55,6 +56,9 @@ export function AvailabilityPage({ orgId }: { orgId: string }) {
   const t = useTranslations("availability");
   const allowed = useCan("availability.manage_own");
   const query = useAvailability(allowed);
+  // The save lives here: the editor is rebuilt when the hours reload after it, and the check must outlast that.
+  const save = useSaveAvailability();
+  const justDone = useJustDone(save.isSuccess);
 
   if (!allowed) {
     // The page keeps its heading so the no-access state is announced as part of this page (FE-QA-003).
@@ -87,20 +91,19 @@ export function AvailabilityPage({ orgId }: { orgId: string }) {
         )
       ) : (
         // Keyed by the saved data's time so a save (or refetch) starts a clean editor.
-        <Editor key={query.dataUpdatedAt} initial={fromApi(query.data)} />
+        <Editor key={query.dataUpdatedAt} initial={fromApi(query.data)} save={save} justDone={justDone} />
       )}
     </div>
   );
 }
 
-function Editor({ initial }: { initial: Hours }) {
+function Editor({ initial, save, justDone }: { initial: Hours; save: ReturnType<typeof useSaveAvailability>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("availability");
   const locale = useLocale() as AppLocale;
   const toast = useToast();
   const { data: session } = useSession();
   const zone = initial.timeZone ?? session?.timeZone ?? null;
-  const save = useSaveAvailability();
   const [hours, setHours] = useState<Hours>(initial);
   const [shown, setShown] = useState<Problem[] | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -347,7 +350,7 @@ function Editor({ initial }: { initial: Hours }) {
             >
               {t("discard")}
             </Button>
-            <Button onClick={submit} loading={save.isPending} disabled={!dirty}>
+            <Button onClick={submit} loading={save.isPending} disabled={!dirty} justDone={justDone}>
               {t("save")}
             </Button>
           </div>

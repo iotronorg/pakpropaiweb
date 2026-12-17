@@ -30,7 +30,7 @@ export type HomeLayout = {
   insights: Scope | null;
 };
 
-export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfile: boolean; personal?: boolean }): HomeLayout {
+export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfile: boolean }): HomeLayout {
   const has = (c: Capability) => caps.has(c);
   const leads: Scope | null = has("leads.view_all") ? "org" : has("leads.view_assigned") ? "mine" : null;
   const tasks: Scope | null = has("tasks.view_all") ? "org" : has("tasks.view_own") ? "mine" : null;
@@ -55,9 +55,9 @@ export function homeLayout(caps: ReadonlySet<Capability>, opts: { hasAgentProfil
     aiHealth: has("ai.usage_view"),
     attentionReplies: inbox,
     // The report belongs to an organization, and needs an agent profile for "my" row.
-    performance: has("reports.view_org") ? "org" : self && opts.hasAgentProfile && !opts.personal ? "mine" : null,
+    performance: has("reports.view_org") ? "org" : self && opts.hasAgentProfile ? "mine" : null,
     // `properties/mine/` is empty without an organization.
-    listings: has("listings.manage_org") ? "org" : self && has("listings.manage_own") && !opts.personal ? "mine" : null,
+    listings: has("listings.manage_org") ? "org" : self && has("listings.manage_own") ? "mine" : null,
     planUsage: has("billing.manage"),
     // Built from leads + inbox; managers and agents (master spec §5.1.3), not CRM operators or viewers.
     insights: leads && inbox && (self || has("reports.view_org")) ? leads : null,

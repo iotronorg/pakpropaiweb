@@ -29,7 +29,7 @@
 ├── account/                        WS-ACC
 │   ├── security · security/mfa/setup · security/mfa/recovery-codes
 │   ├── notifications · devices · invites · privacy · privacy/exports/[id]
-├── w/[orgId]/                      WS-ORG  (orgId = UUID, or "me" for personal mode)
+├── w/[orgId]/                      WS-ORG  (orgId = organization UUID; no personal mode)
 │   ├── (home) · onboarding · onboarding/go-live · notifications · profile · availability
 │   ├── inbox · inbox/wa/[sessionId] · inbox/threads/[threadId]
 │   ├── leads · leads/[id] · leads/duplicates · pipeline · tasks

@@ -69,7 +69,7 @@ function LicenceForm({ saved }: { saved: string }) {
         />
       </Field>
       {save.error && !fieldError && <Alert tone="danger" title={t("failed")}>{errorMessage(save.error)}</Alert>}
-      <Button type="submit" loading={save.isPending} disabled={value.trim() === saved}>
+      <Button type="submit" loading={save.isPending} disabled={value.trim() === saved} done={save.isSuccess}>
         {t("save")}
       </Button>
     </form>

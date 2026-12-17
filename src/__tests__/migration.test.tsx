@@ -1,8 +1,8 @@
 /**
  * FE-AUTH-001 login switch + FE-SHELL-002 legacy ↔ /w links (owner decision, session 6):
- * members land in /w; workspaces that aren't built (solo /w/me, moderation, client)
- * keep the legacy dashboard; unbuilt /w items link to their legacy page; only pages
- * a /w screen fully replaces redirect.
+ * members land in /w; an agent with no organization gets the explanation (no solo mode,
+ * UX-AUD-004); unbuilt /w items link to their legacy page; pages a /w screen fully
+ * replaces redirect, and the whole legacy agent dashboard is retired.
  */
 import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -10,6 +10,7 @@ import { LegacyRedirect } from "@/components/layout/LegacyRedirect";
 import { visibleNav } from "@/components/layout/workspace/nav";
 import { capabilitiesFor } from "@/lib/permissions/capabilities";
 import { loginDestination, primaryOrgId, safeNext } from "@/lib/session/workspaces";
+import { legacyAgentTarget } from "@/lib/session/legacy-agent";
 import { renderWithProviders } from "@/test/render";
 import { apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -25,12 +26,12 @@ setupMswServer();
 beforeEach(() => mockReplace.mockReset());
 
 describe("login destination", () => {
-  it("members go to their organization; admins to the console; others keep the legacy dashboard", () => {
+  it("members go to their organization; admins to the console; an agent with no organization gets the explanation", () => {
     expect(loginDestination(makeSession({ account: "developer", role: "owner" }), "/organization")).toBe(`/w/${TEST_ORG_ID}`);
     expect(loginDestination(makeSession({ account: "agent", role: "agent" }), "/agent")).toBe(`/w/${TEST_ORG_ID}`);
     expect(loginDestination(makeSession({ account: "admin", platformRole: "ops_admin" }), "/admin")).toBe("/admin");
-    // Solo agent: /w/me isn't built yet.
-    expect(loginDestination(makeSession({ account: "agent" }), "/agent")).toBe("/agent");
+    // UX-AUD-004: no solo mode; an agent always has an organization, so none is an account to fix.
+    expect(loginDestination(makeSession({ account: "agent" }), "/agent")).toBe("/403");
     // Developer without an organization yet (onboarding lives in the legacy area).
     expect(loginDestination(makeSession({ account: "developer" }), "/organization")).toBe("/organization");
     // Session lookup failed.
@@ -96,34 +97,17 @@ describe("LegacyRedirect", () => {
 
   it("legacy leads lists redirect to /w Leads for members (FE-CRM-001)", async () => {
     const { default: OrgLeadsRoute } = await import("@/app/organization/leads/page");
-    const { default: AgentLeadsRoute } = await import("@/app/agent/leads/page");
-    const first = renderWithProviders(<OrgLeadsRoute />, { session: makeSession({ account: "developer", role: "owner" }) });
+    renderWithProviders(<OrgLeadsRoute />, { session: makeSession({ account: "developer", role: "owner" }) });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/leads`));
-    first.unmount();
-    mockReplace.mockReset();
-    renderWithProviders(<AgentLeadsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/leads`));
-  });
-
-  it("the agent's legacy analytics redirect to /w Performance for members (FE-ANL-002)", async () => {
-    const { default: AgentAnalyticsRoute } = await import("@/app/agent/analytics/page");
-    renderWithProviders(<AgentAnalyticsRoute />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/analytics`));
   });
 
   it.each([
     ["@/app/organization/page", ""],
-    ["@/app/agent/page", ""],
     ["@/app/organization/inventory/page", "/listings"],
     ["@/app/organization/inventory/analytics/page", "/analytics/listings"],
-    ["@/app/agent/listings/page", "/listings"],
     ["@/app/organization/leads/[id]/page", "/leads/lead-1"],
-    ["@/app/agent/leads/[id]/page", "/leads/lead-1"],
-    ["@/app/agent/leads/[id]/live-chat/page", "/leads/lead-1?tab=conversation"],
     ["@/app/organization/onboarding/page", "/onboarding"],
     ["@/app/organization/onboarding/go-live/page", "/onboarding/go-live"],
-    ["@/app/agent/onboarding/page", "/profile"],
-    ["@/app/agent/notifications/page", "/notifications"],
     ["@/app/organization/notifications/page", "/notifications"],
     ["@/app/organization/campaigns/page", "/campaigns"], // FE-CAMP-001
     ["@/app/organization/compliance/page", "/settings/compliance"], // FE-ORG-P3
@@ -137,12 +121,48 @@ describe("LegacyRedirect", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}${path}`));
   });
 
-  it("without an organization the legacy page stays", async () => {
+  it("without an organization the legacy page stays (developer accounts' /organization pages)", async () => {
     renderWithProviders(<LegacyRedirect to={(org) => `/w/${org}/calendar`}>{legacyPage}</LegacyRedirect>, {
       session: makeSession({ account: "agent", agentProfile: true }),
     });
     expect(await screen.findByText("Old appointments page")).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe("retired legacy agent dashboard (UX-AUD-004)", () => {
+  const W = `/w/${TEST_ORG_ID}`;
+  it.each([
+    [[], W],
+    [["leads"], `${W}/leads`],
+    [["leads", "lead 1"], `${W}/leads/lead%201`],
+    [["leads", "lead-1", "copilot"], `${W}/leads/lead-1?tab=conversation`],
+    [["leads", "lead-1", "live-chat"], `${W}/leads/lead-1?tab=conversation`],
+    [["appointments"], `${W}/calendar`],
+    [["onboarding"], `${W}/profile`],
+    [["profile"], `${W}/profile`],
+    [["listings"], `${W}/listings`],
+    [["notifications"], `${W}/notifications`],
+    [["analytics"], `${W}/analytics`],
+    [["voice"], W],
+    [["marketplace"], W],
+    [["anything", "else"], W],
+  ])("/agent/%j opens %s", (slug, target) => {
+    expect(legacyAgentTarget(slug as string[], TEST_ORG_ID)).toBe(target);
+  });
+
+  it("keeps the query on list pages", () => {
+    expect(legacyAgentTarget(["listings"], TEST_ORG_ID, "?status=draft")).toBe(`${W}/listings?status=draft`);
+  });
+
+  it("the route sends members into their organization, and an agent with none to the explanation", async () => {
+    const { default: Route } = await import("@/app/agent/[[...slug]]/page");
+    const first = renderWithProviders(<Route />, { session: makeSession({ account: "agent", role: "agent", agentProfile: true }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}`));
+    first.unmount();
+    mockReplace.mockReset();
+    renderWithProviders(<Route />, { session: makeSession({ account: "agent", agentProfile: true }) });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/403"));
   });
 });
 

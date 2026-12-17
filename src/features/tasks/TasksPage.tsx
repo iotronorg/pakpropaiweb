@@ -27,6 +27,8 @@ import { dayKey, formatDate, formatTime, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
+import { presenceClass } from "@/lib/motion";
+import { PresentRows } from "@/components/ui/Presence";
 import { useLead } from "@/features/leads/api";
 import { TASK_KINDS, TASK_TABS, useTaskList, useUpdateTask, type Task, type TaskTab } from "./api";
 import { TaskDialog } from "./TaskDialog";
@@ -142,9 +144,10 @@ function TasksScreen({ orgId }: { orgId: string }) {
             />
           ) : (
             <Card>
-              <ul className="divide-y divide-default">
-                {rows.map((task) => (
-                  <li key={task.id}>
+              <ul className="animate-ds-content-in divide-y divide-default">
+                <PresentRows items={rows} getKey={(task) => String(task.id)}>
+                  {(task, presence) => (
+                  <li aria-hidden={presence === "exit" || undefined} className={presenceClass(presence)}>
                     <TaskRow
                       orgId={orgId}
                       task={task}
@@ -155,7 +158,8 @@ function TasksScreen({ orgId }: { orgId: string }) {
                       onEdit={() => setEditing({ mode: "edit", task })}
                     />
                   </li>
-                ))}
+                  )}
+                </PresentRows>
               </ul>
             </Card>
           )}

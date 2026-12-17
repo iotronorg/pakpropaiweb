@@ -5,17 +5,17 @@
  *
  * - md: 64 px icon sidebar; lg+: 240 px sidebar, collapsible (per-user pref).
  * - < md: top bar + bottom bar (Home, Inbox, Leads, Calendar, More → sheet).
- * - Header: workspace switcher, profile menu (current dashboard, sign out).
+ * - Header: workspace switcher (every workspace, the admin console included), profile menu (sign out).
  *
  * Rendered inside OrgWorkspaceGuard, so a session and capabilities exist.
  */
 import { BrandMark } from "@/components/BrandLogo";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarClock,
   Check,
   ChevronsUpDown,
   IdCard,
-  LayoutDashboard,
   LifeBuoy,
   LogOut,
   UserRound,
@@ -47,7 +47,7 @@ import { useCapabilities } from "@/lib/permissions/react";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { workspacesFor, type Workspace } from "@/lib/session/workspaces";
 import type { Session } from "@/lib/session/types";
-import { cn, roleHomePath } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useShellStore } from "@/store/shell";
 import {
   isActive,
@@ -254,7 +254,7 @@ function WorkspaceSwitcher({
   const current = orgName(
     session,
     orgId,
-    t(orgId === "me" ? "kind.personal" : "kind.org"),
+    t("kind.org"),
   );
   const workspaces = workspacesFor(session);
   const currentPath = `/w/${orgId}`;
@@ -307,7 +307,6 @@ function ProfileMenu({ session, orgId }: { session: Session; orgId: string }) {
   const caps = useCapabilities();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const legacyHome = roleHomePath(session.user.accountType);
   const pathname = usePathname() ?? "";
   const role = session.memberships.find((m) => m.organization.id === orgId)?.role ?? null;
   return (
@@ -333,17 +332,15 @@ function ProfileMenu({ session, orgId }: { session: Session; orgId: string }) {
           </p>
         </div>
         <DropdownMenuSeparator />
-        {legacyHome !== "/login" && (
-          <DropdownMenuItem
-            icon={<LayoutDashboard />}
-            onSelect={() => router.push(legacyHome)}
-          >
-            {t("shell.openDashboard")}
-          </DropdownMenuItem>
-        )}
         {caps.has("profile.manage_own") && (
           <DropdownMenuItem icon={<IdCard />} onSelect={() => router.push(`/w/${orgId}/profile`)}>
             {t("shell.agentProfile")}
+          </DropdownMenuItem>
+        )}
+        {/* UX-AUD-010: viewing hours were reachable only from inside Calendar and the agent profile. */}
+        {caps.has("availability.manage_own") && (
+          <DropdownMenuItem icon={<CalendarClock />} onSelect={() => router.push(`/w/${orgId}/availability`)}>
+            {t("shell.viewingHours")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem icon={<UserRound />} onSelect={() => router.push("/account")}>

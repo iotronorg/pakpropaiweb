@@ -31,6 +31,7 @@ import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, type AppLocale } from "@/lib/format";
 import { licenceLabelKey, useMarketConfig } from "@/lib/market/api";
+import { useJustDone } from "@/lib/motion";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,9 @@ function NoProfile() {
 
 function ProfileScreen({ orgId }: { orgId: string }) {
   const q = useAgentMe();
+  // The save lives here: the form is rebuilt when the data reloads after it, and the check must outlast that.
+  const save = useSaveAgentMe();
+  const justDone = useJustDone(save.isSuccess);
   if (q.isPending) return <SkeletonRows rows={12} />;
   if (q.error) {
     if (toApiError(q.error).kind === "not_found") return <NoProfile />;
@@ -94,7 +98,7 @@ function ProfileScreen({ orgId }: { orgId: string }) {
       <PhotoCard profile={profile} />
       {/* Keyed by the saved form fields: a save (or a refetch with other values) starts a clean form, while
           a status or photo change leaves unsaved edits alone. */}
-      <ProfileForm key={JSON.stringify(toDraft(profile))} profile={profile} />
+      <ProfileForm key={JSON.stringify(toDraft(profile))} profile={profile} save={save} justDone={justDone} />
     </>
   );
 }
@@ -287,11 +291,10 @@ const FORM_FIELDS: readonly string[] = [
   "name", "designation", "company_name", "email", "whatsapp_number", "bio", "primary_city", "cities", "areas", "specializations", "license_number", "languages", "years_experience",
 ];
 
-function ProfileForm({ profile }: { profile: AgentMe }) {
+function ProfileForm({ profile, save, justDone }: { profile: AgentMe; save: ReturnType<typeof useSaveAgentMe>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("agentProfile");
   const toast = useToast();
-  const save = useSaveAgentMe();
   const { data: session } = useSession();
   // The licence is checked against the market of the organization the agent belongs to.
   const marketCode = session?.memberships.find((m) => m.organization.id === profile.organization)?.organization.market ?? null;
@@ -477,7 +480,7 @@ function ProfileForm({ profile }: { profile: AgentMe }) {
             >
               {t("discard")}
             </Button>
-            <Button type="submit" loading={save.isPending} disabled={!dirty}>
+            <Button type="submit" loading={save.isPending} disabled={!dirty} justDone={justDone}>
               {t("save")}
             </Button>
           </div>

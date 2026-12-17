@@ -98,6 +98,27 @@ export function useSkippedSteps(orgId: string): [Set<SetupStep>, (step: SetupSte
   return [set, toggle];
 }
 
+/* ── Progress (setup guide and Home) ─────────────────────────────────────── */
+
+export type ShownStep = StepStatus | "skipped";
+
+/** A step the person skipped shows as skipped only while it's still to do. */
+export const shownStatus = (status: StepStatus, skipped: ReadonlySet<SetupStep>, step: SetupStep): ShownStep =>
+  status === "todo" && skipped.has(step) ? "skipped" : status;
+
+const HANDLED: readonly ShownStep[] = ["done", "notNeeded", "skipped"];
+
+/** How far setup is: handled steps, whether any source is still loading, and the first step left to do. */
+export function setupProgress(steps: Record<SetupStep, StepStatus>, skipped: ReadonlySet<SetupStep>) {
+  const shown = SETUP_STEPS.map((s) => shownStatus(steps[s], skipped, s));
+  return {
+    handled: shown.filter((s) => HANDLED.includes(s)).length,
+    total: SETUP_STEPS.length,
+    loading: SETUP_STEPS.some((s) => steps[s] === "loading"),
+    next: SETUP_STEPS.find((s, i) => shown[i] === "todo") ?? null,
+  };
+}
+
 /* ── Derived readiness ───────────────────────────────────────────────────── */
 
 const filled = (v: string | null | undefined) => !!v && v.trim() !== "";

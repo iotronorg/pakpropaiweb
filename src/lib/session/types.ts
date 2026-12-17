@@ -82,5 +82,8 @@ export type Session = {
   features: Record<string, boolean>;
 };
 
-/** `/w/[orgId]` value: organization UUID or personal mode. */
-export type WorkspaceOrgId = string | "me";
+/**
+ * `/w/[orgId]` value: an organization UUID. There is no personal mode: an agent always works in an
+ * organization, their own one-person organization when they have no agency (FBG-011, UX-AUD-004).
+ */
+export type WorkspaceOrgId = string;

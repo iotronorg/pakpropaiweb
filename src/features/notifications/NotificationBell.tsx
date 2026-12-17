@@ -14,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover
 import { formatDateTime, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
+import { PresentRows } from "@/components/ui/Presence";
 import { NotificationRow, useConsoleLinks, useWorkspaceLinks, type LinkFor } from "./NotificationsPage";
 import { useBell, useMarkRead } from "./api";
 
@@ -66,9 +67,10 @@ function BellView({ orgId, linkFor, allHref }: { orgId?: string; linkFor: LinkFo
           <p className="px-3 py-6 text-center text-sm text-muted">{t("empty.title")}</p>
         ) : (
           <ul className={cn("max-h-[60dvh] divide-y divide-default overflow-y-auto")} aria-label={t("recent")}>
-            {rows.map((n) => (
+            <PresentRows items={rows} getKey={(n) => String(n.id)}>
+              {(n, presence) => (
               <NotificationRow
-                key={n.id}
+                presence={presence}
                 n={n}
                 orgId={orgId}
                 link={linkFor(n)}
@@ -77,7 +79,8 @@ function BellView({ orgId, linkFor, allHref }: { orgId?: string; linkFor: LinkFo
                 time={formatRelative(n.created_at, { locale, timeZone })}
                 full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })}
               />
-            ))}
+            )}
+            </PresentRows>
           </ul>
         )}
         <div className="border-t border-default px-3 py-2 text-center">

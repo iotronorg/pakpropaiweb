@@ -508,7 +508,6 @@
     "comparedWith": "compared with {range}",
     "vsPrevious": "vs the {days} days before",
     "kpiHeading": "Figures for the period",
-    "personal": "Period figures are shown inside an organization. Open your organization's workspace to see them.",
     "badPeriod": "That period can't be shown. Choose another one.",
     "noAccess": {
       "title": "Performance isn't available to you",
@@ -1011,7 +1010,6 @@
     "goHome": "Go to my workspace",
     "kind": {
       "org": "Organization",
-      "personal": "Personal workspace",
       "moderation": "Moderation",
       "admin": "Platform admin",
       "client": "Client"
@@ -1060,11 +1058,11 @@
       "switchWorkspace": "Switch workspace",
       "accountMenu": "Account menu",
       "account": "Account",
-      "openDashboard": "Open current dashboard",
       "oldVersion": "Old version",
       "accountSettings": "Account settings",
       "agentProfile": "My agent profile",
-      "help": "Help for this page"
+      "help": "Help for this page",
+      "viewingHours": "Viewing hours"
     },
     "realtime": {
       "reconnecting": "Reconnecting",
@@ -1073,7 +1071,9 @@
       "offlineHint": "You're offline. New messages and changes will show when you're back online."
     },
     "consoleTitle": "No access to the platform console",
-    "consoleBody": "The console is for RealTron staff with a platform role. Your account doesn't have one."
+    "consoleBody": "The console is for RealTron staff with a platform role. Your account doesn't have one.",
+    "noOrgTitle": "You're not in an organization",
+    "noOrgBody": "Agents work inside an organization, and your account isn't linked to one right now. Ask your agency to invite you again, or contact RealTron support to get your own workspace back."
   },
   "home": {
     "title": "Home",
@@ -3979,6 +3979,11 @@
       "title": "Ready to go live?",
       "body": "Check readiness and move from the sandbox to your own WhatsApp number.",
       "open": "Go-live checklist"
+    },
+    "home": {
+      "title": "Finish setting up",
+      "next": "Next: {step}",
+      "continue": "Continue setup"
     }
   },
   "goLiveChecklist": {
@@ -9503,6 +9508,12 @@
         "manager-guide": "Clear “Needs attention” first: assign new leads and answer the chats nobody has picked up.",
         "agent-guide": "Fill in your agent profile and viewing hours, so routing sends you the right clients and they can book viewings with you.",
         "viewer-guide": "Your seat is read-only. Analytics and Reports show the organization's figures."
+      },
+      "actions": {
+        "setup": "Open the setup guide",
+        "profile": "Fill in my profile",
+        "hours": "Set viewing hours",
+        "analytics": "Open analytics"
       }
     }
   }

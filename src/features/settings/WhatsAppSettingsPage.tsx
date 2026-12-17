@@ -28,6 +28,7 @@ import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDateTime, formatNumber, formatPhone } from "@/lib/format";
 import type { AppLocale } from "@/lib/format";
+import { useJustDone } from "@/lib/motion";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,12 @@ function useFmt() {
 function WhatsAppScreen({ orgId }: { orgId: string }) {
   const t = useTranslations("waSettings");
   const config = useWaConfig(orgId);
+  // The two forms' saves live here: each form is rebuilt when the config reloads after a save, and the
+  // check must outlast that. One mutation each, so only the form that saved shows it.
+  const connectionSave = useSaveWaConfig(orgId);
+  const connectionDone = useJustDone(connectionSave.isSuccess);
+  const profileSave = useSaveWaConfig(orgId);
+  const profileDone = useJustDone(profileSave.isSuccess);
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <header>
@@ -110,8 +117,8 @@ function WhatsAppScreen({ orgId }: { orgId: string }) {
           <Overview orgId={orgId} config={config.data} />
           <IntegrationSwitch orgId={orgId} config={config.data} />
           {/* Keyed by the saved data's time so a save (or refetch) starts a clean form. */}
-          <ConnectionForm key={`c${config.dataUpdatedAt}`} orgId={orgId} saved={config.data} />
-          <ProfileForm key={`p${config.dataUpdatedAt}`} orgId={orgId} saved={config.data} />
+          <ConnectionForm key={`c${config.dataUpdatedAt}`} saved={config.data} save={connectionSave} justDone={connectionDone} />
+          <ProfileForm key={`p${config.dataUpdatedAt}`} saved={config.data} save={profileSave} justDone={profileDone} />
           <GoLive orgId={orgId} config={config.data} />
           <SetupGuide />
         </>
@@ -300,11 +307,12 @@ function IntegrationSwitch({ orgId, config }: { orgId: string; config: WaConfig 
 
 /* ── Connection details ──────────────────────────────────────────────────── */
 
-function ConnectionForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
+type FormSave = { save: ReturnType<typeof useSaveWaConfig>; justDone: boolean };
+
+function ConnectionForm({ saved, save, justDone }: { saved: WaConfig } & FormSave) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.connection");
   const toast = useToast();
-  const save = useSaveWaConfig(orgId);
   const initial = useMemo(() => toConnectionDraft(saved), [saved]);
   const [draft, setDraft] = useState<ConnectionDraft>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -430,7 +438,7 @@ function ConnectionForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
             >
               {t("discard")}
             </Button>
-            <Button type="submit" loading={save.isPending} disabled={!dirty || blocked}>
+            <Button type="submit" loading={save.isPending} disabled={!dirty || blocked} justDone={justDone}>
               {t("save")}
             </Button>
           </div>
@@ -442,12 +450,11 @@ function ConnectionForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
 
 /* ── Business profile ────────────────────────────────────────────────────── */
 
-function ProfileForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
+function ProfileForm({ saved, save, justDone }: { saved: WaConfig } & FormSave) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("waSettings.profile");
   const fmt = useFmt();
   const toast = useToast();
-  const save = useSaveWaConfig(orgId);
   const sync = useSyncProfile();
   const initial = useMemo(() => toProfileDraft(saved), [saved]);
   const [draft, setDraft] = useState<ProfileDraft>(initial);
@@ -537,7 +544,7 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: WaConfig }) {
             >
               {t("discard")}
             </Button>
-            <Button type="submit" loading={save.isPending} disabled={!dirty || tooLong}>
+            <Button type="submit" loading={save.isPending} disabled={!dirty || tooLong} justDone={justDone}>
               {t("save")}
             </Button>
           </div>

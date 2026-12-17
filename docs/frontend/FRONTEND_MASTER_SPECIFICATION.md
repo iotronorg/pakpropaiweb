@@ -114,7 +114,7 @@ Full matrix: [ROLE_AND_PERMISSION_MATRIX](ROLE_AND_PERMISSION_MATRIX.md).
 | Agent (R‑AGT) | membership `agent` (+ `Agent` profile) | Web (mobile‑capable) | WS‑ORG (own leads, own listings, calendar) |
 | Freelance agent (R‑FRL) | membership `freelance_agent`, `FreelanceProfileView` | Web | WS‑ORG (as agent, per org) |
 | Viewer / analyst (R‑VWR) | membership `viewer` | Web | WS‑ORG (read‑only dashboards and reports) |
-| Independent agent without an organization (R‑SOLO) | `User.role=agent`, no active membership | Web | WS‑ORG in **personal mode** `/w/me` (decision FBG‑011) |
+| Independent agent (no agency) | `User.role=agent`, owner of their own one‑person organization (`org_type=individual`) | Web | WS‑ORG `/w/{orgId}` of that organization. There is **no solo mode**: an agent is always bound to an organization (owner 2026‑12‑17; backend creates it on approval and when an agent leaves their last agency, FBG‑011 + UX‑AUD‑004) |
 | Market moderator (R‑MOD) | `MarketModerator` row | Web | WS‑MOD (listing queue for their markets) |
 | Super admin (R‑SA) | `role=admin`, `platform_role=super_admin` | Web | WS‑ADM (all), WS‑MOD (global) |
 | Operations admin (R‑OPS) | `platform_role=ops_admin` | Web | WS‑ADM (users, orgs, listings, verification, fraud, system), WS‑MOD (global) |
@@ -128,7 +128,7 @@ Full matrix: [ROLE_AND_PERMISSION_MATRIX](ROLE_AND_PERMISSION_MATRIX.md).
 
 | Candidate role | Decision | Evidence |
 |---|---|---|
-| Broker as a distinct role | Not distinct. A brokerage is an organization; an independent broker is R‑FRL or R‑SOLO | No broker role in `User.Role` or `OrganizationMembership.Role`. Broker network / commission ledger (`apps/marketplace`) is **frozen** (`feature_syndication`, MVP_SCOPE §4.2) |
+| Broker as a distinct role | Not distinct. A brokerage is an organization; an independent broker is R‑FRL or an independent agent in their own organization | No broker role in `User.Role` or `OrganizationMembership.Role`. Broker network / commission ledger (`apps/marketplace`) is **frozen** (`feature_syndication`, MVP_SCOPE §4.2) |
 | Property manager / leasing agent | Deferred (P3) | PRD lists it as a P3 module; no lease, tenant or maintenance models exist |
 | Investor workspace | Not a workspace. Investors are consumers on WhatsApp; investment numbers appear inside listing detail for professionals and on a public calculator page (P2) | `POST /investment/calculate/` is public; commentary is flag‑gated and off |
 | Developer (project) organization | Same WS‑ORG; project/unit inventory is P2 and has no backend | `Organization.OrgType` includes developer types; no project/unit models |
@@ -184,7 +184,7 @@ Sidebar groups (rendered only if the user holds at least one capability in the g
  ORGANIZATION Team · Routing · AI assistant · Settings · Billing
 ```
 
-- **Org switcher** (top of sidebar): lists active memberships from the session bootstrap (FBG‑001); switching navigates to `/w/{newOrgId}` (never mutates state silently). Personal mode `/w/me` appears for R‑SOLO.
+- **Org switcher** (top of sidebar): lists active memberships from the session bootstrap (FBG‑001); switching navigates to `/w/{newOrgId}` (never mutates state silently). (No personal mode: an agent always belongs to an organization, UX‑AUD‑004.)
 - **Breadcrumbs** on detail pages only (`Leads / Ahmed Khan`); list pages use the page title.
 - **Contextual navigation**: detail pages use tabs (lead, listing); settings use a secondary left rail.
 - **Mobile**: bottom bar with Home, Inbox, Leads, Calendar, More (§9).
@@ -424,7 +424,7 @@ Target **WCAG 2.2 AA** for all authenticated workspaces and link pages. Validati
 
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| OD‑FE‑1 | Independent agents without an organization: personal mode (`/w/me`) or auto‑created one‑person organization | Auto‑create a personal organization at agent registration (backend), so all membership‑based APIs work unchanged (FBG‑011) | R‑SOLO workspace |
+| OD‑FE‑1 | Independent agents without an organization: personal mode (`/w/me`) or auto‑created one‑person organization | Auto‑create a personal organization (backend, FBG‑011) on approval and when an agent leaves their last agency (UX‑AUD‑004). **Decided 2026‑12‑17: no personal mode**; `/w/me` and the legacy agent dashboard removed | Independent agent workspace |
 | OD‑FE‑2 | Consumer web chat: the PRD MVP lists "web and WhatsApp" chat; this specification keeps consumers WhatsApp‑first | Do not build a consumer web chat for MVP. The `conversations` SSE API stays available for a later embeddable widget (P3) | None |
 | OD‑FE‑3 | Private seller web listing management (photos, edits from a browser) | P2 link page for one listing, after MVP | None |
 | OD‑FE‑4 | Public SEO listing search pages | P2, behind market launch | None |

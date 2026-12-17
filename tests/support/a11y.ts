@@ -17,14 +17,23 @@ export async function axeFindings(page: Page): Promise<AxeFinding[]> {
   // A client-side navigation rewrites <head> after the new page shows: give the title a moment (a page that
   // never gets one still fails, on axe's document-title rule).
   await page.waitForFunction(() => document.title.trim() !== "", null, { timeout: 5_000 }).catch(() => undefined);
-  // Dialogs fade in: measure colours after animations end, not mid-way (finite animations only).
+  // Dialogs fade in: measure colours after animations end, not mid-way (finite, time-based animations only).
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => undefined))),
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((x) => x.timeline instanceof DocumentTimeline && x.effect?.getTiming().iterations !== Infinity)
+        .map((x) => x.finished.catch(() => undefined)),
+    ),
   );
   if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(AXE);
   return page.evaluate(async (tags) => {
     const w = window as unknown as { axe: { run: (ctx: Document, o: object) => Promise<{ violations: Array<{ id: string; impact: string | null; help: string; nodes: Array<{ target: unknown[]; any: Array<{ message: string }> }> }> }> } };
-    const r = await w.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
+    // A scroll-driven animation (the public pages' `.landing-reveal`) ends only when scrolled past: a section
+    // at the viewport's edge is mid-fade. Measure it as it looks revealed, then let it follow the scroll again.
+    const scrolling = document.getAnimations().filter((x) => !(x.timeline instanceof DocumentTimeline));
+    scrolling.forEach((x) => x.cancel());
+    const r = await w.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] }).finally(() => scrolling.forEach((x) => x.play()));
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 6).map((n) => `${n.target.map(String).join(" ")} — ${n.any[0]?.message ?? ""}`) }));
   }, TAGS);
 }

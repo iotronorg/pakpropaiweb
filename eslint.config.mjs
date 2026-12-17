@@ -12,7 +12,7 @@ const MIGRATED = [
   "src/features/**/*.{ts,tsx}",
   "src/components/layout/workspace/**/*.{ts,tsx}",
   "src/components/SessionExpiredDialog.tsx",
-  "src/components/ui/{Avatar,Button,Choice,Combobox,DataTable,Dialog,DropdownMenu,EmptyState,ErrorState,Field,Input,LoadingSpinner,MarketInputs,Pagination,Popover,Select,Sheet,Skeleton,StatTile,StatusBadge,Stepper,Surface,Tabs,Toast,Tooltip}.tsx",
+  "src/components/ui/{Avatar,Button,Choice,Combobox,DataTable,Dialog,DropdownMenu,EmptyState,ErrorState,Field,Input,LoadingSpinner,MarketInputs,DoneIcon,Pagination,Popover,Presence,Select,Sheet,Skeleton,StatTile,StatusBadge,Stepper,Surface,Tabs,Toast,Tooltip}.tsx",
   "src/app/w/**/*.{ts,tsx}",
   "src/app/account/**/*.{ts,tsx}",
   "src/app/{403,login,register,forgot-password,terms,privacy-policy,docs}/**/*.{ts,tsx}",

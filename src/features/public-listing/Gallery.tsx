@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 export function Gallery({ images, title }: { images: readonly PublicImage[]; title: string }) {
   const t = useTranslations("publicListing");
   const [index, setIndex] = useState(0);
+  // The first photo shows at once (it is the page's largest paint); a chosen one fades in (UX-AUD-009).
+  const [chosen, setChosen] = useState(false);
   if (images.length === 0) {
     return (
       <div className="flex aspect-[16/9] w-full items-center justify-center gap-2 rounded-card border border-default bg-subtle text-sm text-muted">
@@ -19,17 +21,22 @@ export function Gallery({ images, title }: { images: readonly PublicImage[]; tit
     );
   }
   const current = images[Math.min(index, images.length - 1)]!;
-  const go = (i: number) => setIndex((i + images.length) % images.length);
+  const show = (i: number) => {
+    setChosen(true);
+    setIndex(i);
+  };
+  const go = (i: number) => show((i + images.length) % images.length);
   return (
     <section aria-label={t("photos", { count: images.length })} className="space-y-2">
       <div className="relative overflow-hidden rounded-card border border-default bg-subtle">
         {/* eslint-disable-next-line @next/next/no-img-element -- photos come from the API's media host */}
         <img
+          key={current.url}
           src={current.url}
           alt={current.alt_text || t("photoAlt", { title, n: index + 1, count: images.length })}
           width={current.width ?? undefined}
           height={current.height ?? undefined}
-          className="aspect-[16/9] w-full object-cover"
+          className={cn("aspect-[16/9] w-full object-cover", chosen && "landing-photo")}
           fetchPriority={index === 0 ? "high" : undefined}
         />
         {images.length > 1 && (
@@ -62,7 +69,7 @@ export function Gallery({ images, title }: { images: readonly PublicImage[]; tit
             <li key={img.url} className="shrink-0">
               <button
                 type="button"
-                onClick={() => setIndex(i)}
+                onClick={() => show(i)}
                 aria-label={t("showPhoto", { n: i + 1 })}
                 aria-current={i === index ? "true" : undefined}
                 className={cn(

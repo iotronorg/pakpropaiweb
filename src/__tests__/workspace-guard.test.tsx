@@ -92,7 +92,7 @@ describe("OrgWorkspaceGuard", () => {
       </OrgWorkspaceGuard>,
     );
     expect(await screen.findByRole("heading", { name: "This link isn't valid" })).toBeInTheDocument();
-    expect(isValidWorkspaceOrgId("me")).toBe(true);
+    expect(isValidWorkspaceOrgId("me")).toBe(false); // no personal mode (UX-AUD-004)
     expect(isValidWorkspaceOrgId(TEST_ORG_ID)).toBe(true);
     expect(isValidWorkspaceOrgId("../admin")).toBe(false);
   });

@@ -2,11 +2,13 @@
  * Button — FRONTEND_DESIGN_SYSTEM §6.
  * Variants: primary, secondary (outline), ghost, danger, link · sizes sm 32 / md 36 / lg 44.
  * Loading replaces the leading icon with a spinner and keeps the width; the
- * button is disabled and announces busy state.
+ * button is disabled and announces busy state. `done` (e.g. a save mutation's `isSuccess`) shows a
+ * check in the icon's place for a moment each time it turns true (UX-AUD-009); the toast or
+ * status text stays what announces the result.
  */
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DoneIcon } from "./DoneIcon";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "link";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -40,12 +42,16 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** Shows a check for a moment when it turns true (a save that worked). */
+  done?: boolean;
+  /** Shows the check while true: `useJustDone(save.isSuccess)` from a parent, for a form rebuilt after its save. */
+  justDone?: boolean;
   /** Leading icon (16–20 px lucide icon). */
   icon?: ReactNode;
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", loading = false, icon, className, children, disabled, type = "button", ...rest },
+  { variant = "primary", size = "md", loading = false, done = false, justDone, icon, className, children, disabled, type = "button", ...rest },
   ref,
 ) {
   return (
@@ -57,7 +63,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <Loader2 aria-hidden className="size-4 animate-spin" /> : icon}
+      <DoneIcon loading={loading} done={done} justDone={justDone} icon={icon} />
       {children}
     </button>
   );

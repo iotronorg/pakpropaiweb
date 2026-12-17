@@ -3,10 +3,10 @@
 /**
  * WS-ORG guard (FRONTEND_ARCHITECTURE §4.2, ROLE_AND_PERMISSION_MATRIX §7).
  *
- * 1. Validates the route org (`/w/[orgId]`: UUID or "me").
+ * 1. Validates the route org (`/w/[orgId]`: a UUID).
  * 2. Loads the session; signed out → /login?next=…
- * 3. Requires a membership in that org (or personal mode for independent
- *    agents); otherwise renders AccessDenied — it never retries with another org.
+ * 3. Requires a membership in that org; otherwise renders AccessDenied — it
+ *    never retries with another org.
  * 4. Sets the active organization for the API client (X-Organization-ID)
  *    before any child query fires, and clears it on unmount/switch.
  * 5. Provides capabilities, toasts, tooltips and live updates (RealtimeProvider) to the workspace.
@@ -28,7 +28,7 @@ import { AccessDenied } from "./AccessDenied";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isValidWorkspaceOrgId(orgId: string): boolean {
-  return orgId === "me" || UUID_RE.test(orgId);
+  return UUID_RE.test(orgId);
 }
 
 // useLayoutEffect warns during SSR; this component renders on the client only
@@ -51,7 +51,7 @@ export function OrgWorkspaceGuard({ orgId, children }: { orgId: string; children
   // starts fetching — so every child request carries the right org header.
   useIsoLayoutEffect(() => {
     if (!allowed) return;
-    setActiveOrganization(orgId === "me" ? null : orgId);
+    setActiveOrganization(orgId);
     return () => setActiveOrganization(null);
   }, [allowed, orgId]);
 

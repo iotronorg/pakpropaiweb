@@ -17,7 +17,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { hasAnyWidget, hasAttention, homeLayout } from "./layout";
 import { Insights, ListingsToFix, PlanUsageCard, TeamPerformance } from "./widgets-v2";
 import { AiHealth, KpiStrip, MyTasksToday, NeedsAttention, PipelineSnapshot, TodaysViewings, WhatsAppBanner } from "./widgets";
-import { WelcomeCard } from "@/features/help/WelcomeCard";
+import { useWelcomeDismissed, WelcomeCard } from "@/features/help/WelcomeCard";
+import { SetupProgressCard } from "@/features/onboarding/SetupProgressCard";
 
 export function HomeDashboard({ orgId }: { orgId: string }) {
   const t = useTranslations("home");
@@ -25,9 +26,10 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
   const locale = useLocale() as AppLocale;
   const caps = useCapabilities();
   const { data: session } = useSession();
+  const welcomeDismissed = useWelcomeDismissed(session?.user.id ?? "", orgId);
   if (!session) return null; // the guard renders children only with a session
 
-  const layout = homeLayout(caps, { hasAgentProfile: session.hasAgentProfile, personal: orgId === "me" });
+  const layout = homeLayout(caps, { hasAgentProfile: session.hasAgentProfile });
   const column = orgColumnForRoute(session, orgId);
   const org = session.memberships.find((m) => m.organization.id === orgId)?.organization;
   const timeZone = session.timeZone ?? undefined;
@@ -42,7 +44,7 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 md:px-6">
       <header>
-        <h1 className="text-2xl font-semibold text-default">{org?.name || tw(`kind.${orgId === "me" ? "personal" : "org"}`)}</h1>
+        <h1 className="text-2xl font-semibold text-default">{org?.name || tw("kind.org")}</h1>
         <p className="mt-1 text-sm text-muted">
           {t("today", { date: formatDate(new Date(), { locale, timeZone }) })}
           {column && <> · {tw(`orgRole.${column}`)}</>}
@@ -50,6 +52,8 @@ export function HomeDashboard({ orgId }: { orgId: string }) {
       </header>
 
       <WelcomeCard userId={session.user.id} orgId={orgId} role={session.memberships.find((m) => m.organization.id === orgId)?.role ?? null} />
+      {/* UX-J-001: after the welcome (which links to the guide itself), setup progress until it's finished. */}
+      {welcomeDismissed && caps.has("org.settings") && <SetupProgressCard orgId={orgId} />}
       {layout.whatsAppBanner && <WhatsAppBanner {...ctx} settingsHref={whatsAppSettings} />}
       {layout.kpis && <KpiStrip {...ctx} scope={layout.kpis} firstReply={layout.performance !== null} />}
 

@@ -31,7 +31,7 @@ function docCell(text: string): Cell {
   if (/flag/.test(t)) return "F";
   if (/if agent profile/.test(t)) return "AP";
   if (/own markets/.test(t)) return "M";
-  if (t.startsWith("✔?")) return "N"; // unconfirmed (R-SOLO tasks, FBG-011) — not granted
+  if (t.startsWith("✔?")) return "N"; // unconfirmed — not granted
   if (t.startsWith("✔") || t.startsWith("own")) return "Y";
   return "N";
 }
@@ -53,7 +53,7 @@ function parseTable(heading: string, columns: number): Map<string, Cell[]> {
 
 describe("capability matrix matches ROLE_AND_PERMISSION_MATRIX §4", () => {
   it.each([
-    ["### 4.1 Organization workspace capabilities", ORG_MATRIX, 8],
+    ["### 4.1 Organization workspace capabilities", ORG_MATRIX, 7],
     ["### 4.2 Moderation capabilities", MOD_MATRIX, 4],
     ["### 4.3 Platform capabilities", PLATFORM_MATRIX, 6],
   ] as const)("%s", (heading, matrix, columns) => {
@@ -135,10 +135,8 @@ describe("capabilitiesFor", () => {
     expect(capabilitiesFor(session({ role: "agent", account: "agent", features: { feature_listing_assistant: false } }), { orgId: ORG }).has("listings.ai_assist")).toBe(false);
   });
 
-  it("personal mode /w/me applies only to independent agents", () => {
-    const solo = capabilitiesFor(session({ account: "agent" }), { orgId: "me" });
-    expect(solo.has("leads.view_assigned")).toBe(true);
-    expect(solo.has("tasks.view_own")).toBe(false);
+  it("no personal mode (UX-AUD-004): an agent without an organization gets no organization capability", () => {
+    expect(capabilitiesFor(session({ account: "agent" }), { orgId: "me" }).size).toBe(0);
     expect(capabilitiesFor(session({ account: "agent", role: "agent" }), { orgId: "me" }).size).toBe(0);
   });
 
@@ -235,7 +233,7 @@ describe("composeSession", () => {
 describe("workspaces and post-login destination", () => {
   it("routes each kind of user", () => {
     expect(homePathFor(session({ role: "owner" }))).toBe(`/w/${ORG}`);
-    expect(homePathFor(session({ account: "agent" }))).toBe("/w/me");
+    expect(homePathFor(session({ account: "agent" }))).toBe("/403"); // no solo mode (UX-AUD-004)
     expect(homePathFor(session({ account: "admin", platformRole: "ops_admin" }))).toBe("/admin");
     expect(homePathFor(session({ account: "client", markets: ["PK"] }))).toBe("/moderation");
     expect(homePathFor(session({ account: "client" }))).toBe("/client");

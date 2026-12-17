@@ -157,6 +157,26 @@ input, textarea, select { color: var(--foreground); }
     .landing-reveal { animation: landing-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
   }
 }
+/* Public pages, livelier (UX-AUD-009, owner 2026-12-17, option C): the hero's example plays once in order
+   (`--step`), its score bars fill, cards lift a little under the pointer. Same rules: visible by default,
+   nothing moves for reduced motion or in print. The workspace stays quiet (tokens.css). */
+@keyframes landing-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes landing-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-step { animation: landing-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.5s + var(--step, 0) * 0.4s); }
+  .landing-bar { transform-origin: left center; animation: landing-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.5s + var(--step, 0) * 0.4s); }
+  [dir="rtl"] .landing-bar { transform-origin: right center; }
+  .landing-lift { transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
+  .landing-lift:hover { transform: translateY(-2px); box-shadow: var(--ds-shadow-e2); }
+  .landing-photo { animation: ds-fade-in 200ms ease-out; }
+}
 @media print {
-  .landing-enter, .landing-reveal { animation: none; }
+  .landing-enter, .landing-reveal, .landing-step, .landing-bar, .landing-photo { animation: none; }
+  .landing-lift:hover { transform: none; }
 }

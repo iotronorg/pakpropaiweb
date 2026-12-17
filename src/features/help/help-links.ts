@@ -7,7 +7,7 @@ import type { OrgRole } from "@/lib/session/types";
 
 export type GuideSlug = "organization-admin-guide" | "manager-guide" | "agent-guide" | "viewer-guide";
 
-/** `null` role: the personal workspace (`/w/me`), an independent agent. */
+/** `null` role (no membership read yet): the agent guide. */
 export function guideFor(role: OrgRole | null): GuideSlug {
   switch (role) {
     case "owner":

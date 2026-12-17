@@ -20,7 +20,7 @@
 | Hairline borders and whitespace to separate | Heavy shadows, glassmorphism, coloured card backgrounds |
 | Status shown with a dot + label | Colour alone to convey status |
 | Photography of real listings as the visual richness | Decorative illustrations in the workspace |
-| Motion only to explain change (panel opens, item moves) | Animated counters, parallax, confetti |
+| Motion only to explain change (panel opens, item moves, row added or removed, number changed, save worked) | Animated counters, parallax, confetti, page transitions in the workspace |
 | AI marked with a small violet chip and outline | Sparkles everywhere, chat bubbles on every screen |
 
 **Brand name in UI:** RealTron (owner decision 2026‑11‑23). White‑label orgs can override logo and primary colour through `organizations/me/theme/`; the theme override changes **only** `--brand-*` tokens and must pass contrast checks (§2.6).
@@ -220,7 +220,9 @@ Built as an internal library (`src/components/ui/`) on **Radix UI primitives + T
 | Empty states | Say what this is and the next step ("No viewings this week. Set your availability so clients can book." → Set availability) |
 | Notifications | Bell shows unread count (99+); toast for realtime events relevant to the current user only; no sound by default (setting P2) |
 | Transitions | 150 ms ease‑out for hover/press; 200 ms for drawers/dialogs (slide + fade); pipeline card moves animate position (200 ms). `prefers-reduced-motion: reduce` → no transforms, opacity only |
-| Animation library | `framer-motion` (existing) limited to drawers, dialogs, list reordering; no page transitions |
+| Change motion (UX‑AUD‑009, owner 2026‑12‑17, option A) | Content arriving after a skeleton fades in (`animate-ds-content-in`, 200 ms, 4 px rise). Rows added or removed (at most 3 at once, never a new page or filter, never from or to the empty state) fade in with a brief highlight (`animate-ds-row-in`) or fade out where they were (`animate-ds-row-out`, 200 ms, hidden from assistive technology): `useListPresence` / `PresentRows` (`src/lib/motion.ts`, `components/ui/Presence.tsx`), built into `DataTable`. A number that changes after loading is highlighted for a moment (`animate-ds-flash`, 1.2 s; `useChangeCount`), never counted up. `Button done` shows a check in the icon's place for 1.6 s after a save that worked; the toast or status text still announces it. A form rebuilt when its data reloads after the save (keyed by `dataUpdatedAt` or the saved values) creates the save mutation in the parent that stays and passes `useJustDone(save.isSuccess)` to the rebuilt form's `Button justDone`, so the check outlasts the rebuild |
+| Public pages (option C) | Landing and public listing pages may be livelier, CSS only (`globals.css`): sections reveal on scroll, the hero example plays once in order, cards that lead somewhere lift 2 px under the pointer, a chosen photo fades in. Content is in the HTML and visible without motion; nothing moves for reduced motion or in print; the first photo never fades (it is the largest paint) |
+| Animation library | `framer-motion` (existing) limited to drawers, dialogs, list reordering; no page transitions. Change motion and public motion are CSS, no new dependency |
 
 ## 9. Responsive and multi‑device rules
 

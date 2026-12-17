@@ -129,7 +129,8 @@ describe("sign in", () => {
     expect(await screen.findByText(/wrong or has expired/)).toBeInTheDocument();
     type(/6-digit code/, "222222");
     click("Sign in");
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/agent"));
+    // This fixture agent has no organization: the page that explains it (no solo mode, UX-AUD-004).
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/403"));
   });
 });
 const type2 = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });

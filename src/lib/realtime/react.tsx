@@ -2,8 +2,7 @@
 
 /**
  * Realtime in the organization workspace (FE-FOUND-017). Mounted by OrgWorkspaceGuard for the route
- * organization — any organization the person is an active member of (FBG-092); personal mode (`/w/me`)
- * has no organization room. A refused room closes with 4003 and the manager stops quietly. Turn off
+ * organization — any organization the person is an active member of (FBG-092). A refused room closes with 4003 and the manager stops quietly. Turn off
  * everywhere with NEXT_PUBLIC_REALTIME=off (deployments where `/ws/` is not routed yet; Jest).
  */
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,7 +27,7 @@ export function RealtimeProvider({ orgId, enabled = true, children }: { orgId: s
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (orgId === "me" || !enabled || !realtimeEnabled()) return;
+    if (!enabled || !realtimeEnabled()) return;
     // Each retry first makes sure the cookie is fresh, or waits for a new sign-in (KI-FE-096).
     const m = new RealtimeManager({ url: orgRoomUrl(orgId), beforeRetry: ensureSignedIn });
     const queue = pending.current;
@@ -66,7 +65,7 @@ export function RealtimeProvider({ orgId, enabled = true, children }: { orgId: s
 
 const noop = () => () => {};
 
-/** `idle` outside the workspace, in personal mode or when realtime is off. */
+/** `idle` outside the workspace or when realtime is off. */
 export function useRealtimeStatus(): RealtimeStatus {
   const m = useContext(Ctx);
   return useSyncExternalStore(

@@ -24,6 +24,7 @@ User = get_user_model()
 PASSWORD = 'Role-E2E-pass-91!'
 ORG_ID = uuid.UUID('e2e00000-0000-4000-8000-000000000001')
 OTHER_ORG_ID = uuid.UUID('e2e00000-0000-4000-8000-000000000002')
+PERSONAL_ORG_ID = uuid.UUID('e2e00000-0000-4000-8000-000000000003')
 
 
 def phone(n):
@@ -47,6 +48,7 @@ def agent_profile(u, org, employment_type):
     a, _ = Agent.objects.get_or_create(user=u, defaults={
         'name': u.name, 'phone': u.phone, 'organization': org, 'employment_type': employment_type,
         'is_active': True, 'is_verified': True, 'primary_city': 'Lahore', 'cities': ['Lahore'],
+        'registration_status': 'approved',  # signed-in agents are approved ones (applicants can't sign in)
     })
     return a
 
@@ -72,8 +74,13 @@ with transaction.atomic():
     freelance = agent_profile(freelance_user, org, 'freelance')
     member(user(9, 'Viewer Vania'), org, M.Role.VIEWER)
 
-    solo_user = user(10, 'Solo Saad', 'agent')
-    agent_profile(solo_user, None, 'freelance')
+    # UX-AUD-004: there is no solo mode. An approved freelancer with no agency owns a one-person organization
+    # (FBG-011, apps/organizations/personal.py); fixed id here so the suite knows where they land.
+    independent = user(10, 'Independent Saad', 'agent')
+    agent_profile(independent, None, 'freelance')
+    personal, _ = Organization.objects.get_or_create(
+        id=PERSONAL_ORG_ID, defaults={'name': 'Independent Saad', 'org_type': 'individual', 'country': 'PK'})
+    member(independent, personal, M.Role.OWNER)
     consumer = user(11, 'Consumer Zara')
     seller = user(12, 'Seller Bilal')
     walk_in = user(20, 'Walkin Waleed')  # not a role: the person behind the unassigned lead

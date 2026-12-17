@@ -22,6 +22,7 @@ import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
+import { useJustDone } from "@/lib/motion";
 import { useCapabilities } from "@/lib/permissions/react";
 import {
   CONFIGURED,
@@ -56,17 +57,19 @@ export function PaymentsPage({ orgId }: { orgId: string }) {
 function PaymentsScreen({ orgId }: { orgId: string }) {
   const q = usePaymentSettings(orgId);
   const [round, setRound] = useState(0);
+  // The save lives here: the form is rebuilt when the data reloads after it, and the check must outlast that.
+  const save = useSavePaymentSettings(orgId);
+  const justDone = useJustDone(save.isSuccess);
   if (q.isPending) return <SkeletonRows rows={6} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
   // After a save, and on any new answer, the form starts again from what is stored (typed secrets are cleared).
-  return <PaymentsForm key={`${round}:${JSON.stringify(q.data)}`} orgId={orgId} stored={q.data} onSaved={() => setRound((r) => r + 1)} />;
+  return <PaymentsForm key={`${round}:${JSON.stringify(q.data)}`} stored={q.data} save={save} justDone={justDone} onSaved={() => setRound((r) => r + 1)} />;
 }
 
-function PaymentsForm({ orgId, stored, onSaved }: { orgId: string; stored: OrgPaymentSettings; onSaved: () => void }) {
+function PaymentsForm({ stored, save, justDone, onSaved }: { stored: OrgPaymentSettings; save: ReturnType<typeof useSavePaymentSettings>; justDone: boolean; onSaved: () => void }) {
   const t = useTranslations("orgTools.payments");
   const toast = useToast();
   const errorMessage = useErrorMessage();
-  const save = useSavePaymentSettings(orgId);
   const [initial] = useState(() => paymentForm(stored));
   const [form, setForm] = useState<PaymentForm>(initial);
   const [tried, setTried] = useState(false);
@@ -170,7 +173,7 @@ function PaymentsForm({ orgId, stored, onSaved }: { orgId: string; stored: OrgPa
         </div>
       </Card>
       <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending} disabled={!dirty}>
+        <Button type="submit" loading={save.isPending} disabled={!dirty} justDone={justDone}>
           {t("save")}
         </Button>
       </div>

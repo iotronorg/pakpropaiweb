@@ -8,7 +8,6 @@ import type { Session } from "./types";
 
 export type Workspace =
   | { kind: "org"; orgId: string; name: string; path: string }
-  | { kind: "personal"; path: "/w/me" }
   | { kind: "moderation"; path: "/moderation" }
   | { kind: "admin"; path: "/admin" }
   | { kind: "client"; path: "/client" };
@@ -21,9 +20,6 @@ export function workspacesFor(session: Session): Workspace[] {
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
   for (const m of memberships) {
     out.push({ kind: "org", orgId: m.organization.id, name: m.organization.name, path: `/w/${m.organization.id}` });
-  }
-  if (session.user.accountType === "agent" && session.memberships.length === 0) {
-    out.push({ kind: "personal", path: "/w/me" });
   }
   const scope = moderationScope(session);
   if (scope === "*" || scope.length > 0) out.push({ kind: "moderation", path: "/moderation" });
@@ -67,20 +63,19 @@ export function homePathFor(session: Session, next?: string | null): string {
   return workspaces[0]?.path ?? "/403";
 }
 
-/** Workspaces that have screens today. `/w/me` doesn't exist yet; `/moderation` since FE-MOD-001, `/client` since FE-PUB-004. */
-const BUILT: ReadonlyArray<Workspace["kind"]> = ["org", "admin", "moderation", "client"];
-
 /**
- * Post-login destination during the migration (FE-AUTH-001, owner decision
- * session 6): a safe `next`; else the admin console or the primary
- * organization's /w workspace; else the legacy dashboard for the account type
- * (solo agents, clients, moderators — their workspaces aren't built yet).
+ * Post-login destination (FE-AUTH-001): a safe `next`; else the admin console or the primary
+ * organization's /w workspace. With no workspace: an agent gets the access page that explains it
+ * (UX-AUD-004: agents always belong to an organization, so this is an account to fix, not a mode);
+ * other account types keep their legacy home.
  */
 export function loginDestination(session: Session | null, legacyHome: string, next?: string | null): string {
   const safe = safeNext(next);
   if (safe) return safe;
-  const built = session ? workspacesFor(session).filter((w) => BUILT.includes(w.kind)) : [];
-  return (built.find((w) => w.kind === "admin") ?? built[0])?.path ?? legacyHome;
+  const workspaces = session ? workspacesFor(session) : [];
+  const home = (workspaces.find((w) => w.kind === "admin") ?? workspaces[0])?.path;
+  if (home) return home;
+  return session?.user.accountType === "agent" ? "/403" : legacyHome;
 }
 
 /** The first organization workspace, for legacy → /w redirects. */

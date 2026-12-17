@@ -215,8 +215,8 @@ function MyReports({ mineKey, orgId }: { mineKey: readonly unknown[]; orgId: str
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
   const timeZone = session?.timeZone ?? undefined;
-  // Only the reports made in this organization (FBG-142); personal mode has none.
-  const mine = useMyReports(mineKey, orgId === "me" ? "none" : orgId);
+  // Only the reports made in this organization (FBG-142).
+  const mine = useMyReports(mineKey, orgId);
   const typeName = useReportTypeName();
   const columns = useMemo<ColumnDef<ReportHistoryItem>[]>(
     () => [

@@ -67,3 +67,27 @@ Status values: Not Started · In Progress · Completed · Blocked · Requires Ap
 ### 2026‑12‑14 — Social preview image (session 87)
 - **Files:** `src/app/opengraph-image.tsx`, `src/lib/social-image.ts`, `src/app/docs/{page,[slug]/page}.tsx`, `src/proxy.ts`.
 - **What:** see LANDING_PAGE_REDESIGN "Follow‑up".
+
+## Programme 2 — product‑wide UI/UX and user journeys (owner brief 2026‑12‑17)
+
+Tracked in [UI_UX_IMPLEMENTATION_ROADMAP](UI_UX_IMPLEMENTATION_ROADMAP.md); findings in [UI_UX_AUDIT](UI_UX_AUDIT.md); flows in [IMPROVED_USER_JOURNEYS](IMPROVED_USER_JOURNEYS.md); standards index [DESIGN_SYSTEM](DESIGN_SYSTEM.md).
+
+### 2026‑12‑17 — Session 1: journey audit, first‑run fixes — Completed
+- **What:** walk of 9 roles × 65 pages at 1440/390 px on an isolated stack; Home "Finish setting up" card (UX‑J‑001); welcome card links to the screens it names (UX‑J‑002); "Open current dashboard" removed (UX‑AUD‑003); "Viewing hours" in the account menu (UX‑AUD‑010).
+- **Waiting for the owner:** UX‑AUD‑004 (solo agents still on the legacy dashboard), UX‑AUD‑009 (motion direction).
+- **Next:** UX‑J7 lead hand‑over audit.
+
+### Programme 2, session 1 continued (2026-12-17): UX‑AUD‑004, no agent without an organization
+- **Owner rule:** an agent is always bound to an organization; no solo mode. Approved: backend fix, remove personal mode and legacy agent pages, real seed case.
+- **Backend (KI‑167):** an approved agent removed from their only agency (or whose organization an admin clears) gets their personal organization (FBG‑011). 4 new tests.
+- **Frontend:** `/w/me` personal mode and the solo permission column removed (matrix v1.6); 13 legacy `/agent` pages replaced by one redirect route (`legacy-agent.ts`: same screen in `/w/{org}`, or `/403`); orphaned legacy chat and copilot modules and their tests deleted; an agent with no organization sees "You're not in an organization" with what to do. `tests/agent-handover.spec.ts` removed (legacy page; same flow covered by `inbox-reply.test.tsx`).
+- **Seed:** R‑SOLO → R‑IND, an approved freelancer who owns a one‑person organization; seeded agents are approved.
+- **Verified:** tsc, lint, Jest 1340/1340, production build, Playwright 1528 passed (1 skipped), role suite 375/375 on a roles‑only seed (the 51 seed‑name failures from before are gone), backend 3682 passed. Browser: the owner removes a freelancer on Team → the freelancer signs in to their own workspace; old `/agent/leads` links open `/w/{org}/leads`.
+- **New finding:** UX‑AUD‑011 (Low), setup for a one‑person organization still talks about inviting a team and lead routing.
+
+### Programme 2, session 2 (2026‑12‑17): UX‑AUD‑009 motion — Completed
+- **Owner decision:** option A in the workspace (change motion only), option C on public pages. Rules in FRONTEND_DESIGN_SYSTEM §8 and DESIGN_SYSTEM.
+- **What:** content fades in after loading; a few rows added or removed fade in or out; changed numbers are highlighted; a save shows a check on its button (also on forms rebuilt after the save, via `useJustDone`). Public: hero example plays once, cards lift, listing sections reveal on scroll (not the key facts), a chosen photo fades in. CSS plus `src/lib/motion.ts`; nothing moves for reduced motion.
+- **Verified:** Jest 1359/1359, build, Playwright 1528 (1 skipped), role suite 375/375; browser check of every reachable save button, task and notification rows, the hero. Details in the roadmap's session log.
+- **Next:** UX‑J7 lead hand‑over audit.
+

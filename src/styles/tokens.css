@@ -176,6 +176,13 @@
 @keyframes ds-slide-in-end { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes ds-slide-in-start { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes ds-slide-in-bottom { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* UX-AUD-009 (owner 2026-12-17, option A): motion that explains a change, never decoration.
+   Content arriving after loading, a row added or removed, a save that worked, a number that changed. */
+@keyframes ds-content-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes ds-row-in { from { opacity: 0; background-color: var(--ds-brand-subtle); } 40% { opacity: 1; } to { opacity: 1; background-color: transparent; } }
+@keyframes ds-row-out { from { opacity: 1; max-height: 12rem; } to { opacity: 0; max-height: 0; padding-block: 0; } }
+@keyframes ds-check-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes ds-flash { from { background-color: var(--ds-brand-subtle); } to { background-color: transparent; } }
 
 @theme inline {
   --animate-ds-fade-in: ds-fade-in 200ms ease-out;
@@ -183,6 +190,11 @@
   --animate-ds-slide-in-end: ds-slide-in-end 200ms ease-out;
   --animate-ds-slide-in-start: ds-slide-in-start 200ms ease-out;
   --animate-ds-slide-in-bottom: ds-slide-in-bottom 200ms ease-out;
+  --animate-ds-content-in: ds-content-in 200ms ease-out both;
+  --animate-ds-row-in: ds-row-in 900ms ease-out;
+  --animate-ds-row-out: ds-row-out 200ms ease-in forwards;
+  --animate-ds-check-in: ds-check-in 200ms ease-out;
+  --animate-ds-flash: ds-flash 1200ms ease-out;
 }
 
 /* Urdu UI uses Noto Naskh Arabic (Nastaliq is too tall for dense UI — §3). */

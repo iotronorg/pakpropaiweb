@@ -28,6 +28,7 @@ import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { licenceLabelKey, marketName, useMarketConfig } from "@/lib/market/api";
 import { useCapabilities } from "@/lib/permissions/react";
+import { useJustDone } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   CITY_MAX,
@@ -69,6 +70,9 @@ export function OrgProfilePage({ orgId }: { orgId: string }) {
 function ProfileScreen({ orgId }: { orgId: string }) {
   const t = useTranslations("orgProfile");
   const q = useOrgProfile(orgId);
+  // The save lives here: the form is rebuilt when the profile reloads after it, and the check must outlast that.
+  const save = useSaveOrgProfile(orgId);
+  const justDone = useJustDone(save.isSuccess);
   if (q.isPending) return <SkeletonRows rows={12} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
   if ("blocked" in q.data) {
@@ -79,20 +83,19 @@ function ProfileScreen({ orgId }: { orgId: string }) {
     <>
       <LogoCard orgId={orgId} profile={profile} />
       {/* Keyed by the saved data so a save (or refetch) starts a clean form. */}
-      <ProfileForm key={profile.updated_at ?? q.dataUpdatedAt} orgId={orgId} saved={profile} />
+      <ProfileForm key={profile.updated_at ?? q.dataUpdatedAt} saved={profile} save={save} justDone={justDone} />
     </>
   );
 }
 
 /* ── Form ────────────────────────────────────────────────────────────────── */
 
-function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
+function ProfileForm({ saved, save, justDone }: { saved: OrgProfile; save: ReturnType<typeof useSaveOrgProfile>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("orgProfile");
   const root = useTranslations();
   const locale = useLocale();
   const toast = useToast();
-  const save = useSaveOrgProfile(orgId);
   const market = useMarketConfig(saved.country);
   const licenceRule = market.licence?.fields.find((f) => f.kind === "org") ?? null;
   // Only the fields this market uses are compared and sent (the licence only where the market has a rule).
@@ -260,7 +263,7 @@ function ProfileForm({ orgId, saved }: { orgId: string; saved: OrgProfile }) {
             >
               {t("discard")}
             </Button>
-            <Button type="submit" loading={save.isPending} disabled={!dirty}>
+            <Button type="submit" loading={save.isPending} disabled={!dirty} justDone={justDone}>
               {t("save")}
             </Button>
           </div>

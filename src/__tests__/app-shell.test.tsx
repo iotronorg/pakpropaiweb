@@ -152,6 +152,28 @@ describe("AppShell profile menu (FE-ORG-007)", () => {
     await screen.findByRole("menuitem", { name: "Sign out" });
     expect(screen.queryByRole("menuitem", { name: "My agent profile" })).not.toBeInTheDocument();
   });
+
+  it("opens viewing hours for an account with an agent profile, and not without (UX-AUD-010)", async () => {
+    const agentSession = asRole("owner");
+    agentSession.hasAgentProfile = true;
+    const { unmount } = renderShell(agentSession);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Viewing hours" }));
+    expect(push).toHaveBeenCalledWith(`/w/${TEST_ORG_ID}/availability`);
+    unmount();
+
+    renderShell(asRole("owner"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" });
+    await screen.findByRole("menuitem", { name: "Sign out" });
+    expect(screen.queryByRole("menuitem", { name: "Viewing hours" })).not.toBeInTheDocument();
+  });
+
+  it("has no legacy dashboard entry: the workspace switcher reaches every workspace (UX-AUD-003)", async () => {
+    renderShell(asRole("owner"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Account menu" }), { key: "Enter" });
+    await screen.findByRole("menuitem", { name: "Sign out" });
+    expect(screen.queryByRole("menuitem", { name: /dashboard/i })).not.toBeInTheDocument();
+  });
 });
 
 describe("AppShell mobile bar", () => {
@@ -165,13 +187,6 @@ describe("AppShell mobile bar", () => {
     expect(within(sheet).queryByText("Inbox")).not.toBeInTheDocument();
   });
 
-  it("personal mode (solo agent) shows its own items", () => {
-    renderShell(makeSession({ account: "agent" }), "me");
-    const nav = within(sidebar());
-    expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/w/me");
-    expect(nav.queryByText("Team")).not.toBeInTheDocument();
-    expect(nav.queryByText("Settings")).not.toBeInTheDocument();
-  });
 });
 
 describe("AppShell accessibility", () => {

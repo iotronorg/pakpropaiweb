@@ -24,6 +24,7 @@ import { LOCALE_LABELS, locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
+import { useJustDone } from "@/lib/motion";
 import { useSession } from "@/lib/session/use-session";
 import {
   formatCnic,
@@ -46,6 +47,9 @@ export function ProfilePage() {
   const t = useTranslations("accountProfile");
   const q = useMyProfile();
   const { data: session } = useSession();
+  // The save lives here: the form is rebuilt when the profile reloads after it, and the check must outlast that.
+  const save = useSaveProfile();
+  const justDone = useJustDone(save.isSuccess);
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <header>
@@ -61,7 +65,7 @@ export function ProfilePage() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />
       ) : (
         <>
-          <ProfileForm key={q.dataUpdatedAt} profile={q.data} />
+          <ProfileForm key={q.dataUpdatedAt} profile={q.data} save={save} justDone={justDone} />
           {session?.hasAgentProfile && <LicenceCard />}
         </>
       )}
@@ -69,11 +73,10 @@ export function ProfilePage() {
   );
 }
 
-function ProfileForm({ profile }: { profile: MyProfile }) {
+function ProfileForm({ profile, save, justDone }: { profile: MyProfile; save: ReturnType<typeof useSaveProfile>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("accountProfile");
   const toast = useToast();
-  const save = useSaveProfile();
   const withIdentity = isPakistani(profile.phone);
   const saved = useMemo(() => toDraft(profile), [profile]);
   const [draft, setDraft] = useState<ProfileDraft>(saved);
@@ -209,7 +212,7 @@ function ProfileForm({ profile }: { profile: MyProfile }) {
 
       <div aria-live="polite">{formError && <Alert tone="danger" title={t("saveFailed")}>{formError}</Alert>}</div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={save.isPending} disabled={!dirty}>
+        <Button type="submit" loading={save.isPending} disabled={!dirty} justDone={justDone}>
           {t("save")}
         </Button>
         {dirty && (

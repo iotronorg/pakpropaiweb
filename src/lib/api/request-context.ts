@@ -3,7 +3,7 @@
  * ROLE_AND_PERMISSION_MATRIX §7).
  *
  * - Active organization: set by the WS-ORG layout from the `/w/[orgId]` route
- *   (the route is the tenant). `null` in personal mode, WS-ADM, WS-MOD, WS-ACC,
+ *   (the route is the tenant). `null` in WS-ADM, WS-MOD, WS-ACC,
  *   and on every legacy screen — in which case no header is sent and the
  *   backend uses the user's primary membership, exactly as before.
  * - Request id: one per request, so a failure can be quoted to support and

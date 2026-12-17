@@ -15,9 +15,8 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
-import { SETUP_STEPS, STEP_HREF, useSetupState, useSkippedSteps, type SetupStep, type StepStatus } from "./readiness";
+import { SETUP_STEPS, STEP_HREF, setupProgress, shownStatus, useSetupState, useSkippedSteps, type SetupStep, type ShownStep as Shown } from "./readiness";
 
-type Shown = StepStatus | "skipped";
 const TONE: Record<Shown, Tone> = { done: "success", notNeeded: "neutral", skipped: "neutral", todo: "warning", unknown: "neutral", loading: "neutral" };
 
 export function SetupGuidePage({ orgId }: { orgId: string }) {
@@ -37,9 +36,8 @@ function SetupGuide({ orgId }: { orgId: string }) {
   const t = useTranslations("setupGuide");
   const state = useSetupState(orgId);
   const [skipped, setSkipped] = useSkippedSteps(orgId);
-  const shown = (s: SetupStep): Shown => (state.steps[s] === "todo" && skipped.has(s) ? "skipped" : state.steps[s]);
-  const handled = SETUP_STEPS.filter((s) => ["done", "notNeeded", "skipped"].includes(shown(s))).length;
-  const loading = SETUP_STEPS.some((s) => state.steps[s] === "loading");
+  const shown = (s: SetupStep): Shown => shownStatus(state.steps[s], skipped, s);
+  const { handled, loading } = setupProgress(state.steps, skipped);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">

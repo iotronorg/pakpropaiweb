@@ -1,8 +1,10 @@
 /**
  * Landing hero (UX-LND-002). The picture beside it is drawn with the design-system tokens and labelled
  * "Example": a WhatsApp exchange and the lead card it creates. No invented metrics (owner 2026-12-14).
+ * The exchange plays once in order (UX-AUD-009); it is all in the HTML and still without motion.
  */
 import { ArrowRight, CalendarCheck, CheckCheck, UserRound } from "lucide-react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { buttonClasses } from "@/components/ui/Button";
@@ -17,6 +19,8 @@ const PARTS = [
 ] as const;
 const SCORE = PARTS.reduce((sum, [, n]) => sum + n, 0);
 const AGENT = "Sara";
+/** UX-AUD-009 (option C): the example plays once, in order: `.landing-step` / `.landing-bar` in globals.css. */
+const step = (n: number) => ({ "--step": n }) as CSSProperties;
 
 export async function Hero() {
   const t = await getTranslations("landing.hero");
@@ -61,22 +65,22 @@ async function HeroExample() {
             <span className="rounded-badge bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted">{t("label")}</span>
           </div>
           <ol className="space-y-2" aria-label={t("chat")}>
-            <li className="flex justify-end">
+            <li style={step(0)} className="landing-step flex justify-end">
               <p className={`${bubble} bg-success-subtle text-default`}>{t("client")}</p>
             </li>
-            <li className="flex justify-start">
+            <li style={step(1)} className="landing-step flex justify-start">
               <p className={`${bubble} border border-default bg-surface text-default`}>{t("assistant")}</p>
             </li>
-            <li className="flex justify-start">
+            <li style={step(2)} className="landing-step flex justify-start">
               <p className={`${bubble} border border-default bg-surface text-default`}>{t("slot")}</p>
             </li>
-            <li className="flex justify-end">
+            <li style={step(3)} className="landing-step flex justify-end">
               <p className={`${bubble} flex items-center gap-1 bg-success-subtle font-semibold text-default`}>
                 {t("clientYes")}
                 <CheckCheck aria-hidden className="size-3.5 text-info-fg" />
               </p>
             </li>
-            <li className="flex justify-start">
+            <li style={step(4)} className="landing-step flex justify-start">
               <p className={`${bubble} flex items-center gap-2 border border-success-border bg-surface text-success-fg`}>
                 <CalendarCheck aria-hidden className="size-4 shrink-0" />
                 {t("booked", { name: AGENT })}
@@ -85,7 +89,7 @@ async function HeroExample() {
           </ol>
         </div>
 
-        <div className="rounded-dialog border border-default bg-surface p-4 shadow-e2 sm:ms-10">
+        <div style={step(5)} className="landing-step rounded-dialog border border-default bg-surface p-4 shadow-e2 sm:ms-10">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs font-semibold text-muted">{t("workspace")}</p>
             <span className="rounded-badge bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted">{t("label")}</span>
@@ -95,11 +99,11 @@ async function HeroExample() {
             <p className="rounded-badge bg-brand-subtle px-2 py-0.5 text-sm font-semibold text-brand-fg tabular-nums">{t("score", { score: SCORE })}</p>
           </div>
           <dl className="mt-3 space-y-1.5">
-            {PARTS.map(([key, n, max]) => (
+            {PARTS.map(([key, n, max], i) => (
               <div key={key} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-2 text-xs">
                 <dt className="text-muted">{t(`parts.${key}`)}</dt>
                 <dd className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                  <span className="block h-full rounded-full bg-brand-solid" style={{ width: `${(n / max) * 100}%` }} />
+                  <span className="landing-bar block h-full rounded-full bg-brand-solid" style={{ width: `${(n / max) * 100}%`, ...step(6 + i * 0.4) }} />
                 </dd>
                 <dd className="text-end tabular-nums text-default">
                   {n}/{max}

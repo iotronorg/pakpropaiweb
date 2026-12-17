@@ -8,6 +8,8 @@ import { getManual } from "@/features/docs/manuals";
 import { allTargets, guideFor, helpHref } from "@/features/help/help-links";
 import { WelcomeCard } from "@/features/help/WelcomeCard";
 import { renderWithProviders } from "@/test/render";
+import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
+import type { OrgRole } from "@/lib/session/types";
 
 const ORG = "11111111-2222-4333-8444-555555555555";
 
@@ -39,7 +41,7 @@ describe("help links", () => {
     expect(helpHref(`/w/${ORG}/settings/branding`, "org_admin")).toBe("/docs/organization-admin-guide#settings");
     expect(helpHref(`/w/${ORG}`, "viewer")).toBe("/docs/viewer-guide#what-you-see");
     expect(helpHref(`/w/${ORG}/ai`, "viewer")).toBe("/docs/viewer-guide#what-you-see");
-    expect(helpHref("/w/me/calendar", null)).toBe("/docs/agent-guide#viewings-calendar");
+    expect(helpHref(`/w/${ORG}/calendar`, null)).toBe("/docs/agent-guide#viewings-calendar");
     expect(helpHref(`/w/${ORG}/notifications`, "agent")).toBe("/docs/agent-guide#home");
   });
 });
@@ -63,7 +65,39 @@ describe("WelcomeCard", () => {
 
   it("is per person and workspace", () => {
     window.localStorage.setItem(`realtron.welcome.dismissed.u1.${ORG}`, "1");
-    renderWithProviders(<WelcomeCard userId="u1" orgId="me" role={null} />);
+    renderWithProviders(<WelcomeCard userId="u1" orgId="22222222-3333-4444-8555-666666666666" role={null} />);
     expect(screen.getByRole("link", { name: "Read the guide for your role" })).toHaveAttribute("href", "/docs/agent-guide");
+  });
+});
+
+describe("WelcomeCard next steps (UX-J-002)", () => {
+  beforeEach(() => window.localStorage.clear());
+  const as = (role: OrgRole) => ({ session: makeSession({ account: "developer", role }), orgId: TEST_ORG_ID });
+
+  it("owner: opens the setup guide in the app; the guide stays a link", async () => {
+    renderWithProviders(<WelcomeCard userId="u1" orgId={TEST_ORG_ID} role="owner" />, as("owner"));
+    expect(await screen.findByRole("link", { name: "Open the setup guide" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/onboarding`);
+    expect(screen.getByRole("link", { name: "Read the guide for your role" })).toHaveAttribute("href", "/docs/organization-admin-guide");
+  });
+
+  it("agent: profile and viewing hours, the screens the message names", async () => {
+    renderWithProviders(<WelcomeCard userId="u1" orgId={TEST_ORG_ID} role="agent" />, as("agent"));
+    expect(await screen.findByRole("link", { name: "Fill in my profile" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/profile`);
+    expect(screen.getByRole("link", { name: "Set viewing hours" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/availability`);
+  });
+
+  it("viewer: analytics; manager: no extra link (Needs attention is on the same page)", async () => {
+    const { unmount } = renderWithProviders(<WelcomeCard userId="u1" orgId={TEST_ORG_ID} role="viewer" />, as("viewer"));
+    expect(await screen.findByRole("link", { name: "Open analytics" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/analytics`);
+    unmount();
+    renderWithProviders(<WelcomeCard userId="u2" orgId={TEST_ORG_ID} role="team_manager" />, as("team_manager"));
+    await screen.findByRole("heading", { name: "Welcome to RealTron AI" });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("no link to a screen the person can't open", async () => {
+    renderWithProviders(<WelcomeCard userId="u1" orgId={TEST_ORG_ID} role="owner" />);
+    await screen.findByRole("heading", { name: "Welcome to RealTron AI" });
+    expect(screen.queryByRole("link", { name: "Open the setup guide" })).toBeNull();
   });
 });

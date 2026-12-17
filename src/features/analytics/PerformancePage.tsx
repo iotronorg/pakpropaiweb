@@ -82,11 +82,10 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
   const formatRange = useFormatRange();
   const rawAgent = search.get("agent");
   const agent = team && rawAgent && /^\d+$/.test(rawAgent) ? Number(rawAgent) : null;
-  const personal = orgId === "me";
 
   const interval = readInterval(search.get("interval"), state.range);
-  const perf = usePerformance(orgId, state.range, agent, !personal, interval);
-  const prev = usePerformance(orgId, state.previous, agent, !personal && state.compare);
+  const perf = usePerformance(orgId, state.range, agent, true, interval);
+  const prev = usePerformance(orgId, state.previous, agent, state.compare);
   const comparison = t("vsPrevious", { days: rangeDays(state.range) });
   const drilled = agent != null ? perf.data?.agents.find((a) => a.agent_id === agent) : undefined;
 
@@ -121,9 +120,7 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
         </div>
       )}
 
-      {personal ? (
-        <Alert tone="info" title={t("personal")} />
-      ) : perf.isPending ? (
+      {perf.isPending ? (
         <TilesSkeleton />
       ) : perf.isError ? (
         <PerfError error={perf.error} onRetry={() => void perf.refetch()} />
@@ -133,13 +130,13 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
         <Kpis now={perf.data.totals} before={state.compare ? prev.data?.totals : undefined} comparison={comparison} comparing={state.compare && prev.isPending} />
       )}
 
-      {team && agent == null && !personal && (
+      {team && agent == null && (
         <AgentTable rows={perf.data?.agents} loading={perf.isPending} failed={perf.isError} onOpen={(id) => setParams({ agent: String(id) }, { scroll: true })} />
       )}
 
-      {!personal && !(agent != null && perf.data && !drilled) && <PeriodTrend perf={perf} interval={interval} />}
+      {!(agent != null && perf.data && !drilled) && <PeriodTrend perf={perf} interval={interval} />}
       {agent == null && !team && <SelfAllTime orgId={orgId} />}
-      {team && agent == null && !personal && <Leaderboard orgId={orgId} range={state.range} />}
+      {team && agent == null && <Leaderboard orgId={orgId} range={state.range} />}
     </div>
   );
 }
@@ -368,8 +365,7 @@ function SelfAllTime({ orgId }: { orgId: string }) {
 function Leaderboard({ orgId, range }: { orgId: string; range: DayRange }) {
   const t = useTranslations("analytics.leaderboard");
   const f = useFigures();
-  const q = useLeaderboard(orgId, range, orgId !== "me");
-  if (orgId === "me") return null;
+  const q = useLeaderboard(orgId, range, true);
   return (
     <Card>
       <CardHeader title={t("title")} description={t("description")} level={2} />

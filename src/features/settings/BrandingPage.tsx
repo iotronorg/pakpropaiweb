@@ -24,6 +24,7 @@ import { useErrorMessage } from "@/lib/api/use-error-message";
 import { MIN_BRAND_CONTRAST, WHITE, brandTokens, contrastRatio, nearestPassingShade, normalizeHex } from "@/lib/color";
 import { formatDateTime, formatNumber, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
+import { useJustDone } from "@/lib/motion";
 import { useSession } from "@/lib/session/use-session";
 import { REALTRON_BRAND, useOrgTheme, useSaveOrgTheme, type OrgTheme } from "./org-api";
 import { ColorField, SettingsHeader, SettingsLayout, ltr, useUnsavedWarning } from "./parts";
@@ -45,9 +46,12 @@ export function BrandingPage({ orgId }: { orgId: string }) {
 
 function BrandingScreen({ orgId }: { orgId: string }) {
   const q = useOrgTheme(orgId);
+  // The save lives here: the form is rebuilt when the theme reloads after it, and the check must outlast that.
+  const save = useSaveOrgTheme(orgId);
+  const justDone = useJustDone(save.isSuccess);
   if (q.isPending) return <SkeletonRows rows={8} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} variant="page" />;
-  return <BrandingForm key={q.data.updated_at ?? "default"} orgId={orgId} saved={q.data} />;
+  return <BrandingForm key={q.data.updated_at ?? "default"} saved={q.data} save={save} justDone={justDone} />;
 }
 
 /** The colour the workspace shows today: a saved theme that passes, else RealTron's. */
@@ -64,13 +68,12 @@ function previewVars(hex: string): CSSProperties {
   return { "--ds-brand-solid": b.solid, "--ds-brand-solid-hover": b.hover, "--ds-brand-subtle": b.subtle, "--ds-brand-fg": b.fg } as CSSProperties;
 }
 
-function BrandingForm({ orgId, saved }: { orgId: string; saved: OrgTheme }) {
+function BrandingForm({ saved, save, justDone }: { saved: OrgTheme; save: ReturnType<typeof useSaveOrgTheme>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("orgBranding");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const toast = useToast();
-  const save = useSaveOrgTheme(orgId);
   const current = effectiveBrand(saved);
   // A rejected (too light) saved colour is shown so it can be fixed; with nothing saved, RealTron's.
   const initial = current.rejected ? (normalizeHex(saved.primary_color) ?? REALTRON_BRAND) : current.color;
@@ -170,7 +173,7 @@ function BrandingForm({ orgId, saved }: { orgId: string; saved: OrgTheme }) {
                   {t("discard")}
                 </Button>
               )}
-              <Button type="submit" loading={save.isPending} disabled={!hex || !passes || !dirty}>
+              <Button type="submit" loading={save.isPending} disabled={!hex || !passes || !dirty} justDone={justDone}>
                 {t("save")}
               </Button>
             </div>

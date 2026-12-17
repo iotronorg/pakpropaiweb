@@ -4,7 +4,6 @@
  *   1. platform staff  → PLATFORM_MATRIX by platform_role
  *   2. moderators      → MOD_MATRIX (market moderators: own markets only)
  *   3. organization    → ORG_MATRIX by membership role in the route's org
- *                        (or "solo" in personal mode /w/me)
  *   4. feature flags   → remove flag-gated capabilities whose flag is off
  *                        (the route org's flags, else the platform's)
  *
@@ -30,13 +29,13 @@ import {
 } from "./matrix";
 
 export type CapabilityContext = {
-  /** Route org: UUID in /w/[orgId], "me" for personal mode, null outside WS-ORG. */
+  /** Route org: UUID in /w/[orgId], null outside WS-ORG. */
   orgId?: WorkspaceOrgId | null;
 };
 
 /** Effective flags: the route organization's (org override, else platform), else the platform's. */
 function flagsFor(session: Session, orgId: WorkspaceOrgId | null | undefined): Record<string, boolean> {
-  const membership = orgId && orgId !== "me" ? session.memberships.find((m) => m.organization.id === orgId) : undefined;
+  const membership = orgId ? session.memberships.find((m) => m.organization.id === orgId) : undefined;
   return { ...session.features, ...membership?.features };
 }
 
@@ -80,10 +79,6 @@ function addFromMatrix(
 /** Resolve which org column applies for the route, or null when the user has no access. */
 export function orgColumnForRoute(session: Session, orgId: WorkspaceOrgId | null | undefined): OrgColumn | null {
   if (orgId == null) return null;
-  if (orgId === "me") {
-    // Personal mode: independent agents with no active membership (R-SOLO, OD-FE-1).
-    return session.user.accountType === "agent" && session.memberships.length === 0 ? "solo" : null;
-  }
   const membership = session.memberships.find((m) => m.organization.id === orgId);
   if (!membership || membership.organization.isSuspended) return null;
   return orgColumnFor(membership.role);

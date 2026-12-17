@@ -19,7 +19,6 @@ import { workspacesFor, type Workspace } from "@/lib/session/workspaces";
 
 const kindIcon: Record<Workspace["kind"], typeof Building2> = {
   org: Building2,
-  personal: User,
   moderation: ShieldCheck,
   admin: Users,
   client: User,
@@ -29,7 +28,7 @@ const kindIcon: Record<Workspace["kind"], typeof Building2> = {
  * `link`: a backend link (FE-PUB-001) that none of the person's workspaces can open.
  * `console`: the platform console for someone who isn't platform staff (FE-ADMIN-001).
  */
-export type DeniedReason = "no_access" | "invalid" | "suspended" | "link" | "console";
+export type DeniedReason = "no_access" | "invalid" | "suspended" | "link" | "console" | "no_org";
 
 const MESSAGES = {
   invalid: ["invalidOrgTitle", "invalidOrgBody"],
@@ -37,6 +36,7 @@ const MESSAGES = {
   link: ["linkTitle", "linkBody"],
   console: ["consoleTitle", "consoleBody"],
   no_access: ["noAccessTitle", "noAccessBody"],
+  no_org: ["noOrgTitle", "noOrgBody"],
 } as const satisfies Record<DeniedReason, readonly [string, string]>;
 
 export function AccessDenied({ session, reason = "no_access" }: { session: Session | null; reason?: DeniedReason }) {
@@ -47,7 +47,9 @@ export function AccessDenied({ session, reason = "no_access" }: { session: Sessi
   // A role-less admin is sent to the console and refused there: don't offer it again.
   const workspaces = session ? workspacesFor(session).filter((w) => reason !== "console" || w.kind !== "admin") : [];
 
-  const [titleKey, bodyKey] = MESSAGES[reason];
+  // UX-AUD-004: an agent always works in an organization; with none, say so rather than "no access".
+  const shown = reason === "no_access" && workspaces.length === 0 && session?.user.accountType === "agent" ? "no_org" : reason;
+  const [titleKey, bodyKey] = MESSAGES[shown];
   const title = t(titleKey);
   const body = t(bodyKey);
 

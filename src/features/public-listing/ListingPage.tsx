@@ -9,6 +9,9 @@
  * own number once Meta confirmed it, else the platform's; no button when `contact` is null (FBG-098).
  * Market details are labelled from `attribute_labels` (English) unless we have a translation (FBG-099).
  *
+ * Motion (UX-AUD-009, option C): sections below the photos fade up as they scroll in, similar listings lift
+ * under the pointer, a chosen photo fades in. CSS only; none for reduced motion.
+ *
  * Not here: a map (no map library in the app; the public point is approximate anyway) and reporting the listing.
  */
 import { BadgeCheck, MapPin, MessageCircle } from "lucide-react";
@@ -134,6 +137,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
           <div className="min-w-0 space-y-6">
             <Gallery images={l.images} title={l.title} />
 
+            {/* No reveal: the key facts sit across the fold on a desktop and must never load half faded. */}
             <section aria-labelledby="facts" className="space-y-3">
               <h2 id="facts" className="text-lg font-semibold text-default">
                 {t("publicListing.keyFacts")}
@@ -151,7 +155,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
             </section>
 
             {market.length > 0 && (
-              <section aria-labelledby="market" className="space-y-3">
+              <section aria-labelledby="market" className="landing-reveal space-y-3">
                 <h2 id="market" className="text-lg font-semibold text-default">
                   {t("publicListing.marketDetails")}
                 </h2>
@@ -171,7 +175,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
             )}
 
             {l.description && (
-              <section aria-labelledby="about" className="space-y-2">
+              <section aria-labelledby="about" className="landing-reveal space-y-2">
                 <h2 id="about" className="text-lg font-semibold text-default">
                   {t("publicListing.description")}
                 </h2>
@@ -182,7 +186,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
             )}
 
             {l.amenities.length > 0 && (
-              <section aria-labelledby="amenities" className="space-y-2">
+              <section aria-labelledby="amenities" className="landing-reveal space-y-2">
                 <h2 id="amenities" className="text-lg font-semibold text-default">
                   {t("publicListing.amenities")}
                 </h2>
@@ -199,7 +203,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
               </section>
             )}
 
-            <section aria-labelledby="where" className="space-y-2">
+            <section aria-labelledby="where" className="landing-reveal space-y-2">
               <h2 id="where" className="text-lg font-semibold text-default">
                 {t("publicListing.where")}
               </h2>
@@ -326,7 +330,7 @@ export async function SimilarListings({ listing }: { listing: PublicListing }) {
   const t = await getTranslations();
   const locale = (await getLocale()) as AppLocale;
   return (
-    <section aria-labelledby="similar" className="space-y-3">
+    <section aria-labelledby="similar" className="landing-reveal space-y-3">
       <h2 id="similar" className="text-lg font-semibold text-default">
         {t("publicListing.similar")}
       </h2>
@@ -345,7 +349,7 @@ function SimilarCard({ card: c, t, locale }: { card: PublicCard; t: T; locale: A
   return (
     <Link
       href={listingPath(c.slug)}
-      className="block h-full overflow-hidden rounded-card border border-default bg-surface hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="landing-lift block h-full overflow-hidden rounded-card border border-default bg-surface hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {c.image ? (
         /* eslint-disable-next-line @next/next/no-img-element -- photos come from the API's media host */

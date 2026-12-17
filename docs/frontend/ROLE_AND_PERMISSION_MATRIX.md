@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.5 · 2026-12-11 (§4.1 `profile.manage_own` and §5.1 "My agent profile", FE‑ORG‑007; v1.4: §4.1: `contacts.view` not in personal mode; v1.3: §6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
+| **Version** | 1.6 · 2026-12-17 (no solo agents: R‑SOLO and personal mode `/w/me` removed, owner decision; an approved agent always has an organization, their own one‑person organization when they have no agency, backend FBG‑011 + UX‑AUD‑004; v1.5: §4.1 `profile.manage_own` and §5.1 "My agent profile", FE‑ORG‑007; v1.4: §4.1: `contacts.view` not in personal mode; v1.3: §6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
 | **Backend sources** | `apps/users/models.py` (`User.Role`, `User.PlatformRole`), `apps/organizations/models.py` (`OrganizationMembership.Role`), `apps/core/permissions.py`, `apps/leads/{pipeline,follow_ups,offers,assignment}.py`, `apps/properties/lifecycle.py: can_manage`, `apps/moderation/{models,services}.py`, `apps/organizations/membership.py`, `apps/security/permission_matrix.py` |
 | **Related** | [FRONTEND_MASTER_SPECIFICATION §4](FRONTEND_MASTER_SPECIFICATION.md#4-roles-and-workspaces) · [FRONTEND_ARCHITECTURE §5](FRONTEND_ARCHITECTURE.md#5-permission-system) |
 
@@ -45,7 +45,6 @@ _ALL_ORG_ROLES   = STAFF + AGENTS + (viewer,)
 | R‑AGT | Agent | `agent` | WS‑ORG | Assigned leads; own listings; own calendar | Active org only |
 | R‑FRL | Freelance agent | `freelance_agent` | WS‑ORG | As agent, per org they collaborate with | Active org only |
 | R‑VWR | Viewer | `viewer` | WS‑ORG (read‑only) | Aggregated reports and dashboards | Active org only |
-| R‑SOLO | Independent agent (no org) | `role=agent`, no active membership | WS‑ORG personal mode `/w/me` | Leads assigned to them; own listings | Self (OD‑FE‑1 / FBG‑011) |
 | R‑MOD | Market moderator | `MarketModerator` row(s) | WS‑MOD | Listing moderation items in their markets | Market |
 | R‑SA | Super admin | `admin` + `super_admin` | WS‑ADM (all), WS‑MOD (global) | Everything (audited) | Platform |
 | R‑OPS | Operations admin | `admin` + `ops_admin` | WS‑ADM ops sections, WS‑MOD (global) | Users, orgs, listings, verification, fraud, system | Platform |
@@ -58,13 +57,13 @@ _ALL_ORG_ROLES   = STAFF + AGENTS + (viewer,)
 
 ## 3. Workspace access matrix
 
-| Workspace | R‑CON/PSL | R‑OWN | R‑OAD | R‑TMG | R‑SMG | R‑CRM | R‑AGT | R‑FRL | R‑VWR | R‑SOLO | R‑MOD | R‑SA | R‑OPS | R‑AIA | R‑CMP | R‑BIL | R‑SUP |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| WS‑PUB link pages | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| WS‑ACC account | ✔ (privacy, notifications) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| WS‑ORG `/w/[orgId]` | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | `/w/me` | ✘ | ✘* | ✘* | ✘ | ✘ | ✘ | ✘ |
-| WS‑MOD `/moderation` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ market | ✔ global | ✔ global | ✘ | ✔ global | ✘ | ✘ |
-| WS‑ADM `/admin` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Workspace | R‑CON/PSL | R‑OWN | R‑OAD | R‑TMG | R‑SMG | R‑CRM | R‑AGT | R‑FRL | R‑VWR | R‑MOD | R‑SA | R‑OPS | R‑AIA | R‑CMP | R‑BIL | R‑SUP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| WS‑PUB link pages | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| WS‑ACC account | ✔ (privacy, notifications) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| WS‑ORG `/w/[orgId]` | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✘ | ✘* | ✘* | ✘ | ✘ | ✘ | ✘ |
+| WS‑MOD `/moderation` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ market | ✔ global | ✔ global | ✘ | ✔ global | ✘ | ✘ |
+| WS‑ADM `/admin` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
 \* Only if the staff user also has an org membership of their own.
 
@@ -76,55 +75,55 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 
 ### 4.1 Organization workspace capabilities (per active org)
 
-| Capability | OWN | OAD | TMG | SMG | CRM | AGT/FRL | VWR | SOLO | Backend enforcement |
-|---|---|---|---|---|---|---|---|---|---|
-| `org.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | Any active membership (`IsOrgMember`) |
-| `dashboard.org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | ✔ ⚠ | — | ✔ ⚠ | — | `organizations/me/dashboard/` uses `get_admin_org` → owner/org_admin only. ⚠ FBG‑009 |
-| `dashboard.self` | — | — | — | — | — | ✔ | — | ✔ | `reports/my-stats/` (agent profile) |
-| `inbox.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | ⚠ `whatsapp/history/` scopes by `User.role` (agents: assigned leads; developers: org). FBG‑005 |
-| `inbox.view_assigned` | — | — | — | — | — | ✔ | — | ✔ | Same view, agent branch |
-| `inbox.take_control` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (assigned) | — | ✔ | `whatsapp/sessions/{id}/take-control/` (`_IsDashboard`: User.role ∈ agent/developer/admin) ⚠ |
-| `leads.view_all` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | ✔ ⚠ | — | — | — | ⚠ `LeadViewSet.get_queryset` uses `User.role`: `developer` → org, `agent` → assigned only. A team manager whose account type is `agent` sees only assigned leads. **FBG‑002 (blocking)** |
-| `leads.view_assigned` | — | — | — | — | — | ✔ | — | ✔ | `LeadViewSet` agent branch |
-| `leads.edit` (status, notes, intent fields) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | ✔ | `PATCH leads/{id}/` (IsDashboardUser + queryset scope) |
-| `leads.create` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | `POST leads/` (idempotent) |
-| `leads.assign` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `assign`, `auto-assign`, `bulk-assign` (refuse agents outside the lead's org). UI restricts to STAFF |
-| `leads.merge` | ✔ | ✔ | ✔ | — | ✔ | — | — | — | `leads/merge/`, `leads/duplicates/` |
-| `pipeline.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `leads/pipeline/board/` (membership actor). Viewers: totals only, no board (owner decision 2026‑12‑02, FBG‑062) — they see org lead totals on Home (`leads/stats/`) |
-| `pipeline.move` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `POST leads/{id}/move-stage/` |
-| `pipeline.configure` | ✔ | ✔ | — | — | — | — | — | — | `pipeline/stages/*` writes: `ADMINS` |
-| `routing.view` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `assignment/*` read: `STAFF` |
-| `routing.configure` | ✔ | ✔ | ✔ | — | — | — | — | — | `assignment/*` write: `MANAGERS` |
-| `contacts.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `leads/contacts/*`: any member's own leads (FBG‑002 closed); needs an organization, so not in personal mode (corrected s62); naming and tagging: STAFF |
-| `tasks.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `follow_ups.visible`: STAFF sees org |
-| `tasks.view_own` | — | — | — | — | — | ✔ | — | ✔? | Assignee or lead's agent. R‑SOLO: no org → none ⚠ FBG‑011 |
-| `tasks.edit` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | — | `may_edit`: staff, assignee, lead's agent |
-| `offers.view_all` / `offers.manage` | ✔ | ✔ | ✔ | ✔ | ✔ | own leads | — | — | `offers.py`: STAFF org‑wide; AGENTS for own leads; `decide` |
-| `calendar.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `AppointmentViewSet`: org scope |
-| `calendar.view_own` / `calendar.manage_own` | — | — | — | — | — | ✔ | — | ✔ | Agent's appointments; confirm/reschedule/cancel/complete/no‑show/feedback |
-| `availability.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — | ✔ | `availability/` (`IsAgentUser`: needs an `Agent` profile) |
-| `profile.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — | ✔ | `agents/me/` (any account with an `Agent` profile; FE‑ORG‑007, s64). Viewers are read‑only seats |
-| `listings.view_org` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | `properties/` org scope |
-| `listings.manage_org` | ✔ | ✔ | — | — | — | — | — | — | `can_manage`: org owner/admin (KI‑136) |
-| `listings.manage_own` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | `can_manage`: owner or listing agent |
-| `listings.ai_assist` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | ✔ | `can_manage` + `feature_listing_assistant` + throttle |
-| `listings.request_verification` | ✔ | ✔ | — | — | — | ✔ own | — | ✔ | `POST properties/{id}/request_verification/` |
-| `reports.view_self` | — | — | — | — | — | ✔ | — | ✔ | `reports/my-stats/` |
-| `reports.view_org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | — | — | ✔ ⚠ | — | `reports/*` mix `User.role` and membership checks; verify per endpoint (FBG‑009) |
-| `reports.generate` | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | — | `reports/generate/`, `mine/`, `download/` (any signed‑in person; KI‑085 decision) |
-| `team.view` (read‑only roster) | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | — | `organizations/me/members/` read: `IsAdminOrOrgAdmin` ⚠ (non‑admins cannot list members; FBG‑037). CRM operators need it to assign leads; viewers see team performance in Analytics/reports instead (owner decision v1.1) |
-| `team.manage` | ✔ | ✔ | — | — | — | — | — | — | `IsAdminOrOrgAdmin`; org_admin grant/revoke owner‑only; owner never grantable. Also agent applications: `organizations/me/applications/`, approve/reject (FBG‑175, owner 2026‑12‑12: no separate capability) |
-| `team.transfer_ownership` | ✔ | — | — | — | — | — | — | — | `me/ownership/transfer/` owner only |
-| `campaigns.manage` | ✔ | ✔ | — | — | — | — | — | — | `campaigns/` (verify scope; P2) |
-| `ai.configure` (knowledge) | ✔ | ✔ | — | — | — | — | — | — | `ai/knowledge/*`: `IsOrgAdmin` |
-| `ai.usage_view` | ✔ | ✔ | — | — | — | — | ✔ | — | `ai/costs/` (`IsAdminOrOrgAdmin`), `organizations/me/ai-stats/`, `ai/token-budget/` |
-| `org.settings` | ✔ | ✔ | — | — | — | — | — | — | `organizations/me/` PATCH, `me/config/`, `me/theme/` |
-| `whatsapp.configure` | ✔ | ✔ | — | — | — | — | — | — | `whatsapp/config/*`, `provisioning/*` (`get_admin_org`) |
-| `billing.manage` | ✔ | ✔ | — | — | — | — | — | — | `billing/*` (`get_admin_org`) |
-| `api_keys.manage` | ✔ | ✔ | — | — | — | — | — | — | `external/keys/*` |
-| `integrations.manage` | ✔ | ✔ | — | — | — | — | — | — | `inventory/connections/*` (`_IsOrgAdminOrAdmin`) |
-| `compliance.org_view` | ✔ | ✔ | — | — | — | — | — | — | `compliance/privacy-audit/` (verify org scoping) |
-| `frozen.*` (deal lock, voice, marketplace) | flag | flag | flag | flag | — | flag | — | flag | `FeatureEnabled(...)` → 403 `feature_disabled` |
+| Capability | OWN | OAD | TMG | SMG | CRM | AGT/FRL | VWR | Backend enforcement |
+|---|---|---|---|---|---|---|---|---|
+| `org.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Any active membership (`IsOrgMember`) |
+| `dashboard.org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | ✔ ⚠ | — | ✔ ⚠ | `organizations/me/dashboard/` uses `get_admin_org` → owner/org_admin only. ⚠ FBG‑009 |
+| `dashboard.self` | — | — | — | — | — | ✔ | — | `reports/my-stats/` (agent profile) |
+| `inbox.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | ⚠ `whatsapp/history/` scopes by `User.role` (agents: assigned leads; developers: org). FBG‑005 |
+| `inbox.view_assigned` | — | — | — | — | — | ✔ | — | Same view, agent branch |
+| `inbox.take_control` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (assigned) | — | `whatsapp/sessions/{id}/take-control/` (`_IsDashboard`: User.role ∈ agent/developer/admin) ⚠ |
+| `leads.view_all` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | ✔ ⚠ | — | — | ⚠ `LeadViewSet.get_queryset` uses `User.role`: `developer` → org, `agent` → assigned only. A team manager whose account type is `agent` sees only assigned leads. **FBG‑002 (blocking)** |
+| `leads.view_assigned` | — | — | — | — | — | ✔ | — | `LeadViewSet` agent branch |
+| `leads.edit` (status, notes, intent fields) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `PATCH leads/{id}/` (IsDashboardUser + queryset scope) |
+| `leads.create` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | `POST leads/` (idempotent) |
+| `leads.assign` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | `assign`, `auto-assign`, `bulk-assign` (refuse agents outside the lead's org). UI restricts to STAFF |
+| `leads.merge` | ✔ | ✔ | ✔ | — | ✔ | — | — | `leads/merge/`, `leads/duplicates/` |
+| `pipeline.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `leads/pipeline/board/` (membership actor). Viewers: totals only, no board (owner decision 2026‑12‑02, FBG‑062) — they see org lead totals on Home (`leads/stats/`) |
+| `pipeline.move` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `POST leads/{id}/move-stage/` |
+| `pipeline.configure` | ✔ | ✔ | — | — | — | — | — | `pipeline/stages/*` writes: `ADMINS` |
+| `routing.view` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | `assignment/*` read: `STAFF` |
+| `routing.configure` | ✔ | ✔ | ✔ | — | — | — | — | `assignment/*` write: `MANAGERS` |
+| `contacts.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `leads/contacts/*`: any member's own leads (FBG‑002 closed); naming and tagging: STAFF |
+| `tasks.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | `follow_ups.visible`: STAFF sees org |
+| `tasks.view_own` | — | — | — | — | — | ✔ | — | Assignee or lead's agent |
+| `tasks.edit` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `may_edit`: staff, assignee, lead's agent |
+| `offers.view_all` / `offers.manage` | ✔ | ✔ | ✔ | ✔ | ✔ | own leads | — | `offers.py`: STAFF org‑wide; AGENTS for own leads; `decide` |
+| `calendar.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | `AppointmentViewSet`: org scope |
+| `calendar.view_own` / `calendar.manage_own` | — | — | — | — | — | ✔ | — | Agent's appointments; confirm/reschedule/cancel/complete/no‑show/feedback |
+| `availability.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — | `availability/` (`IsAgentUser`: needs an `Agent` profile) |
+| `profile.manage_own` | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — | `agents/me/` (any account with an `Agent` profile; FE‑ORG‑007, s64). Viewers are read‑only seats |
+| `listings.view_org` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | `properties/` org scope |
+| `listings.manage_org` | ✔ | ✔ | — | — | — | — | — | `can_manage`: org owner/admin (KI‑136) |
+| `listings.manage_own` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | `can_manage`: owner or listing agent |
+| `listings.ai_assist` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — | `can_manage` + `feature_listing_assistant` + throttle |
+| `listings.request_verification` | ✔ | ✔ | — | — | — | ✔ own | — | `POST properties/{id}/request_verification/` |
+| `reports.view_self` | — | — | — | — | — | ✔ | — | `reports/my-stats/` |
+| `reports.view_org` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | — | — | ✔ ⚠ | `reports/*` mix `User.role` and membership checks; verify per endpoint (FBG‑009) |
+| `reports.generate` | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | `reports/generate/`, `mine/`, `download/` (any signed‑in person; KI‑085 decision) |
+| `team.view` (read‑only roster) | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | `organizations/me/members/` read: `IsAdminOrOrgAdmin` ⚠ (non‑admins cannot list members; FBG‑037). CRM operators need it to assign leads; viewers see team performance in Analytics/reports instead (owner decision v1.1) |
+| `team.manage` | ✔ | ✔ | — | — | — | — | — | `IsAdminOrOrgAdmin`; org_admin grant/revoke owner‑only; owner never grantable. Also agent applications: `organizations/me/applications/`, approve/reject (FBG‑175, owner 2026‑12‑12: no separate capability) |
+| `team.transfer_ownership` | ✔ | — | — | — | — | — | — | `me/ownership/transfer/` owner only |
+| `campaigns.manage` | ✔ | ✔ | — | — | — | — | — | `campaigns/` (verify scope; P2) |
+| `ai.configure` (knowledge) | ✔ | ✔ | — | — | — | — | — | `ai/knowledge/*`: `IsOrgAdmin` |
+| `ai.usage_view` | ✔ | ✔ | — | — | — | — | ✔ | `ai/costs/` (`IsAdminOrOrgAdmin`), `organizations/me/ai-stats/`, `ai/token-budget/` |
+| `org.settings` | ✔ | ✔ | — | — | — | — | — | `organizations/me/` PATCH, `me/config/`, `me/theme/` |
+| `whatsapp.configure` | ✔ | ✔ | — | — | — | — | — | `whatsapp/config/*`, `provisioning/*` (`get_admin_org`) |
+| `billing.manage` | ✔ | ✔ | — | — | — | — | — | `billing/*` (`get_admin_org`) |
+| `api_keys.manage` | ✔ | ✔ | — | — | — | — | — | `external/keys/*` |
+| `integrations.manage` | ✔ | ✔ | — | — | — | — | — | `inventory/connections/*` (`_IsOrgAdminOrAdmin`) |
+| `compliance.org_view` | ✔ | ✔ | — | — | — | — | — | `compliance/privacy-audit/` (verify org scoping) |
+| `frozen.*` (deal lock, voice, marketplace) | flag | flag | flag | flag | — | flag | — | `FeatureEnabled(...)` → 403 `feature_disabled` |
 
 ✔ own = only objects assigned to / owned by the user. ⚠ = backend scope differs from the intended product rule; the UI shows the **backend's** behaviour until the gap is closed, and hides capabilities that would 403.
 
@@ -171,27 +170,27 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 
 ### 5.1 WS‑ORG sidebar
 
-| Item | OWN | OAD | TMG | SMG | CRM | AGT/FRL | VWR | SOLO |
-|---|---|---|---|---|---|---|---|---|
-| Home | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Inbox | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
-| Leads | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
-| Pipeline | ✔ | ✔ | ✔ | ✔ | ✔ | own | — (totals on Home, FBG‑062) | — |
-| Tasks | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | — |
-| Calendar | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | own |
-| Listings | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (manage own) | ✔ (read) | own |
-| Offers (P2) | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | — |
-| Contacts (P2) | ✔ | ✔ | ✔ | ✔ | ✔ | own | — | — |
-| Analytics | ✔ | ✔ | ✔ | ✔ | — | own | ✔ | own |
-| Reports (P2) | ✔ | ✔ | ✔ | ✔ | — | — | ✔ | — |
-| Campaigns (P2) | ✔ | ✔ | — | — | — | — | — | — |
-| Team | ✔ | ✔ | ✔ (read) ⚠ | ✔ (read) ⚠ | ✔ (read) ⚠ | — | — | — |
-| Routing | ✔ | ✔ | ✔ | ✔ (read) | ✔ (read) | — | — | — |
-| AI assistant | ✔ | ✔ | — | — | — | — | ✔ (usage) | — |
-| Settings | ✔ | ✔ | — | — | — | — | — | profile only |
-| Billing | ✔ | ✔ | — | — | — | — | — | — |
-| My availability (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — | ✔ |
-| My agent profile (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — | ✔ |
+| Item | OWN | OAD | TMG | SMG | CRM | AGT/FRL | VWR |
+|---|---|---|---|---|---|---|---|
+| Home | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Inbox | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Leads | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Pipeline | ✔ | ✔ | ✔ | ✔ | ✔ | own | — (totals on Home, FBG‑062) |
+| Tasks | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Calendar | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Listings | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (manage own) | ✔ (read) |
+| Offers (P2) | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Contacts (P2) | ✔ | ✔ | ✔ | ✔ | ✔ | own | — |
+| Analytics | ✔ | ✔ | ✔ | ✔ | — | own | ✔ |
+| Reports (P2) | ✔ | ✔ | ✔ | ✔ | — | — | ✔ |
+| Campaigns (P2) | ✔ | ✔ | — | — | — | — | — |
+| Team | ✔ | ✔ | ✔ (read) ⚠ | ✔ (read) ⚠ | ✔ (read) ⚠ | — | — |
+| Routing | ✔ | ✔ | ✔ | ✔ (read) | ✔ (read) | — | — |
+| AI assistant | ✔ | ✔ | — | — | — | — | ✔ (usage) |
+| Settings | ✔ | ✔ | — | — | — | — | — |
+| Billing | ✔ | ✔ | — | — | — | — | — |
+| My availability (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | — | ✔ | — |
+| My agent profile (profile menu) | if agent profile | if agent profile | if agent profile | if agent profile | if agent profile | ✔ | — |
 
 ### 5.2 WS‑ADM sidebar
 
@@ -233,7 +232,7 @@ These views still decide scope by the legacy account type, so the product rule "
 
 ## 7. Tenant boundaries (frontend obligations)
 
-1. **The route is the tenant.** Every WS‑ORG request carries `X-Organization-ID: {orgId}` taken from `/w/[orgId]`. The API client refuses to send a WS‑ORG request without it (except personal mode `/w/me`, which sends none).
+1. **The route is the tenant.** Every WS‑ORG request carries `X-Organization-ID: {orgId}` taken from `/w/[orgId]`. The API client refuses to send a WS‑ORG request without it.
 2. **Query keys include the org ID.** `['org', orgId, 'leads', filters]`. Switching orgs never shows cached data from another org.
 3. **No cross‑org UI.** No screen in WS‑ORG lists data from two orgs at once. Multi‑org owners switch.
 4. **Realtime is per org.** The WebSocket `ws/agent/org/{orgId}/` is opened for the active org only and closed on switch.

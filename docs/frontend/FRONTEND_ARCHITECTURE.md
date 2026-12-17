@@ -135,7 +135,7 @@ The proxy **no longer decides role destinations** from `user_role` (it only know
 
 ### 4.3 Route conventions
 
-- `orgId` is the organization UUID; personal mode uses the literal `me`.
+- `orgId` is the organization UUID. There is no personal mode: an agent always works in an organization (UX‑AUD‑004).
 - Query string holds tabs, filters, sort, pagination cursor: `?tab=`, `?stage=…&agent=me&sort=-score&cursor=…`.
 - Detail routes use backend IDs; listings additionally accept slugs on public pages.
 - Drawers that represent an object have their own URL (`/w/[orgId]/calendar/[id]`) rendered as an intercepting/parallel route over the list on desktop and a full page on mobile.
@@ -154,7 +154,7 @@ Paths sent by the backend (`/appointments/{id}`, `/leads/{id}/tasks`, `/threads/
 
 | Old | New | Action |
 |---|---|---|
-| `/agent` | `/w/{orgId}` (or `/w/me`) | Redirect after bootstrap |
+| `/agent/*` | Same screen in `/w/{orgId}` (`src/lib/session/legacy-agent.ts`); no organization → `/403` explanation | Retired 2026‑12‑17 (UX‑AUD‑004) |
 | `/agent/leads`, `/agent/leads/[id]`, `/agent/leads/[id]/live-chat`, `/agent/leads/[id]/copilot` | `/w/{orgId}/leads`, `/leads/[id]`, `/inbox/wa/[sessionId]` | Redirect |
 | `/agent/appointments` | `/w/{orgId}/calendar` | Redirect |
 | `/agent/listings` | `/w/{orgId}/listings` | Redirect |

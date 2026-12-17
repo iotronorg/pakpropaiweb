@@ -16,6 +16,7 @@ import { toApiError } from "@/lib/api/errors";
 import { formatNumber, formatTime, type AppLocale } from "@/lib/format";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { cn } from "@/lib/utils";
+import { useChangeCount } from "@/lib/motion";
 import { Card, Alert } from "@/components/ui/Surface";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -90,7 +91,7 @@ export function QueryBody<T>({
 }) {
   if (query.isPending) return <SkeletonRows rows={rows} className="p-4" />;
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  return <>{children(query.data as T)}</>;
+  return <div className="animate-ds-content-in">{children(query.data as T)}</div>;
 }
 
 /** A list row that opens the screen where the item is handled. */
@@ -146,6 +147,8 @@ export function WhatsAppBanner({ orgId, settingsHref }: Ctx & { settingsHref: st
 /* ── KPI strip ───────────────────────────────────────────────────────────── */
 
 function Kpi({ label, value, hint, loading }: { label: string; value: string; hint?: string; loading: boolean }) {
+  // UX-AUD-009: fades in once loaded; when a live update changes it, highlighted for a moment (no counting).
+  const changes = useChangeCount(value, !loading);
   return (
     <Card className="px-4 py-3 last:odd:col-span-2 lg:last:odd:col-span-1">
       <dt className="text-sm text-muted">{label}</dt>
@@ -153,7 +156,12 @@ function Kpi({ label, value, hint, loading }: { label: string; value: string; hi
         {loading ? (
           <Skeleton className="h-8 w-16" />
         ) : (
-          <span className="text-2xl font-semibold tabular-nums text-default">{value}</span>
+          <span
+            key={changes}
+            className={cn("-mx-1 inline-block rounded-badge px-1 text-2xl font-semibold tabular-nums text-default", changes > 0 ? "animate-ds-flash" : "animate-ds-content-in")}
+          >
+            {value}
+          </span>
         )}
         {hint && <span className="mt-0.5 block text-xs text-subtle">{hint}</span>}
       </dd>

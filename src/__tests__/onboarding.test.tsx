@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
-import { GoLivePage, SetupGuidePage, canStartGoLive } from "@/features/onboarding";
+import { GoLivePage, SetupGuidePage, SetupProgressCard, canStartGoLive } from "@/features/onboarding";
 import { SettingsPage } from "@/features/settings";
 import { SECRET_MASK } from "@/features/settings/whatsapp-api";
 import { renderWithProviders } from "@/test/render";
@@ -180,5 +180,34 @@ describe("go-live checklist", () => {
     render(<GoLivePage orgId={TEST_ORG_ID} />);
     expect(await screen.findByText("You're live")).toBeInTheDocument();
     expect(screen.queryByText(/recommended item/)).toBeNull();
+  });
+});
+
+describe("setup progress on Home (UX-J-001)", () => {
+  it("unfinished setup: progress, the next step and a way into the guide; accessible", async () => {
+    mockSetup({ profile: { ...PROFILE, phone: "+97141234567", email: "hi@acme.ae", city: "Dubai", license_number: "12345" } });
+    const { container } = render(<SetupProgressCard orgId={TEST_ORG_ID} />);
+    expect(await screen.findByRole("heading", { name: "Finish setting up" })).toBeInTheDocument();
+    expect(screen.getByText("2 of 7 steps done")).toBeInTheDocument();
+    expect(screen.getByText("Next: Branding")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("link", { name: "Continue setup" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/onboarding`);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("skipped steps count, as in the guide, and the next step moves on", async () => {
+    mockSetup();
+    localStorage.setItem(`realtron_setup_skipped:${TEST_ORG_ID}`, JSON.stringify(["profile", "licence", "branding"]));
+    render(<SetupProgressCard orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText("Next: WhatsApp")).toBeInTheDocument();
+  });
+
+  it("finished setup: nothing on Home", async () => {
+    const log = mockSetup(DONE);
+    render(<SetupProgressCard orgId={TEST_ORG_ID} />);
+    await waitFor(() => expect(log).toContain("properties ?status=published&page_size=1"));
+    await new Promise((r) => setTimeout(r, 50)); // let every source settle
+    expect(screen.queryByRole("heading", { name: "Finish setting up" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Continue setup" })).toBeNull();
   });
 });

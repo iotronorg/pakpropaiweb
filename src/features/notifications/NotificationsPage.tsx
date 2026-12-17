@@ -25,6 +25,8 @@ import { moderationScope } from "@/lib/permissions/capabilities";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
+import { presenceClass, type Presence } from "@/lib/motion";
+import { PresentRows } from "@/components/ui/Presence";
 import { useMarkRead, useNotificationList, type Notification } from "./api";
 import { consoleNotificationHref, eventKey, isLocalizedEvent, notificationHref, plainMessage } from "./links";
 
@@ -144,9 +146,11 @@ function List({ linkFor, orgId, variant, unreadOnly }: { linkFor: LinkFor; orgId
           </h2>
           <Card>
             <ul className="divide-y divide-default">
-              {g.rows.map((n) => (
-                <NotificationRow key={n.id} n={n} orgId={orgId} link={linkFor(n)} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
-              ))}
+              <PresentRows items={g.rows} getKey={(n) => String(n.id)}>
+                {(n, presence) => (
+                  <NotificationRow presence={presence} n={n} orgId={orgId} link={linkFor(n)} time={formatTime(n.created_at, { locale, timeZone })} full={formatDateTime(n.created_at, { locale, timeZone, withZone: true })} />
+                )}
+              </PresentRows>
             </ul>
           </Card>
         </section>
@@ -170,6 +174,7 @@ export function NotificationRow({
   full,
   compact = false,
   onOpen,
+  presence = "stay",
 }: {
   n: Notification;
   /** The workspace whose cached lists a "mark read" updates. */
@@ -180,6 +185,8 @@ export function NotificationRow({
   compact?: boolean;
   /** Called after a link is followed (the bell closes its popover). */
   onOpen?: () => void;
+  /** Row motion (UX-AUD-009): a new notification fades in, a removed one out. */
+  presence?: Presence;
 }) {
   const t = useTranslations("notificationCenter");
   const markRead = useMarkRead(orgId);
@@ -197,7 +204,10 @@ export function NotificationRow({
     </>
   );
   return (
-    <li className={cn("relative flex items-start gap-3", compact ? "px-3 py-2.5" : "px-4 py-3", !n.is_read && "bg-brand-subtle", href && "hover:bg-subtle")}>
+    <li
+      aria-hidden={presence === "exit" || undefined}
+      className={cn("relative flex items-start gap-3", compact ? "px-3 py-2.5" : "px-4 py-3", !n.is_read && "bg-brand-subtle", href && "hover:bg-subtle", presenceClass(presence))}
+    >
       <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.is_read ? "bg-transparent" : "bg-brand-solid")} />
       <div className="min-w-0 flex-1">
         <p className={cn("text-sm text-default", !n.is_read && "font-semibold")} dir="auto">

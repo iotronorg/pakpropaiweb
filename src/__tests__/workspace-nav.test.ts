@@ -31,8 +31,8 @@ const LABEL_TO_KEY: Record<string, NavKey> = {
   Billing: "billing",
 };
 
-// §5.1 column order: OWN OAD TMG SMG CRM AGT/FRL VWR SOLO
-const COLUMNS: { name: string; role: OrgRole | "solo" }[] = [
+// §5.1 column order: OWN OAD TMG SMG CRM AGT/FRL VWR (no solo column: UX-AUD-004)
+const COLUMNS: { name: string; role: OrgRole }[] = [
   { name: "owner", role: "owner" },
   { name: "org_admin", role: "org_admin" },
   { name: "team_manager", role: "team_manager" },
@@ -40,7 +40,6 @@ const COLUMNS: { name: string; role: OrgRole | "solo" }[] = [
   { name: "crm_operator", role: "crm_operator" },
   { name: "agent", role: "agent" },
   { name: "viewer", role: "viewer" },
-  { name: "solo", role: "solo" },
 ];
 
 function expectedFromDoc(): Map<NavKey, boolean[]> {
@@ -52,18 +51,14 @@ function expectedFromDoc(): Map<NavKey, boolean[]> {
     const cells = line.split("|").slice(1, -1).map((c) => c.trim());
     const key = LABEL_TO_KEY[cells[0]!];
     if (!key) continue; // P2 items and the profile-menu row
-    // "profile only" (SOLO settings) is served by the profile menu, not the sidebar.
-    out.set(key, cells.slice(1, 9).map((c) => c.startsWith("✔") || c.startsWith("own")));
+    out.set(key, cells.slice(1, 8).map((c) => c.startsWith("✔") || c.startsWith("own")));
   }
   return out;
 }
 
-function navFor(role: OrgRole | "solo"): NavKey[] {
-  const session =
-    role === "solo"
-      ? makeSession({ account: "agent" })
-      : makeSession({ account: role === "agent" ? "agent" : "developer", role });
-  const caps = capabilitiesFor(session, { orgId: role === "solo" ? "me" : TEST_ORG_ID });
+function navFor(role: OrgRole): NavKey[] {
+  const session = makeSession({ account: role === "agent" ? "agent" : "developer", role });
+  const caps = capabilitiesFor(session, { orgId: TEST_ORG_ID });
   return visibleNav(caps, { includePlanned: true }).map((i) => i.key);
 }
 

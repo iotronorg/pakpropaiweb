@@ -437,9 +437,7 @@ describe("RealtimeProvider + indicator", () => {
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual(liveKeys(ORG));
   });
 
-  it("stays off in personal mode (no organization room), when disabled or switched off, and closes on unmount", () => {
-    renderWithProviders(<RealtimeProvider orgId="me">{null}</RealtimeProvider>);
-    expect(FakeSocket.all).toHaveLength(0);
+  it("stays off when disabled or switched off, and closes on unmount", () => {
     renderWithProviders(<RealtimeProvider orgId={ORG} enabled={false}>{null}</RealtimeProvider>);
     expect(FakeSocket.all).toHaveLength(0);
     process.env.NEXT_PUBLIC_REALTIME = "off";

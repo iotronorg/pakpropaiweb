@@ -75,11 +75,6 @@ describe("homeLayout", () => {
       kpis: "org", attentionUnassigned: false, pipeline: null, viewings: null, myTasks: false, aiHealth: true,
     });
   });
-
-  it("independent agent (/w/me): own leads, viewings; no pipeline or tasks (no organization)", () => {
-    const l = layoutFor({ account: "agent", agentProfile: true }, "me");
-    expect(l).toMatchObject({ kpis: "mine", viewings: "mine", pipeline: null, myTasks: false, attentionTasks: null });
-  });
 });
 
 /* ── Rendered dashboard ─────────────────────────────────────────────────── */

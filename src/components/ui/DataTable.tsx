@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { ErrorState } from "./ErrorState";
 import { SkeletonRows } from "./Skeleton";
+import { presenceClass, useListPresence, type Presence } from "@/lib/motion";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { useTranslations } from "next-intl";
 
@@ -165,6 +166,8 @@ export function DataTable<T>({
   const clear = () => table.resetRowSelection();
   const pad = density === "compact" ? "px-3 py-1.5" : "px-4 py-3";
   const rows = table.getRowModel().rows;
+  // UX-AUD-009: a few rows added or removed fade in or out; a new page or filter just renders.
+  const present = useListPresence(rows, (r) => r.id);
   const columnLabel = (c: { id: string; columnDef: ColumnDef<T> }) =>
     c.columnDef.meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id);
 
@@ -261,9 +264,13 @@ export function DataTable<T>({
             ))}
           </thead>
           {!body && !loading && (
-            <tbody className="divide-y divide-default">
-              {rows.map((row) => (
-                <tr key={row.id} className={cn("hover:bg-subtle/60", row.getIsSelected() && "bg-brand-subtle")}>
+            <tbody className="animate-ds-content-in divide-y divide-default">
+              {present.map(({ item: row, presence }) => (
+                <tr
+                  key={row.id}
+                  aria-hidden={presence === "exit" || undefined}
+                  className={cn("hover:bg-subtle/60", row.getIsSelected() && "bg-brand-subtle", presenceClass(presence))}
+                >
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta;
                     return (
@@ -283,9 +290,9 @@ export function DataTable<T>({
       {renderCard && (
         <div className="md:hidden" aria-busy={loading || undefined}>
           {loading ? <SkeletonRows rows={4} /> : !body && (
-            <ul aria-label={caption} className="divide-y divide-default">
-              {rows.map((row: Row<T>) => (
-                <li key={row.id} className="flex items-start gap-3 p-4">
+            <ul aria-label={caption} className="animate-ds-content-in divide-y divide-default">
+              {present.map(({ item: row, presence }: { item: Row<T>; presence: Presence }) => (
+                <li key={row.id} aria-hidden={presence === "exit" || undefined} className={cn("flex items-start gap-3 p-4", presenceClass(presence))}>
                   {selectable && <Checkbox label={nameRow(row.original)} checked={row.getIsSelected()} onChange={() => row.toggleSelected()} />}
                   <div className="min-w-0 flex-1">{renderCard(row.original)}</div>
                 </li>
