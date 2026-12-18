@@ -292,6 +292,24 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 **Walked and working in Urdu (owner and agent, 1440 and 390 px), no change needed:** Performance (30 days; 90 days with comparison), Funnel, Listings, AI assistant; no sideways scroll, no page errors, tables turn into cards on a phone, numbers keep Latin digits, listing references and agent names stay left-to-right inside right-to-left lines. Times in "Latest messages" read "PM 4:48": that is the Urdu standard form (CLDR), left as is.
 
+## J20: A first visit to a lead, a conversation and a listing (session 11)
+
+**Before**
+
+1. On a phone a lead page opened on stage, status and an empty pinned note, with no way back to the list and no hint that the client was waiting or that a viewing was booked tomorrow; both were two tabs away.
+2. The Urdu inbox cut English messages at their start; the composer told phone users to press Ctrl+Enter.
+3. The Urdu listing editor's title moved the "8" of "8 Marla Plot" to the far end; "Price" and "Price is" were both "قیمت"; an assigned agent was refused with words that named them as allowed.
+4. At 200 % zoom the inbox thread showed one line of conversation.
+
+**After (implemented 2026-12-18, session 11)**
+
+1. "← All leads", then a **Next step** row: **Reply: they’re waiting**, or "Viewing 19 Dec 2026, 11:00 · 5 Marla House, DHA Phase 5" (opens it), or **Book a viewing**. Nothing when there is nothing to do or the lead is closed.
+2. Previews keep their beginning in every language; the shortcut hint shows only with a mouse and keyboard.
+3. Whole title; "قیمت کی بنیاد" / "أساس السعر"; the refusal uses the listing page's words.
+4. Below 30rem the inbox stops shrinking and the page scrolls; whole messages show.
+
+**Checked and fine, no change:** the leads list (cards on a phone, filters, "Needs reply" chips), the listing editor's section menu and sticky save bar, land listings hide rooms (the seed's plot is filed as Residential, which is why it showed them); dark OS setting keeps the light theme (`color-scheme: light`; dark mode is P2); no sideways scroll at 390 and 720 px in en/ur.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.

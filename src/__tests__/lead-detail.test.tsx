@@ -252,6 +252,58 @@ describe("Lead detail", () => {
     expect(screen.getByText("Shared budget")).toBeInTheDocument();
   });
 
+  it("says what to do next: reply, the next viewing or book one; links back to the list (UX-AUD-098)", async () => {
+    mockApi({ ...LEAD, needs_reply: true });
+    const appt = (id: string, at: string, status: string) => ({
+      id, lead: "L1", property: "p1", property_title: "5 Marla House", agent: 7, agent_name: "Sara Agent",
+      scheduled_at: at, timezone: ZONE, status, location: "", notes: "",
+    });
+    server.use(
+      http.get(apiUrl("/leads/appointments/"), () =>
+        HttpResponse.json(page([
+          appt("v1", "2020-01-01T06:00:00Z", "confirmed"), // past
+          appt("v3", "2099-02-01T06:00:00Z", "scheduled"),
+          appt("v2", "2099-01-15T06:00:00Z", "confirmed"), // the next one
+          appt("v4", "2099-01-10T06:00:00Z", "cancelled"),
+        ])),
+      ),
+    );
+    const view = renderLead(agent());
+    const next = await screen.findByRole("region", { name: "Next step" });
+    expect(screen.getByRole("link", { name: "All leads" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/leads`);
+    const viewing = await within(next).findByRole("link", { name: /Viewing .*2099.*5 Marla House/ });
+    expect(viewing).toHaveAttribute("href", `/w/${TEST_ORG_ID}/calendar?open=v2`);
+    expect(within(next).queryByRole("link", { name: "Book a viewing" })).not.toBeInTheDocument();
+    fireEvent.click(within(next).getByRole("button", { name: "Reply: they’re waiting" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(expect.stringContaining("tab=conversation"), expect.anything()));
+    expect(await axe(view.container)).toHaveNoViolations();
+    view.unmount();
+
+    // Nothing booked and no reply owed: one way to book.
+    mockApi({ ...LEAD, needs_reply: false });
+    server.use(http.get(apiUrl("/leads/appointments/"), () => HttpResponse.json(page([appt("v1", "2020-01-01T06:00:00Z", "completed")]))));
+    renderLead(agent());
+    const book = await screen.findByRole("link", { name: "Book a viewing" });
+    expect(book).toHaveAttribute("href", `/w/${TEST_ORG_ID}/calendar?book=L1`);
+    expect(screen.queryByRole("button", { name: /Reply:/ })).not.toBeInTheDocument();
+  });
+
+  it("no next step for a closed lead, or for someone who can't book", async () => {
+    mockApi({ ...LEAD, routing_state: "closed" });
+    const closed = renderLead(agent());
+    await screen.findByRole("heading", { name: "Ali Khan" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole("region", { name: "Next step" })).not.toBeInTheDocument();
+    closed.unmount();
+    // The owner sees viewings but books none (calendar.manage_own is the agent's).
+    mockApi();
+    server.use(http.get(apiUrl("/leads/appointments/"), () => HttpResponse.json(page([]))));
+    renderLead(owner());
+    await screen.findByRole("heading", { name: "Ali Khan" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole("link", { name: "Book a viewing" })).not.toBeInTheDocument();
+  });
+
   it("withheld phone, not found and no access", async () => {
     mockApi({ ...LEAD, phone: null, contact_withheld: true, name: null, score_factors: {} });
     const first = renderLead();

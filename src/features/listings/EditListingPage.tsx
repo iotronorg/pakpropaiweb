@@ -144,7 +144,8 @@ function EditForm({ orgId, listingId, detail, back, detailHref }: { orgId: strin
     <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       {back}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold text-default">{t("title", { title: detail.title })}</h1>
+        <h1 className="min-w-0 text-2xl font-semibold text-default">{/* UX-AUD-101: the title keeps its own direction ("8 Marla Plot" stayed whole in Urdu and Arabic). */}
+          {t.rich("title", { title: detail.title, b: (c) => <bdi>{c}</bdi> })}</h1>
         <ListingAssistant
           orgId={orgId}
           listingId={listingId}

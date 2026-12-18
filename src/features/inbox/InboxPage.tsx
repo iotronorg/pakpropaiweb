@@ -105,8 +105,10 @@ function InboxScreen({ orgId }: { orgId: string }) {
   const openRow = open ? rows.find((r) => r.kind === open.kind && r.id === open.id) : undefined;
   const filters = INBOX_FILTERS.filter((f) => f !== "unassigned" || staff);
 
+  // UX-AUD-102: at 200 % zoom or on a landscape phone the frame is ~450 px tall and the messages got ~85 px.
+  // Below 30rem the inbox stops shrinking and the page scrolls instead.
   return (
-    <div className="flex h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] flex-col md:h-[calc(100dvh-3.5rem)] md:flex-row">
+    <div className="flex h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col md:h-[calc(100dvh-3.5rem)] md:flex-row">
       <section
         aria-label={t("listLabel")}
         className={cn("flex min-h-0 flex-col border-default md:w-[22rem] md:shrink-0 md:border-e", open && "hidden md:flex")}
@@ -256,14 +258,18 @@ function InboxRowButton({ row: r, current, onOpen }: { row: InboxRow; current: b
           </span>
         )}
         <span className="mt-0.5 flex items-center gap-2">
-          <span className={cn("min-w-0 flex-1 truncate text-xs", unread ? "text-default" : "text-muted")}>
+          {/* UX-AUD-100: the preview truncates in its own direction, so an English message in an Urdu or
+              Arabic inbox loses its end, not its start. */}
+          <span className={cn("flex min-w-0 flex-1 gap-1 text-xs", unread ? "text-default" : "text-muted")}>
             {r.last_message ? (
               <>
-                {r.last_message.direction === "out" && <span className="text-muted">{t("row.sent")} </span>}
-                <bdi dir="auto">{!r.last_message.preview || r.last_message.preview === PHOTO_ONLY ? t("row.attachment") : r.last_message.preview}</bdi>
+                {r.last_message.direction === "out" && <span className="shrink-0 text-muted">{t("row.sent")} </span>}
+                <bdi dir="auto" className="block min-w-0 truncate">
+                  {!r.last_message.preview || r.last_message.preview === PHOTO_ONLY ? t("row.attachment") : r.last_message.preview}
+                </bdi>
               </>
             ) : (
-              t("noMessages")
+              <span className="truncate">{t("noMessages")}</span>
             )}
           </span>
           {unread && (

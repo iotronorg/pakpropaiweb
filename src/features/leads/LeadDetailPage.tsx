@@ -12,7 +12,7 @@
  * Not here yet: Matches, Offers (P2), WhatsApp templates (FBG-017).
  * Reached from Tasks and the Calendar; the leads list is blocked (FBG-002/015).
  */
-import { CalendarDays, CalendarPlus, Lock, Phone, Sparkles, UserPlus } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Lock, MessageSquareReply, Phone, Sparkles, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -106,7 +106,7 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
   const lead = query.data;
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
-      <Header orgId={orgId} lead={lead} />
+      <Header orgId={orgId} lead={lead} onReply={() => setTab("conversation")} />
       <Tabs value={tab} onValueChange={setTab}>
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <TabsList aria-label={t("tabsLabel")}>
@@ -147,7 +147,7 @@ function LeadScreen({ orgId, leadId }: { orgId: string; leadId: string }) {
 
 
 
-function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
+function Header({ orgId, lead, onReply }: { orgId: string; lead: Lead; onReply: () => void }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("lead");
   const tStatus = useTranslations("lead.status");
@@ -174,6 +174,10 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
 
   return (
     <header className="space-y-3">
+      <Link href={`/w/${orgId}/leads`} className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
+        <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+        {t("backToList")}
+      </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-semibold text-default">{lead.name ? <bdi>{lead.name}</bdi> : t("unnamed")}</h1>
@@ -252,6 +256,7 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
           </dd>
         </div>
       </dl>
+      <NextStep orgId={orgId} lead={lead} onReply={onReply} />
       {canAssign && <AssignDialog orgId={orgId} lead={lead} open={assigning} onOpenChange={setAssigning} />}
       {canMove && (
         <LostReasonDialog
@@ -266,6 +271,61 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
         />
       )}
     </header>
+  );
+}
+
+/**
+ * UX-AUD-098: what to do next, without opening a tab: the person is waiting for a reply, the next viewing,
+ * or a way to book one. Nothing is shown when there is nothing to do.
+ */
+function NextStep({ orgId, lead, onReply }: { orgId: string; lead: Lead; onReply: () => void }) {
+  const t = useTranslations("lead.next");
+  const locale = useLocale() as AppLocale;
+  const timeZone = useSession().data?.timeZone ?? undefined;
+  const caps = useCapabilities();
+  const canSee = caps.has("calendar.view_all") || caps.has("calendar.view_own");
+  const canBook = caps.has("calendar.manage_own");
+  const closed = lead.routing_state === "closed";
+  const viewings = useLeadAppointments(orgId, lead.id, canSee && !closed);
+  // Fixed at mount: a viewing that starts while the page is open stays listed until the next visit.
+  const [now] = useState(() => Date.now());
+  const next = (viewings.data?.items ?? [])
+    .filter((a) => (a.status === "scheduled" || a.status === "confirmed") && Date.parse(a.scheduled_at) > now)
+    .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at))[0];
+  const showBook = canBook && !closed && viewings.isSuccess && !next;
+  if (!lead.needs_reply && !next && !showBook) return null;
+  return (
+    <section aria-label={t("label")} className="flex flex-wrap items-center gap-2">
+      {lead.needs_reply && (
+        <Button size="sm" onClick={onReply}>
+          <MessageSquareReply aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t("reply")}
+        </Button>
+      )}
+      {next && (
+        <Link
+          href={`/w/${orgId}/calendar?open=${encodeURIComponent(next.id)}`}
+          className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-control border border-default bg-surface px-3 py-1 text-sm text-default hover:bg-subtle"
+        >
+          <CalendarDays aria-hidden className="size-4 shrink-0 text-muted" />
+          <span className="min-w-0">
+            {t("viewing", { when: formatDateTime(next.scheduled_at, { locale, timeZone: next.timezone || timeZone }) })}
+            {next.property_title && (
+              <span className="text-muted">
+                {" · "}
+                <bdi>{next.property_title}</bdi>
+              </span>
+            )}
+          </span>
+        </Link>
+      )}
+      {showBook && (
+        <Link href={`/w/${orgId}/calendar?book=${encodeURIComponent(lead.id)}`} className={buttonClasses("secondary", "sm")}>
+          <CalendarPlus aria-hidden className="size-4" />
+          {t("book")}
+        </Link>
+      )}
+    </section>
   );
 }
 

@@ -1632,14 +1632,14 @@
       "stepOf": "Step {n} of {total} · {step}"
     },
     "edit": {
-      "title": "Edit: {title}",
+      "title": "Edit: <b>{title}</b>",
       "backToListing": "Back to listing",
       "sections": "Form sections",
       "cancel": "Cancel",
       "save": "Save changes",
       "saved": "Listing saved",
       "noAccessTitle": "You can't edit this listing",
-      "noAccessBody": "Only the listing's owner, its agent and organization managers can edit it."
+      "noAccessBody": "Only the agent who listed it and your organization's owners and admins can change this listing."
     },
     "assistant": {
       "open": "AI assistant",
@@ -2449,6 +2449,13 @@
       "by": "Kept by {name}",
       "remove": "Remove",
       "failed": "Couldn't remove it"
+    },
+    "backToList": "All leads",
+    "next": {
+      "label": "Next step",
+      "reply": "Reply: they’re waiting",
+      "viewing": "Viewing {when}",
+      "book": "Book a viewing"
     }
   },
   "pipeline": {

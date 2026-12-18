@@ -310,7 +310,9 @@ describe("Edit listing", () => {
       }),
     );
     renderEdit();
-    expect(await screen.findByRole("heading", { level: 1, name: "Edit: 8 marla house" })).toBeInTheDocument();
+    const editHeading = await screen.findByRole("heading", { level: 1, name: "Edit: 8 marla house" });
+    // UX-AUD-101: the listing's title is isolated, so "8 Marla…" stays whole in Urdu and Arabic.
+    expect(editHeading.querySelector("bdi")).toHaveTextContent("8 marla house");
     for (const s of ["Type", "Location", "Details", "Price"]) expect(screen.getByRole("region", { name: s })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Title/)).toHaveValue("8 marla house");
     expect(screen.getByRole("combobox", { name: "Area or society" })).toHaveTextContent("DHA");

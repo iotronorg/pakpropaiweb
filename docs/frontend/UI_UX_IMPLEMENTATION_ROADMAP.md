@@ -37,6 +37,7 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑J17 | Medium | Audit: Analytics tabs (Performance, Funnel, Listings, AI assistant) with seeded numbers | Done (s8), UX‑AUD‑082 to 085 fixed (082 owner decision: conversion = won only); 086 open (backend, Low) | Backend (+2, extended), Jest (+2 and extended), browser 1440/390 en/ar, owner and agent |
 | UX‑XB | Medium | Safari (WebKit desktop + iPhone) and Firefox pass of J1, J3, J8, J16, J17 | Done: Safari (s9), UX‑AUD‑088 to 091; **Firefox (s10) in a Linux container**, UX‑AUD‑094, 095 fixed, 096, 097 accepted | Jest (+1), WebKit smoke 192/192, Firefox smoke **96/96**, real‑stack WebKit and Firefox walks |
 | UX‑L10N‑AN | Medium | Urdu (and Arabic) Analytics walk with seeded numbers | Done (s10), UX‑AUD‑092, 093 | Jest (+2, 5 updated), browser en/ur/ar 1440/390 |
+| UX‑FTU | Medium | First‑time‑user pass of Leads, lead page, Inbox thread, listing editor (en/ur, 390/1440), dark OS, 200 % zoom | Done (s11), UX‑AUD‑098 to 104 | Jest (+2, 2 extended), Playwright main 1528/1528, roles 375/375, browser walks |
 
 ## Session log
 
@@ -213,8 +214,25 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Walk data:** the database was rebuilt with the roles seed only (drop/create, postgis + vector, migrate, `seed_roles.py`).
 - **Not covered:** a real iPhone (touch drag); native review of the ar/ur wording.
 
+### Session 11, 2026-12-18: first‑time‑user pass, dark OS, 200 % zoom (UX‑FTU)
+
+- **Checked first:** session 10 committed (`git status` clean); isolated stack up on :8011. Loaded the screenshot seed (`seed_screens.py`, `seed_screens_extra.py`) for the walk.
+- **Walk** (scratch `ftu.mjs`, Chromium, agent and owner; Leads → first lead → Inbox → first thread → Listings → first listing → its editor; en and ur at 390 and 1440 px; then dark OS at 390 and en/ur at 720×450, i.e. 1440×900 at 200 %): no sideways scroll, no page errors, no API errors. Found **UX‑AUD‑098 to 104**.
+- **Fixed:**
+  - 098 `features/leads/LeadDetailPage.tsx`: "← All leads"; new `NextStep` row (Reply when `needs_reply`, the next scheduled/confirmed viewing, or Book a viewing for `calendar.manage_own`; hidden for closed leads). `features/leads/api.ts`: `needs_reply` on `Lead`. Strings `lead.backToList`, `lead.next.*` (en/ur/ar).
+  - 099 `features/inbox/Reply.tsx`: shortcut hint `pointer-coarse:hidden`.
+  - 100 `features/inbox/InboxPage.tsx`: preview `bdi` is the truncating box.
+  - 101 `features/listings/EditListingPage.tsx`: title via `t.rich` + `<bdi>`; `listings.edit.title` now `… <b>{title}</b>` (en/ur/ar).
+  - 102 `features/inbox/InboxPage.tsx`: `min-h-[30rem]` on the inbox frame.
+  - 103 `listings.form.priceType` ur/ar; 104 `listings.edit.noAccessBody` = `listings.detail.cantManage` (en/ur/ar).
+- **Checked, no change:** leads list on a phone and desktop; the table dims to 70 % while refreshing (a screenshot caught it; measured fully opaque once loaded); land listings hide rooms (seed plot is filed as Residential); dark OS keeps the light theme (`color-scheme: light`, dark mode is P2); hidden headings ("Key facts", "New note") reported as "clipped" are `sr-only`.
+- **Motion:** none added or changed.
+- **Tests:** tsc clean, lint 0 warnings; Jest **1437/1437** (+2 lead next step, `listing-form` and `inbox` extended). Playwright main suite after `npm run build`: **1528 passed, 1 skipped, 0 failed**. Role suite on the isolated stack: **375/375**. Backend: no change.
+- **Walk data:** database rebuilt with the roles seed only before the role suite.
+- **Not covered:** Arabic at 200 % zoom (Urdu covers right‑to‑left), Firefox/WebKit for these changes (CSS‑only and markup; no browser‑specific code), a real phone.
+
 ## Next action
 
 1. No owner decision is waiting.
-2. Engineering: the planned journey audits are all done (J1–J19, RTL, Safari, Firefox). Next session: a fresh first‑time‑user pass of the busiest screens with the screenshot seed (Leads list and lead detail, Inbox thread, Listings editor) in en and ur at 390 px, looking for steps that can be removed; then dark‑mode and 200 % zoom checks of the same screens. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed; start `next dev -p 3127`. Firefox runs need the Docker recipe in session 10.
-3. Owner: commit the frontend changes of session 10 (no backend change, no migration); set `NEXT_PUBLIC_WA_DEMO_NUMBER`; native review of the ar/ur strings, also the backend's `notifications/copy.py` (PROD-L10N-001); real plan prices (`PLAN_PRICES`); add the `webkit`, `webkit-iphone` and `firefox` projects (`E2E_BROWSERS=1`) to Linux CI.
+2. Engineering, next session: the same first‑time‑user method on the remaining busy screens with the screenshot seed: Calendar (day/week on a phone), Tasks, Offers register, Contacts (person page), and the client side (`/client` enquiries, reply, viewing reschedule), en and ur at 390 px and 200 % zoom. Also consider collapsing the empty **Pinned note** on the lead page into an "Add a pinned note" button (two note boxes confuse a first visit; routine, no decision needed). Isolated stack `uxcheck-*` on :8011 is running with the roles seed; start `next dev -p 3127`; walk script recipe in session 11.
+3. Owner: commit the frontend changes of session 11 (no backend change, no migration); earlier items unchanged: `NEXT_PUBLIC_WA_DEMO_NUMBER`, native review of ar/ur strings (PROD‑L10N‑001, incl. the new `lead.next.*`), `PLAN_PRICES`, `E2E_BROWSERS=1` in Linux CI.

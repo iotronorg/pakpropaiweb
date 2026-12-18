@@ -58,3 +58,7 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 29. **Check Safari, not only Chrome.** Journeys are also run in WebKit (`E2E_BROWSERS=1`, projects `webkit` and `webkit-iphone`): navigation races, scrollbars and touch sizes differ there. (UX‑XB)
 30. **Say a time zone by its name.** Show `formatZoneName(zone, locale)` (“Pakistan Standard Time”, translated), never the IANA id (“Asia/Karachi”); write the sentence so a long name fits (“Times are in {zone}”). (UX‑AUD‑093)
 31. **One feature, one name, in every language.** A translated name is checked against the sidebar entry it leads to. (UX‑AUD‑092)
+32. **A detail page says what's next.** Above the tabs, the one or two things a person would do now (reply, the next booked visit, book one), and nothing when there is nothing to do; plus a "← All …" link back to its list. (UX‑AUD‑098)
+33. **Truncate in the text's own direction.** Mixed‑language text that may be cut goes in a `bdi dir="auto"` that is itself the truncating box; a title inside a translated sentence is isolated (`t.rich` + `<bdi>`). (UX‑AUD‑100, 101)
+34. **Keyboard hints for keyboards only.** Shortcut hints use `pointer-coarse:hidden`. (UX‑AUD‑099)
+35. **Full‑height screens have a floor.** A screen sized to the viewport (inbox) gets a minimum height so at 200 % zoom the page scrolls instead of squeezing its content. (UX‑AUD‑102)

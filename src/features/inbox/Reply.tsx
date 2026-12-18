@@ -116,7 +116,10 @@ function Composer({
         </Button>
       </div>
       <p id={hintId} className={cn("text-[11px]", tooLong ? "text-danger-fg" : "text-muted")}>
-        {tooLong ? t("tooLong", { max }) : value.length > max * 0.8 ? t("remaining", { count: max - value.length }) : t("shortcut")}
+        {tooLong ? t("tooLong", { max }) : value.length > max * 0.8 ? t("remaining", { count: max - value.length }) : (
+          // UX-AUD-099: a touch keyboard has no Ctrl or ⌘; the hint is only for a mouse and keyboard.
+          <span className="pointer-coarse:hidden">{t("shortcut")}</span>
+        )}
       </p>
     </form>
   );
