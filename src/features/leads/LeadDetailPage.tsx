@@ -27,6 +27,7 @@ import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge"
 import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
+import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { leadSearchPath } from "@/features/listing-search/criteria";
@@ -148,6 +149,7 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("lead");
   const tStatus = useTranslations("lead.status");
+  const stageName = useStageName();
   const toast = useToast();
   const caps = useCapabilities();
   const canMove = caps.has("pipeline.move") && lead.organization != null;
@@ -201,17 +203,17 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
                 onValueChange={(stage) =>
                   move.mutate(
                     { stage },
-                    { onSuccess: (l) => toast({ tone: "success", title: t("moved", { stage: l.stage?.name ?? "" }) }), onError: fail },
+                    { onSuccess: (l) => toast({ tone: "success", title: t("moved", { stage: stageName(l.stage) }) }), onError: fail },
                   )
                 }
                 options={[
                   // A lead can sit in an archived stage: shown, but not one to move to.
-                  ...(stages.data.some((s) => s.id === lead.stage!.id) ? [] : [{ value: lead.stage.id, label: lead.stage.name, disabled: true }]),
-                  ...stages.data.map((s) => ({ value: s.id, label: s.name })),
+                  ...(stages.data.some((s) => s.id === lead.stage!.id) ? [] : [{ value: lead.stage.id, label: stageName(lead.stage), disabled: true }]),
+                  ...stages.data.map((s) => ({ value: s.id, label: stageName(s) })),
                 ]}
               />
             ) : (
-              <span className="text-sm font-medium text-default">{lead.stage?.name ?? t("noStage")}</span>
+              <span className="text-sm font-medium text-default">{lead.stage ? stageName(lead.stage) : t("noStage")}</span>
             )}
           </dd>
         </div>

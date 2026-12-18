@@ -4,6 +4,8 @@
 
 export type ModerationItemsListParams = {
   market?: string;
+  /** Only open items past their deadline */
+  overdue?: boolean;
   /** A page number within the paginated result set. */
   page?: number;
   reason?: string;

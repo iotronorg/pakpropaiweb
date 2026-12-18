@@ -146,7 +146,16 @@ function ClusterView({ cluster }: { cluster: Cluster }) {
                 <dt className="text-muted">{t("dup.created")}</dt>
                 <dd className="text-default">{formatDate(l.created_at, { locale, timeZone })}</dd>
               </dl>
-              <div className="mt-auto">
+              <div className="mt-auto flex flex-wrap items-center gap-3">
+                <a
+                  href={`/admin/properties/${l.id}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-sm font-medium text-brand-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {t("dup.open")}
+                  <span className="sr-only">: <bdi>{l.title || t("items.untitled")}</bdi> {t("review.newTab")}</span>
+                </a>
                 <Button variant="secondary" size="sm" onClick={() => setSplitting(l)}>
                   {t("dup.split")}
                 </Button>

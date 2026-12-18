@@ -15,6 +15,7 @@ const overview = {
   "verification/fraud/stats/": {
     suspicious_scans: 0, red_flag_scans: 0, fraud_verifications: 0, disputed_properties: 0, high_risk_properties: 0, blacklisted_tokens: 1, alerts_last_7_days: 0,
   },
+  "billing/admin/invoice-requests/": [],
   "moderation/queues/": { review: 2, edited: 0, reported: 1, appeal: 0, overdue: 1, threads: 0, markets: null },
   "security/events/": { count: 0, next: null, previous: null, results: [] },
 };

@@ -28,8 +28,8 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑J11 | Medium | Audit: billing plan change and return from payment | Done (s4; role suite finished s5), UX‑AUD‑038 to 044 (044 open, Low); 038 and 041 owner‑approved backend changes | Jest (+7), backend (+8), browser 1440/390 on the isolated stack |
 | UX‑J12 | Medium | Audit: password recovery, MFA set‑up and sign‑in | Done (s5), UX‑AUD‑045, 046, 049 to 058, 062; 046 owner‑approved backend change | Jest (+12), backend (+4), browser 1440/390 incl. enforced set‑up on the isolated stack |
 | UX‑J13 | Medium | Audit: error recovery (offline, 403, 409, 429) | Done (s5), UX‑AUD‑047, 048, 059 to 061 (`global-error.tsx` open, Low); 409s walked in J8, J10, J11 | Jest (+11), browser 1440/390, en/ar |
-| UX‑J14 | Medium | Audit: admin console and moderation review flow | Not started | — |
-| UX‑RTL | Medium | Arabic/Urdu walk of the same journeys | Not started | — |
+| UX‑J14 | Medium | Audit: admin console and moderation review flow | Done (s6), UX‑AUD‑063 to 070 (071 open: owner) | Jest (+2 and extended), backend (+4), browser 1440/390 on the isolated stack |
+| UX‑RTL | Medium | Arabic/Urdu walk of the same journeys | Done (s6), UX‑AUD‑072 | 47 pages in ar and ur at 390 px: no sideways scroll, no untranslated interface text left; two‑step flow walked in both; Jest (+2) |
 
 ## Session log
 
@@ -109,10 +109,21 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Strings:** `auth.login.*`, `mfa.*`, `mfaSetup.{intro,scan,move,regen,passwordSaved}.*`, `accountSecurity.{mfa,disable}.*`, `ui.{error,connection,crash,notFound}.*` (ar/ur machine‑drafted).
 - **Motion:** no new pattern; the connection note fades in (150 ms, off for reduced motion).
 - **Tests:** tsc, lint (0 warnings), Jest **1414/1414** (+22), API client check, production build; backend auth, MFA, sessions, RBAC, invites, erasure and schema suites 396 passed, 1 skipped, `test_rbac_membership` (needs pytest) 15/15, no missing migration; role suite after the changes **375/375**; main Playwright suite **1528 passed, 1 skipped**. Its first run failed 3 (admin approval, one per project): the connection note was a second empty `role="status"` on every page; it is now a plain `aria-live` region, and the whole suite was rerun. The role suite ran before that one‑attribute change.
-- **Not covered:** the J12 screens in Arabic and Urdu (only Arabic digits were tried; do it in UX‑RTL); a real authenticator app opening the `otpauth://` link (needs a phone); Safari and Firefox; the support WhatsApp button was not seen on the stack (`NEXT_PUBLIC_WA_DEMO_NUMBER` unset there, the text without a number was).
+- **Not covered:** the J12 screens in Arabic and Urdu (done in session 6); a real authenticator app opening the `otpauth://` link (needs a phone); Safari and Firefox; the support WhatsApp button was not seen on the stack (`NEXT_PUBLIC_WA_DEMO_NUMBER` unset there, the text without a number was).
+
+### Session 6, 2026‑12‑18: UX‑J14 moderation and console, UX‑RTL
+
+- **Walked (isolated stack, seeded through the backend's services):** as market moderator, super admin and each other platform role: queues, five open items (flagged, duplicate, reported, appeal, overdue), decisions by mouse and keyboard, thread report, duplicates, agent applications, organization, user, verification, payment, kill switches, privacy operations.
+- **Findings:** UX‑AUD‑063 to 072 (audit). Two High: **Next** went back and forth (063), appeals hid the take‑down's reason (064).
+- **Backend (pakpropai), read‑only additions, no migration:** `apps/moderation/views.py` item detail `history` and `similar`, list `?overdue=true`; `services.similar`; `checks.same_listings` (was `_duplicate`). Tests: `tests/test_moderation.py` +4. OpenAPI snapshot and client updated. No decision rule changed.
+- **Frontend:** `features/moderation/{api,api-global}.ts`, `{QueuePage,ItemsPage,ItemReviewPage,ThreadsPage,ThreadReviewPage,DuplicateDetailPage}.tsx`; `features/admin/{OverviewPage,VerificationPages,LeadsAdminPage}.tsx`, `billing-api.ts`; new `lib/labels.ts`, used in pipeline, leads, contacts, home, listings, listing search and the public listing.
+- **Strings:** `moderation.{items,review,threads,dup}.*`, `admin.overview.{threads,invoiceRequests}`, `admin.verification…bodyNoDocuments`, `pipeline.stageName.*`, `listings.subtype.*` (ar/ur machine‑drafted).
+- **Motion:** none added.
+- **Tests:** tsc, lint (0 warnings), Jest **1418/1418** (+4), API client check, production build; backend moderation, listings, duplicates, enquiries, erasure and schema suites **350/350**, no missing migration; role suite **375/375**; main Playwright suite **1528 passed, 1 skipped**.
+- **Not covered:** Safari and Firefox; a listing with real photos behind "Image reused" (Jest only); the AI console sections step by step.
 
 ## Next action
 
-1. Engineering: **UX‑J14** (admin console and moderation review flow, as super admin and market moderator), then **UX‑RTL** (Arabic/Urdu walk of J7 to J14), with the isolated stack (`uxcheck-*` on :8011, left running with the roles seed and migration `users.0019`; start `next dev -p 3127`; recipe in TESTING_STATUS session 45 and the memory note).
-2. Owner: commit the frontend and backend changes of sessions 2–5 (new backend migrations `billing.0004_invoice_request` and `users.0019_mfa_device_replacement`); set `NEXT_PUBLIC_WA_DEMO_NUMBER` so the support links show; native review of the new ar/ur strings (PROD‑L10N‑001); real plan prices (`PLAN_PRICES`) when ready.
-3. Backlog (Low): UX‑AUD‑011, 014 (Home), 020, 029, 037, 044, 061 (`global-error.tsx`).
+1. Engineering: the low backlog: UX‑AUD‑011, 014 (Home), 020, 029, 037, 044, 061 (`global-error.tsx`), then the AI console sections (`/admin/ai/*`) step by step. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed (walk data removed); start `next dev -p 3127`.
+2. Owner decision, UX‑AUD‑071: should market moderators also be told when items in their market pass the deadline? Today only platform moderators are.
+3. Owner: commit the frontend and backend changes of sessions 2–6 (new backend migrations `billing.0004_invoice_request` and `users.0019_mfa_device_replacement`); set `NEXT_PUBLIC_WA_DEMO_NUMBER` so the support links show; native review of the new ar/ur strings (PROD‑L10N‑001); real plan prices (`PLAN_PRICES`) when ready.

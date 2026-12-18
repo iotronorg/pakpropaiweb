@@ -21,6 +21,7 @@ import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
+import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatDateTime, formatNumber, formatPhone, type AppLocale } from "@/lib/format";
@@ -259,12 +260,13 @@ function MergeDialog({ orgId, group, onClose }: { orgId: string; group: Duplicat
 /** One lead's facts, enough to tell the two apart. */
 function Side({ title, q }: { title: string; q: ReturnType<typeof useLead> }) {
   const t = useTranslations("lead");
+  const stageName = useStageName();
   const labels = useLabels();
   const dates = useDates();
   const lead = q.data;
   const rows: Array<[string, ReactNode]> = lead
     ? [
-        [t("stage"), lead.stage ? <bdi>{lead.stage.name}</bdi> : t("noStage")],
+        [t("stage"), lead.stage ? <bdi>{stageName(lead.stage)}</bdi> : t("noStage")],
         [t("statusLabel"), labels.status(lead.status)],
         [t("intent"), labels.intent(lead.intent)],
         [t("agent"), lead.assigned_agent_name ? <bdi>{lead.assigned_agent_name}</bdi> : t("unassigned")],

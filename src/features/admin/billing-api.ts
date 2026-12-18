@@ -84,10 +84,11 @@ export type AdminInvoiceRequest = {
   amount: number | null;
 };
 
-export const useInvoiceRequests = () =>
+export const useInvoiceRequests = (enabled = true) =>
   useQuery({
     queryKey: keys.requests(),
     queryFn: ({ signal }) => api.get<AdminInvoiceRequest[]>("/billing/admin/invoice-requests/", { signal }).then((r) => r.data),
+    enabled,
   });
 
 export function useInvoices(f: InvoiceFilters, timeZone?: string) {

@@ -18,6 +18,7 @@ import { Sheet, SheetContent } from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
+import { useStageName } from "@/lib/labels";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import {
   MAX_STAGES,
@@ -105,15 +106,17 @@ function StageRowEditor({
   const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline.settings");
   const tk = useTranslations("pipeline.kinds");
+  const stageName = useStageName();
   const toast = useToast();
   const update = useUpdateStage(orgId);
-  const [name, setName] = useState(stage.name);
+  const label = stageName(stage);
+  const [name, setName] = useState(label);
   const fail = (e: unknown) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
 
   function rename() {
     const next = name.trim();
-    if (!next || next === stage.name) return setName(stage.name);
-    update.mutate({ id: stage.id, name: next }, { onSuccess: () => toast({ tone: "success", title: t("renamed", { name: next }) }), onError: (e) => { setName(stage.name); fail(e); } });
+    if (!next || next === label) return setName(label);
+    update.mutate({ id: stage.id, name: next }, { onSuccess: () => toast({ tone: "success", title: t("renamed", { name: next }) }), onError: (e) => { setName(label); fail(e); } });
   }
 
   return (
@@ -132,7 +135,7 @@ function StageRowEditor({
         dir="auto"
       />
       <Select
-        aria-label={t("kind", { name: stage.name })}
+        aria-label={t("kind", { name: stageName(stage) })}
         value={stage.kind}
         disabled={update.isPending}
         onValueChange={(kind) => update.mutate({ id: stage.id, kind }, { onError: fail })}
@@ -140,13 +143,13 @@ function StageRowEditor({
         className="w-28"
       />
       <div className="flex items-center">
-        <IconButton size="sm" aria-label={t("up", { name: stage.name })} disabled={busy || index === 0} onClick={() => onShift(-1)}>
+        <IconButton size="sm" aria-label={t("up", { name: stageName(stage) })} disabled={busy || index === 0} onClick={() => onShift(-1)}>
           <ArrowUp aria-hidden />
         </IconButton>
-        <IconButton size="sm" aria-label={t("down", { name: stage.name })} disabled={busy || index === total - 1} onClick={() => onShift(1)}>
+        <IconButton size="sm" aria-label={t("down", { name: stageName(stage) })} disabled={busy || index === total - 1} onClick={() => onShift(1)}>
           <ArrowDown aria-hidden />
         </IconButton>
-        <IconButton size="sm" aria-label={t("archive", { name: stage.name })} onClick={onArchive}>
+        <IconButton size="sm" aria-label={t("archive", { name: stageName(stage) })} onClick={onArchive}>
           <Archive aria-hidden />
         </IconButton>
       </div>
@@ -156,6 +159,7 @@ function StageRowEditor({
 
 function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: StageRow; rows: StageRow[]; onClose: () => void }) {
   const t = useTranslations("pipeline.settings");
+  const stageName = useStageName();
   const toast = useToast();
   const archive = useArchiveStage(orgId);
   const others = rows.filter((r) => r.id !== stage.id);
@@ -165,7 +169,7 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
     <ConfirmDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={t("archiveTitle", { name: stage.name })}
+      title={t("archiveTitle", { name: stageName(stage) })}
       description={hasLeads ? t("archiveBodyLeads", { count: stage.count ?? 0 }) : t("archiveBody")}
       confirmLabel={t("archiveConfirm")}
       destructive
@@ -173,7 +177,7 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
       // before each try). Swallowing it made ConfirmDialog close the dialog: the error was never seen.
       onConfirm={async () => {
         const r = await archive.mutateAsync({ id: stage.id, moveTo: hasLeads ? moveTo : undefined });
-        toast({ tone: "success", title: t("archived", { name: stage.name, count: r.moved }) });
+        toast({ tone: "success", title: t("archived", { name: stageName(stage), count: r.moved }) });
       }}
     >
       {hasLeads && (
@@ -181,7 +185,7 @@ function ArchiveDialog({ orgId, stage, rows, onClose }: { orgId: string; stage: 
           aria-label={t("moveTo")}
           value={moveTo}
           onValueChange={setMoveTo}
-          options={others.map((r) => ({ value: r.id, label: r.name }))}
+          options={others.map((r) => ({ value: r.id, label: stageName(r) }))}
           className="mt-3 w-full"
         />
       )}

@@ -31,7 +31,9 @@ Sign in and choose **Moderation** from **Switch workspace** (or from the admin c
 
 **Queues** shows open listing reviews in your markets, highest priority first, and how many are **past their deadline**. **Items** lists the reviews, highest priority first, then the nearest deadline.
 
-Open an item to review it. You see the listing's details, description and photos, and any **flags** raised automatically:
+Use **Deadline → Past deadline** (or the banner on **Queues**) to see only overdue items. **Next item** (N) passes an item over and opens the next one.
+
+Open an item to review it. **Earlier decisions** shows what was decided on this listing before, and **The listing it looks like** names the listing behind a duplicate or repost flag. You see the listing's details, description and photos, and any **flags** raised automatically:
 
 | Flag | Meaning |
 |---|---|
@@ -57,7 +59,7 @@ Choose a **reason** (incomplete, misleading, unrealistic price, duplicate, prohi
 
 ## Appeals
 
-Listers may ask once to bring back a listing that was taken down. Choose **Reinstate** to overturn the take-down and publish it, or **Keep it down** to uphold it. The lister is told.
+Listers may ask once to bring back a listing that was taken down. Choose **Reinstate** to overturn the take-down and publish it, or **Keep it down** to uphold it. The lister is told. **Earlier decisions** shows why it was taken down.
 
 ## Duplicates (global moderators)
 

@@ -20,6 +20,7 @@ import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { useQueueSummary } from "@/features/moderation/api";
+import { useInvoiceRequests } from "./billing-api";
 import {
   useActiveKillSwitches,
   useActiveOrganizations,
@@ -116,6 +117,7 @@ const SEVERITY_TONE: Record<number, Tone> = { 1: "neutral", 2: "warning", 3: "da
 
 function SecurityEvents({ locale, timeZone }: { locale: AppLocale; timeZone?: string }) {
   const t = useTranslations("admin.overview");
+  const tAll = useTranslations();
   const can = useCan("admin.audit");
   const query = useRecentSecurityEvents(can);
   if (!can || refused(query)) return null;
@@ -140,7 +142,7 @@ function SecurityEvents({ locale, timeZone }: { locale: AppLocale; timeZone?: st
         <ul className="divide-y divide-default">
           {query.data.map((e: ApiSecurityEvent) => (
             <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-              <StatusBadge tone={SEVERITY_TONE[e.severity] ?? "neutral"} label={e.severity_display} />
+              <StatusBadge tone={SEVERITY_TONE[e.severity] ?? "neutral"} label={tAll.has(`admin.system.security.severity.${e.severity}`) ? tAll(`admin.system.security.severity.${e.severity}` as "admin.system.security.severity.1") : e.severity_display} />
               <span className="font-medium text-default" lang="en">{e.event_type_display}</span>
               <span className="min-w-0 flex-1 truncate text-muted" dir="ltr">
                 {e.http_method} {e.endpoint}
@@ -172,10 +174,13 @@ export function OverviewPage() {
   const canSystem = useCan("admin.system");
   const globalModerator = session ? moderationScope(session) === "*" : false;
 
+  const canBilling = useCan("admin.billing");
+
   const agents = usePendingAgents(canAgents);
   const verifications = usePendingVerifications(canVerification);
   const moderation = useQueueSummary(globalModerator);
   const fraud = useFraudStats(canFraud);
+  const invoices = useInvoiceRequests(canBilling);
   const orgs = useActiveOrganizations(canOrgs);
   const costs = useAiCostWeek(canCosts);
   const kill = useActiveKillSwitches(canKill);
@@ -188,7 +193,7 @@ export function OverviewPage() {
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </header>
 
-      <Grid title={t("attention")} show={canAgents || canVerification || globalModerator || canFraud}>
+      <Grid title={t("attention")} show={canAgents || canVerification || globalModerator || canFraud || canBilling}>
         <Figure show={canAgents} query={agents} label={t("agents")} href="/admin/agents" value={n} attention={(v) => v > 0} />
         <Figure show={canVerification} query={verifications} label={t("verifications")} href="/admin/verification" value={n} attention={(v) => v > 0} />
         <Figure
@@ -200,6 +205,8 @@ export function OverviewPage() {
           hint={(q) => (q.overdue > 0 ? t("overdue", { count: q.overdue }) : t("noneOverdue"))}
           attention={(q) => q.overdue > 0}
         />
+        <Figure show={globalModerator} query={moderation} label={t("threads")} href="/moderation/threads" value={(q) => n(q.threads)} attention={(q) => q.threads > 0} />
+        <Figure show={canBilling} query={invoices} label={t("invoiceRequests")} href="/admin/billing" value={(r) => n(r.length)} attention={(r) => r.length > 0} />
         <Figure
           show={canFraud}
           query={fraud}

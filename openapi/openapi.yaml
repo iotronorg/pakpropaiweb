@@ -8984,6 +8984,11 @@ paths:
         name: market
         schema:
           type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: Only open items past their deadline
       - name: page
         required: false
         in: query
@@ -23215,6 +23220,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/ModerationFacts'
           readOnly: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastDecision'
+          readOnly: true
+          description: Earlier decisions on this listing, newest first
+        similar:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimilarListing'
+          readOnly: true
+          description: What the duplicate and repost flags point to
       required:
       - appeal_text
       - created_at
@@ -23225,6 +23242,7 @@ components:
       - due_at
       - facts
       - flags
+      - history
       - id
       - listing
       - listing_status
@@ -23240,6 +23258,7 @@ components:
       - ref_no
       - report_count
       - reports
+      - similar
       - status
       - title
     ModerationFacts:
@@ -25893,6 +25912,53 @@ components:
       - $ref: '#/components/schemas/User'
       - $ref: '#/components/schemas/MfaChallenge'
       - $ref: '#/components/schemas/MfaEnrollmentRequired'
+    PastDecision:
+      type: object
+      description: 'UX-J14: an earlier decision on the same listing, so an appeal
+        shows what it is against.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ModerationReasonEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ModerationStatusEnum'
+          readOnly: true
+        reason_code:
+          allOf:
+          - $ref: '#/components/schemas/ReasonCodeEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        appeal_text:
+          type: string
+          readOnly: true
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSummary'
+          readOnly: true
+      required:
+      - appeal_text
+      - decided_at
+      - id
+      - note
+      - reason
+      - reason_code
+      - reports
+      - status
     PatchedAgentAdminRequest:
       type: object
       description: Extends AgentSerializer to allow admins to write all status + identity
@@ -31064,6 +31130,58 @@ components:
       description: |-
         * `user` - Visitor
         * `agent` - Agent
+    SimilarListing:
+      type: object
+      properties:
+        id:
+          type: string
+        ref_no:
+          type:
+          - string
+          - 'null'
+        title:
+          type: string
+        status:
+          type: string
+        price:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type: string
+        city:
+          type:
+          - string
+          - 'null'
+        location:
+          type:
+          - string
+          - 'null'
+        owner_type:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        same_lister:
+          type: boolean
+        same_photo:
+          type: boolean
+        same_details:
+          type: boolean
+      required:
+      - city
+      - created_at
+      - currency
+      - id
+      - location
+      - owner_type
+      - price
+      - ref_no
+      - same_details
+      - same_lister
+      - same_photo
+      - status
+      - title
     SlaCircuitReset:
       type: object
       properties:

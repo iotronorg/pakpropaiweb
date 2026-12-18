@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/compone
 import { useToast } from "@/components/ui/Toast";
 import { Bubble, MessageLog, oldestFirst, useContactMessages } from "@/features/inbox";
 import { leadHref } from "@/features/leads";
+import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatMoney, formatPhone, formatRelative, type AppLocale } from "@/lib/format";
@@ -146,6 +147,7 @@ function ContactScreen({ orgId, userId }: { orgId: string; userId: string }) {
 function LeadItem({ orgId, lead: l }: { orgId: string; lead: ContactLead }) {
   const t = useTranslations("contacts");
   const tLead = useTranslations("lead");
+  const stageName = useStageName();
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const intent = l.intent && tLead.has(`intents.${l.intent}`) ? tLead(`intents.${l.intent}` as "intents.buy") : null;
@@ -177,7 +179,7 @@ function LeadItem({ orgId, lead: l }: { orgId: string; lead: ContactLead }) {
         </div>
       </div>
       <p className="text-sm text-muted">
-        <bdi>{l.stage?.name ?? tLead("noStage")}</bdi>
+        <bdi>{l.stage ? stageName(l.stage) : tLead("noStage")}</bdi>
         {budget && <> · <span dir="ltr">{budget}</span></>}
         {" · "}
         {l.assigned_agent_name ? <bdi>{l.assigned_agent_name}</bdi> : tLead("unassigned")}

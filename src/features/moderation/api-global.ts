@@ -30,7 +30,7 @@ import type { _ClusterListing as ClusterListing } from "@/lib/api/generated/mode
 import type { ModerationDuplicatesListParams } from "@/lib/api/generated/model/moderationDuplicatesListParams";
 import type { ThreadReport as GeneratedThreadReport } from "@/lib/api/generated/model/threadReport";
 import type { ThreadReportDetail } from "@/lib/api/generated/model/threadReportDetail";
-import { moderationKeys } from "./api";
+import { moderationKeys, nextUnseen } from "./api";
 
 export type { ThreadReportDetail };
 /** `overdue` is worked out when the page is fetched (the API sends only `due_at`). */
@@ -108,6 +108,9 @@ export function useThreadReports(f: ThreadFilters) {
     placeholderData: keepPreviousData,
   });
 }
+
+export const nextOpenReport = (exclude: string) =>
+  nextUnseen(exclude, (page) => moderationThreadsList({ status: "open", page }).then((d) => adaptPageNumber<GeneratedThreadReport>(d)));
 
 /** Each read is logged by the backend: no polling, no refetch on focus. */
 export function useThreadReport(id: string) {

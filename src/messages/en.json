@@ -1949,6 +1949,36 @@
         "pk_236k_not_included": "Advance tax on purchase (section 236K) is not included; it depends on filer status.",
         "loan_paid_off": "{years, plural, one {The loan is paid off after # year;} other {The loan is paid off after # years;}} no loan payments are counted after that."
       }
+    },
+    "subtype": {
+      "house": "House",
+      "apartment": "Apartment",
+      "upper_portion": "Upper portion",
+      "lower_portion": "Lower portion",
+      "villa": "Villa",
+      "townhouse": "Townhouse",
+      "penthouse": "Penthouse",
+      "farmhouse": "Farmhouse",
+      "studio": "Studio",
+      "room": "Room",
+      "office": "Office",
+      "shop": "Shop",
+      "showroom": "Showroom",
+      "building": "Building",
+      "mixed_use": "Mixed use",
+      "warehouse": "Warehouse",
+      "factory": "Factory",
+      "workshop": "Workshop",
+      "cold_storage": "Cold storage",
+      "residential_plot": "Residential plot",
+      "commercial_plot": "Commercial plot",
+      "industrial_plot": "Industrial plot",
+      "agricultural_land": "Agricultural land",
+      "plot_file": "Plot file",
+      "hotel": "Hotel",
+      "guest_house": "Guest house",
+      "serviced_apartment": "Serviced apartment",
+      "resort": "Resort"
     }
   },
   "calendar": {
@@ -2486,7 +2516,16 @@
       "body": "Try another name or agent, or clear the filters."
     },
     "showMoreCount": "Show more ({count} left)",
-    "showMoreIn": "Show more leads in {stage}, {count} left"
+    "showMoreIn": "Show more leads in {stage}, {count} left",
+    "stageName": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "viewing": "Viewing",
+      "offer": "Offer",
+      "won": "Won",
+      "lost": "Lost"
+    }
   },
   "inbox": {
     "noAccess": {
@@ -4881,7 +4920,10 @@
         "reason": "Why",
         "allReasons": "All reasons",
         "market": "Market",
-        "allMarkets": "All markets"
+        "allMarkets": "All markets",
+        "deadline": "Deadline",
+        "anyDeadline": "Any",
+        "pastDeadline": "Past deadline"
       },
       "caption": "Moderation items",
       "emptyOpen": "Nothing waiting. The queue is clear.",
@@ -4895,7 +4937,8 @@
       "priority": "High priority",
       "flags": "{count, plural, one {# flag} other {# flags}}",
       "reports": "{count, plural, one {# report} other {# reports}}",
-      "overdue": "Overdue · {when}"
+      "overdue": "Overdue · {when}",
+      "emptyOverdue": "Nothing is past its deadline."
     },
     "appeals": {
       "title": "Appeals",
@@ -4939,7 +4982,17 @@
       "noteHelp": "Shown to the lister. {count}/{max}",
       "confirm": "Confirm decision",
       "next": "Next item",
-      "marketDetails": "Market details"
+      "marketDetails": "Market details",
+      "queueEnd": "{count, plural, one {That was the last one. # item you passed over is still open.} other {That was the last one. # items you passed over are still open.}}",
+      "history": "Earlier decisions",
+      "pastNote": "Note to the lister:",
+      "pastReport": "Reported, {category}:",
+      "similar": "{count, plural, one {The listing it looks like} other {# listings it looks like}}",
+      "newTab": "(opens in a new tab)",
+      "samePhoto": "Same photo",
+      "sameDetails": "Same details",
+      "sameLister": "Same lister",
+      "listedOn": "listed {date}"
     },
     "decision": {
       "approve": "Approve",
@@ -5068,7 +5121,8 @@
       "splitBody": "“{title}” leaves this group and won't be grouped automatically again.",
       "splitDone": "Removed from the group",
       "dissolved": "Only one listing was left, so the group was removed.",
-      "privateLister": "Private lister {n}"
+      "privateLister": "Private lister {n}",
+      "open": "Open the listing"
     },
     "threads": {
       "title": "Thread reports",
@@ -5141,7 +5195,9 @@
         "closeHelp": "Nobody can send more messages in it."
       },
       "note": "Internal note (optional)",
-      "noteHelp": "Only moderators see it. The reporter is told the report was reviewed. {count}/{max}"
+      "noteHelp": "Only moderators see it. The reporter is told the report was reviewed. {count}/{max}",
+      "next": "Next report",
+      "queueEnd": "{count, plural, one {That was the last one. # report you passed over is still open.} other {That was the last one. # reports you passed over are still open.}}"
     }
   },
   "publicListing": {
@@ -5785,7 +5841,9 @@
         "title": "Recent security events",
         "description": "The newest refused or suspicious requests. Event names are as the system records them.",
         "none": "No security events recorded."
-      }
+      },
+      "threads": "Open thread reports",
+      "invoiceRequests": "Invoice requests waiting"
     },
     "accountType": {
       "client": "Client",
@@ -6289,7 +6347,8 @@
           "label": "Pass",
           "title": "Pass this verification?",
           "body": "The listing is marked verified, its trust certificate is created and the lister is told.",
-          "done": "Passed. The certificate is being created."
+          "done": "Passed. The certificate is being created.",
+          "bodyNoDocuments": "No documents were uploaded for this request. Passing it still marks the listing verified and issues a certificate."
         },
         "failed": {
           "label": "Fail",

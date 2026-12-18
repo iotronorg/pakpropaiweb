@@ -29,7 +29,7 @@ export function QueuePage() {
         <>
           {summary.data && summary.data.overdue > 0 && (
             <Link
-              href="/moderation/items"
+              href="/moderation/items?overdue=1"
               className="flex items-center gap-2 rounded-card border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <AlertTriangle aria-hidden className="size-4 shrink-0 text-warning-fg" />

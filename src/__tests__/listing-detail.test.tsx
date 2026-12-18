@@ -79,7 +79,7 @@ describe("ListingDetailPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "10 marla house" })).toBeInTheDocument();
     expect(screen.getByText("PKR 2,50,00,000")).toBeInTheDocument();
     expect(screen.getByText("Price negotiable")).toBeInTheDocument();
-    expect(screen.getByText("Residential · house")).toBeInTheDocument();
+    expect(screen.getByText("Residential · House")).toBeInTheDocument();
     expect(screen.getByText("10 marla")).toBeInTheDocument();
     expect(screen.getByText(/Corner house\.\s+Near the park\./)).toBeInTheDocument();
     expect(screen.getByText("No photos yet")).toBeInTheDocument();

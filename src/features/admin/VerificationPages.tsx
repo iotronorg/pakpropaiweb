@@ -398,7 +398,7 @@ function Decisions({ v, onDone }: { v: Verification; onDone: (message: string) =
         open={open === "passed"}
         onOpenChange={(o) => !o && setOpen(null)}
         title={t("passed.title")}
-        description={t("passed.body")}
+        description={v.document_count === 0 ? t("passed.bodyNoDocuments") : t("passed.body")}
         confirmLabel={t("passed.label")}
         onConfirm={() => run("passed")(v.notes ?? "")}
       />

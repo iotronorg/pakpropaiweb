@@ -8,6 +8,7 @@
  */
 import { ArrowLeft, Eye, ImageIcon, ShieldAlert } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -27,10 +28,12 @@ import {
   MESSAGE_WARNINGS,
   THREAD_NOTE_MAX,
   fetchThreadAttachment,
+  nextOpenReport,
   useThreadDecision,
   useThreadReport,
   type ThreadReportDetail,
 } from "./api-global";
+import { passOver } from "./api";
 import { GlobalOnly } from "./GlobalOnly";
 import { knownKind } from "./ThreadsPage";
 
@@ -235,11 +238,27 @@ function Outcome({ report }: { report: ThreadReportDetail }) {
 function DecisionPanel({ report }: { report: ThreadReportDetail }) {
   const t = useTranslations("moderation");
   const toast = useToast();
+  const router = useRouter();
+  const [goingNext, setGoingNext] = useState(false);
   const decide = useThreadDecision(report.id);
   const [decision, setDecision] = useState<"dismiss" | "close" | "">("");
   const [note, setNote] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+
+  async function goNext(pass: boolean) {
+    if (pass) passOver(report.id);
+    setGoingNext(true);
+    try {
+      const next = await nextOpenReport(report.id);
+      router.push(next.id ? `/moderation/threads/${encodeURIComponent(next.id)}` : "/moderation/threads");
+      if (!next.id) toast({ title: next.left > 0 ? t("threads.queueEnd", { count: next.left }) : t("threads.emptyOpen") });
+    } catch (e) {
+      toast({ tone: "error", title: t("review.nextFailed"), description: ownMessage(e) ?? undefined });
+    } finally {
+      setGoingNext(false);
+    }
+  }
 
   function submit() {
     setSubmitted(true);
@@ -248,7 +267,10 @@ function DecisionPanel({ report }: { report: ThreadReportDetail }) {
     decide.mutate(
       { decision, ...(note.trim() ? { note: note.trim() } : {}) },
       {
-        onSuccess: () => toast({ tone: "success", title: t(`threads.done.${decision}`) }),
+        onSuccess: () => {
+          toast({ tone: "success", title: t(`threads.done.${decision}`) });
+          void goNext(false);
+        },
         onError: (e) => {
           const err = toApiError(e);
           if (err.code === "enquiry.decided") setRefusal(t("threads.refused.decided"));
@@ -280,9 +302,14 @@ function DecisionPanel({ report }: { report: ThreadReportDetail }) {
       <Field label={t("threads.note")} helper={t("threads.noteHelp", { count: note.length, max: THREAD_NOTE_MAX })}>
         <Textarea value={note} maxLength={THREAD_NOTE_MAX} rows={3} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      <Button onClick={submit} loading={decide.isPending}>
-        {t("review.confirm")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={submit} loading={decide.isPending}>
+          {t("review.confirm")}
+        </Button>
+        <Button variant="secondary" onClick={() => void goNext(true)} loading={goingNext}>
+          {t("threads.next")}
+        </Button>
+      </div>
     </Card>
   );
 }

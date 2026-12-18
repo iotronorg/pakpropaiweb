@@ -15,6 +15,7 @@ import { AreaInput, MoneyInput } from "@/components/ui/MarketInputs";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAssignees } from "@/features/leads/api";
+import { useSubtypeName } from "@/lib/labels";
 import { useCan } from "@/lib/permissions/react";
 import type { MarketConfig } from "@/lib/market/api";
 import { useLocationSearch, type ListingTaxonomy, type LocationNode } from "./api";
@@ -66,6 +67,7 @@ function NumberField({ form, name, label, min, allowNegative = false }: { form: 
 export function TypeSection({ form, taxonomy, rentPeriod }: { form: Form; taxonomy: ListingTaxonomy | undefined; rentPeriod: "month" | "year" }) {
   const t = useTranslations("listings");
   const f = useTranslations("listings.form");
+  const subtypeName = useSubtypeName();
   const msg = useFieldError();
   const category = useWatch({ control: form.control, name: "category" });
   const purpose = useWatch({ control: form.control, name: "purpose" });
@@ -118,7 +120,7 @@ export function TypeSection({ form, taxonomy, rentPeriod }: { form: Form; taxono
                 <Select
                   value={field.value ?? NONE}
                   onValueChange={(v) => field.onChange(v === NONE ? null : v)}
-                  options={[{ value: NONE, label: f("notSet") }, ...subtypes.map((s) => ({ value: s.key, label: s.label }))]}
+                  options={[{ value: NONE, label: f("notSet") }, ...subtypes.map((s) => ({ value: s.key, label: subtypeName(s.key, s.label) }))]}
                 />
               ) : (
                 <Skeleton className="h-10 w-full" />

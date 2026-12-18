@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Surface";
+import { useSubtypeName } from "@/lib/labels";
 import type { ApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatArea, formatNumber, type AppLocale } from "@/lib/format";
@@ -41,12 +42,13 @@ export function ListingReview({
   const t = useTranslations("listings");
   const w = useTranslations("listings.wizard");
   const f = useTranslations("listings.form");
+  const subtypeName = useSubtypeName();
   const locale = useLocale() as AppLocale;
   const targets = SUBMIT_TARGETS.filter((s) => allowed.includes(s));
   const price = v.price_on_request ? t("priceOnRequest") : listingPrice(v, { locale });
 
   const sections: Array<{ id: FormSection | "photos"; rows: Array<[string, ReactNode | null]> }> = [
-    { id: "type", rows: [[f("title"), v.title], [f("purpose"), t(`purpose.${v.purpose}`)], [f("category"), [t(`category.${v.category}`), v.subtype?.replace(/_/g, " ")].filter(Boolean).join(" · ")]] },
+    { id: "type", rows: [[f("title"), v.title], [f("purpose"), t(`purpose.${v.purpose}`)], [f("category"), [t(`category.${v.category}`), v.subtype && subtypeName(v.subtype)].filter(Boolean).join(" · ")]] },
     { id: "location", rows: [[f("city"), v.city], [f("area"), v.location]] },
     {
       id: "details",

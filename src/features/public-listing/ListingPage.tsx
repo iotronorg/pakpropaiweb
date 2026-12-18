@@ -83,7 +83,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
   const n = (v: number) => formatNumber(v, { locale });
   const facts: [string, string][] = [
     [t("publicListing.fact.purpose"), label(t, `listings.purpose.${l.purpose}`, l.purpose)],
-    ...(l.category ? [[t("publicListing.fact.type"), [label(t, `listings.category.${l.category}`, l.category), l.subtype].filter(Boolean).join(" · ")] as [string, string]] : []),
+    ...(l.category ? [[t("publicListing.fact.type"), [label(t, `listings.category.${l.category}`, l.category), l.subtype && label(t, `listings.subtype.${l.subtype}`, l.subtype.replace(/_/g, " "))].filter(Boolean).join(" · ")] as [string, string]] : []),
     ...(l.size ? [[t("publicListing.fact.size"), sizeText(l.size, locale)] as [string, string]] : []),
     ...(l.bedrooms != null ? [[t("publicListing.fact.bedrooms"), n(l.bedrooms)] as [string, string]] : []),
     ...(l.bathrooms != null ? [[t("publicListing.fact.bathrooms"), n(l.bathrooms)] as [string, string]] : []),

@@ -27,6 +27,7 @@ import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
+import { useSubtypeName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { formatDate, formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
@@ -229,13 +230,14 @@ export function statusLabel(t: T, status: string): string {
 /* ── Overview ─────────────────────────────────────────────────────────────── */
 
 export function Overview({ p, t, locale }: { p: ListingDetail; t: T; locale: AppLocale }) {
+  const subtypeName = useSubtypeName();
   const timeZone = useSession().data?.timeZone ?? undefined;
   const market = useMarketConfig(p.country);
   const facts: Array<[string, ReactNode]> = [];
   const add = (label: string, value: ReactNode | null | undefined | false) => {
     if (value != null && value !== false && value !== "") facts.push([label, value]);
   };
-  add(t("detail.facts.type"), [p.category && (t.has(`category.${p.category}`) ? t(`category.${p.category}`) : p.category), p.subtype?.replace(/_/g, " ")].filter(Boolean).join(" · ") || null);
+  add(t("detail.facts.type"), [p.category && (t.has(`category.${p.category}`) ? t(`category.${p.category}`) : p.category), p.subtype && subtypeName(p.subtype)].filter(Boolean).join(" · ") || null);
   add(t("detail.facts.purpose"), p.purpose ? t(`purpose.${p.purpose}`) : null);
   add(t("detail.facts.size"), <bdi>{listingSize(p, { locale })}</bdi>);
   add(t("detail.facts.bedrooms"), p.bedrooms != null ? formatNumber(p.bedrooms, { locale }) : null);

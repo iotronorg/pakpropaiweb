@@ -42,6 +42,7 @@ import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, scoreTone } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
+import { useStageName } from "@/lib/labels";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
@@ -114,7 +115,8 @@ function Pipeline({ orgId }: { orgId: string }) {
   const stages = board.data?.stages ?? [];
   const stageOf = (leadId: string) => stages.find((s) => s.leads.some((l) => l.id === leadId));
   const nameOf = (c: Card | undefined) => c?.name || t("unnamed");
-  const stageName = (id: string | number | undefined) => stages.find((s) => s.id === id)?.name ?? "";
+  const label = useStageName();
+  const stageName = (id: string | number | undefined) => label(stages.find((s) => s.id === id));
 
   function moveTo(card: Card, to: string) {
     const from = stageOf(card.id);
@@ -138,7 +140,7 @@ function Pipeline({ orgId }: { orgId: string }) {
 
   const cardOf = (id: string | number) => stages.flatMap((s) => s.leads).find((l) => l.id === id);
   const announcements: Announcements = {
-    onDragStart: ({ active }) => t("dnd.start", { name: nameOf(cardOf(active.id)), stage: stageOf(String(active.id))?.name ?? "" }),
+    onDragStart: ({ active }) => t("dnd.start", { name: nameOf(cardOf(active.id)), stage: label(stageOf(String(active.id))) }),
     onDragOver: ({ over }) => (over ? t("dnd.over", { stage: stageName(over.id) }) : undefined),
     onDragEnd: ({ active, over }) => (over ? t("dnd.end", { name: nameOf(cardOf(active.id)), stage: stageName(over.id) }) : t("dnd.cancel")),
     onDragCancel: () => t("dnd.cancel"),
@@ -297,6 +299,7 @@ function StageColumn({
   loadingMore: boolean;
 }) {
   const t = useTranslations("pipeline");
+  const stageName = useStageName();
   const locale = useLocale() as AppLocale;
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const headingId = `col-${column.id}`;
@@ -311,7 +314,7 @@ function StageColumn({
       >
         <div className="flex items-center justify-between gap-2 px-3 py-2.5">
           <h2 id={headingId} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-default">
-            <span className="truncate">{column.name}</span>
+            <span className="truncate">{stageName(column)}</span>
             {column.kind === "won" && <StatusBadge tone="success" label={t("kinds.won")} />}
             {column.kind === "lost" && <StatusBadge tone="neutral" label={t("kinds.lost")} />}
           </h2>
@@ -329,7 +332,7 @@ function StageColumn({
           )}
           {hasMore(column) && (
             <li className="pt-1">
-              <Button variant="ghost" size="sm" className="w-full" loading={loadingMore} onClick={onShowMore} aria-label={t("showMoreIn", { count: column.count - column.leads.length, stage: column.name })}>
+              <Button variant="ghost" size="sm" className="w-full" loading={loadingMore} onClick={onShowMore} aria-label={t("showMoreIn", { count: column.count - column.leads.length, stage: stageName(column) })}>
                 {t("showMoreCount", { count: column.count - column.leads.length })}
               </Button>
             </li>
@@ -356,6 +359,7 @@ function DraggableCard({
   onMove: (card: Card, to: string) => void;
 }) {
   const t = useTranslations("pipeline");
+  const stageName = useStageName();
   const name = card.name || t("unnamed");
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: card.id, disabled: !canMove });
   return (
@@ -395,7 +399,7 @@ function DraggableCard({
                   .filter((s) => s.id !== column.id)
                   .map((s) => (
                     <DropdownMenuItem key={s.id} onSelect={() => onMove(card, s.id)}>
-                      {s.name}
+                      {stageName(s)}
                     </DropdownMenuItem>
                   ))}
               </DropdownMenuContent>

@@ -5,8 +5,10 @@ import type { ModerationFacts } from './moderationFacts';
 import type { ModerationPhoto } from './moderationPhoto';
 import type { ModerationReasonEnum } from './moderationReasonEnum';
 import type { ModerationStatusEnum } from './moderationStatusEnum';
+import type { PastDecision } from './pastDecision';
 import type { ReasonCodeEnum } from './reasonCodeEnum';
 import type { ReportSummary } from './reportSummary';
+import type { SimilarListing } from './similarListing';
 
 /**
  * FBG-095: the listing as buyers will see it (photos, place, size, type), for every moderator.
@@ -42,4 +44,8 @@ export interface ModerationDetail {
   readonly reports: readonly ReportSummary[];
   readonly photos: readonly ModerationPhoto[];
   readonly facts: ModerationFacts;
+  /** Earlier decisions on this listing, newest first */
+  readonly history: readonly PastDecision[];
+  /** What the duplicate and repost flags point to */
+  readonly similar: readonly SimilarListing[];
 }

@@ -42,3 +42,6 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 13. **Shown once means guarded.** Anything that can't be shown again (recovery codes, a new API key) must not depend on data that can reload, and leaving before it's saved asks first. (UX‑J12)
 14. **Take codes as people have them.** Spaces, dashes and Arabic or Persian digits are accepted; no `maxLength` on a field that is cleaned (`AppCodeField`, `cleanCode`, `cleanAnyCode`). (UX‑J12)
 15. **Don't blame the person for our fault.** "Wrong code" only when the server said so; a lost connection or a server error says that, and keeps the input. (UX‑J12)
+16. **Show what a decision is about.** A flag, a report or an appeal names the thing it points to, with a link, on the same page. (UX‑J14)
+17. **A queue moves forward.** "Next" never returns to something just passed over, and the end of the queue says what is still open. A mark like "High priority" is only for the few. (UX‑J14)
+18. **Backend names in the person's language.** Default names go through `lib/labels.ts`; names people typed are shown as typed. (UX‑RTL)

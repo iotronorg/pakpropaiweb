@@ -185,6 +185,26 @@ Verified in the browser: the owner removes a freelancer on Team → the freelanc
 4. A crashed page keeps the menu around it and offers **Try again** and **Go to home**; "Page not found" in the person's language with a way home.
 5. 409s were walked where they happen (double booking J8, invites J10, plan seats J11) and say who or what is in the way.
 
+## J14: Moderating listings, running the console
+
+**Before**
+
+1. Queue → item → **Next** → item 2 → **Next** → item 1 again.
+2. An appeal: the lister's text, and nothing about why the listing was taken down.
+3. "Possible duplicate" → search for the other listing yourself.
+4. "1 item is past its deadline" → the whole queue.
+
+**After (implemented 2026‑12‑18)**
+
+1. **Next** (N) walks the queue in order; at the end: "That was the last one. 3 items you passed over are still open."
+2. The appeal shows the take‑down it is against: reason, note, date, and what was reported.
+3. The listing it looks like is named, with price, place, lister type and a link.
+4. The banner opens the overdue items only. R, Enter without a reason goes straight to the reason field.
+5. Reports move on to the next report after a decision.
+6. The console's home shows what waits for each role: invoice requests for billing, thread reports for moderators.
+
+Walked and working, unchanged: approve or reject an agent, suspend an organization, deactivate a user, record a payment, kill switches, privacy operations (dialogs opened, not all confirmed).
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.
@@ -195,4 +215,4 @@ Verified in the browser: the owner removes a freelancer on Team → the freelanc
 
 ## Remaining journey work
 
-See the roadmap: step‑by‑step audit of J14 admin console and moderation review; Arabic/Urdu RTL walks.
+See the roadmap: the low backlog; AI console sections step by step; native review of the Arabic and Urdu wording.

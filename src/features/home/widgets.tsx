@@ -12,6 +12,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, MessageCircleReply, UserX } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { formatNumber, formatTime, type AppLocale } from "@/lib/format";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -399,6 +400,7 @@ export function MyTasksToday({ orgId, timeZone }: Ctx) {
 
 export function PipelineSnapshot({ orgId, scope }: Ctx & { scope: Scope }) {
   const t = useTranslations("home.pipeline");
+  const stageName = useStageName();
   const locale = useLocale() as AppLocale;
   const query = usePipelineSnapshot(orgId, true);
   if (query.error && isForbidden(query.error)) return null;
@@ -414,9 +416,9 @@ export function PipelineSnapshot({ orgId, scope }: Ctx & { scope: Scope }) {
               {[...stages]
                 .sort((a, b) => a.position - b.position)
                 .map((s) => (
-                  <li key={s.id} aria-label={t("stageCount", { stage: s.name, count: s.count })}>
+                  <li key={s.id} aria-label={t("stageCount", { stage: stageName(s), count: s.count })}>
                     <div aria-hidden className="flex items-baseline justify-between gap-3 text-sm">
-                      <bdi className="truncate text-default">{s.name}</bdi>
+                      <bdi className="truncate text-default">{stageName(s)}</bdi>
                       <span className="tabular-nums font-medium text-default">{formatNumber(s.count, { locale })}</span>
                     </div>
                     <div aria-hidden className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">

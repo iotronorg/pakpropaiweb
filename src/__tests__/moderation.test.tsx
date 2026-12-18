@@ -81,8 +81,11 @@ describe("rules", () => {
   });
 
   it("reads filters from the URL safely", () => {
-    expect(readFilters(new URLSearchParams("status=bogus&reason=appeal&market=pk&page=-3"))).toEqual({ status: "open", reason: "appeal", market: "PK", page: 1 });
-    expect(readFilters(new URLSearchParams("market=../x&page=2"))).toEqual({ status: "open", reason: "", market: "", page: 2 });
+    expect(readFilters(new URLSearchParams("status=bogus&reason=appeal&market=pk&page=-3"))).toEqual({ status: "open", reason: "appeal", market: "PK", page: 1, overdue: false });
+    expect(readFilters(new URLSearchParams("market=../x&page=2"))).toEqual({ status: "open", reason: "", market: "", page: 2, overdue: false });
+    expect(readFilters(new URLSearchParams("overdue=1")).overdue).toBe(true);
+    expect(readFilters(new URLSearchParams("overdue=1&status=approved")).overdue).toBe(false);
+    expect(queueQuery({ reason: "", market: "", overdue: true })).toBe("?overdue=1");
     expect(queueQuery({ reason: "appeal", market: "" })).toBe("?reason=appeal");
   });
 
@@ -142,6 +145,7 @@ describe("queues", () => {
     expect(review).toHaveAttribute("href", "/moderation/items?reason=review");
     expect(await within(review).findByText("4")).toBeInTheDocument();
     expect(screen.getByText("3 items are past their deadline")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /past their deadline/ })).toHaveAttribute("href", "/moderation/items?overdue=1");
     // Thread reports are global only.
     expect(screen.queryByText(/thread report/)).not.toBeInTheDocument();
   });
@@ -263,6 +267,7 @@ describe("review", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /Return to the lister/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
     expect(await screen.findByText("Choose the reason the lister will see.")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /Reason/ })).toHaveFocus();
     expect(body).toBeNull();
 
     fireEvent.click(screen.getByRole("combobox", { name: /Reason/ }));
@@ -302,6 +307,41 @@ describe("review", () => {
     // Shortcuts for decisions not offered are ignored.
     fireEvent.keyDown(window, { key: "r" });
     expect(screen.getByRole("radio", { name: /Keep it down/ })).toBeChecked();
+  });
+
+  it("Next passes items over instead of going back and forth, and says what is still open (UX-AUD-063)", async () => {
+    mockItem();
+    server.use(
+      http.get(apiUrl("/moderation/items/"), () => HttpResponse.json(page([{ ...ITEM, id: "item-1" }, { ...ITEM, id: "item-2" }, { ...ITEM, id: "item-3" }]))),
+      ...["item-2", "item-3"].map((id) => http.get(apiUrl(`/moderation/items/${id}/`), () => HttpResponse.json({ ...DETAIL, id, title: id }))),
+    );
+    for (const [id, next] of [["item-1", "/moderation/items/item-2"], ["item-2", "/moderation/items/item-3"], ["item-3", "/moderation/items"]]) {
+      mockPush.mockReset();
+      const view = renderWithProviders(shell(<ItemReviewPage id={id!} />), { session: marketMod });
+      fireEvent.click(await screen.findByRole("button", { name: /Next item/ }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith(next));
+      if (id === "item-3") expect((await screen.findAllByText("That was the last one. 3 items you passed over are still open.")).length).toBeGreaterThan(0);
+      view.unmount();
+    }
+  });
+
+  it("an appeal shows the take-down it is against; a duplicate flag shows the other listing", async () => {
+    mockItem({
+      ...DETAIL, reason: "appeal", listing_status: "suspended", appeal_text: "Fixed.",
+      history: [{ id: "h1", reason: "reported", status: "suspended", reason_code: "misleading", note: "Wrong photos", appeal_text: "", decided_at: "2026-12-06T10:00:00Z", reports: [{ id: "r", category: "wrong", text: "Another house", created_at: "2026-12-05T10:00:00Z" }] }],
+      similar: [
+        { id: "l-2", ref_no: "RT-2", title: "Twin", status: "published", price: 100, currency: "PKR", city: "Lahore", location: "DHA", owner_type: "organization", created_at: "2026-12-01T10:00:00Z", same_lister: false, same_photo: true, same_details: true },
+        { id: "l-3", ref_no: "RT-3", title: "Draft twin", status: "draft", price: null, currency: "PKR", city: "Lahore", location: "DHA", owner_type: "client", created_at: "2026-12-01T10:00:00Z", same_lister: true, same_photo: false, same_details: true },
+      ],
+    });
+    const { container } = renderWithProviders(<ItemReviewPage id="item-1" />, { session: marketMod });
+    expect(await screen.findByRole("heading", { name: "Earlier decisions" })).toBeInTheDocument();
+    expect(screen.getByText("Wrong photos")).toBeInTheDocument();
+    expect(screen.getByText("Another house")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Twin/ })).toHaveAttribute("href", "/listings/l-2");
+    // A market moderator can't open a listing that isn't public.
+    expect(screen.queryByRole("link", { name: /Draft twin/ })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("decided item shows the outcome instead of the panel", async () => {

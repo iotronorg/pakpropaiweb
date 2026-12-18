@@ -171,7 +171,7 @@ describe("guard", () => {
 describe("overview", () => {
   function everything(over: Record<string, () => Response> = {}) {
     const seen: string[] = [];
-    const handle = (p: string, body: Record<string, unknown>) =>
+    const handle = (p: string, body: Record<string, unknown> | unknown[] | unknown[]) =>
       http.get(apiUrl(p), ({ request }) => {
         seen.push(p + new URL(request.url).search);
         return over[p]?.() ?? HttpResponse.json(body);
@@ -182,6 +182,7 @@ describe("overview", () => {
       handle("/verification/queue/", { count: 0, results: [] }),
       handle("/verification/fraud/stats/", { suspicious_scans: 0, red_flag_scans: 0, fraud_verifications: 0, disputed_properties: 0, high_risk_properties: 0, blacklisted_tokens: 5, alerts_last_7_days: 2 }),
       handle("/moderation/queues/", { review: 4, edited: 1, reported: 0, appeal: 1, overdue: 2, threads: 0, markets: null }),
+      handle("/billing/admin/invoice-requests/", [{ id: "ir-1", organization_id: "o-1", organization_name: "E2E", plan: "pro", status: "open", requested_at: "2026-12-07T10:00:00Z", requested_by_name: null, currency: "PKR", amount: null }]),
       handle("/sla/status/", { circuits: { whatsapp: "OPEN", gemini: "CLOSED" }, outages: {}, queue_isolation: { isolated_orgs: [], total_monitored: 2 }, as_of: "2026-12-07T10:00:00Z" }),
       handle("/ai/kill-switches/", { count: 0, next: null, previous: null, results: [] }),
       handle("/ai/costs/", { start: "2026-12-01", end: "2026-12-07", turns: 10, model_turns: 9, conversations: 7, qualified_leads: 1, tokens_in: 1, tokens_out: 1, cached_tokens: 0, unpriced_turns: 0, fallback_turns: 0, guard_blocked_turns: 0, grounding_blocked_turns: 0, failed_turns: 0, costs: [{ currency: "USD", total: "1.25", per_conversation: null, per_qualified_lead: null }], by_day: [] }),
@@ -202,6 +203,10 @@ describe("overview", () => {
     const mod = screen.getByRole("link", { name: /Open moderation items/ });
     expect(await within(mod).findByText("6")).toBeInTheDocument();
     expect(within(mod).getByText("2 overdue")).toBeInTheDocument();
+    const invoices = screen.getByRole("link", { name: /Invoice requests waiting/ });
+    expect(invoices).toHaveAttribute("href", "/admin/billing");
+    expect(await within(invoices).findByText("1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open thread reports/ })).toHaveAttribute("href", "/moderation/threads");
     expect(await screen.findByText("1 cut off")).toBeInTheDocument();
     expect(screen.getByText("whatsapp")).toBeInTheDocument();
     expect(await screen.findByText("USD 1.25")).toBeInTheDocument();

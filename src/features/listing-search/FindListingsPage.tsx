@@ -39,6 +39,7 @@ import { ListingsNoAccess } from "@/features/listings/ListingsPage";
 import { useOrgMarket } from "@/features/listings/NewListingPage";
 import { PURPOSES } from "@/features/listings/query";
 import { ShareButton } from "@/features/public-listing/ShareButton";
+import { useSubtypeName } from "@/lib/labels";
 import { areaUnitLabel, formatMoney, formatNumber, type AppLocale, type PricePeriod } from "@/lib/format";
 import { LISTING_CATEGORIES, listingPrice, sizeText } from "@/lib/listings";
 import type { MarketConfig } from "@/lib/market/api";
@@ -317,6 +318,7 @@ function PlacePicker({ market, place, loc, onPick }: { market: string; place: st
 function CriteriaForm({ search, market, taxonomy, onSearch }: { search: ListingSearch; market: MarketConfig; taxonomy: Taxonomy; onSearch: (s: ListingSearch) => void }) {
   const t = useTranslations("listingSearch");
   const l = useTranslations("listings");
+  const subtypeName = useSubtypeName();
   const locale = useLocale() as AppLocale;
   const [v, setV] = useState(search);
   const [more, setMore] = useState(false);
@@ -377,7 +379,7 @@ function CriteriaForm({ search, market, taxonomy, onSearch }: { search: ListingS
                 disabled={!v.category}
                 value={v.subtype ?? ANY}
                 onValueChange={(x) => set({ subtype: pick(x) })}
-                options={[any(t("form.any")), ...(v.subtype && !subtypes.some((s) => s.key === v.subtype) ? [{ value: v.subtype, label: v.subtype.replace(/_/g, " ") }] : []), ...subtypes.map((s) => ({ value: s.key, label: s.label }))]}
+                options={[any(t("form.any")), ...(v.subtype && !subtypes.some((s) => s.key === v.subtype) ? [{ value: v.subtype, label: subtypeName(v.subtype) }] : []), ...subtypes.map((s) => ({ value: s.key, label: subtypeName(s.key, s.label) }))]}
               />
             </Field>
             <Field label={t("form.baths")}>
@@ -434,6 +436,7 @@ type Chip = { key: string; label: string; next: ListingSearch };
 function useChips(s: ListingSearch, market: MarketConfig, taxonomy: Taxonomy): Chip[] {
   const t = useTranslations("listingSearch");
   const l = useTranslations("listings");
+  const subtypeName = useSubtypeName();
   const locale = useLocale() as AppLocale;
   const chips: Chip[] = [];
   const add = (key: string, label: string | 0 | null | false, patch: Partial<ListingSearch>) => {
@@ -441,7 +444,7 @@ function useChips(s: ListingSearch, market: MarketConfig, taxonomy: Taxonomy): C
   };
   const between = (a: string | null, b: string | null) => (a && b ? `${a} – ${b}` : b ? t("chip.upTo", { value: b }) : a ? t("chip.from", { value: a }) : null);
   add("purpose", s.purpose && l(`purpose.${s.purpose}`), { purpose: null });
-  const subtype = s.subtype && (taxonomy?.categories.flatMap((c) => c.subtypes).find((x) => x.key === s.subtype)?.label ?? s.subtype.replace(/_/g, " "));
+  const subtype = s.subtype && subtypeName(s.subtype, taxonomy?.categories.flatMap((c) => c.subtypes).find((x) => x.key === s.subtype)?.label);
   add("type", subtype || (s.category && l(`category.${s.category}`)), { category: null, subtype: null });
   add("place", s.place, { place: "", loc: null });
   const period: PricePeriod | null = s.purpose && s.purpose !== "sale" ? market.rentPeriod : null;
@@ -642,6 +645,7 @@ function NoResults({ search, first, onSearch }: { search: ListingSearch; first: 
 function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHit; search: ListingSearch; taxonomy: Taxonomy; locale: AppLocale; children: ReactNode }) {
   const t = useTranslations("listingSearch");
   const l = useTranslations("listings");
+  const subtypeName = useSubtypeName();
   const p = hit.listing;
   const amenityName = (key: string) => taxonomy?.amenities.find((a) => a.key === key)?.label ?? key.replace(/_/g, " ");
   // The coded reason when the backend sends one for each sentence (FBG-148), else the sentence read here.
@@ -663,7 +667,7 @@ function ResultCard({ hit, search, taxonomy, locale, children }: { hit: SearchHi
     return t(`reason.${r.key}`, values);
   };
   const facts = [
-    p.category && [l(`category.${p.category}`), p.subtype?.replace(/_/g, " ")].filter(Boolean).join(" · "),
+    p.category && [l(`category.${p.category}`), p.subtype && subtypeName(p.subtype)].filter(Boolean).join(" · "),
     p.size && sizeText(p.size, locale),
     p.bedrooms ? t("card.beds", { count: p.bedrooms }) : null,
     p.bathrooms ? t("card.baths", { count: p.bathrooms }) : null,

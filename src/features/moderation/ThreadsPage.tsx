@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatRelative, type AppLocale } from "@/lib/format";
 import { useSession } from "@/lib/session/use-session";
 import { THREAD_STATUSES, useThreadReports, type ThreadFilters, type ThreadReport } from "./api-global";
+import { startOver } from "./api";
 import { GlobalOnly } from "./GlobalOnly";
 import { Pager, readPage } from "./Pager";
 
@@ -38,6 +39,7 @@ function Threads() {
   const search = useSearchParams();
   const filters = readThreadFilters(search);
   const reports = useThreadReports(filters);
+  useEffect(startOver, []);
 
   function update(next: Partial<ThreadFilters>) {
     const f = { ...filters, page: 1, ...next };

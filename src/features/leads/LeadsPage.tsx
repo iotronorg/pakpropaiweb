@@ -29,6 +29,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover
 import { Select } from "@/components/ui/Select";
 import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { useStageName } from "@/lib/labels";
 import { formatDate, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useCan, useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -296,6 +297,7 @@ function FilterBar({
 }) {
   const t = useTranslations("leadList");
   const tLead = useTranslations("lead");
+  const stageName = useStageName();
   const [search, setSearch] = useState(query.search);
   // URL → box when it changes elsewhere (clear, back button).
   const [seen, setSeen] = useState(query.search);
@@ -331,7 +333,7 @@ function FilterBar({
           aria-label={t("filters.stage")}
           value={query.stage ?? ANY}
           onValueChange={(v) => update({ stage: v === ANY ? null : v })}
-          options={[{ value: ANY, label: t("filters.anyStage") }, ...stages.map((s) => ({ value: s.id, label: s.name }))]}
+          options={[{ value: ANY, label: t("filters.anyStage") }, ...stages.map((s) => ({ value: s.id, label: stageName(s) }))]}
           className="w-[calc(50%-4px)] sm:w-44"
         />
       )}
@@ -578,7 +580,7 @@ function leadColumns({
       meta: { label: t("col.stage") },
       cell: ({ row: { original: r } }) => (
         <div className="whitespace-nowrap">
-          {r.stage ? <bdi>{r.stage.name}</bdi> : <span className="text-subtle">{tLead("noStage")}</span>}
+          {r.stage ? <StageName stage={r.stage} /> : <span className="text-subtle">{tLead("noStage")}</span>}
           <span className="block text-xs text-muted">
             <StatusText tone={statusTone("lead", r.status)}>{(LIST_STATUSES as readonly string[]).includes(r.status) ? tLead(`status.${r.status as (typeof LIST_STATUSES)[number]}`) : r.status}</StatusText>
           </span>
@@ -655,6 +657,7 @@ function LeadCard({
 }) {
   const t = useTranslations("leadList");
   const tLead = useTranslations("lead");
+  const stageName = useStageName();
   return (
     <div className="relative space-y-1.5">
       <div className="flex items-start justify-between gap-2">
@@ -662,7 +665,7 @@ function LeadCard({
         {r.intent_score != null && <StatusBadge tone={scoreTone(r.intent_score)} label={formatNumber(r.intent_score, { locale })} />}
       </div>
       <p className="text-sm text-muted">
-        {[r.stage?.name ?? tLead("noStage"), intentLabel(tLead, r.intent), sourceLabel(t, r.source)].join(" · ")}
+        {[r.stage ? stageName(r.stage) : tLead("noStage"), intentLabel(tLead, r.intent), sourceLabel(t, r.source)].join(" · ")}
       </p>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="min-w-0 text-muted">
@@ -673,4 +676,8 @@ function LeadCard({
       </div>
     </div>
   );
+}
+
+function StageName({ stage }: { stage: { key: string; name: string } }) {
+  return <bdi>{useStageName()(stage)}</bdi>;
 }

@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { Alert, Card } from "@/components/ui/Surface";
+import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
 import { formatDateTime, formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
@@ -44,7 +45,6 @@ import {
   ROUTING_STATES,
   mergeCheck,
   readLeadFilters,
-  stageName,
   useAdminLead,
   useAdminLeads,
   useDuplicateLeads,
@@ -265,6 +265,7 @@ function LeadFiltersForm() {
 /** A lead's facts — never its messages or notes. */
 function LeadFacts({ lead }: { lead: Lead }) {
   const t = useTranslations("admin.leads");
+  const stageLabel = useStageName();
   const when = useWhen();
   const labels = useLeadLabels();
   const n = (v: number) => formatNumber(v, { locale: when.locale });
@@ -275,7 +276,7 @@ function LeadFacts({ lead }: { lead: Lead }) {
     [t("col.agent"), <AgentRef key="a" id={lead.assigned_agent_id} name={lead.assigned_agent_name} />],
     [t("col.status"), labels.status(lead.status)],
     [t("col.routing"), labels.routing(lead.routing_state)],
-    [t("stage"), stageName(lead) ?? "—"],
+    [t("stage"), stageLabel(lead.stage as { key?: string; name?: string } | null) || "—"],
     [t("col.intent"), labels.intent(lead.intent)],
     [t("col.score"), n(lead.intent_score)],
     [t("filter.source"), labels.source(lead.source)],
