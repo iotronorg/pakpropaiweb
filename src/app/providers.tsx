@@ -1,13 +1,15 @@
 "use client";
 
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { useEffect, useState } from "react";
 import { isRTL } from "@/i18n/config";
+import { ConnectionNote } from "@/components/ConnectionNote";
 import { SessionExpiredDialog } from "@/components/SessionExpiredDialog";
 import { api } from "@/lib/api";
 import { readCookie } from "@/lib/api/interceptors";
+import { createQueryClient } from "@/lib/query-client";
 import { listenToOtherTabs } from "@/lib/session/cross-tab";
 import { clearLocalSession } from "@/lib/session/use-session";
 import { config as zodConfig } from "zod/v4/core";
@@ -25,9 +27,7 @@ export function Providers({
   locale: string;
   messages: Record<string, unknown>;
 }) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
-  }));
+  const [queryClient] = useState(createQueryClient);
 
   useEffect(() => {
     // FE-AUTH-006: older versions saved the whole user here (phone, email, national ID). Remove what is left.
@@ -49,6 +49,7 @@ export function Providers({
       <DirectionProvider dir={isRTL(locale) ? "rtl" : "ltr"}>
         <QueryClientProvider client={queryClient}>
           {children}
+          <ConnectionNote />
           <SessionExpiredDialog />
         </QueryClientProvider>
       </DirectionProvider>

@@ -6,8 +6,9 @@
  * 202 sent · 409 `moderation.appealed` (already appealed) / `moderation.not_suspended` · 404 not theirs ·
  * 429 limit. A moderator reinstates the listing or keeps it down; the lister is told.
  *
- * The backend doesn't say whether this suspension was already appealed, so the button shows until the
- * lister sends one; a second try is answered "already appealed".
+ * `state` (UX-J9, from `transitions/` → `takedown.appeal`): "pending" shows "Appeal sent" instead of the button,
+ * "upheld" says the appeal kept the listing down. Without it (the public page's owner banner) the button shows
+ * until the lister sends one; a second try is answered "already appealed".
  */
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
@@ -37,7 +38,7 @@ export function appealError(error: unknown): "appealed" | "not_suspended" | "not
  * private owner (the header is then sent empty, as the public listing page's checks do). The options replace
  * the generated call's headers, so the content type is given again.
  */
-export function AppealListing({ listingId, orgId }: { listingId: string; orgId: string | null }) {
+export function AppealListing({ listingId, orgId, state }: { listingId: string; orgId: string | null; state?: "none" | "pending" | "upheld" }) {
   const t = useTranslations("listingAppeal");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -50,7 +51,10 @@ export function AppealListing({ listingId, orgId }: { listingId: string; orgId: 
   const reason = text.trim();
   const problem = !reason ? t("required") : reason.length > MAX_APPEAL ? t("tooLong", { max: MAX_APPEAL }) : undefined;
 
-  if (sent) {
+  if (state === "upheld" && !sent) {
+    return <p className="max-w-md text-sm text-default">{t("upheld")}</p>;
+  }
+  if (sent || state === "pending") {
     // A line, not an alert: it sits inside the page's own "taken down" alert or the owner banner.
     return (
       <p role="status" className="flex max-w-md items-start gap-1.5 text-sm text-default">

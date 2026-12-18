@@ -10,7 +10,7 @@
  */
 import { ArrowLeft, CheckCircle2, CreditCard, ExternalLink, FileText, Hourglass, Lock, Receipt } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
 import { SkeletonRows } from "@/components/ui/Skeleton";
+import { ConfirmDialog } from "@/components/ui/Dialog";
 import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
@@ -44,9 +45,10 @@ import {
   usePlanCatalogue,
   usePortal,
   useRefreshBilling,
+  useWithdrawInvoiceRequest,
   type BillingInvoice,
   type CataloguePlan,
-  type CheckoutAnswer,
+  type InvoiceRequest,
   type Meter,
 } from "./billing-api";
 
@@ -139,6 +141,7 @@ function ManageButton() {
 export function BillingPage({ orgId }: { orgId: string }) {
   const t = useTranslations("billing");
   const canManage = useCapabilities().has("billing.manage");
+  const usage = useBillingUsage(orgId, canManage);
   return (
     <BillingLayout>
       <Header
@@ -152,16 +155,38 @@ export function BillingPage({ orgId }: { orgId: string }) {
                 <FileText aria-hidden className="size-4" />
                 {t("invoicesLink")}
               </Link>
-              <ManageButton />
+              {/* UX-J11: only a card subscription can be managed; others got a 400 "no subscription". */}
+              {usage.data?.has_subscription && <ManageButton />}
             </>
           )
         }
       />
       <Gate>
+        <CheckoutCancelled orgId={orgId} />
         <CurrentPlan orgId={orgId} />
         <Plans orgId={orgId} />
       </Gate>
     </BillingLayout>
+  );
+}
+
+/** UX-J11: Stripe's cancel returns here with `?checkout=cancelled`; say what that means, once. */
+function CheckoutCancelled({ orgId }: { orgId: string }) {
+  const t = useTranslations("billing.cancelled");
+  const router = useRouter();
+  if (useSearchParams().get("checkout") !== "cancelled") return null;
+  return (
+    <Alert
+      tone="info"
+      title={t("title")}
+      action={
+        <Button variant="ghost" size="sm" onClick={() => router.replace(`/w/${orgId}/billing`)}>
+          {t("dismiss")}
+        </Button>
+      }
+    >
+      {t("body")}
+    </Alert>
   );
 }
 
@@ -230,9 +255,10 @@ function Plans({ orgId }: { orgId: string }) {
   const currency = useOrgCurrency(orgId);
   const catalogue = usePlanCatalogue(orgId);
   const usage = useBillingUsage(orgId);
-  const checkout = useCheckout();
+  const checkout = useCheckout(orgId);
   const [choosing, setChoosing] = useState<string | null>(null);
-  const [invoice, setInvoice] = useState<Extract<CheckoutAnswer, { manual: true }> | null>(null);
+  const request = usage.data?.invoice_request ?? null;
+  const byInvoice = usage.data?.gateway === "manual";
   // One key per plan for this visit: a second click on the same plan repeats the same checkout.
   const keys = useRef(new Map<string, string>());
 
@@ -250,10 +276,7 @@ function Plans({ orgId }: { orgId: string }) {
       {
         onSuccess: (answer) => {
           if (!("manual" in answer)) stripeRedirect.to(answer.checkout_url);
-          else {
-            setInvoice(answer);
-            setChoosing(null);
-          }
+          else setChoosing(null);
         },
         onError: (e) => {
           setChoosing(null);
@@ -268,7 +291,7 @@ function Plans({ orgId }: { orgId: string }) {
       <h2 id="billing-plans" className="text-lg font-semibold text-default">
         {t("plansTitle")}
       </h2>
-      {invoice && <InvoiceRequested answer={invoice} />}
+      {request && <InvoiceRequested orgId={orgId} request={request} plan={plans.find((p) => p.code === request.plan)} currency={currency} />}
       {catalogue.isPending ? (
         <SkeletonRows rows={4} />
       ) : catalogue.error ? (
@@ -282,6 +305,8 @@ function Plans({ orgId }: { orgId: string }) {
               currency={currency}
               isCurrent={plan.code === current}
               canChoose={plan.upgradeable && current !== null && planRank(plan.code) > planRank(current)}
+              requested={request?.plan === plan.code}
+              byInvoice={byInvoice}
               busy={choosing === plan.code}
               disabled={choosing !== null}
               onChoose={() => choose(plan.code)}
@@ -289,7 +314,7 @@ function Plans({ orgId }: { orgId: string }) {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">{t("downgradeNote")}</p>
+      <p className="text-xs text-muted">{byInvoice ? t("downgradeNoteInvoice") : t("downgradeNote")}</p>
     </section>
   );
 }
@@ -299,6 +324,8 @@ function PlanCard({
   currency,
   isCurrent,
   canChoose,
+  requested,
+  byInvoice,
   busy,
   disabled,
   onChoose,
@@ -307,6 +334,8 @@ function PlanCard({
   currency: string;
   isCurrent: boolean;
   canChoose: boolean;
+  requested: boolean;
+  byInvoice: boolean;
   busy: boolean;
   disabled: boolean;
   onChoose: () => void;
@@ -322,6 +351,7 @@ function PlanCard({
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold text-default">{name}</h3>
         {isCurrent && <StatusBadge tone="brand" label={t("currentBadge")} />}
+        {requested && !isCurrent && <StatusBadge tone="info" label={t("requestedBadge")} />}
       </div>
       <p className="text-lg font-semibold tabular-nums text-default">
         {plan.code === "trial"
@@ -339,25 +369,61 @@ function PlanCard({
         ))}
       </dl>
       {plan.contact_sales && <p className="text-xs text-muted">{t("contactSales")}</p>}
-      {canChoose && (
-        <Button className="mt-auto" loading={busy} disabled={disabled && !busy} onClick={onChoose} aria-label={t("chooseLabel", { plan: name })}>
-          {t("choose")}
+      {canChoose && !requested && (
+        <Button
+          className="mt-auto"
+          loading={busy}
+          disabled={disabled && !busy}
+          onClick={onChoose}
+          aria-label={byInvoice ? t("chooseInvoiceLabel", { plan: name }) : t("chooseLabel", { plan: name })}
+        >
+          {byInvoice ? t("chooseInvoice") : t("choose")}
         </Button>
       )}
     </li>
   );
 }
 
-/** Invoice markets (PK): no online payment; staff record the payment and the plan starts. */
-function InvoiceRequested({ answer }: { answer: Extract<CheckoutAnswer, { manual: true }> }) {
+/** Invoice markets (PK): no online payment; staff record the payment and the plan starts. UX-J11: the request
+ * is kept (server) and shown until it is paid or withdrawn; the price only when the catalogue has one. */
+function InvoiceRequested({ orgId, request, plan, currency }: { orgId: string; request: InvoiceRequest; plan?: CataloguePlan; currency: string }) {
   const t = useTranslations("billing");
   const locale = useLocale() as AppLocale;
   const planName = usePlanName();
+  const toast = useToast();
+  const say = useBillingError();
+  const timeZone = useSession().data?.timeZone ?? undefined;
+  const withdraw = useWithdrawInvoiceRequest(orgId);
+  const [confirming, setConfirming] = useState(false);
+  const name = planName(request.plan, plan?.name);
+  const price = plan ? priceFor(plan, currency) : null;
   return (
-    <Alert tone="success" title={t("invoice.title", { plan: planName(answer.plan) })}>
-      {answer.amount != null
-        ? t("invoice.bodyAmount", { amount: formatMoney(answer.amount, answer.currency, { locale, period: "month" }) })
-        : t("invoice.body")}
+    <Alert tone="info" title={t("invoice.title", { plan: name, date: formatDate(request.requested_at, { locale, timeZone }) })}>
+      <p>
+        {price?.amount != null
+          ? t("invoice.bodyAmount", { amount: formatMoney(price.amount, price.currency, { locale, period: "month" }) })
+          : t("invoice.body")}
+      </p>
+      <Button variant="secondary" size="sm" className="mt-2" onClick={() => setConfirming(true)}>
+        {t("invoice.withdraw")}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("invoice.withdrawTitle", { plan: name })}
+        description={t("invoice.withdrawBody")}
+        confirmLabel={t("invoice.withdraw")}
+        cancelLabel={t("invoice.keep")}
+        onConfirm={() =>
+          withdraw.mutateAsync().then(
+            () => toast({ tone: "success", title: t("invoice.withdrawn") }),
+            (e) => {
+              if (toApiError(e).code === "billing.no_request") return; // already gone: the page shows that
+              throw new Error(say(e));
+            },
+          )
+        }
+      />
     </Alert>
   );
 }

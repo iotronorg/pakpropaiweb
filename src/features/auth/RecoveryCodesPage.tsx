@@ -5,20 +5,19 @@
  * authenticator code (the backend refuses recovery codes here); the old codes stop working at once.
  */
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
-import { Input } from "@/components/ui/Input";
 import { Alert, Card } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { useSession } from "@/lib/session/use-session";
 import { RecoveryCodesReveal } from "./EnrolFlow";
-import { cleanTotp } from "./MfaPage";
 import { AccountSubPage } from "./MfaSetupPage";
-import { mfaLimits, MFA_STATUS_KEY, regenerateRecoveryCodes } from "./mfa-api";
+import { mfaLimits, MFA_STATUS_KEY, MOVE_PHONE_PATH, regenerateRecoveryCodes } from "./mfa-api";
+import { AppCodeField, linkClass } from "./parts";
 
 export function RecoveryCodesPage() {
   const errorMessage = useErrorMessage();
@@ -27,6 +26,7 @@ export function RecoveryCodesPage() {
   const qc = useQueryClient();
   const { data: session } = useSession();
   const [code, setCode] = useState("");
+  const codeRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ title: string; body: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -41,7 +41,10 @@ export function RecoveryCodesPage() {
       void qc.invalidateQueries({ queryKey: MFA_STATUS_KEY });
     } catch (e) {
       const err = toApiError(e);
-      setCode("");
+      if (err.status === 400) {
+        setCode("");
+        codeRef.current?.focus();
+      }
       setError(
         err.status === 429
           ? { title: t("errors.lockedTitle"), body: t("errors.locked", { minutes: mfaLimits(e).minutes ?? 15 }) }
@@ -75,19 +78,10 @@ export function RecoveryCodesPage() {
             <Alert tone="warning" title={t("regen.warnTitle")}>
               {t("regen.warn")}
             </Alert>
-            <Field label={t("scan.codeLabel")} helper={t("regen.codeHelp")}>
-              <Input
-                dir="ltr"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]*"
-                maxLength={6}
-                className="max-w-[12rem] text-center font-mono text-lg tracking-[0.4em]"
-                placeholder="000000"
-                value={code}
-                onChange={(e) => setCode(cleanTotp(e.target.value))}
-              />
-            </Field>
+            <AppCodeField inputRef={codeRef} className="max-w-[12rem]" label={t("scan.codeLabel")} helper={t("regen.codeHelp")} value={code} onChange={setCode} />
+            <p className="text-[13px] text-muted">
+              {t.rich("regen.lostPhone", { link: (c) => <Link href={MOVE_PHONE_PATH} className={linkClass}>{c}</Link> })}
+            </p>
             <div aria-live="polite">{error && <Alert tone="danger" title={error.title}>{error.body}</Alert>}</div>
             <Button type="submit" loading={busy} disabled={code.length !== 6}>
               {t("regen.submit")}

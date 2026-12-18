@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/MarketInputs";
@@ -20,11 +20,15 @@ import { loginWithPassword, sendOtp, verifyOtp } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { isPlausiblePhone } from "@/lib/format/phone";
 import { AuthCard, AuthShell, CodeField, FormError, linkClass, PasswordField, ResendButton, useCommonError } from "./parts";
+import { keepPhoneForReset } from "./sign-in-draft";
+import { isLocalNumber, signInIdentifier } from "./sign-in-identifier";
 import { useCompleteSignIn } from "./use-complete-sign-in";
 
 export function LoginPage() {
   const t = useTranslations("auth");
   const [noAccess, setNoAccess] = useState(false);
+  const [method, setMethod] = useState("password");
+  const [phone, setPhone] = useState("");
   if (noAccess) {
     return (
       <AuthShell title={t("login.noAccess.title")}>
@@ -48,23 +52,29 @@ export function LoginPage() {
         </>
       }
     >
-      <Tabs defaultValue="password">
+      <Tabs value={method} onValueChange={setMethod}>
         <TabsList aria-label={t("login.methods")}>
           <TabsTrigger value="password">{t("login.passwordTab")}</TabsTrigger>
           <TabsTrigger value="code">{t("login.codeTab")}</TabsTrigger>
         </TabsList>
         <TabsContent value="password" className="pt-4">
-          <PasswordForm onNoAccess={() => setNoAccess(true)} />
+          <PasswordForm
+            onNoAccess={() => setNoAccess(true)}
+            onUseCode={(p) => {
+              setPhone(p);
+              setMethod("code");
+            }}
+          />
         </TabsContent>
         <TabsContent value="code" className="pt-4">
-          <CodeSignIn onNoAccess={() => setNoAccess(true)} />
+          <CodeSignIn phone={phone} setPhone={setPhone} onNoAccess={() => setNoAccess(true)} />
         </TabsContent>
       </Tabs>
     </AuthShell>
   );
 }
 
-function PasswordForm({ onNoAccess }: { onNoAccess: () => void }) {
+function PasswordForm({ onNoAccess, onUseCode }: { onNoAccess: () => void; onUseCode: (phone: string) => void }) {
   const t = useTranslations("auth");
   const next = useSearchParams().get("next");
   const complete = useCompleteSignIn();
@@ -73,22 +83,31 @@ function PasswordForm({ onNoAccess }: { onNoAccess: () => void }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noPassword, setNoPassword] = useState(false);
+  const known = signInIdentifier(identifier);
+  const phone = isPlausiblePhone(known) ? known : "";
+  const resetLink = {
+    href: next ? `/forgot-password?next=${encodeURIComponent(next)}` : "/forgot-password",
+    onClick: () => keepPhoneForReset(phone),
+  };
 
   async function submit() {
     if (busy) return;
+    setNoPassword(false);
     if (!identifier.trim() || !password) return setError(t("login.missing"));
     setBusy(true);
     setError(null);
     try {
-      const res = await loginWithPassword(identifier.trim(), password);
+      const res = await loginWithPassword(known, password);
       const r = await complete(res.data, next);
       if (r === "no-access") onNoAccess();
       if (r === "unexpected") setError(t("errors.server"));
     } catch (e) {
       const { status } = toApiError(e);
-      setError(
-        common(e) ?? (status === 401 ? t("login.wrong") : status === 403 ? t("login.inactive") : status === 400 ? t("login.noPassword") : t("errors.server")),
-      );
+      const shared = common(e);
+      if (!shared && status === 400) return setNoPassword(true);
+      const wrong = isLocalNumber(known) ? t("login.wrongLocal") : t("login.wrong");
+      setError(shared ?? (status === 401 ? wrong : status === 403 ? t("login.inactive") : t("errors.server")));
     } finally {
       setBusy(false);
     }
@@ -101,11 +120,26 @@ function PasswordForm({ onNoAccess }: { onNoAccess: () => void }) {
       </Field>
       <PasswordField label={t("password.label")} autoComplete="current-password" value={password} onChange={setPassword} />
       <p className="text-sm">
-        <Link href="/forgot-password" className={linkClass}>
+        <Link {...resetLink} className={linkClass}>
           {t("login.forgot")}
         </Link>
       </p>
       <FormError>{error}</FormError>
+      <div aria-live="polite">
+        {noPassword && (
+          <Alert tone="info" title={t("login.noPasswordTitle")}>
+            <p>{t("login.noPassword")}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={() => onUseCode(phone)}>
+                {t("login.useCode")}
+              </Button>
+              <Link {...resetLink} className={buttonClasses("secondary", "sm")}>
+                {t("login.setPassword")}
+              </Link>
+            </div>
+          </Alert>
+        )}
+      </div>
       <Button type="submit" size="lg" className="w-full" loading={busy}>
         {t("login.submit")}
       </Button>
@@ -113,12 +147,11 @@ function PasswordForm({ onNoAccess }: { onNoAccess: () => void }) {
   );
 }
 
-function CodeSignIn({ onNoAccess }: { onNoAccess: () => void }) {
+function CodeSignIn({ phone, setPhone, onNoAccess }: { phone: string; setPhone: (v: string) => void; onNoAccess: () => void }) {
   const t = useTranslations("auth");
   const next = useSearchParams().get("next");
   const complete = useCompleteSignIn();
   const common = useCommonError();
-  const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);

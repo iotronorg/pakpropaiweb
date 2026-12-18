@@ -10,22 +10,27 @@
  *
  * The challenge comes from /login in memory (`mfa-challenge.ts`); without it the page says to sign in again.
  * A wrong code says how many tries are left and a lock how long it lasts (FBG-076): the page warns near the
- * lock. After a recovery code, it says how many remain before continuing.
+ * lock. After a recovery code, it says how many remain and offers to move to a new phone (UX-J12).
  */
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useRef, useState } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import { Alert, Card } from "@/components/ui/Surface";
+import { Alert } from "@/components/ui/Surface";
 import { api } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
-import { clearMfaChallenge, getMfaChallenge, type MfaChallenge } from "@/lib/session/mfa-challenge";
+import { useErrorMessage } from "@/lib/api/use-error-message";
+import { challengeEndsAt, clearMfaChallenge, getMfaChallenge, type MfaChallenge } from "@/lib/session/mfa-challenge";
 import { usePostSignIn } from "@/lib/session/post-sign-in";
+import { signInPath } from "@/lib/session/sign-in-path";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 import type { User } from "@/types";
-import { mfaLimits } from "./mfa-api";
+import { LOW_RECOVERY_CODES, mfaLimits, MOVE_PHONE_PATH } from "./mfa-api";
+import { AppCodeField, AuthCard, AuthShell, cleanAnyCode, SupportLink } from "./parts";
+import { useStepEnds } from "./use-step-ends";
 
 /** Tries left from which the page warns about the lock. */
 const WARN_FROM = 2;
@@ -34,48 +39,34 @@ const LOCK_MINUTES = 15;
 
 type VerifyResponse = { user: User; method: "totp" | "recovery"; recovery_codes_remaining: number };
 
-export const cleanTotp = (v: string) => v.replace(/\D/g, "").slice(0, 6);
-
 export function MfaPage() {
   const t = useTranslations("mfa");
   // Read once: the challenge is cleared after use and must not reappear on re-render.
   const [challenge] = useState<MfaChallenge | null>(() => getMfaChallenge(Date.now(), "verify"));
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center">
-          <span aria-hidden className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-[var(--ds-brand-subtle)] text-[var(--ds-brand-fg)]">
-            <ShieldCheck className="size-6" />
-          </span>
-          <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
-        </div>
-        {challenge ? <MfaForm challenge={challenge} /> : <Expired />}
-      </div>
-    </div>
+    <AuthShell title={t("title")} languagePicker={false}>
+      {challenge ? <MfaForm challenge={challenge} /> : <StepOver body={t("expired.body")} next={null} />}
+    </AuthShell>
   );
 }
 
-function Expired() {
+/** The sign-in step is over (5 minutes, or a reload): start again, keeping where the person was going. */
+export function StepOver({ body, next }: { body: string; next: string | null }) {
   const t = useTranslations("mfa");
   return (
-    <Card>
-      <div className="space-y-4 p-5">
-        <Alert tone="info" title={t("expired.title")}>
-          {t("expired.body")}
-        </Alert>
-        <SignInAgain />
-      </div>
-    </Card>
+    <AuthCard>
+      <Alert tone="info" title={t("expired.title")}>
+        {body}
+      </Alert>
+      <SignInAgain next={next} />
+    </AuthCard>
   );
 }
 
-function SignInAgain() {
+function SignInAgain({ next }: { next: string | null }) {
   const t = useTranslations("mfa");
   return (
-    <Link
-      href="/login"
-      className="flex h-9 w-full items-center justify-center rounded-control border border-default bg-surface text-sm font-medium text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-    >
+    <Link href={signInPath(next)} className={buttonClasses("secondary", "md", "w-full")}>
       {t("signInAgain")}
     </Link>
   );
@@ -88,8 +79,15 @@ function MfaForm({ challenge }: { challenge: MfaChallenge }) {
   const [useRecovery, setUseRecovery] = useState(!challenge.methods.includes("totp"));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; body: string } | null>(null);
   const [state, setState] = useState<"form" | "expired" | "noAccess" | { lockedMinutes: number } | { recoveryLeft: number; user: User }>("form");
+
+  const codeRef = useRef<HTMLInputElement>(null);
+  const errorMessage = useErrorMessage();
+  useStepEnds(state === "form" ? challengeEndsAt(challenge) : null, () => {
+    clearMfaChallenge();
+    setState("expired");
+  });
 
   const ready = useRecovery ? code.trim().length >= 8 : code.length === 6;
 
@@ -107,143 +105,126 @@ function MfaForm({ challenge }: { challenge: MfaChallenge }) {
       await proceed(res.data.user);
     } catch (e) {
       const err = toApiError(e);
-      setCode("");
+      if (err.status === 400) setCode("");
       if (err.status === 401) {
         clearMfaChallenge();
         setState("expired");
       } else if (err.status === 429) {
         setState({ lockedMinutes: mfaLimits(e).minutes ?? LOCK_MINUTES });
-      } else {
+      } else if (err.status === 400) {
         const { left } = mfaLimits(e);
         if (left === 0) return setState({ lockedMinutes: LOCK_MINUTES });
-        setError(left != null && left <= WARN_FROM ? t("wrongCodeWarn", { left }) : t("wrongCode"));
+        setError({ title: t("wrongTitle"), body: left != null && left <= WARN_FROM ? t("wrongCodeWarn", { left }) : t("wrongCode") });
+        codeRef.current?.focus();
+      } else {
+        // Offline or a server error says nothing about the code: it stays, to send again.
+        setError({ title: t("notSent"), body: errorMessage(e) });
       }
     } finally {
       setBusy(false);
     }
   }
 
-  async function proceed(user: User) {
-    const r = await afterSignIn(user, challenge.next);
+  async function proceed(user: User, to = challenge.next) {
+    const r = await afterSignIn(user, to);
     if (r === "no-access") setState("noAccess");
   }
 
-  if (state === "expired") {
-    return (
-      <Card>
-        <div className="space-y-4 p-5">
-          <Alert tone="info" title={t("expired.title")}>
-            {t("expired.body")}
-          </Alert>
-          <SignInAgain />
-        </div>
-      </Card>
-    );
-  }
+  if (state === "expired") return <StepOver body={t("expired.body")} next={challenge.next} />;
   if (typeof state === "object" && "lockedMinutes" in state) {
     return (
-      <Card>
-        <div className="space-y-4 p-5">
-          <Alert tone="danger" title={t("locked.title")}>
-            {t("locked.body", { minutes: state.lockedMinutes })}
-          </Alert>
-          <SignInAgain />
-        </div>
-      </Card>
+      <AuthCard>
+        <Alert tone="danger" title={t("locked.title")}>
+          {t("locked.body", { minutes: state.lockedMinutes })}
+        </Alert>
+        <SignInAgain next={challenge.next} />
+      </AuthCard>
     );
   }
   if (state === "noAccess") {
     return (
-      <Card>
-        <div className="p-5">
-          <Alert tone="info" title={t("noAccess.title")}>
-            {t("noAccess.body")}
-          </Alert>
-        </div>
-      </Card>
+      <AuthCard>
+        <Alert tone="info" title={t("noAccess.title")}>
+          {t("noAccess.body")}
+        </Alert>
+      </AuthCard>
     );
   }
   if (typeof state === "object") {
+    const { recoveryLeft, user } = state;
     return (
-      <Card>
-        <div className="space-y-4 p-5">
-          <Alert tone={state.recoveryLeft <= 3 ? "warning" : "success"} title={t("recoveryUsed.title")}>
-            {t("recoveryUsed.body", { count: state.recoveryLeft })}
-          </Alert>
-          <Button className="w-full" onClick={() => void proceed(state.user)}>
-            {t("continue")}
-          </Button>
-        </div>
-      </Card>
+      <AuthCard>
+        <Alert tone={recoveryLeft === 0 ? "danger" : recoveryLeft <= LOW_RECOVERY_CODES ? "warning" : "success"} title={t("recoveryUsed.title")}>
+          {t("recoveryUsed.body", { count: recoveryLeft })}
+        </Alert>
+        {recoveryLeft > 0 && (
+          <>
+            <p className="text-sm text-muted">{t("recoveryUsed.move")}</p>
+            <Button className="w-full" onClick={() => void proceed(user, MOVE_PHONE_PATH)}>
+              {t("recoveryUsed.moveAction")}
+            </Button>
+          </>
+        )}
+        <Button variant={recoveryLeft > 0 ? "secondary" : "primary"} className="w-full" onClick={() => void proceed(user)}>
+          {t("continue")}
+        </Button>
+      </AuthCard>
     );
   }
 
   return (
-    <Card>
-      <form
-        noValidate
-        className="space-y-4 p-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <p className="text-sm text-muted">{useRecovery ? t("recoveryBody") : t("totpBody")}</p>
-        {useRecovery ? (
-          <Field label={t("recoveryLabel")} helper={t("recoveryHelp")}>
-            <Input
-              key="recovery"
-              dir="ltr"
-              autoFocus
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              maxLength={20}
-              className="font-mono"
-              placeholder="abcde-fghjk"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </Field>
-        ) : (
-          <Field label={t("totpLabel")} helper={t("totpHelp")}>
-            <Input
-              key="totp"
-              dir="ltr"
-              autoFocus
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
-              className="text-center font-mono text-lg tracking-[0.4em]"
-              placeholder="000000"
-              value={code}
-              onChange={(e) => setCode(cleanTotp(e.target.value))}
-            />
-          </Field>
-        )}
-        <div aria-live="polite">{error && <Alert tone="danger" title={t("wrongTitle")}>{error}</Alert>}</div>
-        <Button type="submit" className="w-full" loading={busy} disabled={!ready}>
-          {t("verify")}
+    <AuthCard onSubmit={() => void submit()}>
+      {challenge.passwordSaved && (
+        <Alert tone="success" title={t("passwordSaved.title")}>
+          {t("passwordSaved.body")}
+        </Alert>
+      )}
+      <p className="text-sm text-muted">{useRecovery ? t("recoveryBody") : t("totpBody")}</p>
+      {useRecovery ? (
+        <Field label={t("recoveryLabel")} helper={t("recoveryHelp")}>
+          <Input
+            key="recovery"
+            ref={codeRef}
+            size="lg"
+            dir="ltr"
+            autoFocus
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            inputClassName="font-mono"
+            placeholder="abcde-fghjk"
+            value={code}
+            onChange={(e) => setCode(cleanAnyCode(e.target.value))}
+          />
+        </Field>
+      ) : (
+        <AppCodeField key="totp" inputRef={codeRef} autoFocus label={t("totpLabel")} helper={t("totpHelp")} value={code} onChange={setCode} />
+      )}
+      <div aria-live="polite">{error && <Alert tone="danger" title={error.title}>{error.body}</Alert>}</div>
+      <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready}>
+        {t("verify")}
+      </Button>
+      {canRecover && challenge.methods.includes("totp") && (
+        <Button
+          type="button"
+          variant="link"
+          className="w-full justify-center"
+          icon={<KeyRound aria-hidden className="size-4" />}
+          onClick={() => {
+            setUseRecovery((v) => !v);
+            setCode("");
+            setError(null);
+          }}
+        >
+          {useRecovery ? t("useApp") : t("useRecovery")}
         </Button>
-        {canRecover && challenge.methods.includes("totp") && (
-          <button
-            type="button"
-            onClick={() => {
-              setUseRecovery((v) => !v);
-              setCode("");
-              setError(null);
-            }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-control py-1 text-sm font-medium text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <KeyRound aria-hidden className="size-4" />
-            {useRecovery ? t("useApp") : t("useRecovery")}
-          </button>
-        )}
-        <p className="text-center text-xs text-muted">
-          {t.rich("lost", { link: (chunks) => <Link href="/login" className="underline">{chunks}</Link> })}
-        </p>
-      </form>
-    </Card>
+      )}
+      {useRecovery && (
+        <div className="space-y-2 border-t border-default pt-4">
+          <p className="text-[13px] text-muted">{SUPPORT_WHATSAPP ? t("lost") : t("lostNoNumber")}</p>
+          <SupportLink>{t("contactSupport")}</SupportLink>
+        </div>
+      )}
+    </AuthCard>
   );
 }

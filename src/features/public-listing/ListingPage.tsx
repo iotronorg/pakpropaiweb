@@ -12,7 +12,9 @@
  * Motion (UX-AUD-009, option C): sections below the photos fade up as they scroll in, similar listings lift
  * under the pointer, a chosen photo fades in. CSS only; none for reduced motion.
  *
- * Not here: a map (no map library in the app; the public point is approximate anyway) and reporting the listing.
+ * "Report this listing" (UX-AUD-026, `ReportListing`) sits under the lister's card.
+ *
+ * Not here: a map (no map library in the app; the public point is approximate anyway).
  */
 import { BadgeCheck, MapPin, MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -27,6 +29,7 @@ import { getSimilarListings, listingPath, type PublicCard, type PublicListing } 
 import { Gallery } from "./Gallery";
 import { ManageBanner } from "./ManageBanner";
 import { PublicHeader } from "./PublicHeader";
+import { ReportListing } from "./ReportListing";
 import { ShareButton } from "./ShareButton";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -295,6 +298,7 @@ export async function ListingPage({ listing: l, signedIn, similar }: { listing: 
                 {t("publicListing.published", { date: formatDate(l.published_at, { locale }) })} ·{" "}
                 {t("publicListing.updated", { date: formatDate(l.updated_at, { locale }) })}
               </p>
+              <ReportListing listingId={l.id} />
             </Card>
 
             {copies.length > 0 && (

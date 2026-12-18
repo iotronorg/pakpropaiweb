@@ -10,6 +10,7 @@ import type {
   LoggedOut,
   LogoutRequestRequest,
   MfaRecoveryCodes,
+  MfaReplaceSetup,
   MfaSetup,
   MfaStatus,
   NotificationPreference,
@@ -194,6 +195,32 @@ export const authMfaTotpDisableCreate = (
  options?: SecondParameter<typeof apiRequest<void>>,) => {
       return apiRequest<void>(
       {url: `/api/v1/auth/mfa/totp/disable/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: _codeRequest
+    },
+      options);
+    }
+  /**
+ * POST {code}: start moving to a new phone; ``code`` is an authenticator or a recovery code (UX-J12).
+ */
+export const authMfaTotpReplaceCreate = (
+    _codeRequest: BodyType<_CodeRequest>,
+ options?: SecondParameter<typeof apiRequest<MfaReplaceSetup>>,) => {
+      return apiRequest<MfaReplaceSetup>(
+      {url: `/api/v1/auth/mfa/totp/replace/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: _codeRequest
+    },
+      options);
+    }
+  /**
+ * POST {code}: first code from the new phone. Every other session ends; new cookies and recovery codes.
+ */
+export const authMfaTotpReplaceConfirmCreate = (
+    _codeRequest: BodyType<_CodeRequest>,
+ options?: SecondParameter<typeof apiRequest<MfaRecoveryCodes>>,) => {
+      return apiRequest<MfaRecoveryCodes>(
+      {url: `/api/v1/auth/mfa/totp/replace/confirm/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: _codeRequest
     },
@@ -450,6 +477,8 @@ export type AuthMfaRetrieveResult = NonNullable<Awaited<ReturnType<typeof authMf
 export type AuthMfaRecoveryCodesCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaRecoveryCodesCreate>>>
 export type AuthMfaTotpConfirmCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaTotpConfirmCreate>>>
 export type AuthMfaTotpDisableCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaTotpDisableCreate>>>
+export type AuthMfaTotpReplaceCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaTotpReplaceCreate>>>
+export type AuthMfaTotpReplaceConfirmCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaTotpReplaceConfirmCreate>>>
 export type AuthMfaTotpSetupCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaTotpSetupCreate>>>
 export type AuthMfaVerifyCreateResult = NonNullable<Awaited<ReturnType<typeof authMfaVerifyCreate>>>
 export type AuthOtpSendCreateResult = NonNullable<Awaited<ReturnType<typeof authOtpSendCreate>>>

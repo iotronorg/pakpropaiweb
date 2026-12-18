@@ -32,3 +32,13 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 3. **Show nothing while unsure.** A card whose existence depends on loaded data renders only once that data has answered, so it never flashes on and off.
 4. **Every menu item goes somewhere new.** No entries that redirect back to the current page.
 5. **One primary action per region.** In a card with several actions, the first in‑app action is `primary`, others `secondary`, and dismiss is `ghost`.
+6. **Something waiting for the person goes where they land.** An invitation, an approval or a request is shown on the page each kind of account opens first (the workspace banner, and on `/client` the invitation itself with Accept), not only on a page they'd have to know about. (UX‑J10)
+7. **Conflicts say who and what next.** A 409 is turned into words that name the person or thing and offer the way forward ("Bilal is already in your team… use Manage"; "an invite is waiting… See pending invites"), never the server's sentence.
+8. **Dialog bodies are already padded.** `DialogContent` pads its body (`px-6 pb-4`); content inside adds no side padding of its own.
+9. **Offer only actions that can work.** A button whose server answer is known to be a refusal in this state (Manage subscription without a subscription, inviting an agent with no free seat) is hidden or explained in place, not left to fail. (UX‑J11)
+10. **A promise needs a record.** Copy that says someone will act ("we'll send an invoice") is only shown when the request is stored and reaches that someone; it stays visible until it's done or withdrawn. (UX‑J11)
+11. **Never take away what is on screen.** A refresh that fails for a passing reason keeps the data and the form, and says so in a note (`lib/query-client.ts`, `ConnectionNote`). Only a refusal replaces content. (UX‑J13)
+12. **A save answers.** It works or fails at once, offline too, and a failure keeps what was typed. Never an endless spinner. (UX‑J13)
+13. **Shown once means guarded.** Anything that can't be shown again (recovery codes, a new API key) must not depend on data that can reload, and leaving before it's saved asks first. (UX‑J12)
+14. **Take codes as people have them.** Spaces, dashes and Arabic or Persian digits are accepted; no `maxLength` on a field that is cleaned (`AppCodeField`, `cleanCode`, `cleanAnyCode`). (UX‑J12)
+15. **Don't blame the person for our fault.** "Wrong code" only when the server said so; a lost connection or a server error says that, and keeps the input. (UX‑J12)

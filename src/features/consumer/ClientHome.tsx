@@ -5,7 +5,8 @@
  * this is not a dashboard: it points to WhatsApp, lists the person's own enquiries (the conversations
  * with listers that happen on the web, `threads/?side=user`), enquiries on listings the person owns as a
  * private seller or landlord (`side=responder`, KI-FE-179; shown only when there are some), and links to their account, privacy and
- * notification settings. Anyone with a workspace is sent there instead.
+ * notification settings. Open organization invitations come first (UX-AUD-030). Anyone with a workspace is
+ * sent there instead.
  *
  * The WhatsApp button uses the platform number (`NEXT_PUBLIC_WA_DEMO_NUMBER`), as the public listing
  * page does; the bootstrap names no organization number for consumers. Without it the button is hidden.
@@ -22,6 +23,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
+import { ClientInvites } from "@/features/account/ClientInvites";
 import { PendingActions } from "@/features/pending-actions";
 import { formatRelative, type AppLocale } from "@/lib/format";
 import { signOut, useSession } from "@/lib/session/use-session";
@@ -59,6 +61,8 @@ export function ClientHome() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold text-default">{first ? t("hello", { name: first }) : t("helloAnon")}</h1>
       </header>
+
+      <ClientInvites />
 
       <Card className="space-y-4 p-5">
         <div className="flex items-start gap-3">

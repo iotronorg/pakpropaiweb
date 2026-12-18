@@ -8,7 +8,9 @@
  *   GET  leads/appointments/?end=<iso>&ordering=-scheduled_at[&status=<s>]
  *                                                  before `end`, newest first (FBG-008: also `start`, `agent`)
  *   GET  leads/appointments/{id}/
- *   POST leads/appointments/                       Idempotency-Key; 409 viewing.* when the agent is busy
+ *   POST leads/appointments/                       Idempotency-Key; 409 viewing.* when the agent is busy. Booking
+ *                                                  tells the client nothing; "confirm" does (UX-AUD-018: the form
+ *                                                  books and confirms in one go unless unticked)
  *   POST …/{id}/confirm|cancel|complete|no-show/   400 "Cannot transition…" from other statuses
  *   POST …/{id}/reschedule/ {scheduled_at}         future only; status becomes `rescheduled`
  *   GET|POST …/{id}/feedback/                      both sides | the agent's own, after the viewing
@@ -196,13 +198,25 @@ export type NewAppointment = {
   notes: string;
 };
 
+/** A booking: `told` when the client got the confirmation, `tellFailed` when booked but confirming failed. */
+export type Booked = { appointment: Appointment; told: boolean; tellFailed: boolean };
+
 export function useCreateAppointment(orgId: WorkspaceOrgId) {
   const qc = useQueryClient();
   return useMutation({
     // One key per submit intent; a retry of the same mutation reuses it (ADR-018).
-    mutationFn: ({ body, key }: { body: NewAppointment; key: string }) =>
-      api.post<Appointment>(BASE, body, { headers: { "Idempotency-Key": key } }).then((r) => r.data),
-    onSuccess: (appt) => afterChange(qc, orgId, appt),
+    mutationFn: async ({ body, key, tell = false }: { body: NewAppointment; key: string; tell?: boolean }): Promise<Booked> => {
+      const appointment = await api.post<Appointment>(BASE, body, { headers: { "Idempotency-Key": key } }).then((r) => r.data);
+      // A replayed booking may already be confirmed: confirming again would be refused.
+      if (!tell || appointment.status === "confirmed") return { appointment, told: tell, tellFailed: false };
+      try {
+        const confirmed = await api.post<Appointment>(`${one(appointment.id)}confirm/`, {}).then((r) => r.data);
+        return { appointment: confirmed, told: true, tellFailed: false };
+      } catch {
+        return { appointment, told: false, tellFailed: true };
+      }
+    },
+    onSuccess: (b) => afterChange(qc, orgId, b.appointment),
   });
 }
 

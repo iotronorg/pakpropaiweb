@@ -6,9 +6,12 @@
  */
 export type MfaMethod = "totp" | "recovery_code";
 export type MfaPurpose = "verify" | "enroll";
-export type MfaChallenge = { token: string; purpose: MfaPurpose; methods: MfaMethod[]; issuedAt: number; next: string | null };
+export type MfaChallenge = { token: string; purpose: MfaPurpose; methods: MfaMethod[]; issuedAt: number; next: string | null; passwordSaved?: boolean };
 
 export const MFA_CHALLENGE_TTL_MS = 5 * 60_000;
+
+/** When the step ends, as a browser time. */
+export const challengeEndsAt = (c: MfaChallenge) => c.issuedAt + MFA_CHALLENGE_TTL_MS;
 
 let current: MfaChallenge | null = null;
 

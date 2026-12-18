@@ -7,7 +7,9 @@
 import { createElement } from "react";
 import { AlertCircle, Lock, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ownMessage, toApiError } from "@/lib/api/errors";
+import { toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
+import { isOnline } from "@/lib/use-online";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -29,11 +31,12 @@ export function ErrorState({
   className?: string;
 }) {
   const t = useTranslations("ui.error");
+  const errorMessage = useErrorMessage();
   const e = toApiError(error);
   const Icon = e.kind === "network" ? WifiOff : e.kind === "forbidden" || e.kind === "not_found" ? Lock : AlertCircle;
   const heading =
     title ??
-    t(`title.${e.kind === "forbidden" || e.kind === "not_found" || e.kind === "network" ? e.kind : "other"}`);
+    t(`title.${e.kind === "network" ? (isOnline() ? "unreachable" : "network") : e.kind === "forbidden" || e.kind === "not_found" ? e.kind : "other"}`);
   const retryable = onRetry && e.kind !== "forbidden" && e.kind !== "not_found";
 
   return (
@@ -51,7 +54,7 @@ export function ErrorState({
       ) : (
         <p className="text-base font-semibold text-default">{heading}</p>
       )}
-      <p className="mt-1 max-w-[52ch] text-sm text-muted">{ownMessage(e) ?? t(`message.${e.kind}`)}</p>
+      <p className="mt-1 max-w-[52ch] text-sm text-muted">{errorMessage(e)}</p>
       {e.requestId && (
         <p className="mt-2 text-xs text-subtle">
           {t("reference")} <span className="font-mono select-all">{e.requestId}</span>

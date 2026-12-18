@@ -115,22 +115,64 @@ describe("SCR-ORG-110 Billing", () => {
     expect(keys[1]).toBe(keys[0]);
   });
 
-  it("invoice markets (PK): no redirect; says an invoice follows, with the amount", async () => {
-    backend();
+  it("invoice markets (PK): asks for an invoice, keeps the request with the catalogue price, and withdraws it (UX-J11)", async () => {
+    const REQUEST = { id: "r1", plan: "basic", status: "open", requested_at: "2026-12-17T09:00:00Z", requested_by_name: "Test User" };
+    let open: typeof REQUEST | null = null;
+    const PK = { ...USAGE, plan: "trial", gateway: "manual", has_subscription: false };
     server.use(
-      http.post(apiUrl("/billing/checkout/"), () =>
-        HttpResponse.json({ checkout_url: null, manual: true, plan: "professional", amount: 9999, currency: "PKR", instructions: "We will send an invoice." }),
-      ),
+      http.get(apiUrl("/billing/usage/"), () => HttpResponse.json({ ...PK, invoice_request: open })),
+      http.get(apiUrl("/billing/plans/"), () => HttpResponse.json({ ...CATALOGUE, current_plan: "trial" })),
+      http.post(apiUrl("/billing/checkout/"), () => {
+        open = REQUEST;
+        return HttpResponse.json({ checkout_url: null, manual: true, plan: "basic", amount: 4999, currency: "PKR", request: REQUEST });
+      }),
+      http.delete(apiUrl("/billing/invoice-request/"), () => {
+        open = null;
+        return new HttpResponse(null, { status: 204 });
+      }),
     );
-    render(<BillingPage orgId={TEST_ORG_ID} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Choose the Professional plan" }));
-    expect(await screen.findByText("Professional plan requested")).toBeInTheDocument();
-    expect(screen.getByText(/invoice for PKR\s9,999 \/ month/)).toBeInTheDocument();
+    const { unmount } = render(<BillingPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByRole("button", { name: "Ask for an invoice for the Basic plan" })).toBeInTheDocument();
+    // No card subscription: no Manage subscription (it could only fail).
+    expect(screen.queryByRole("button", { name: "Manage subscription" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for an invoice for the Basic plan" }));
+    expect(await screen.findByText(/Basic plan requested on/)).toBeInTheDocument();
+    expect(screen.getByText(/invoice for PKR\s4,999 \/ month/)).toBeInTheDocument();
     expect(redirect).not.toHaveBeenCalled();
+    expect(screen.getByText("Requested")).toBeInTheDocument();
+    unmount();
+
+    // A reload still shows it.
+    render(<BillingPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText(/Basic plan requested on/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
+    const confirm = await screen.findByRole("dialog", { name: "Withdraw the Basic plan request?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Withdraw request" }));
+    await waitFor(() => expect(screen.queryByText(/Basic plan requested on/)).not.toBeInTheDocument());
   });
 
-  it("manage subscription opens the portal; no subscription is explained", async () => {
+  it("back from a cancelled Stripe payment: says nothing was charged (UX-J11)", async () => {
     backend();
+    mockSearch = "checkout=cancelled";
+    render(<BillingPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText("Payment cancelled")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was charged and your plan hasn't changed/)).toBeInTheDocument();
+  });
+
+  it("a plan to be announced is never priced in the request", async () => {
+    server.use(
+      http.get(apiUrl("/billing/usage/"), () =>
+        HttpResponse.json({ ...USAGE, gateway: "manual", invoice_request: { id: "r", plan: "professional", status: "open", requested_at: "2026-12-17T09:00:00Z", requested_by_name: null } }),
+      ),
+      http.get(apiUrl("/billing/plans/"), () => HttpResponse.json(CATALOGUE)),
+    );
+    render(<BillingPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText(/Professional plan requested on/)).toBeInTheDocument();
+    expect(screen.getByText("We'll send you an invoice. The plan starts as soon as your payment is recorded.")).toBeInTheDocument();
+  });
+
+  it("manage subscription opens the portal when there is a subscription; a refusal is explained", async () => {
+    backend({ usage: { ...USAGE, gateway: "stripe", has_subscription: true } });
     let n = 0;
     server.use(
       http.post(apiUrl("/billing/portal/"), () =>

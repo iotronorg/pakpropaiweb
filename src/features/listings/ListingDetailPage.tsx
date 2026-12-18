@@ -43,6 +43,7 @@ import { AttributeFacts } from "./ListingAttributes";
 import { ListingPhotos } from "./ListingPhotos";
 import { ListingsNoAccess, useListingsAllowed } from "./ListingsPage";
 import { licenceCodeKey } from "./licence-codes";
+import { REASON_CODES, type ReasonCode } from "@/features/moderation/rules";
 
 type T = ReturnType<typeof useTranslations<"listings">>;
 
@@ -53,6 +54,7 @@ export function ListingDetailPage({ orgId, listingId }: { orgId: string; listing
 
 function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string }) {
   const t = useTranslations("listings");
+  const tm = useTranslations("moderation");
   const locale = useLocale() as AppLocale;
   const listing = useListing(orgId, listingId);
   const lifecycle = useListingLifecycle(orgId, listingId, listing.data);
@@ -119,10 +121,25 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
         )}
       </header>
 
+      {/* UX-AUD-027 (owner): who may change a listing stays as is; say so to everyone else (e.g. the assigned agent). */}
+      {lifecycle.isSuccess && !manage && p.status !== "draft" && <p className="text-sm text-muted">{t("detail.cantManage")}</p>}
       {p.status === "pending_review" && <Alert tone="warning" title={t("detail.pendingTitle")}>{t("detail.pendingBody")}</Alert>}
       {p.status === "suspended" && (
-        <Alert tone="danger" title={t("detail.suspendedTitle")} action={manage ? <AppealListing listingId={listingId} orgId={orgId} /> : undefined}>
-          {t("detail.suspendedBody")}
+        <Alert
+          tone="danger"
+          title={t("detail.suspendedTitle")}
+          action={manage ? <AppealListing listingId={listingId} orgId={orgId} state={manage.takedown?.appeal} /> : undefined}
+        >
+          {/* UX-J9: the moderator's reason and note were only in the notification. */}
+          {manage?.takedown?.reason_code && (
+            <p className="font-medium">{t("detail.takedownReason", { reason: reasonLabel(tm, manage.takedown.reason_code) })}</p>
+          )}
+          {manage?.takedown?.note && (
+            <p>
+              {t("detail.takedownNote")} <bdi>{manage.takedown.note}</bdi>
+            </p>
+          )}
+          <p>{manage?.takedown?.appeal === "upheld" ? t("detail.suspendedBodyUpheld") : t("detail.suspendedBody")}</p>
         </Alert>
       )}
 
@@ -190,6 +207,19 @@ function tabFor(tab: string | null, manage: boolean, invest: boolean): string {
   if (!tab || !ALL_TABS.includes(tab)) return "overview";
   if (tab === "investment" && !invest) return "overview";
   return MANAGER_TABS.includes(tab) && !manage ? "overview" : tab;
+}
+
+/** A moderation reason code in words; an unknown one as sent. */
+function reasonLabel(tm: ReturnType<typeof useTranslations<"moderation">>, code: string): string {
+  return (REASON_CODES as readonly string[]).includes(code) ? tm(`reasonCode.${code as ReasonCode}`) : code;
+}
+
+/** Moderators' audit reasons are stored as "code: note"; show the code in words (UX-J9). */
+function readableReason(tm: ReturnType<typeof useTranslations<"moderation">>, reason: string): string {
+  const m = /^([a-z]+): ?([\s\S]*)$/.exec(reason);
+  if (!m || !(REASON_CODES as readonly string[]).includes(m[1]!)) return reason;
+  const label = reasonLabel(tm, m[1]!);
+  return m[2] ? `${label}: ${m[2]}` : label;
 }
 
 export function statusLabel(t: T, status: string): string {
@@ -295,6 +325,7 @@ function Gallery({ p, t }: { p: ListingDetail; t: T }) {
 
 export function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t: T; locale: AppLocale }) {
   const timeZone = useSession().data?.timeZone ?? undefined;
+  const tm = useTranslations("moderation");
   if (rows.length === 0) return <Card><EmptyState title={t("detail.noActivity")} /></Card>;
   return (
     <Card className="p-0">
@@ -309,7 +340,7 @@ export function Activity({ rows, t, locale }: { rows: ListingTransitionRow[]; t:
               </p>
               <p className="text-xs text-muted">
                 {t.has(`detail.actor.${r.actor_kind}`) ? t(`detail.actor.${r.actor_kind}`) : r.actor_kind}
-                {r.reason ? <> · <bdi>{r.reason}</bdi></> : null}
+                {r.reason ? <> · <bdi>{readableReason(tm, r.reason)}</bdi></> : null}
               </p>
             </div>
             <time dateTime={r.created_at} className="shrink-0 text-xs text-muted">{formatDateTime(r.created_at, { locale, timeZone })}</time>

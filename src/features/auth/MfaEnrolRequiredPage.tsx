@@ -8,15 +8,15 @@
  * `mfa: true`), then the usual routing. A stale session from another account would take precedence over
  * the challenge on the backend (FBG-077), so it is signed out first (best effort).
  */
-import { ShieldCheck } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Alert, Card } from "@/components/ui/Surface";
+import { Alert } from "@/components/ui/Surface";
 import { logout } from "@/lib/api";
-import { clearMfaChallenge, getMfaChallenge, type MfaChallenge } from "@/lib/session/mfa-challenge";
+import { challengeEndsAt, clearMfaChallenge, getMfaChallenge, type MfaChallenge } from "@/lib/session/mfa-challenge";
 import { usePostSignIn } from "@/lib/session/post-sign-in";
 import { EnrolFlow } from "./EnrolFlow";
+import { StepOver } from "./MfaPage";
+import { AuthCard, AuthShell } from "./parts";
 
 export function MfaEnrolRequiredPage() {
   const t = useTranslations("mfaSetup");
@@ -30,53 +30,41 @@ export function MfaEnrolRequiredPage() {
   }, [challenge]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-lg space-y-6">
-        <div className="text-center">
-          <span aria-hidden className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-[var(--ds-brand-subtle)] text-[var(--ds-brand-fg)]">
-            <ShieldCheck className="size-6" />
-          </span>
-          <h1 className="text-2xl font-semibold text-default">{t("requiredTitle")}</h1>
-        </div>
-        {state === "flow" && challenge ? (
-          <EnrolFlow
-            token={challenge.token}
-            account={t("yourAccount")}
-            doneLabel={t("continue")}
-            intro={<p className="text-sm text-default">{t("requiredBody")}</p>}
-            onExpired={() => {
-              clearMfaChallenge();
-              setState("expired");
-            }}
-            onDone={async (user) => {
-              clearMfaChallenge();
-              if ((await afterSignIn(user, challenge.next)) === "no-access") setState("noAccess");
-            }}
-          />
-        ) : state === "noAccess" ? (
-          <Card>
-            <div className="p-5">
-              <Alert tone="info" title={tm("noAccess.title")}>
-                {tm("noAccess.body")}
-              </Alert>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <div className="space-y-4 p-5">
-              <Alert tone="info" title={tm("expired.title")}>
-                {t("expired")}
-              </Alert>
-              <Link
-                href="/login"
-                className="flex h-9 w-full items-center justify-center rounded-control border border-default bg-surface text-sm font-medium text-default hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                {tm("signInAgain")}
-              </Link>
-            </div>
-          </Card>
-        )}
-      </div>
-    </div>
+    <AuthShell title={t("requiredTitle")} languagePicker={false}>
+      {state === "flow" && challenge ? (
+        <EnrolFlow
+          token={challenge.token}
+          endsAt={challengeEndsAt(challenge)}
+          account={t("yourAccount")}
+          doneLabel={t("continue")}
+          intro={
+            <>
+              {challenge.passwordSaved && (
+                <Alert tone="success" title={tm("passwordSaved.title")}>
+                  {t("passwordSaved")}
+                </Alert>
+              )}
+              <p className="text-sm text-default">{t("requiredBody")}</p>
+            </>
+          }
+          onExpired={() => {
+            clearMfaChallenge();
+            setState("expired");
+          }}
+          onDone={async (user) => {
+            clearMfaChallenge();
+            if ((await afterSignIn(user, challenge.next)) === "no-access") setState("noAccess");
+          }}
+        />
+      ) : state === "noAccess" ? (
+        <AuthCard>
+          <Alert tone="info" title={tm("noAccess.title")}>
+            {tm("noAccess.body")}
+          </Alert>
+        </AuthCard>
+      ) : (
+        <StepOver body={t("expired")} next={challenge?.next ?? null} />
+      )}
+    </AuthShell>
   );
 }

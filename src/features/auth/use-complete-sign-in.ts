@@ -9,16 +9,16 @@ import { usePostSignIn } from "@/lib/session/post-sign-in";
 export function useCompleteSignIn() {
   const router = useRouter();
   const afterSignIn = usePostSignIn();
-  return async function complete(data: unknown, next: string | null): Promise<"redirected" | "no-access" | "unexpected"> {
+  return async function complete(data: unknown, next: string | null, { passwordSaved = false } = {}): Promise<"redirected" | "no-access" | "unexpected"> {
     const outcome = parseLoginResponse(data);
     if (outcome.kind === "unexpected") return "unexpected";
     if (outcome.kind === "mfa_required") {
-      setMfaChallenge({ token: outcome.token, purpose: "verify", methods: outcome.methods, next });
+      setMfaChallenge({ token: outcome.token, purpose: "verify", methods: outcome.methods, next, passwordSaved });
       router.push("/login/mfa");
       return "redirected";
     }
     if (outcome.kind === "mfa_enrollment_required") {
-      setMfaChallenge({ token: outcome.token, purpose: "enroll", methods: [], next });
+      setMfaChallenge({ token: outcome.token, purpose: "enroll", methods: [], next, passwordSaved });
       router.push("/login/mfa/setup");
       return "redirected";
     }

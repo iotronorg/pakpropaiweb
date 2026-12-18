@@ -88,7 +88,7 @@ function RoutingScreen({ orgId, canEdit }: { orgId: string; canEdit: boolean }) 
         // Keyed by the saved data's time so a save (or refetch) starts a clean form.
         <RulesForm key={rules.dataUpdatedAt} saved={rules.data} canEdit={canEdit} save={save} justDone={justDone} />
       )}
-      <TeamCard orgId={orgId} canEdit={canEdit} onlyAvailable={rules.data?.only_available ?? false} />
+      <TeamCard orgId={orgId} canEdit={canEdit} onlyAvailable={rules.data?.only_available ?? false} rules={rules.data} />
     </div>
   );
 }
@@ -253,7 +253,7 @@ function RulesForm({ saved, canEdit, save, justDone }: { saved: RulesResponse; c
 
 export const REASON_TONE: Record<Exclude<BlockReason, null>, Tone> = { inactive: "neutral", paused: "warning", at_cap: "warning", unavailable: "info" };
 
-function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: boolean; onlyAvailable: boolean }) {
+function TeamCard({ orgId, canEdit, onlyAvailable, rules }: { orgId: string; canEdit: boolean; onlyAvailable: boolean; rules?: Rules }) {
   const t = useTranslations("routing.team");
   const team = useTeam(orgId);
   const [editing, setEditing] = useState<TeamAgent | null>(null);
@@ -274,7 +274,7 @@ function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: b
       ) : (
         <ul className="divide-y divide-default" aria-label={t("title")}>
           {team.data.map((a) => (
-            <AgentRow key={a.agent_id} orgId={orgId} agent={a} canEdit={canEdit} onlyAvailable={onlyAvailable} onEditCap={() => setEditing(a)} onEditProfile={() => setProfile(a)} />
+            <AgentRow key={a.agent_id} orgId={orgId} agent={a} canEdit={canEdit} onlyAvailable={onlyAvailable} missing={missingRequired(a, rules)} onEditCap={() => setEditing(a)} onEditProfile={() => setProfile(a)} />
           ))}
         </ul>
       )}
@@ -284,7 +284,22 @@ function TeamCard({ orgId, canEdit, onlyAvailable }: { orgId: string; canEdit: b
   );
 }
 
-function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditProfile }: { orgId: string; agent: TeamAgent; canEdit: boolean; onlyAvailable: boolean; onEditCap: () => void; onEditProfile: () => void }) {
+type RequiredField = "cities" | "areas" | "languages" | "specializations";
+const REQUIRED_BY: Record<(typeof MATCH_FIELDS)[number], RequiredField> = {
+  match_city: "cities",
+  match_area: "areas",
+  match_language: "languages",
+  match_specialization: "specializations",
+};
+
+/** UX-AUD-035: lists the saved rules *require* that this agent has none of (such an agent only gets leads
+ * that don't say, e.g. no city), so "Gets new leads" isn't read as "gets leads like everyone else". */
+export function missingRequired(a: Pick<TeamAgent, RequiredField>, rules: Rules | undefined): RequiredField[] {
+  if (!rules) return [];
+  return MATCH_FIELDS.filter((f) => rules[f] === "require" && a[REQUIRED_BY[f]].length === 0).map((f) => REQUIRED_BY[f]);
+}
+
+function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, missing, onEditCap, onEditProfile }: { orgId: string; agent: TeamAgent; canEdit: boolean; onlyAvailable: boolean; missing: RequiredField[]; onEditCap: () => void; onEditProfile: () => void }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("routing.team");
   const locale = useLocale() as AppLocale;
@@ -319,7 +334,12 @@ function AgentRow({ orgId, agent: a, canEdit, onlyAvailable, onEditCap, onEditPr
         {profile.length > 0 ? (
           <p className="mt-1 text-xs text-muted" dir="auto">{profile.join(" · ")}</p>
         ) : (
-          <p className="mt-1 text-xs text-muted">{t("noProfile")}</p>
+          missing.length === 0 && <p className="mt-1 text-xs text-muted">{t("noProfile")}</p>
+        )}
+        {missing.length > 0 && (
+          <p className="mt-1 text-xs text-warning-fg">
+            {t("missing", { fields: missing.map((f) => t(`missingField.${f}`)).join(", ") })}
+          </p>
         )}
       </div>
       {canEdit && (

@@ -12,8 +12,11 @@
  *                                                 with no chat) · whatsapp.opted_out · lead.contact_withheld;
  *                                                 502 whatsapp.send_failed — nothing sent, nothing recorded
  *   POST leads/{id}/suggest-replies/              {suggestions: string[≤3]} — [] without an inbound message or on error
- *   POST whatsapp/sessions/{id}/take-control/     {conversation_mode, lock_ttl: 180}; 409 {held_by: user id}
+ *   POST whatsapp/sessions/{id}/take-control/     {force?} → {conversation_mode, lock_ttl: 180}; 409 {held_by: user id};
+ *                                                 managers may force it from a teammate (UX-AUD-017)
  *   POST whatsapp/sessions/{id}/release-control/  {conversation_mode}; 403 for agents once the 180 s lock is gone
+ *   socket {type: "ping", session_id}             renews the holder's 180 s lock (the backend's beat task hands
+ *                                                 a chat whose lock lapsed back to the assistant every minute)
  *
  * Enquiry threads
  *   POST threads/{id}/messages/ {body} or multipart {body, files[] ≤ 3}   Idempotency-Key; 409 enquiry.closed /
@@ -22,12 +25,14 @@
  *   POST threads/{id}/close/
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { isAxiosError } from "axios";
 import { api, newIdempotencyKey } from "@/lib/api";
 import { postThreadMessage } from "@/features/consumer/thread-api";
 import { toApiError } from "@/lib/api/errors";
 import { threadsBlockCreate, threadsBlockDestroy, threadsSharingCreate } from "@/lib/api/generated/endpoints/threads/threads";
 import { orgKey } from "@/lib/api/query-keys";
+import { useRealtimeSend } from "@/lib/realtime/react";
 import type { WorkspaceOrgId } from "@/lib/session/types";
 import { inboxKeys, type Message, type Thread } from "./api";
 
@@ -117,7 +122,9 @@ export function useSuggestReplies(orgId: WorkspaceOrgId, leadId: string) {
 
 export type Control = "unknown" | "ai" | "mine" | "other";
 
-const take = (sessionId: string) => api.post(`/whatsapp/sessions/${encodeURIComponent(sessionId)}/take-control/`, {});
+/** `force`: a manager takes the chat from a teammate who holds it (UX-AUD-017; backend `is_manager`). */
+const take = (sessionId: string, force = false) =>
+  api.post(`/whatsapp/sessions/${encodeURIComponent(sessionId)}/take-control/`, force ? { force: true } : {});
 const release = (sessionId: string) => api.post(`/whatsapp/sessions/${encodeURIComponent(sessionId)}/release-control/`, {});
 
 /** null: not a "held by someone" conflict; "" when the holder isn't named. */
@@ -127,12 +134,15 @@ function heldBy(e: unknown): string | null {
   return data?.held_by != null ? String(data.held_by) : "";
 }
 
-/** Take over: `mine`, or `other` when someone else holds the chat. A lock we already hold (409 with our id) is ours. */
+/**
+ * Take over: `mine`, or `other` when someone else holds the chat. A lock we already hold (409 with our id) is
+ * ours. `force` (managers, after confirming): from the teammate who holds it.
+ */
 export function useTakeControl(sessionId: string | null, myUserId: string | undefined) {
   return useMutation({
-    mutationFn: async (): Promise<Control> => {
+    mutationFn: async (force: boolean | void): Promise<Control> => {
       try {
-        await take(sessionId!);
+        await take(sessionId!, force === true);
         return "mine";
       } catch (e) {
         const holder = heldBy(e);
@@ -141,6 +151,39 @@ export function useTakeControl(sessionId: string | null, myUserId: string | unde
       }
     },
   });
+}
+
+/** How often a held chat's lock is renewed while the person works in it. */
+export const RENEW_MS = 30_000;
+/** Typing, clicking or scrolling within this long counts as working in the chat. */
+export const ACTIVE_MS = 60_000;
+const ACTIVITY = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
+
+/**
+ * UX-J7: keeps the lock on a chat this person holds while they work in it. The lock lasts 180 s and only a
+ * ping naming the chat, or a send, renews it, so an agent reading the history or writing a long reply lost
+ * the chat to the assistant after 3 minutes. While the tab is visible and they were active in the last
+ * minute, it is renewed every 30 s: on the socket, or (realtime off or down) by taking the chat again. An
+ * agent who walks away still loses it a few minutes later, so the person isn't left waiting.
+ */
+export function useKeepControl(sessionId: string | null, held: boolean) {
+  const send = useRealtimeSend();
+  useEffect(() => {
+    if (!held || !sessionId) return;
+    let last = Date.now();
+    const seen = () => {
+      last = Date.now();
+    };
+    for (const e of ACTIVITY) window.addEventListener(e, seen, { capture: true, passive: true });
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible" || Date.now() - last > ACTIVE_MS) return;
+      if (!send({ type: "ping", session_id: sessionId })) void take(sessionId).catch(() => undefined);
+    }, RENEW_MS);
+    return () => {
+      clearInterval(id);
+      for (const e of ACTIVITY) window.removeEventListener(e, seen, { capture: true });
+    };
+  }, [held, sessionId, send]);
 }
 
 /**

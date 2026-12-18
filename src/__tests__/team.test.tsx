@@ -75,6 +75,7 @@ function mockTeam(opts: { members?: Member[]; invites?: Invite[]; applications?:
   let invites = [...(opts.invites ?? [])];
   let applications = [...(opts.applications ?? [])];
   server.use(
+    http.get(apiUrl("/billing/usage/"), () => HttpResponse.json({ plan: "basic", limits: {}, usage: { agents: { used: 3, limit: 10, remaining: 7 } } })),
     http.get(apiUrl("/organizations/me/applications/"), () => {
       log.push({ method: "GET", path: "applications" });
       return HttpResponse.json(applications);
@@ -98,7 +99,6 @@ function mockTeam(opts: { members?: Member[]; invites?: Invite[]; applications?:
     http.post(apiUrl("/organizations/me/members/"), async ({ request }) => {
       const body = (await request.json()) as Record<string, string>;
       log.push({ method: "POST", path: "members", body });
-      if (body.phone === "+971500000404") return apiError(404, "not_found", "No user found with this phone number.");
       const inv = { ...INVITE, id: 8, invitee_phone: body.phone, role: body.role as OrgRole, employment_type: body.employment_type };
       invites = [...invites, inv];
       return HttpResponse.json(inv, { status: 201 });
@@ -239,22 +239,105 @@ describe("invites", () => {
     fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971 50 111 2233" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: /Freelancer/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // UX-AUD-031: the dialog stays open with the message to send them (no account → no WhatsApp notice).
+    const sent = await screen.findByRole("dialog", { name: "Invite sent" });
     expect(log.find((l) => l.method === "POST")?.body).toEqual({ phone: "+971501112233", role: "agent", employment_type: "freelance" });
-    expect(await screen.findByText("Invite sent")).toBeInTheDocument();
+    const text = (within(sent).getByLabelText("Message to send them") as HTMLTextAreaElement).value;
+    expect(text).toContain("as Agent");
+    expect(text).toContain("/login?next=/account/invites");
+    expect(text).toContain("+971 50 1112233");
+    fireEvent.click(within(sent).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByRole("tab", { name: "Pending invites", selected: true })).toBeInTheDocument();
     expect(await screen.findByText("+971 50 1112233")).toBeInTheDocument();
   });
 
-  it("no account with that phone: explains instead of a raw error", async () => {
+  it("copies the invite message, then starts a new invite", async () => {
     mockTeam();
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971501112233" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    const sent = await screen.findByRole("dialog", { name: "Invite sent" });
+    fireEvent.click(within(sent).getByRole("button", { name: "Copy message" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("has invited you to join their team")));
+    expect(await within(sent).findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    fireEvent.click(within(sent).getByRole("button", { name: "Invite someone else" }));
+    const again = await screen.findByRole("dialog", { name: "Invite a member" });
+    expect(within(again).getByLabelText(/Phone number/)).toHaveValue("");
+  });
+
+  it("someone already in the team: names them without asking the server (UX-AUD-032)", async () => {
+    const log = mockTeam();
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: AGENT.user_phone! } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    expect(await within(dialog).findByText(/Bilal Agent is already in your team/)).toBeInTheDocument();
+    expect(log.some((l) => l.method === "POST")).toBe(false);
+  });
+
+  it("a number already invited: explains in words and opens the pending invites", async () => {
+    mockTeam();
+    server.use(http.post(apiUrl("/organizations/me/members/"), () => apiError(409, "membership_conflict", "User already has a pending invitation to this organization.")));
     page();
     await screen.findByRole("table");
     fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
     const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
     fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971500000404" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
-    expect(await within(dialog).findByText(/no RealTron account with this phone number/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/already has an invite waiting/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/User already has/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "See pending invites" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByRole("tab", { name: "Pending invites", selected: true })).toBeInTheDocument();
+  });
+
+  it("no free agent seat: says so before sending, other roles can still be invited (UX-J11)", async () => {
+    const log = mockTeam();
+    server.use(http.get(apiUrl("/billing/usage/"), () => HttpResponse.json({ plan: "trial", limits: {}, usage: { agents: { used: 2, limit: 2, remaining: 0 } } })));
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    expect(await within(dialog).findByText(/All 2 agent seats on your plan are in use/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "See plans" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/billing`);
+    expect(screen.getByRole("button", { name: "Send invite" })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Role" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Viewer" }));
+    expect(within(dialog).queryByText(/agent seats on your plan are in use/)).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971501112233" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
+    await screen.findByRole("dialog", { name: "Invite sent" });
+    expect(log.find((l) => l.method === "POST")?.body).toMatchObject({ role: "viewer" });
+  });
+
+  it("a seat refusal from the server is explained with a way to the plans", async () => {
+    mockTeam();
+    server.use(http.post(apiUrl("/organizations/me/members/"), () => apiError(402, "billing.agent_seats_full", "All 2 agent seats on this plan are in use.")));
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.change(within(dialog).getByLabelText(/Phone number/), { target: { value: "+971501112233" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send invite" }));
+    expect(await within(dialog).findByText(/All agent seats on your plan are in use\. Choose a bigger plan/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "See plans" })).toBeInTheDocument();
+  });
+
+  it("describes the chosen role (UX-AUD-033)", async () => {
+    mockTeam();
+    page();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    expect(within(dialog).getByText(/Works the leads and chats given to them/)).toBeInTheDocument();
   });
 
   it("org admin's role list has no Admin or Owner", async () => {

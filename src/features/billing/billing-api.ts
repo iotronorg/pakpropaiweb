@@ -16,6 +16,12 @@
  *                            502 billing.provider_error.
  *   POST billing/portal/     {url} of a Stripe customer portal returning to /w/{org}/billing;
  *                            400 billing.no_subscription; 502 billing.provider_error.
+ *   UX-J11 (owner 2026-12-17): `billing/usage/` also says {gateway: stripe|manual|safepay|bsecure,
+ *                            has_subscription, invoice_request: {id, plan, status, requested_at,
+ *                            requested_by_name}|null}; the manual checkout answer carries `request` (the open
+ *                            request, kept until staff record the payment) and the catalogue `amount` only.
+ *   DELETE billing/invoice-request/  withdraws it → 204; 404 billing.no_request.
+ *   Inviting/accepting/changing someone to agent with no free seat: 402 billing.agent_seats_full.
  *   GET  billing/invoices/   {invoices: [...]} newest first: manual (PK) payments and up to 20 Stripe invoices;
  *                            amounts in minor units; not paged (at most 70 rows).
  */
@@ -46,11 +52,19 @@ export type CataloguePlan = {
 export type PlanCatalogue = { results: CataloguePlan[]; current_plan: string | null };
 
 export type Meter = { used: number; limit: number | null; remaining: number | null; period?: string };
-export type BillingUsage = { plan: string; limits: PlanLimits; usage: Partial<Record<MeterKey, Meter>> };
+export type InvoiceRequest = { id: string; plan: string; status: string; requested_at: string; requested_by_name: string | null };
+export type BillingUsage = {
+  plan: string;
+  limits: PlanLimits;
+  usage: Partial<Record<MeterKey, Meter>>;
+  gateway?: string;
+  has_subscription?: boolean;
+  invoice_request?: InvoiceRequest | null;
+};
 
 export type CheckoutAnswer =
   | { checkout_url: string }
-  | { checkout_url: null; manual: true; plan: string; amount: number | null; currency: string; instructions?: string };
+  | { checkout_url: null; manual: true; plan: string; amount: number | null; currency: string; instructions?: string; request?: InvoiceRequest };
 
 export const billingKeys = {
   // Same key as the Home plan card (features/home/api.ts usePlanUsage): one request, one cache entry.
@@ -59,10 +73,11 @@ export const billingKeys = {
   invoices: (orgId: WorkspaceOrgId) => orgKey(orgId, "billing", "invoices"),
 };
 
-export function useBillingUsage(orgId: WorkspaceOrgId) {
+export function useBillingUsage(orgId: WorkspaceOrgId, enabled = true) {
   return useQuery({
     queryKey: billingKeys.usage(orgId),
     queryFn: ({ signal }) => api.get<BillingUsage>("/billing/usage/", { signal }).then((r) => r.data),
+    enabled,
   });
 }
 
@@ -81,11 +96,30 @@ export function useInvoices(orgId: WorkspaceOrgId) {
   });
 }
 
-/** One Idempotency-Key per plan choice, so a double click starts one checkout. */
-export function useCheckout() {
+/** One Idempotency-Key per plan choice, so a double click starts one checkout. An invoice request is put in the
+ * usage cache at once (the page shows it from there, so it survives a reload) and read again. */
+export function useCheckout(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ plan, key }: { plan: string; key: string }) =>
       api.post<CheckoutAnswer>("/billing/checkout/", { plan }, { headers: { "Idempotency-Key": key } }).then((r) => r.data),
+    onSuccess: (answer) => {
+      if (!("manual" in answer) || !answer.request) return;
+      qc.setQueryData<BillingUsage>(billingKeys.usage(orgId), (u) => (u ? { ...u, invoice_request: answer.request } : u));
+      void qc.invalidateQueries({ queryKey: billingKeys.usage(orgId) });
+    },
+  });
+}
+
+/** UX-J11: the organization no longer wants the plan it asked an invoice for. */
+export function useWithdrawInvoiceRequest(orgId: WorkspaceOrgId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.delete("/billing/invoice-request/").then(() => undefined),
+    onSettled: () => {
+      qc.setQueryData<BillingUsage>(billingKeys.usage(orgId), (u) => (u ? { ...u, invoice_request: null } : u));
+      void qc.invalidateQueries({ queryKey: billingKeys.usage(orgId) });
+    },
   });
 }
 export { newIdempotencyKey };
@@ -134,6 +168,7 @@ export const BILLING_ERROR_CODES = [
   "billing.origin_not_allowed",
   "billing.no_subscription",
   "billing.provider_error",
+  "billing.no_request",
 ] as const;
 
 /** Leaves for Stripe (Checkout or the customer portal); an object so tests can replace it. */

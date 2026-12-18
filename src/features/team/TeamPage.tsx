@@ -11,11 +11,11 @@
  * also approve or reject agents who applied to join (Applications tab; KI-FE-085, owner 2026-12-12; backend
  * FBG-175) — under `team.manage`, no separate capability.
  */
-import { Crown, Inbox, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
+import { Check, Copy, Crown, Inbox, Lock, MoreHorizontal, Search, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
 import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -36,6 +36,11 @@ import { useCan, useCapabilities } from "@/lib/permissions/react";
 import type { OrgRole } from "@/lib/session/types";
 import { useSession } from "@/lib/session/use-session";
 import { ltr } from "@/features/settings/parts";
+import { useBillingUsage } from "@/features/billing/billing-api";
+import { cn } from "@/lib/utils";
+
+/** Roles that take an agent seat (billing.ledger SEAT_ROLES). */
+const SEAT_ROLES: readonly OrgRole[] = ["agent", "freelance_agent"];
 import {
   EMPLOYMENT_TYPES,
   canManageMember,
@@ -50,6 +55,7 @@ import {
   useRevokeInvite,
   useTransferOwnership,
   useUpdateMember,
+  cleanPhone,
   validPhone,
   type Application,
   type EmploymentType,
@@ -305,7 +311,7 @@ function MemberSheet({ orgId, member, onClose }: { orgId: string; member: Member
         toast({ tone: "success", title: t("member.saved", { name }) });
         onClose();
       },
-      (e) => setError(errorMessage(e)),
+      (e) => setError(toApiError(e).code === "billing.agent_seats_full" ? t("invite.seatsFullServer") : errorMessage(e)),
     );
   }
 
@@ -326,7 +332,7 @@ function MemberSheet({ orgId, member, onClose }: { orgId: string; member: Member
         }
       >
         <div className="space-y-5">
-          <Field label={t("member.role")} helper={actor.role === "owner" ? t("member.roleHelpOwner") : t("member.roleHelpAdmin")}>
+          <Field label={t("member.role")} helper={<RoleHelp role={role} actor={actor.role} />}>
             <Select value={role} onValueChange={(v) => setRole(v as OrgRole)} options={options} />
           </Field>
           <fieldset>
@@ -377,6 +383,7 @@ function InvitesList({ orgId, onInvite }: { orgId: string; onInvite: () => void 
   const toast = useToast();
   const q = useInvites(orgId, true);
   const revoke = useRevokeInvite(orgId);
+  const message = useInviteMessage(orgId);
   const [confirm, setConfirm] = useState<Invite | null>(null);
 
   if (q.isPending) return <SkeletonRows rows={4} />;
@@ -410,9 +417,12 @@ function InvitesList({ orgId, onInvite }: { orgId: string; onInvite: () => void 
                       : t("invites.metaNoBy", { sent: date(inv.created_at), expires: date(inv.expires_at) })}
                   </p>
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => setConfirm(inv)}>
-                  {t("invites.revoke")}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <CopyMessageButton size="sm" text={message(inv)} />
+                  <Button variant="ghost" size="sm" onClick={() => setConfirm(inv)}>
+                    {t("invites.revoke")}
+                  </Button>
+                </div>
               </div>
             </Card>
           </li>
@@ -553,20 +563,69 @@ function ApplicationsList({ orgId }: { orgId: string }) {
   );
 }
 
+/** The message an inviter sends the person themselves (UX-AUD-031): a number with no RealTron account gets no
+ * WhatsApp notice (FBG-075), and the inviter can't be told which case it is. Signing in with a WhatsApp code
+ * creates the account and claims the invite; `next` opens the invitations. */
+function useInviteMessage(orgId: string) {
+  const t = useTranslations("teamPage.invite");
+  const tRole = useTranslations("workspace.orgRole");
+  const locale = useLocale() as AppLocale;
+  const actor = useActor(orgId);
+  return (inv: Pick<Invite, "role" | "invitee_phone" | "expires_at">) =>
+    t("message", {
+      org: actor.orgName,
+      role: tRole.has(inv.role) ? tRole(inv.role) : inv.role,
+      phone: formatPhone(inv.invitee_phone),
+      link: `${typeof window === "undefined" ? "" : window.location.origin}/login?next=/account/invites`,
+      expires: formatDate(inv.expires_at, { locale, timeZone: actor.timeZone }),
+    });
+}
+
+function CopyMessageButton({ text, size = "md", variant = "secondary" }: { text: string; size?: "sm" | "md"; variant?: "primary" | "secondary" }) {
+  const t = useTranslations("teamPage.invite");
+  const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant={variant}
+      size={size}
+      icon={copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
+      onClick={() =>
+        navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            setCopied(true);
+            toast({ tone: "success", title: t("copied") });
+          })
+          .catch(() => toast({ tone: "error", title: t("copyFailed") }))
+      }
+    >
+      {copied ? t("copiedShort") : t("copy")}
+    </Button>
+  );
+}
+
 function InviteDialog({ orgId, open, onOpenChange, onSent }: { orgId: string; open: boolean; onOpenChange: (o: boolean) => void; onSent: () => void }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("teamPage");
   const tRole = useTranslations("workspace.orgRole");
-  const toast = useToast();
+  const locale = useLocale() as AppLocale;
   const actor = useActor(orgId);
   const invite = useInviteMember(orgId);
+  const members = useMembers(orgId);
+  const invites = useInvites(orgId, open);
+  const message = useInviteMessage(orgId);
+  const seats = useBillingUsage(orgId, useCapabilities().has("billing.manage")).data?.usage.agents;
   const roles = grantableRoles(actor.role);
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<OrgRole>("agent");
   const [employment, setEmployment] = useState<EmploymentType>("internal");
   const [tried, setTried] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; toInvites?: boolean; toBilling?: boolean } | null>(null);
+  const [sent, setSent] = useState<Invite | null>(null);
   const phoneOk = validPhone(phone);
+  // UX-J11 (owner 2026-12-17): an agent role needs a free seat; say so before they type a number.
+  const seatsFull = SEAT_ROLES.includes(role) && seats?.remaining === 0;
 
   function reset() {
     setPhone("");
@@ -574,77 +633,163 @@ function InviteDialog({ orgId, open, onOpenChange, onSent }: { orgId: string; op
     setEmployment("internal");
     setTried(false);
     setError(null);
+    setSent(null);
     invite.reset();
+  }
+
+  function close() {
+    const wasSent = !!sent;
+    reset();
+    onOpenChange(false);
+    if (wasSent) onSent();
   }
 
   function submit() {
     setTried(true);
-    if (!phoneOk) return;
+    if (!phoneOk || seatsFull) return;
+    // UX-AUD-032: say who it is before asking the server (owners and admins see members' phones).
+    const clean = cleanPhone(phone);
+    const member = members.data?.find((m) => m.user_phone === clean);
+    if (member) return setError({ text: t("invite.alreadyMember", { name: member.user_name || formatPhone(clean) }) });
+    if (invites.data?.some((i) => i.invitee_phone === clean)) return setError({ text: t("invite.alreadyInvited"), toInvites: true });
     setError(null);
     invite.mutateAsync({ phone, role, employment_type: employment }).then(
-      () => {
-        toast({ tone: "success", title: t("invite.sent"), description: t("invite.sentBody") });
-        reset();
-        onOpenChange(false);
-        onSent();
-      },
+      (inv) => setSent(inv),
       (e) => {
         const err = toApiError(e);
-        setError(err.status === 404 ? t("invite.noAccount") : err.fieldError("phone") ?? errorMessage(e));
+        if (err.code === "billing.agent_seats_full") return setError({ text: t("invite.seatsFullServer"), toBilling: true });
+        if (err.status === 409) {
+          const pending = /invitation/i.test(err.message);
+          return setError(pending ? { text: t("invite.alreadyInvited"), toInvites: true } : { text: t("invite.alreadyMemberNoName") });
+        }
+        setError({ text: err.fieldError("phone") ?? errorMessage(e) });
       },
     );
   }
 
+  const text = sent ? message(sent) : "";
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) reset();
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent
-        title={t("invite.title")}
-        description={t("invite.body")}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" form="team-invite" loading={invite.isPending}>
-              {t("invite.send")}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="team-invite"
-          noValidate
-          className="space-y-4 px-6 pb-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
+    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
+      {sent ? (
+        <DialogContent
+          title={t("invite.sentTitle")}
+          description={t.rich("invite.sentLead", { phone: () => <bdi dir="ltr">{formatPhone(sent.invitee_phone)}</bdi>, expires: formatDate(sent.expires_at, { locale, timeZone: actor.timeZone }) })}
+          footer={
+            <>
+              <Button variant="secondary" onClick={reset}>
+                {t("invite.another")}
+              </Button>
+              <Button onClick={close}>{t("invite.done")}</Button>
+            </>
+          }
         >
-          <Field label={t("invite.phone")} required helper={t("invite.phoneHelp")} error={tried && !phoneOk ? t.rich("invite.phoneInvalid", { ltr }) : undefined}>
-            <Input dir="ltr" type="tel" inputMode="tel" autoComplete="off" placeholder="+971 50 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          </Field>
-          <Field label={t("invite.role")} helper={actor.role === "owner" ? t("member.roleHelpOwner") : t("member.roleHelpAdmin")}>
-            <Select value={role} onValueChange={(v) => setRole(v as OrgRole)} options={roles.map((r) => ({ value: r, label: tRole.has(r) ? tRole(r) : r }))} />
-          </Field>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-default">{t("member.employment")}</legend>
-            <RadioGroup
-              name="invite_employment"
-              value={employment}
-              onValueChange={(v) => setEmployment(v as EmploymentType)}
-              options={EMPLOYMENT_TYPES.map((e) => ({ value: e, label: t(`employment.${e}`), description: t(`employment.${e}Body`) }))}
-            />
-          </fieldset>
-          <div aria-live="polite">{error && <Alert tone="danger" title={t("invite.failed")}>{error}</Alert>}</div>
-        </form>
-      </DialogContent>
+          <div className="space-y-3">
+            <p className="text-sm text-muted">{t("invite.sentBody")}</p>
+            <Field label={t("invite.messageLabel")}>
+              <Textarea readOnly rows={5} value={text} onFocus={(e) => e.currentTarget.select()} />
+            </Field>
+            <CopyMessageButton text={text} />
+          </div>
+        </DialogContent>
+      ) : (
+        <DialogContent
+          title={t("invite.title")}
+          description={t("invite.body")}
+          footer={
+            <>
+              <Button variant="secondary" onClick={close}>
+                {t("cancel")}
+              </Button>
+              <Button type="submit" form="team-invite" loading={invite.isPending} disabled={seatsFull}>
+                {t("invite.send")}
+              </Button>
+            </>
+          }
+        >
+          <form
+            id="team-invite"
+            noValidate
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
+            <Field label={t("invite.phone")} required helper={t("invite.phoneHelp")} error={tried && !phoneOk ? t.rich("invite.phoneInvalid", { ltr }) : undefined}>
+              <Input
+                dir="ltr"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder="+971 50 123 4567"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setError(null);
+                }}
+              />
+            </Field>
+            <Field label={t("invite.role")} helper={<RoleHelp role={role} actor={actor.role} />}>
+              <Select value={role} onValueChange={(v) => setRole(v as OrgRole)} options={roles.map((r) => ({ value: r, label: tRole.has(r) ? tRole(r) : r }))} />
+            </Field>
+            {seatsFull && (
+              <Alert tone="warning" title={t("invite.failed")}>
+                <p>{t("invite.seatsFull", { limit: seats?.limit ?? 0 })}</p>
+                <Link href={`/w/${orgId}/billing`} className={cn(buttonClasses("secondary", "sm"), "mt-2")}>
+                  {t("invite.seePlans")}
+                </Link>
+              </Alert>
+            )}
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium text-default">{t("member.employment")}</legend>
+              <RadioGroup
+                name="invite_employment"
+                value={employment}
+                onValueChange={(v) => setEmployment(v as EmploymentType)}
+                options={EMPLOYMENT_TYPES.map((e) => ({ value: e, label: t(`employment.${e}`), description: t(`employment.${e}Body`) }))}
+              />
+            </fieldset>
+            <div aria-live="polite">
+              {error && (
+                <Alert tone="danger" title={t("invite.failed")}>
+                  <p>{error.text}</p>
+                  {error.toBilling && (
+                    <Link href={`/w/${orgId}/billing`} className={cn(buttonClasses("secondary", "sm"), "mt-2")}>
+                      {t("invite.seePlans")}
+                    </Link>
+                  )}
+                  {error.toInvites && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => {
+                        reset();
+                        onOpenChange(false);
+                        onSent();
+                      }}
+                    >
+                      {t("invite.seePending")}
+                    </Button>
+                  )}
+                </Alert>
+              )}
+            </div>
+          </form>
+        </DialogContent>
+      )}
     </Dialog>
+  );
+}
+
+/** What the chosen role can do (UX-AUD-033), then who may grant admin. */
+function RoleHelp({ role, actor }: { role: OrgRole; actor: OrgRole | null }) {
+  const t = useTranslations("teamPage");
+  return (
+    <>
+      {t.has(`roleHelp.${role}`) ? t(`roleHelp.${role}`) : null} {actor === "owner" ? t("member.roleHelpOwner") : t("member.roleHelpAdmin")}
+    </>
   );
 }
 
@@ -702,7 +847,7 @@ function TransferDialog({ orgId, open, onOpenChange }: { orgId: string; open: bo
           </>
         }
       >
-        <div className="space-y-4 px-6 pb-4">
+        <div className="space-y-4">
           {members.isPending ? (
             <SkeletonRows rows={2} />
           ) : candidates.length === 0 ? (

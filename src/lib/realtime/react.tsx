@@ -6,7 +6,7 @@
  * everywhere with NEXT_PUBLIC_REALTIME=off (deployments where `/ws/` is not routed yet; Jest).
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { orgRoomUrl, RealtimeManager, type RealtimeEvent, type RealtimeStatus } from "./manager";
 import { keysForEvent, liveKeys } from "./routes";
 import { ensureSignedIn } from "./session";
@@ -73,6 +73,12 @@ export function useRealtimeStatus(): RealtimeStatus {
     () => m?.status ?? "idle",
     () => "idle",
   );
+}
+
+/** Send a message on the organization's socket: false when there is none (realtime off, not connected). */
+export function useRealtimeSend(): (message: Record<string, unknown>) => boolean {
+  const m = useContext(Ctx);
+  return useCallback((message: Record<string, unknown>) => m?.send(message) ?? false, [m]);
 }
 
 /** Run `handler` for each event of `type` (or `"*"`) while mounted. */

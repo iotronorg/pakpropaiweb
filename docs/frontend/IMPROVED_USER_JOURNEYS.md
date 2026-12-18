@@ -61,6 +61,130 @@ There is no solo agent (owner, 2026‑12‑17): an agent is always bound to an o
 
 Verified in the browser: the owner removes a freelancer on Team → the freelancer signs in to their own new workspace as owner; old `/agent/leads` links open `/w/{org}/leads`.
 
+## J7: A client asks for a person (agent; AI → agent → AI)
+
+**Before**
+
+1. The client asks the assistant for a person → the assigned agent gets a notification "A client asked for a person" → it opens the Inbox with the chat (works).
+2. In the list the chat said only "Needs reply", the same as any unanswered message.
+3. Take over → the reply box is enabled, but focus fell to the page.
+4. The page says "The assistant stays paused until you hand it back", yet after 3 minutes without sending, the assistant took the chat back: the lock was never renewed while the agent read, looked up a listing or wrote. The page kept saying "You're handling this chat".
+
+**After (implemented 2026‑12‑17)**
+
+1. The list row says **Asked for a person**.
+2. Take over → focus in the reply box.
+3. While the agent works in the chat (tab visible, active in the last minute) the chat stays theirs; "The assistant stays paused while you work in it; hand it back when you're done."
+4. If they walk away, the assistant takes the chat back a few minutes later (the person isn't left waiting), and the page says **The assistant took this chat back**, with the draft kept and Take over offered. If a manager takes over: **Someone else took over this chat**.
+5. Hand back → "Handed back. The AI assistant answers this chat again." stays until the chat changes.
+
+6. A manager (owner, org admin, team manager) can take the chat from the agent handling it: **Take over from {name}**, after confirming (owner decision, UX‑AUD‑017). The agent is told and keeps their draft.
+
+## J8: Booking a viewing (agent and client)
+
+**Before**
+
+1. The client asks for a viewing in the chat; the agent had to go to Calendar → New viewing and find the lead again.
+2. **Book viewing** → "Viewing booked." The dialog said "The client gets a confirmation", but nothing was sent until the agent also pressed **Confirm** in the drawer.
+3. Confirm, reschedule and cancel each tell the client (works; cancel asks first and names the client). A busy time is shown on the time field (works).
+4. After the visit: "Needs outcome" → Mark completed → feedback form (works). The client's viewing page shows Done and Give feedback (works); a rescheduled visit never got the feedback request.
+
+**After (implemented 2026‑12‑17)**
+
+1. **Book a viewing** from the chat header or the lead's Viewings tab opens the form with that lead.
+2. **Tell the client now** is ticked: booking also confirms, and the toast says "Viewing booked. The client is told." Unticked: "The client isn't told until you confirm it." If confirming fails: "Viewing booked, but the client wasn't told" with what to do.
+3. Rescheduled visits get the client feedback request too.
+
+## J9: Editing, publishing and a take‑down (agent, moderator, client)
+
+**Before**
+
+1. Edit a published listing → tabbing into Price and typing added to the old number (PKR 5,00,00,00,55,00,000).
+2. Change status (under offer, sold, publish a draft) → the dialog offered it, the server refused (403) for every organization member.
+3. A client who saw a scam had no way to report the listing.
+4. Taken down → the page said "Suspended by a moderator" without the reason; Activity credited it to "Your team" with a code. After appealing and reloading, **Appeal** showed again; an appeal that was refused was never stated.
+5. An agent assigned to someone else's listing saw no Edit and no reason.
+
+**After (implemented 2026‑12‑17)**
+
+1. Price keeps the selection: typing replaces it.
+2. Status changes work for the listing agent and the organization's owners and admins.
+3. **Report this listing** on the public page (sign‑in inline) → the moderators' queue.
+4. Taken down → **Reason: Misleading or wrong facts** and the moderator's note on the page; Activity says "RealTron moderator". Appeal → "Appeal sent" also after a reload; kept down → "Your appeal was reviewed and the listing stays down"; reinstated → published and the lister told.
+5. Others read: "Only the agent who listed it and your organization's owners and admins can change this listing."
+
+## J10: Inviting someone to the team, joining, and routing (owner, invitee)
+
+**Before**
+
+1. Team → Invite member → phone, role (no idea what a role can do), employment → toast "They'll see it when they sign in to RealTron."
+2. A number with no account got nothing; the owner wasn't told that, nor helped to tell them. Typing a number already in the team or already invited showed the server's English sentence.
+3. The invitee with an account got a WhatsApp notice without a link. Signing in, a person with no organization landed on `/client`, which said nothing about the invite.
+4. Accepted as **Agent** from a client account: Home said "Fill in my profile" → "No agent profile"; viewing hours failed; Routing didn't list them; they never got a lead.
+5. Routing changes saved and explained themselves well (no change).
+
+**After (implemented 2026‑12‑17)**
+
+1. The role picker says what the chosen role does.
+2. A number already in the team: "Agent Ayesha is already in your team… use Manage", before anything is sent. Already invited: "This number already has an invite waiting" with **See pending invites**.
+3. **Send invite** → **Invite sent**: "+92 300 5550198 can accept it until 24 Dec 2026", what we did or didn't send, and a message to forward (organization, role, a sign‑in link that opens their invitations, expiry) with **Copy message**. **Copy message** also sits on every pending invite.
+4. The invitee follows the link → signs in with a WhatsApp code (a new number gets an account this way) → lands on **Invitations**. Anyone with no organization also sees the invitation first on `/client`, with **Accept**.
+5. Accept as Agent → a basic agent profile is made in that organization (owner decision): **Fill in my profile** opens their profile, viewing hours work, they appear in Routing.
+6. In Routing, a new agent the rules can't match yet says so: "No cities yet, and the rules require a match: they only get leads that don't mention one."
+
+## J11: Changing plan and paying (owner, billing admin)
+
+**Before**
+
+1. Billing → Plans. In Pakistan (pay by invoice) every paid plan read "Price to be announced".
+2. **Choose plan** → "Basic plan requested. We will send you an invoice for PKR 13,000 / month" (a placeholder price). Nothing was recorded and no one at RealTron heard of it; after a reload the message was gone.
+3. **Manage subscription** sat in the header for everyone and failed without a card subscription.
+4. "Agents 2 of 2 · Limit reached", but the Team page went on inviting agents.
+5. Stripe markets: Checkout → back to "Confirming your payment" (polls until the plan is active, works); cancelling at Stripe returned to Billing with no message.
+
+**After (implemented 2026‑12‑17)**
+
+1. Invoice markets: **Ask for an invoice** on each plan above the current one.
+2. → "Basic plan requested on 17 Dec 2026. We'll send you an invoice…" (with the price only once it is announced), **Withdraw request**, and **Requested** on that plan, also after a reload. Asking for another plan replaces the request.
+3. Billing admins get "Invoice requested" (opens Billing in the console). There, **Invoice request** lists who asked, for what and when; **Record payment** opens the form with the organization and plan filled in; recording it starts the plan and clears the request on both sides.
+4. **Manage subscription** only with a card subscription; the footnote fits how the organization pays.
+5. Seats: the invite dialog says "All 2 agent seats on your plan are in use… Other roles can still be invited" with **See plans**; the server refuses too, and an invitee who accepts too late is told the invitation stays open.
+6. Stripe cancel → "Payment cancelled. Nothing was charged and your plan hasn't changed."
+
+## J12: Signing in, forgotten password, two‑step verification
+
+**Before**
+
+1. "92 300 5550190" or an email in other capitals → "Wrong email, phone or password".
+2. **Forgot password** → type the number again → after the reset, home instead of the invitation they came for.
+3. Two‑step set‑up: paste "123 456" → 5 digits. Recovery codes shown once, and gone if the tab was left for 5 minutes.
+4. New phone: sign in with a recovery code, again and again, until none are left; then locked out.
+
+**After (implemented 2026‑12‑18)**
+
+1. The number is understood with or without "+", "00" and spaces; "0300…" gets a hint about the country code; email capitals don't matter. No password yet → **Use a WhatsApp code** (number filled in) or **Set a password**.
+2. **Forgot password** keeps the number and the destination, says "Password saved" if two‑step comes next, and ends where the person was going.
+3. Set‑up: says what's needed and the 5‑minute limit first; on a phone, **Open my authenticator app** adds RealTron without scanning; any way of typing or pasting the code works; the recovery codes stay until "I've saved my recovery codes", and leaving before that asks first.
+4. New phone: sign in with a recovery code → **Set up my new phone** → one more recovery code → scan → first code → 10 new codes. Also under Account → Security → **Move to a new phone**. The old phone works until the new one is confirmed; other devices are then signed out.
+5. No phone and no codes: the page says RealTron support can reset it, with a WhatsApp link.
+
+## J13: When something fails
+
+**Before**
+
+1. One failed refresh in the background → the table, or the form being filled in, replaced by "Couldn't load this".
+2. Save while offline → a spinner with no end; the change sent later without a word, or lost.
+3. Too many requests → "Request was throttled. Expected available in 42 seconds." in every language.
+4. A crash or a wrong address → a bare English page with no way back.
+
+**After (implemented 2026‑12‑18)**
+
+1. What is on screen stays, with a small note: "We couldn't refresh this page. What you see may be out of date." and **Try again**. It goes by itself after the next good refresh.
+2. Save while offline → "Can't reach the server. Check your connection and try again." at once, everything typed still there. "You're offline. Changes can't be saved yet." shows on every page (in the workspace, the header's **Offline**).
+3. "Too many requests. Try again in 42 seconds.", in the person's language.
+4. A crashed page keeps the menu around it and offers **Try again** and **Go to home**; "Page not found" in the person's language with a way home.
+5. 409s were walked where they happen (double booking J8, invites J10, plan seats J11) and say who or what is in the way.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.
@@ -71,4 +195,4 @@ Verified in the browser: the owner removes a freelancer on Team → the freelanc
 
 ## Remaining journey work
 
-See the roadmap: step‑by‑step audits of J7 lead hand‑over (AI → agent), J8 viewing booking and rescheduling, J9 listing edit/publish/appeal, J10 team invite and routing, J11 billing upgrade, J12 password recovery and MFA, J13 error recovery; Arabic/Urdu RTL walks.
+See the roadmap: step‑by‑step audit of J14 admin console and moderation review; Arabic/Urdu RTL walks.

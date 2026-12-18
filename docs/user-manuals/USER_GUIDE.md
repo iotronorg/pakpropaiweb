@@ -72,7 +72,7 @@ Invitations expire after 7 days. If one is no longer valid, ask the organization
 2. Choose how to sign in:
    - **Password**: enter your email or phone (with + and the country code) and your password.
    - **WhatsApp code**: enter your WhatsApp number and choose **Send code**. Enter the 6-digit code from WhatsApp. The code works for 5 minutes.
-3. If you turned on two-step verification, enter the code from your authenticator app (or a recovery code).
+3. If you turned on two-step verification, enter the code from your authenticator app (or a recovery code). After a recovery code you can choose **Set up my new phone**.
 
 **Forgot your password?** Choose **Forgot password?**, enter your number and use the reset code we send on WhatsApp to set a new one.
 
@@ -114,7 +114,7 @@ Everything appears in your in-app notifications. In **Account settings → Notif
 Open **Account settings** from the account menu.
 
 - **Profile**: your name, email, language and time zone; your agent licence number where your market needs one; tax details for Pakistan.
-- **Security**: change your password, turn on **Two-step verification** with an authenticator app, and see **Where you're signed in** (sign out other devices).
+- **Security**: change your password, turn on **Two-step verification** with an authenticator app, **Move to a new phone** when you change phones, and see **Where you're signed in** (sign out other devices).
 - **Invitations**: teams that invited you.
 - **Notifications**: where and what you are told.
 - **Privacy**: what the AI remembers, download your data, delete your account, and your choices about AI replies, marketing messages and usage statistics.

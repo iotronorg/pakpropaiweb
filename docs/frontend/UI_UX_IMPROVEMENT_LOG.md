@@ -91,3 +91,20 @@ Tracked in [UI_UX_IMPLEMENTATION_ROADMAP](UI_UX_IMPLEMENTATION_ROADMAP.md); find
 - **Verified:** Jest 1359/1359, build, Playwright 1528 (1 skipped), role suite 375/375; browser check of every reachable save button, task and notification rows, the hero. Details in the roadmap's session log.
 - **Next:** UX‑J7 lead hand‑over audit.
 
+### Programme 2, session 2 continued (2026‑12‑17): UX‑J7 lead hand‑over — Completed
+- **What:** walked the client → assistant → agent → assistant hand‑over in the browser. Fixed: the chat no longer goes back to the assistant while the agent is working in it (lock renewed on activity); the page says when the chat was taken back and keeps the draft; focus after Take over; "Handed back" stays; "Asked for a person" in the inbox list.
+- **Verified:** Jest 1368/1368, build, Playwright 1528 passed (1 skipped), roles 375/375; browser lock test (active keeps it 4 min, idle loses it and is told).
+- **UX‑AUD‑017 (owner: yes, with a confirm):** managers can take a chat from the teammate handling it (`inbox.take_over_from_agent`, matrix v1.7).
+- **Next:** UX‑J8 viewing booking.
+
+### Programme 2, session 2 continued (2026‑12‑17): UX‑J8 viewings — Completed
+- **What:** walked booking, confirm, reschedule, double booking, cancel, outcome and feedback as an agent, and the client's viewing page. Fixed: booking now tells the client by default (**Tell the client now**, owner decision UX‑AUD‑018) and the toast says whether they were told; **Book a viewing** from the chat and the lead (UX‑AUD‑019); rescheduled visits get the feedback request (backend, owner decision UX‑AUD‑021).
+- **Verified:** Jest 1372/1372, backend viewings 45/45, build, Playwright 1528 passed (1 skipped), roles 375/375; browser at 1440 and 390 with the client's notifications checked in the DB.
+- **Open:** UX‑AUD‑020 (client notification wording, backend, Low).
+- **Next:** UX‑J9 listing edit, publish, suspend, appeal.
+
+### Programme 2, session 2 continued (2026‑12‑17): UX‑J9 listings — Completed
+- **What:** walked edit, status change, report, take‑down, appeal and reinstatement. Fixed: status changes refused for every organization member (backend, High); price typed after Tab appended to the old one; the take‑down reason, note and appeal state on the listing page (backend `takedown`); moderators named as such in Activity; **Report this listing** (owner decision UX‑AUD‑026); "who can change this listing" line (owner decision UX‑AUD‑027).
+- **Verified:** Jest 1378/1378, J9_SUITES; browser at 1440 and 390.
+- **Open:** UX‑AUD‑029 (notification copy, backend, Low).
+- **Next:** UX‑J10 team invite, accept, routing change.

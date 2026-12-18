@@ -75,6 +75,8 @@ function CalendarScreen({ orgId }: { orgId: string }) {
   const rawStatus = search.get("status");
   const status: PastFilter = (APPOINTMENT_STATUSES as readonly string[]).includes(rawStatus ?? "") ? (rawStatus as PastFilter) : null;
   const openId = search.get("open");
+  // UX-AUD-019: "Book a viewing" on a lead or chat links here with ?book=<leadId>.
+  const bookLead = search.get("book");
 
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -93,6 +95,7 @@ function CalendarScreen({ orgId }: { orgId: string }) {
   const rows = useMemo(() => agenda.data?.pages.flatMap((p) => p.items) ?? [], [agenda.data]);
   const opened = rows.find((a) => a.id === openId);
   const [creating, setCreating] = useState(false);
+  const booking = creating || (canManage && bookLead != null);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
@@ -174,10 +177,14 @@ function CalendarScreen({ orgId }: { orgId: string }) {
       {canManage && (
         <NewAppointmentDialog
           orgId={orgId}
-          open={creating}
-          onOpenChange={setCreating}
+          open={booking}
+          onOpenChange={(o) => {
+            setCreating(o);
+            if (!o && bookLead != null) setParams({ book: null });
+          }}
           timeZone={timeZone}
-          onCreated={(a) => setParams({ open: a.id, view: null, status: null })}
+          lead={bookLead || undefined}
+          onCreated={(a) => setParams({ open: a.id, view: null, status: null, book: null })}
         />
       )}
     </div>

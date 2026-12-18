@@ -95,10 +95,12 @@ describe("ListingDetailPage", () => {
   });
 
   it("read-only for people who can't manage it (transitions/ 403): no button, no activity", async () => {
-    mockApi({ lifecycle: "forbidden" });
+    mockApi({ detail: { ...DETAIL, status: "published" }, lifecycle: "forbidden" });
     renderDetail();
     await screen.findByRole("heading", { level: 1, name: "10 marla house" });
     await waitFor(() => expect(screen.queryByRole("tab", { name: "Activity" })).not.toBeInTheDocument());
+    // UX-AUD-027: says who can change it.
+    expect(await screen.findByText("Only the agent who listed it and your organization's owners and admins can change this listing.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Edit|Continue draft/ })).not.toBeInTheDocument();
   });
@@ -190,4 +192,42 @@ describe("ListingDetailPage", () => {
     expect(screen.getByRole("link", { name: "All listings" })).toBeInTheDocument();
   });
 
+});
+
+describe("UX-J9 taken-down listing", () => {
+  const down = (appeal: "none" | "pending" | "upheld"): ListingLifecycle => ({
+    status: "suspended",
+    allowed: ["archived"],
+    takedown: { reason_code: "misleading", note: "Photos show another house.", appeal },
+    history: [
+      { from_status: "published", to_status: "suspended", source: "api", reason: "misleading: Photos show another house.", actor_kind: "staff", created_at: "2026-12-17T10:00:00Z" },
+    ],
+  });
+
+  it("says why it was taken down, offers the appeal once, and shows the reason in words in Activity", async () => {
+    mockApi({ detail: { ...DETAIL, status: "suspended" }, lifecycle: down("none") });
+    renderDetail();
+    expect(await screen.findByText("Reason: Misleading or wrong facts")).toBeInTheDocument();
+    expect(screen.getByText("Photos show another house.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Appeal" })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Activity" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
+    const row = await screen.findByText("Misleading or wrong facts: Photos show another house.");
+    expect(row.closest("p")).toHaveTextContent("RealTron moderator · Misleading or wrong facts: Photos show another house.");
+  });
+
+  it("an appeal already sent shows 'Appeal sent', not the button, after a reload", async () => {
+    mockApi({ detail: { ...DETAIL, status: "suspended" }, lifecycle: down("pending") });
+    renderDetail();
+    expect(await screen.findByText(/Appeal sent/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Appeal" })).not.toBeInTheDocument();
+  });
+
+  it("an appeal that kept it down says so, with no button", async () => {
+    mockApi({ detail: { ...DETAIL, status: "suspended" }, lifecycle: down("upheld") });
+    renderDetail();
+    expect(await screen.findByText(/Your appeal was reviewed and the listing stays down/)).toBeInTheDocument();
+    expect(screen.getByText("Clients can't see this listing.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Appeal" })).not.toBeInTheDocument();
+  });
 });

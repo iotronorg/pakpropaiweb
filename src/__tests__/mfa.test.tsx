@@ -3,10 +3,11 @@
  * mfa_views.MfaVerifyView: the challenge handed from /login in memory, TOTP and recovery codes, wrong-code,
  * expired-challenge and lockout answers, and the shared post-sign-in routing.
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
-import { MfaPage, cleanTotp } from "@/features/auth/MfaPage";
+import { MfaPage } from "@/features/auth/MfaPage";
+import { cleanAnyCode, cleanCode } from "@/features/auth/parts";
 import LoginPage from "@/app/login/page";
 import { parseLoginResponse } from "@/lib/session/login-response";
 import { MFA_CHALLENGE_TTL_MS, clearMfaChallenge, getMfaChallenge, setMfaChallenge } from "@/lib/session/mfa-challenge";
@@ -82,7 +83,10 @@ describe("challenge handling", () => {
     expect(getMfaChallenge(1_000 + MFA_CHALLENGE_TTL_MS - 1)?.token).toBe("t");
     expect(getMfaChallenge(1_000 + MFA_CHALLENGE_TTL_MS)).toBeNull();
     expect(getMfaChallenge(1_000)).toBeNull(); // cleared once expired
-    expect(cleanTotp("12 34-56789")).toBe("123456");
+    expect(cleanCode("12 34-56789")).toBe("123456");
+    expect(cleanCode("١٢٣۴۵۶")).toBe("123456"); // Arabic and Persian keyboards
+    // A recovery code may start with digits; nothing is cut or dropped (UX-J12).
+    expect(cleanAnyCode("23abc-defgh")).toBe("23abc-defgh");
   });
 });
 
@@ -181,6 +185,54 @@ describe("two-step page", () => {
     expect(replace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/organization"));
+  });
+
+  it("after a recovery code: the new phone can be set up right away; not after the last code (UX-J12)", async () => {
+    mockVerify(() => ok("recovery", 9));
+    challenge("/w/11111111-2222-4333-8444-555555555555/leads");
+    const a = renderWithProviders(<MfaPage />);
+    const use = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Use a recovery code instead" }));
+      fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "23abc-fghjk" } });
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    };
+    use();
+    fireEvent.click(await screen.findByRole("button", { name: "Set up my new phone" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/account/security/mfa/move"));
+    a.unmount();
+    mockVerify(() => ok("recovery", 0));
+    challenge();
+    renderWithProviders(<MfaPage />);
+    use();
+    expect(await screen.findByText(/That was your last recovery code/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Set up my new phone" })).toBeNull();
+  });
+
+  it("a server error isn't called a wrong code: the code stays, to send again (UX-J12)", async () => {
+    mockVerify(() => HttpResponse.json({ detail: "x" }, { status: 503 }));
+    challenge();
+    renderWithProviders(<MfaPage />);
+    fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    expect(await screen.findByText("We couldn't check the code")).toBeInTheDocument();
+    expect(screen.queryByText("That code didn't work")).toBeNull();
+    expect(screen.getByLabelText("Verification code")).toHaveValue("123456");
+  });
+
+  it("says the step is over when its 5 minutes end, and signing in again keeps the destination (UX-J12)", () => {
+    jest.useFakeTimers();
+    try {
+      challenge("/w/11111111-2222-4333-8444-555555555555/leads");
+      renderWithProviders(<MfaPage />);
+      act(() => void jest.advanceTimersByTime(MFA_CHALLENGE_TTL_MS));
+      expect(screen.getByText("Sign in again")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+        "href",
+        `/login?next=${encodeURIComponent("/w/11111111-2222-4333-8444-555555555555/leads")}`,
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("an account with nowhere to go and no invites is told so", async () => {

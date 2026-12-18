@@ -1339,6 +1339,9 @@
       "pendingBody": "A moderator checks this listing before clients can see it.",
       "suspendedTitle": "Suspended by a moderator",
       "suspendedBody": "Clients can't see this listing. If you think this is a mistake, appeal once and a moderator will review it.",
+      "suspendedBodyUpheld": "Clients can't see this listing.",
+      "takedownReason": "Reason: {reason}",
+      "takedownNote": "Moderator's note:",
       "description": "Description",
       "noDescription": "No description yet.",
       "noPhotos": "No photos yet",
@@ -1369,7 +1372,8 @@
       },
       "created": "Created as {to}",
       "edit": "Edit",
-      "continueDraft": "Continue draft"
+      "continueDraft": "Continue draft",
+      "cantManage": "Only the agent who listed it and your organization's owners and admins can change this listing."
     },
     "lifecycle": {
       "change": "Change status",
@@ -2052,7 +2056,7 @@
     "new": {
       "button": "New viewing",
       "title": "New viewing",
-      "description": "Book a viewing with one of your leads. The client gets a confirmation.",
+      "description": "Book a viewing with one of your leads.",
       "lead": "Client (lead)",
       "loading": "Loading…",
       "listing": "Listing",
@@ -2071,9 +2075,14 @@
       "meetingUrlHelper": "Optional, for an online viewing.",
       "notes": "Notes",
       "notesHelper": "Only your team sees this.",
+      "tell": "Tell the client now",
+      "tellHelper": "They get a confirmation with the date, time and place. Untick to hold the time without telling them yet; confirm it later.",
       "cancel": "Cancel",
       "submit": "Book viewing",
-      "created": "Viewing booked.",
+      "createdTold": "Viewing booked. The client is told.",
+      "createdHeld": "Viewing booked. The client isn't told until you confirm it.",
+      "createdNotTold": "Viewing booked, but the client wasn't told",
+      "createdNotToldBody": "Open the viewing and press Confirm to send them the confirmation.",
       "noAgent": "Your account has no agent profile, so it can't take viewings.",
       "errors": {
         "leadNeeded": "Choose a lead.",
@@ -2344,7 +2353,8 @@
     "viewingsTab": {
       "title": "Viewings",
       "empty": "No viewings with this lead.",
-      "noAccess": "You can't see viewings."
+      "noAccess": "You can't see viewings.",
+      "book": "Book a viewing"
     },
     "offersTab": {
       "title": "Offers",
@@ -2500,6 +2510,7 @@
       "closed": "Closed"
     },
     "back": "Back to conversations",
+    "bookViewing": "Book a viewing",
     "openLead": "Open lead",
     "notShared": "Contact details stay hidden until both sides share them.",
     "noMessages": "No messages yet.",
@@ -2530,7 +2541,7 @@
       "control": {
         "unknown": "The AI assistant answers this chat unless someone takes over.",
         "ai": "Handed back. The AI assistant answers this chat again.",
-        "mine": "You're handling this chat. The assistant stays paused until you hand it back.",
+        "mine": "You're handling this chat. The assistant stays paused while you work in it; hand it back when you're done.",
         "other": "Someone else on your team is handling this chat.",
         "otherNamed": "{name} is handling this chat."
       },
@@ -2569,7 +2580,20 @@
       },
       "consentOff": "This person turned AI off for their messages.",
       "liveShow": "Live suggestions",
-      "liveHide": "Hide live suggestions"
+      "liveHide": "Hide live suggestions",
+      "lost": {
+        "aiTitle": "The assistant took this chat back",
+        "aiBody": "You hadn't worked in it for a few minutes, so the assistant answers again. Your draft is kept: take over to send it.",
+        "otherTitle": "Someone else took over this chat",
+        "otherBody": "A manager or teammate is handling it now. Your draft is kept."
+      },
+      "takeFrom": {
+        "button": "Take over from {name}",
+        "buttonUnnamed": "Take over from them",
+        "title": "Take over from {name}?",
+        "titleUnnamed": "Take over from your teammate?",
+        "body": "They're working in this chat now. Their reply box locks and they're told you took over; their draft stays with them. The person on WhatsApp sees no change."
+      }
     },
     "filtersLabel": "Show",
     "filters": {
@@ -2597,6 +2621,7 @@
       "attachment": "Photo or file",
       "unread": "{count, plural, =1 {# unread message} other {# unread messages}}",
       "needsReply": "Needs reply",
+      "askedForPerson": "Asked for a person",
       "enquiry": "Enquiry",
       "optedOut": "Opted out",
       "agent": "Agent: {name}",
@@ -2844,6 +2869,13 @@
         "saved": "Matching saved for {name}",
         "freelance": "If this freelancer is from outside your organization, only the agent can change these.",
         "freelanceRefused": "Only this agent can change these."
+      },
+      "missing": "No {fields} yet, and the rules require a match: they only get leads that don't mention one.",
+      "missingField": {
+        "cities": "cities",
+        "areas": "areas",
+        "languages": "languages",
+        "specializations": "specializations"
       }
     }
   },
@@ -3854,16 +3886,31 @@
     "invite": {
       "open": "Invite member",
       "title": "Invite a member",
-      "body": "The person sees the invite once they have a RealTron account with this phone number. They join when they accept it.",
+      "body": "They join when they accept. If the number has a RealTron account, we tell them on WhatsApp.",
       "phone": "Phone number",
       "phoneHelp": "International format, starting with + and the country code.",
       "phoneInvalid": "Enter a phone number in international format, e.g. <ltr>+971501234567</ltr>.",
       "role": "Role",
       "send": "Send invite",
-      "sent": "Invite sent",
-      "sentBody": "They'll see it when they sign in to RealTron.",
+      "sentBody": "If this number already has a RealTron account, we've told them on WhatsApp. If not, they get nothing from us: send them this message so they know how to accept.",
       "failed": "Couldn't send the invite",
-      "noAccount": "There's no RealTron account with this phone number. Ask them to sign up first, then invite them."
+      "sentTitle": "Invite sent",
+      "sentLead": "<phone></phone> can accept it until {expires}.",
+      "messageLabel": "Message to send them",
+      "message": "{org} has invited you to join their team on RealTron as {role}. To accept, open {link} and sign in with a WhatsApp code sent to {phone}. The invitation expires on {expires}.",
+      "copy": "Copy message",
+      "copiedShort": "Copied",
+      "copied": "Message copied",
+      "copyFailed": "Couldn't copy. Select the message and copy it yourself.",
+      "another": "Invite someone else",
+      "done": "Done",
+      "alreadyMember": "{name} is already in your team. To change their role, use Manage on the Members tab.",
+      "alreadyMemberNoName": "This person is already in your team.",
+      "alreadyInvited": "This number already has an invite waiting. You can copy the message again or revoke it under Pending invites.",
+      "seePending": "See pending invites",
+      "seatsFull": "All {limit} agent seats on your plan are in use. To invite an agent, choose a bigger plan or free a seat. Other roles can still be invited.",
+      "seatsFullServer": "All agent seats on your plan are in use. Choose a bigger plan or free a seat first.",
+      "seePlans": "See plans"
     },
     "transfer": {
       "open": "Transfer ownership",
@@ -3880,6 +3927,15 @@
       "failed": "Couldn't transfer ownership",
       "noneTitle": "No one can receive ownership yet",
       "noneBody": "Make a team member an admin first. They need an organization account to become owner."
+    },
+    "roleHelp": {
+      "org_admin": "Runs the organization with you: team, settings, routing and every lead and listing.",
+      "team_manager": "Sees every lead, assigns them, sets routing and can take over chats.",
+      "sales_manager": "Sees every lead, offer and task; doesn't change routing.",
+      "crm_operator": "Works the lead list, contacts and tasks; no settings or billing.",
+      "agent": "Works the leads and chats given to them, their own listings and viewings.",
+      "freelance_agent": "Like an agent, for someone who works with you on commission.",
+      "viewer": "Read only: analytics and reports."
     }
   },
   "accountInvites": {
@@ -3904,7 +3960,12 @@
       "many": "You have {count, plural, one {# invitation} other {# invitations}} to join a team.",
       "review": "Review",
       "later": "Hide for now"
-    }
+    },
+    "client": {
+      "title": "{count, plural, one {Invitation to join a team} other {Invitations to join a team}}",
+      "body": "Accept to open the organization's workspace. You can still use RealTron as a client."
+    },
+    "noSeat": "{org} has no free agent seat right now. Your invitation stays open: ask them to free a seat, then accept again."
   },
   "accountShell": {
     "loading": "Loading your account",
@@ -4075,11 +4136,20 @@
     },
     "recoveryUsed": {
       "title": "Recovery code used",
-      "body": "{count, plural, =0 {You have no recovery codes left. Create new ones in your account's security settings.} one {You have # recovery code left. Create new ones in your account's security settings.} other {You have # recovery codes left.}}"
+      "body": "{count, plural, =0 {That was your last recovery code. If you no longer have your authenticator app, contact RealTron support before you sign out.} one {You have # recovery code left.} other {You have # recovery codes left.}}",
+      "move": "Lost or changed your phone? Move two-step verification to your new one now. You'll need one more recovery code.",
+      "moveAction": "Set up my new phone"
     },
     "continue": "Continue",
     "signInAgain": "Back to sign in",
-    "lost": "Lost your device and codes? <link>Back to sign in</link> and contact your administrator."
+    "lost": "No phone and no recovery codes? RealTron support can reset two-step verification for you.",
+    "notSent": "We couldn't check the code",
+    "passwordSaved": {
+      "title": "Password saved",
+      "body": "One more step: confirm it's you with your authenticator app."
+    },
+    "lostNoNumber": "No phone and no recovery codes? Ask RealTron support to reset two-step verification for you.",
+    "contactSupport": "Contact support on WhatsApp"
   },
   "accountSecurity": {
     "title": "Security",
@@ -4094,9 +4164,10 @@
       "newCodes": "New recovery codes",
       "turnOff": "Turn off",
       "setUp": "Set up two-step verification",
-      "requiredOn": "Your role requires two-step verification, so it can't be turned off. If you lose your phone and codes, a platform administrator can reset it.",
+      "requiredOn": "Your role requires two-step verification, so it can't be turned off. Changing phones? Move it with a code from your app or a recovery code.",
       "requiredTitle": "Your role requires two-step verification",
-      "requiredOff": "As an owner, organization admin or platform staff member, you need to set it up. Soon you won't be able to sign in without it."
+      "requiredOff": "As an owner, organization admin or platform staff member, you need to set it up. Soon you won't be able to sign in without it.",
+      "movePhone": "Move to a new phone"
     },
     "disable": {
       "title": "Turn off two-step verification?",
@@ -4105,7 +4176,9 @@
       "cancel": "Cancel",
       "codeLabel": "Authenticator or recovery code",
       "codeHelp": "Confirm it's you with a current code.",
-      "needCode": "Enter a code to confirm."
+      "needCode": "Enter a code to confirm.",
+      "wrong": "That code is wrong or was already used.",
+      "wrongLeft": "That code is wrong or was already used. {left, plural, =0 {Wait 15 minutes, then try again.} one {# try left.} other {# tries left.}}"
     },
     "off": {
       "title": "Two-step verification is off",
@@ -4117,7 +4190,6 @@
       "body": "Signed up with a WhatsApp code and never set a password? Use <link>Forgot password</link> to set one.",
       "current": "Current password",
       "new": "New password",
-      "newHelp": "At least 8 characters, not only numbers, not a common password.",
       "confirm": "Confirm new password",
       "submit": "Change password",
       "failed": "Couldn't change the password",
@@ -4157,9 +4229,10 @@
     "alreadyOnTitle": "Already on",
     "alreadyOnBody": "Two-step verification is already set up for your account.",
     "intro": {
-      "app": "Install an authenticator app on your phone if you don't have one. You'll scan a code with it.",
+      "app": "Install an authenticator app on your phone first, if you don't have one. You'll add RealTron to it.",
       "codes": "You'll get 10 recovery codes to use if you lose your phone. Keep them safe.",
-      "start": "Start"
+      "start": "Start",
+      "time": "You have 5 minutes from signing in. If it runs out, sign in again and start over."
     },
     "scan": {
       "title": "Scan this code with your app",
@@ -4170,7 +4243,9 @@
       "copyKey": "Copy key",
       "codeLabel": "6-digit code from the app",
       "codeHelp": "Enter the code the app shows now to confirm it's working.",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "openApp": "Open my authenticator app",
+      "openAppHelp": "Using the phone your app is on? This adds RealTron to it without scanning. Then come back with the code."
     },
     "codes": {
       "title": "Save your recovery codes",
@@ -4194,7 +4269,8 @@
       "submit": "Create new codes",
       "wrong": "Check the code in your authenticator app and try again. Recovery codes can't be used here.",
       "offTitle": "Two-step verification is off",
-      "offBody": "Recovery codes come with two-step verification. Set it up first."
+      "offBody": "Recovery codes come with two-step verification. Set it up first.",
+      "lostPhone": "Changed or lost your phone? <link>Move to a new phone</link> instead."
     },
     "errors": {
       "wrongTitle": "That code didn't work",
@@ -4208,7 +4284,25 @@
     "requiredTitle": "Set up two-step verification",
     "requiredBody": "Your account needs two-step verification before you can sign in. It takes about a minute.",
     "yourAccount": "your account",
-    "expired": "For your security, this step lasts 5 minutes and ends if the page is reloaded. Sign in again to set up two-step verification."
+    "expired": "For your security, this step lasts 5 minutes and ends if the page is reloaded. Sign in again to set up two-step verification.",
+    "passwordSaved": "One more step before you're signed in.",
+    "move": {
+      "title": "Move to a new phone",
+      "subtitle": "Use the authenticator app on another phone to sign in.",
+      "checkTitle": "First, confirm it's you",
+      "checkBody": "Your old phone keeps working until the new one is set up. After that you get new recovery codes and are signed out on your other devices.",
+      "codeLabel": "Authenticator or recovery code",
+      "codeHelp": "No longer have the old phone? Use one of your recovery codes.",
+      "next": "Continue",
+      "wrong": "Enter the code your app shows now, or a recovery code you haven't used. Each code works once.",
+      "tooLongTitle": "This took too long",
+      "tooLong": "Nothing has changed and your old phone still works. Enter a new code to start again.",
+      "offBody": "There's nothing to move yet. Set it up on your phone first.",
+      "doneToast": "Two-step verification moved to your new phone",
+      "lost": "No phone and no recovery codes? RealTron support can reset two-step verification for you.",
+      "lostNoNumber": "No phone and no recovery codes? Ask RealTron support to reset two-step verification for you.",
+      "contactSupport": "Contact support on WhatsApp"
+    }
   },
   "accountProfile": {
     "title": "Profile",
@@ -4525,14 +4619,18 @@
       "missing": "Enter your email or phone and your password.",
       "wrong": "Wrong email, phone or password.",
       "inactive": "This account isn't active. If you applied as an agent, it's still waiting for approval.",
-      "noPassword": "This account has no password yet. Use Forgot password to set one, or sign in with a WhatsApp code.",
+      "noPassword": "Sign in with a code we send on WhatsApp, or set a password first.",
       "newOrg": "New agency or developer? <link>Register your organization</link>",
       "newAgent": "Agent? <link>Apply as an agent</link>",
       "noAccess": {
         "title": "Use WhatsApp to continue",
         "body": "Your account works on WhatsApp. The web workspace is for agents and agency teams.",
         "other": "Sign in with another account"
-      }
+      },
+      "wrongLocal": "Wrong email, phone or password. If you sign in with your phone, start with + and your country code.",
+      "noPasswordTitle": "This account has no password yet",
+      "useCode": "Use a WhatsApp code",
+      "setPassword": "Set a password"
     },
     "forgot": {
       "title": "Forgot password",
@@ -4676,7 +4774,8 @@
         "forbidden": "No access",
         "not_found": "Not available",
         "network": "You're offline",
-        "other": "Couldn't load this"
+        "other": "Couldn't load this",
+        "unreachable": "Can't reach RealTron"
       },
       "reference": "Reference:",
       "retry": "Try again",
@@ -4690,7 +4789,9 @@
         "validation": "Some details need attention.",
         "throttled": "Too many requests. Wait a moment and try again.",
         "server": "Something went wrong on our side. Try again shortly.",
-        "unknown": "Something went wrong. Try again."
+        "unknown": "Something went wrong. Try again.",
+        "throttledSeconds": "Too many requests. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+        "throttledMinutes": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       }
     },
     "cancel": "Cancel",
@@ -4699,6 +4800,23 @@
       "add": "Add a language",
       "remove": "Remove {name}",
       "full": "At most {max} languages."
+    },
+    "connection": {
+      "offline": "You're offline. Changes can't be saved yet.",
+      "stale": "We couldn't refresh this page. What you see may be out of date.",
+      "retry": "Try again"
+    },
+    "crash": {
+      "title": "This page stopped working",
+      "body": "It's a fault on our side. Try again, or go back to your home page.",
+      "retry": "Try again",
+      "home": "Go to home",
+      "reference": "Reference:"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "The address may be wrong, or the page has moved.",
+      "home": "Go to home"
     }
   },
   "links": {
@@ -5153,6 +5271,33 @@
         "not_found": "This listing is no longer available.",
         "limit": "You've reached today's limit for messages to listers. Try again tomorrow.",
         "rate": "You've sent a lot of messages in a short time. Try again in a few minutes."
+      }
+    },
+    "report": {
+      "button": "Report this listing",
+      "title": "Report this listing",
+      "description": "Tell us what's wrong. A moderator checks it; the lister isn't told who reported it.",
+      "category": "What is wrong?",
+      "choose": "Choose a reason",
+      "categoryRequired": "Choose a reason.",
+      "categories": {
+        "fraud": "Scam or fraud",
+        "wrong": "Wrong information",
+        "unavailable": "No longer available",
+        "duplicate": "Listed more than once",
+        "offensive": "Offensive or discriminatory",
+        "other": "Something else"
+      },
+      "details": "Anything to add? (optional)",
+      "count": "{n} / {max}",
+      "cancel": "Cancel",
+      "send": "Send report",
+      "sent": "Report sent. Thank you, a moderator will look at it.",
+      "error": {
+        "notFound": "This listing isn't public any more.",
+        "own": "You manage this listing, so you can't report it.",
+        "limit": "You've sent many reports today. Try again tomorrow.",
+        "other": "The report couldn't be sent. Try again."
       }
     }
   },
@@ -8183,6 +8328,14 @@
           "future": "This day is in the future.",
           "duplicate": "A payment with this reference was already recorded."
         }
+      },
+      "requests": {
+        "title": "{count, plural, one {Invoice request} other {Invoice requests}}",
+        "body": "Organizations that asked to pay a plan by invoice. Send the invoice; recording their payment closes the request and starts the plan.",
+        "meta": "Asked by <by></by> on {date}",
+        "metaNoBy": "Asked on {date}",
+        "record": "Record payment",
+        "recordFor": "Record a payment for {name}"
       }
     }
   },
@@ -8803,9 +8956,14 @@
     "checkoutFailed": "Couldn't start the payment",
     "downgradeNote": "To move to a smaller plan or cancel, use Manage subscription, or contact us if you pay by invoice.",
     "invoice": {
-      "title": "{plan} plan requested",
-      "body": "We will send you an invoice. The plan starts as soon as your payment is recorded.",
-      "bodyAmount": "We will send you an invoice for {amount}. The plan starts as soon as your payment is recorded."
+      "title": "{plan} plan requested on {date}",
+      "body": "We'll send you an invoice. The plan starts as soon as your payment is recorded.",
+      "bodyAmount": "We'll send you an invoice for {amount}. The plan starts as soon as your payment is recorded.",
+      "withdraw": "Withdraw request",
+      "withdrawTitle": "Withdraw the {plan} plan request?",
+      "withdrawBody": "We won't send the invoice. You can ask again at any time.",
+      "keep": "Keep it",
+      "withdrawn": "Request withdrawn"
     },
     "errors": {
       "forbidden": "Only owners and admins of this organization can manage billing.",
@@ -8813,7 +8971,8 @@
       "not_configured": "Online payment isn't set up for this plan yet. Please contact us.",
       "origin_not_allowed": "Payments can't be started from this address.",
       "no_subscription": "There is no card subscription to manage. Plans paid by invoice are changed by contacting us.",
-      "provider_error": "The payment provider didn't answer. Please try again in a moment."
+      "provider_error": "The payment provider didn't answer. Please try again in a moment.",
+      "no_request": "There's no open request any more."
     },
     "invoices": {
       "title": "Invoices",
@@ -8857,7 +9016,16 @@
       },
       "toBilling": "Go to billing",
       "toHome": "Go to home"
-    }
+    },
+    "requestedBadge": "Requested",
+    "chooseInvoice": "Ask for an invoice",
+    "chooseInvoiceLabel": "Ask for an invoice for the {plan} plan",
+    "cancelled": {
+      "title": "Payment cancelled",
+      "body": "Nothing was charged and your plan hasn't changed. You can choose a plan again whenever you like.",
+      "dismiss": "Dismiss"
+    },
+    "downgradeNoteInvoice": "To move to a smaller plan or stop paying, contact us."
   },
   "orgTools": {
     "payments": {
@@ -9240,7 +9408,8 @@
       "not_found": "You can't appeal this listing.",
       "limit": "Too many tries today. Try again tomorrow.",
       "other": "The appeal couldn't be sent. Try again."
-    }
+    },
+    "upheld": "Your appeal was reviewed and the listing stays down. This take-down can't be appealed again."
   },
   "landing": {
     "meta": {

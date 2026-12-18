@@ -1,4 +1,6 @@
 /** FE-AUTH-005: sign in, forgot password, organization and agent registration. */
+import { keepPhoneForReset } from "@/features/auth/sign-in-draft";
+import { signInIdentifier } from "@/features/auth/sign-in-identifier";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { http, HttpResponse } from "msw";
@@ -102,6 +104,30 @@ describe("sign in", () => {
     click("Sign in");
     expect(screen.getByText(/Enter your email or phone and your password/)).toBeInTheDocument();
   });
+  it("a phone typed without its plus, or a local number, is handled (UX-J12)", async () => {
+    expect(signInIdentifier(" 92 300-1234567 ")).toBe("+923001234567");
+    expect(signInIdentifier("0092 300 1234567")).toBe("+923001234567");
+    expect(signInIdentifier("+92 (300) 1234567")).toBe("+923001234567");
+    expect(signInIdentifier("0300 1234567")).toBe("03001234567");
+    expect(signInIdentifier(" 1a@b.co ")).toBe("1a@b.co");
+    server.use(http.post(apiUrl("/auth/login/"), () => apiError(401, "x", "x")));
+    renderWithProviders(<LoginPage />);
+    type(/Email or phone/, "0300 1234567");
+    type2(screen.getByLabelText(/^Password/, { selector: "input" }), "Secret!123");
+    click("Sign in");
+    expect(await screen.findByText(/start with \+ and your country code/)).toBeInTheDocument();
+  });
+  it("no password yet: go to the WhatsApp code with the number filled in, or set one (UX-J12)", async () => {
+    search = "next=/w/x";
+    server.use(http.post(apiUrl("/auth/login/"), () => apiError(400, "x", "x")));
+    renderWithProviders(<LoginPage />);
+    type(/Email or phone/, "+92 300 1234567");
+    type2(screen.getByLabelText(/^Password/, { selector: "input" }), "Secret!123");
+    click("Sign in");
+    expect(await screen.findByRole("link", { name: "Set a password" })).toHaveAttribute("href", "/forgot-password?next=%2Fw%2Fx");
+    click("Use a WhatsApp code");
+    expect(await screen.findByLabelText(/WhatsApp number/)).toHaveValue("300 1234567");
+  });
   it("two-step verification and forced set-up keep the next link", async () => {
     search = "next=/w/x";
     await password(() => HttpResponse.json({ mfa_enrollment_required: true, mfa_token: "e1" }));
@@ -185,6 +211,34 @@ describe("forgot password", () => {
     type(/^Confirm password/, "456");
     click(/Save password/);
     for (const m of ["Enter all 6 digits.", "Use at least 8 characters.", "The passwords don't match."]) expect(screen.getByText(m)).toBeInTheDocument();
+  });
+  it("keeps the number typed at sign-in and where the person was going (UX-J12)", async () => {
+    search = "next=/account/invites";
+    keepPhoneForReset("+923001234567");
+    server.use(
+      http.post(apiUrl("/auth/password/reset/request/"), () => HttpResponse.json({})),
+      http.post(apiUrl("/auth/password/reset/confirm/"), () => HttpResponse.json({ mfa_required: true, mfa_token: "m1", methods: ["totp"] })),
+    );
+    renderWithProviders(<ForgotPasswordPage />);
+    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login?next=%2Faccount%2Finvites");
+    expect(screen.getByLabelText(/WhatsApp number/)).toHaveValue("300 1234567");
+    click("Send code");
+    type2(await screen.findByLabelText(/6-digit code/), "123456");
+    type(/^New password/, "Fresh!Pass2027");
+    type(/^Confirm password/, "Fresh!Pass2027");
+    click(/Save password/);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login/mfa"));
+    expect(getMfaChallenge()).toMatchObject({ next: "/account/invites", passwordSaved: true });
+  });
+  it("an account that isn't active is told so, not that the code is wrong (UX-J12)", async () => {
+    server.use(http.post(apiUrl("/auth/password/reset/confirm/"), () => apiError(403, "auth.account_deactivated", "x")));
+    await toConfirm();
+    type(/6-digit code/, "123456");
+    type(/^New password/, "Fresh!Pass2027");
+    type(/^Confirm password/, "Fresh!Pass2027");
+    click(/Save password/);
+    expect(await screen.findByText(/isn't active/)).toBeInTheDocument();
+    expect(screen.queryByText(/wrong or has expired/)).toBeNull();
   });
   it("shows the server's password rule on the password (plain serializer errors)", async () => {
     server.use(http.post(apiUrl("/auth/password/reset/confirm/"), () => HttpResponse.json({ new_password: ["This password is too common."] }, { status: 400 })));

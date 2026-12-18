@@ -3,7 +3,8 @@
 /**
  * SCR-ORG-043 New appointment (FE-CAL-001) — an agent books a viewing by hand.
  *
- * `POST leads/appointments/` with an Idempotency-Key per submit intent. The
+ * `POST leads/appointments/` with an Idempotency-Key per submit intent, then (ticked by default, UX-AUD-018)
+ * `confirm/`, which sends the client the confirmation; unticked, the time is held without telling them. The
  * agent is the caller (`agents/me/`): agent accounts only see appointments
  * whose agent they are. The time is picked in the agent's time zone. A busy
  * slot comes back as 409 `viewing.*` and is shown on the time field.
@@ -16,6 +17,7 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Choice";
 import { Combobox } from "@/components/ui/Combobox";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
@@ -57,6 +59,7 @@ function schema(t: (k: "leadNeeded" | "timeNeeded" | "future" | "url") => string
     location: z.string().max(300),
     meeting_url: z.union([z.literal(""), z.url(t("url"))]),
     notes: z.string().max(2000),
+    tell: z.boolean(),
   });
 }
 
@@ -65,12 +68,15 @@ export function NewAppointmentDialog({
   open,
   onOpenChange,
   timeZone,
+  lead,
   onCreated,
 }: {
   orgId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   timeZone?: string;
+  /** Preselected lead (UX-AUD-019: booked from the lead or the chat). */
+  lead?: string;
   onCreated: (a: Appointment) => void;
 }) {
   const t = useTranslations("calendar.new");
@@ -78,7 +84,7 @@ export function NewAppointmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open && (
         <DialogContent title={t("title")} description={t("description")} size="md">
-          <NewAppointmentForm orgId={orgId} timeZone={timeZone} onCancel={() => onOpenChange(false)} onCreated={(a) => { onOpenChange(false); onCreated(a); }} />
+          <NewAppointmentForm orgId={orgId} timeZone={timeZone} lead={lead} onCancel={() => onOpenChange(false)} onCreated={(a) => { onOpenChange(false); onCreated(a); }} />
         </DialogContent>
       )}
     </Dialog>
@@ -88,11 +94,13 @@ export function NewAppointmentDialog({
 function NewAppointmentForm({
   orgId,
   timeZone,
+  lead,
   onCancel,
   onCreated,
 }: {
   orgId: string;
   timeZone?: string;
+  lead?: string;
   onCancel: () => void;
   onCreated: (a: Appointment) => void;
 }) {
@@ -108,7 +116,7 @@ function NewAppointmentForm({
 
   const [tomorrow10] = useState(() => defaultWhen(timeZone));
   const form = useZodForm(schema((k) => t(`errors.${k}`), timeZone), {
-    defaultValues: { lead: "", property: null, when: tomorrow10, duration: "60", location: "", meeting_url: "", notes: "" },
+    defaultValues: { lead: lead ?? "", property: null, when: tomorrow10, duration: "60", location: "", meeting_url: "", notes: "", tell: true },
   });
   const { register, control, handleSubmit, formState } = form;
   const errors = formState.errors;
@@ -131,11 +139,12 @@ function NewAppointmentForm({
     const prev = create.variables;
     const key = prev && JSON.stringify(prev.body) === JSON.stringify(body) ? prev.key : newIdempotencyKey();
     create.mutate(
-      { body, key },
+      { body, key, tell: v.tell },
       {
-        onSuccess: (a) => {
-          toast({ tone: "success", title: t("created") });
-          onCreated(a);
+        onSuccess: (b) => {
+          if (b.tellFailed) toast({ tone: "error", title: t("createdNotTold"), description: t("createdNotToldBody") });
+          else toast({ tone: "success", title: b.told ? t("createdTold") : t("createdHeld") });
+          onCreated(b.appointment);
         },
         onError: (e) => {
           const err = toApiError(e);
@@ -217,6 +226,9 @@ function NewAppointmentForm({
       <Field label={t("notes")} name="notes" helper={t("notesHelper")} error={errors.notes?.message}>
         <Textarea rows={3} maxLength={2000} dir="auto" {...register("notes")} />
       </Field>
+
+      {/* UX-AUD-018 (owner): booking alone tells the client nothing; by default it also confirms, which does. */}
+      <Checkbox label={t("tell")} description={t("tellHelper")} {...register("tell")} />
 
       <div className="flex justify-end gap-2 border-t border-default pt-4">
         <Button type="button" variant="secondary" onClick={onCancel}>

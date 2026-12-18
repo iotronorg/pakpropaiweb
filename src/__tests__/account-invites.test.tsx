@@ -121,6 +121,16 @@ describe("invitations page", () => {
     expect(await screen.findByText("No invitations")).toBeInTheDocument();
   });
 
+  it("no free agent seat (402): explains and the invitation stays (UX-J11)", async () => {
+    mockInvites([INVITE]);
+    server.use(http.post(apiUrl("/organizations/invites/:id/accept/"), () => apiError(402, "billing.agent_seats_full", "All 2 agent seats on this plan are in use.")));
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect(await screen.findByText(/Acme Realty has no free agent seat right now\. Your invitation stays open/)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Acme Realty" })).toBeInTheDocument();
+  });
+
   it("decline asks first, then posts and confirms", async () => {
     const log = mockInvites([INVITE, OTHER]);
     page();

@@ -10,6 +10,7 @@ import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
 import { fillBody, unsupported, type AgentTemplate } from "@/features/inbox/template-api";
 import { InboxPage, whatsappWindow, type Message, type Thread } from "@/features/inbox";
+import { orgKey } from "@/lib/api/query-keys";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -256,6 +257,134 @@ const T = (extra: Partial<Thread> = {}): Thread => ({
   id: "T1", side: "responder", kind: "organization", status: "open", listing: "P1", subject: "Corner house",
   counterpart: { name: null, phone: null }, unread: false, sharing: false, contacts_shared: false, blocked: false,
   created_at: ago(5), last_message_at: ago(1), ...extra,
+});
+
+describe("UX-J7 hand-over", () => {
+  it("after taking over, the reply box has the focus", async () => {
+    mockChat({ conversation: { handoff: "talk_to_agent" } });
+    renderInbox();
+    await box();
+    fireEvent.click(screen.getByRole("button", { name: "Take over" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toHaveFocus());
+  });
+
+  it("the assistant takes back a chat this page took over (lock lapsed): says so, keeps the draft; taking over again sends it", async () => {
+    const calls = mockChat();
+    const view = renderInbox();
+    await box();
+    fireEvent.click(screen.getByRole("button", { name: "Take over" }));
+    const input = await screen.findByRole("textbox", { name: "WhatsApp reply" });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "Let me check with the owner" } });
+
+    // The backend hands the chat back to the assistant: the lead reads `ai` again.
+    let lapsed = true;
+    server.use(
+      http.get(apiUrl("/leads/L1/"), () =>
+        HttpResponse.json({ id: "L1", contact_withheld: false, wa_session_id: "S1", conversation: {
+          session_id: "S1", controller: lapsed ? "ai" : "agent", controlled_by: lapsed ? null : { id: "user-1", name: "Test User" },
+          handoff_requested_at: null, handoff_reason: null, window_expires_at: new Date(Date.now() + 20 * HOUR).toISOString(), window_open: true, opted_out: false } }),
+      ),
+      http.post(apiUrl("/whatsapp/sessions/:id/take-control/"), () => {
+        lapsed = false;
+        calls.push(["take again", null]);
+        return HttpResponse.json({ conversation_mode: "AGENT_MANAGED", lock_ttl: 180 });
+      }),
+    );
+    await view.queryClient.invalidateQueries({ queryKey: orgKey(TEST_ORG_ID, "leads", "detail", "L1") });
+    expect(await screen.findByText("The assistant took this chat back")).toBeInTheDocument();
+    expect(screen.queryByText(/You're handling this chat/)).not.toBeInTheDocument();
+    expect(input).toBeDisabled();
+    expect(input).toHaveValue("Let me check with the owner");
+    expect(await axe(view.container)).toHaveNoViolations();
+
+    fireEvent.click(screen.getByRole("button", { name: "Take over" }));
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(screen.queryByText("The assistant took this chat back")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.find((c) => c[0] === "send")?.[1]).toMatchObject({ body: "Let me check with the owner" }));
+  });
+
+  it("a manager takes over a chat this page held: says so, the draft stays", async () => {
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } } });
+    const view = renderInbox();
+    const input = await box();
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "draft" } });
+    server.use(
+      http.get(apiUrl("/leads/L1/"), () =>
+        HttpResponse.json({ id: "L1", contact_withheld: false, wa_session_id: "S1", conversation: {
+          session_id: "S1", controller: "agent", controlled_by: { id: "u9", name: "Bilal" }, handoff_requested_at: null, handoff_reason: null,
+          window_expires_at: new Date(Date.now() + 20 * HOUR).toISOString(), window_open: true, opted_out: false } }),
+      ),
+    );
+    await view.queryClient.invalidateQueries({ queryKey: orgKey(TEST_ORG_ID, "leads", "detail", "L1") });
+    expect(await screen.findByText("Someone else took over this chat")).toBeInTheDocument();
+    expect(screen.getByText("Bilal is handling this chat.")).toBeInTheDocument();
+    expect(input).toHaveValue("draft");
+  });
+
+  it("UX-AUD-017: a manager takes a chat from the teammate handling it, after confirming (force); accessible", async () => {
+    const calls = mockChat({ conversation: { controller: "agent", controlled_by: { id: "u9", name: "Bilal" } } });
+    let body: unknown = null;
+    server.use(
+      http.post(apiUrl("/whatsapp/sessions/:id/take-control/"), async ({ request }) => {
+        body = await request.json();
+        calls.push(["take forced", null]);
+        return HttpResponse.json({ conversation_mode: "AGENT_MANAGED", lock_ttl: 180 });
+      }),
+    );
+    const view = renderInbox({ ...makeSession({ account: "developer", role: "team_manager" }), timeZone: "Asia/Karachi" });
+    expect(await screen.findByText("Bilal is handling this chat.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Take over from Bilal" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Take over from Bilal?")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Their reply box locks/)).toBeInTheDocument();
+    expect(await axe(view.container)).toHaveNoViolations();
+    expect(calls).not.toContainEqual(["take forced", null]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Take over" }));
+    await waitFor(() => expect(body).toEqual({ force: true }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "WhatsApp reply" })).toBeEnabled());
+  });
+
+  it("UX-AUD-017: not for agents or sales managers: they can only try again", async () => {
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "u9", name: "Bilal" } } });
+    const view = renderInbox();
+    expect(await screen.findByText("Bilal is handling this chat.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Take over from/ })).not.toBeInTheDocument();
+    view.unmount();
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "u9", name: "Bilal" } } });
+    renderInbox({ ...makeSession({ account: "developer", role: "sales_manager" }), timeZone: "Asia/Karachi" });
+    expect(await screen.findByText("Bilal is handling this chat.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Take over from/ })).not.toBeInTheDocument();
+  });
+
+  it("handing back is no loss: no warning, and it still says handed back", async () => {
+    mockChat({ conversation: { controller: "agent", controlled_by: { id: "user-1", name: "Test User" } } });
+    renderInbox();
+    fireEvent.click(await screen.findByRole("button", { name: "Hand back to assistant" }));
+    expect(await screen.findByText("Handed back. The AI assistant answers this chat again.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take over" })).toBeInTheDocument());
+    expect(screen.queryByText("The assistant took this chat back")).not.toBeInTheDocument();
+  });
+
+  it("a row whose person asked for someone says so instead of \"Needs reply\"", async () => {
+    mockChat();
+    server.use(
+      http.get(apiUrl("/inbox/"), () =>
+        HttpResponse.json({
+          results: [{ kind: "whatsapp", id: "S1", lead_id: "L1", contact: { name: "Ali Khan", phone: "+923001112222", contact_withheld: false },
+            assigned_agent: null, controller: "ai", controlled_by: null, needs_reply: true, handoff_requested_at: ago(0.2),
+            last_message: { direction: "in", preview: "a person please", at: ago(0.2) }, unread_count: 0, window_expires_at: null, window_open: true, opted_out: false }],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderInbox();
+    const row = await screen.findByRole("button", { name: /Ali Khan/ });
+    expect(within(row).getByText("Asked for a person")).toBeInTheDocument();
+    expect(within(row).queryByText("Needs reply")).not.toBeInTheDocument();
+  });
 });
 
 describe("Enquiry reply", () => {

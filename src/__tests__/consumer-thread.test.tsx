@@ -361,6 +361,39 @@ describe("/client (SCR-AUTH-009)", () => {
     expect(screen.queryByRole("heading", { name: "Enquiries on your listings" })).not.toBeInTheDocument();
   });
 
+  it("an open invitation to join a team comes first, with Accept in place (UX-AUD-030)", async () => {
+    const accepted: string[] = [];
+    server.use(
+      http.get(apiUrl("/threads/"), () => HttpResponse.json(page([]))),
+      http.get(apiUrl("/organizations/invites/"), () =>
+        HttpResponse.json(accepted.length ? [] : [{
+          id: 5, organization_id: "e2e00000-0000-4000-8000-000000000001", organization_name: "Crescent Homes", invitee_phone: "+923001112233",
+          invited_by_name: "Olivia", role: "agent", employment_type: "internal", status: "pending",
+          created_at: "2026-12-17T08:00:00Z", expires_at: "2026-12-24T08:00:00Z", responded_at: null,
+        }]),
+      ),
+      http.post(apiUrl("/organizations/invites/:id/accept/"), ({ params }) => {
+        accepted.push(String(params.id));
+        return HttpResponse.json({ invite: { id: 5, status: "accepted" }, membership: { id: "1" } });
+      }),
+      http.get(apiUrl("/auth/me/"), () => HttpResponse.json({ ...client, memberships: [] })),
+    );
+    const { container } = renderWithProviders(<ClientHome />, { session: client });
+    const section = await screen.findByRole("region", { name: "Invitation to join a team" });
+    expect(within(section).getByRole("heading", { name: "Crescent Homes" })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.click(within(section).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/w/e2e00000-0000-4000-8000-000000000001"));
+    expect(accepted).toEqual(["5"]);
+  });
+
+  it("no invitation: no invitation section", async () => {
+    server.use(http.get(apiUrl("/threads/"), () => HttpResponse.json(page([]))), http.get(apiUrl("/organizations/invites/"), () => HttpResponse.json([])));
+    renderWithProviders(<ClientHome />, { session: client });
+    expect(await screen.findByText("No enquiries yet")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Invitation/ })).not.toBeInTheDocument();
+  });
+
   it("no enquiries yet: says where they will appear", async () => {
     server.use(http.get(apiUrl("/threads/"), () => HttpResponse.json(page([]))));
     renderWithProviders(<ClientHome />, { session: client });

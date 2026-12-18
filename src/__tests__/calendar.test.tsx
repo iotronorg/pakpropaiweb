@@ -239,7 +239,12 @@ describe("Calendar · new viewing", () => {
         if (bodies.length === 1) return apiError(409, "viewing.busy", "You already have a viewing at that time.");
         return HttpResponse.json(appt("new", 24), { status: 201 });
       }),
+      http.post(apiUrl("/leads/appointments/:id/confirm/"), ({ params }) => {
+        confirmed.push(String(params.id));
+        return HttpResponse.json({ ...appt("new", 24), status: "confirmed" });
+      }),
     );
+    const confirmed: string[] = [];
     renderCalendar(agent());
     fireEvent.click(await screen.findByRole("button", { name: "New viewing" }));
     const dialog = await screen.findByRole("dialog");
@@ -260,9 +265,65 @@ describe("Calendar · new viewing", () => {
     expect(bodies[0]!.key).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Book viewing" }));
-    expect(await screen.findByText("Viewing booked.")).toBeInTheDocument();
+    // UX-AUD-018: "Tell the client now" is ticked by default: booked, then confirmed (which tells the client).
+    expect(await screen.findByText("Viewing booked. The client is told.")).toBeInTheDocument();
+    expect(confirmed).toEqual(["new"]);
     // Unchanged request → same key (a retry can't book twice).
     expect(bodies[1]!.key).toBe(bodies[0]!.key);
     expect(mockReplace).toHaveBeenCalledWith("/w/org/calendar?open=new", { scroll: false });
+  });
+
+  it("UX-AUD-018: unticked, the time is held and the client isn't told; a failed confirm says so", async () => {
+    let failConfirm = false;
+    const confirmed: string[] = [];
+    server.use(
+      http.get(apiUrl("/leads/appointments/"), () => HttpResponse.json(page([]))),
+      http.get(apiUrl("/agents/me/"), () => HttpResponse.json({ id: 7, name: "Sara Agent" })),
+      http.get(apiUrl("/leads/"), () => HttpResponse.json(page([{ id: "L1", name: "Ali Khan", phone: "+923001234567" }]))),
+      http.get(apiUrl("/properties/"), () => HttpResponse.json(page([]))),
+      http.post(apiUrl("/leads/appointments/"), () => HttpResponse.json(appt("new", 24), { status: 201 })),
+      http.post(apiUrl("/leads/appointments/:id/confirm/"), ({ params }) => {
+        confirmed.push(String(params.id));
+        return failConfirm ? apiError(500, "server_error", "Something went wrong.") : HttpResponse.json({ ...appt("new", 24), status: "confirmed" });
+      }),
+    );
+    const view = renderCalendar(agent());
+    const book = async (tell: boolean) => {
+      fireEvent.click(await screen.findByRole("button", { name: "New viewing" }));
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Book viewing" })).toBeEnabled());
+      fireEvent.click(within(dialog).getByRole("combobox", { name: /Client \(lead\)/ }));
+      fireEvent.click(await screen.findByRole("option", { name: /Ali Khan/ }));
+      const box = within(dialog).getByRole("checkbox", { name: "Tell the client now" });
+      expect(box).toBeChecked();
+      if (!tell) fireEvent.click(box);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Book viewing" }));
+    };
+    await book(false);
+    expect(await screen.findByText("Viewing booked. The client isn't told until you confirm it.")).toBeInTheDocument();
+    expect(confirmed).toEqual([]);
+    view.unmount();
+
+    failConfirm = true;
+    renderCalendar(agent());
+    await book(true);
+    expect(await screen.findByText("Viewing booked, but the client wasn't told")).toBeInTheDocument();
+    expect(screen.getByText("Open the viewing and press Confirm to send them the confirmation.")).toBeInTheDocument();
+    expect(confirmed).toEqual(["new"]);
+  });
+
+  it("UX-AUD-019: ?book=<lead> (from the lead or the chat) opens the form with that lead; closing clears it", async () => {
+    mockSearch = "book=L2";
+    server.use(
+      http.get(apiUrl("/leads/appointments/"), () => HttpResponse.json(page([]))),
+      http.get(apiUrl("/agents/me/"), () => HttpResponse.json({ id: 7, name: "Sara Agent" })),
+      http.get(apiUrl("/leads/"), () => HttpResponse.json(page([{ id: "L1", name: "Ali Khan", phone: "+923001234567" }, { id: "L2", name: "Hina", phone: null }]))),
+      http.get(apiUrl("/properties/"), () => HttpResponse.json(page([]))),
+    );
+    renderCalendar(agent());
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("combobox", { name: /Client \(lead\)/ })).toHaveTextContent("Hina"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(mockReplace).toHaveBeenCalledWith("/w/org/calendar", { scroll: false });
   });
 });

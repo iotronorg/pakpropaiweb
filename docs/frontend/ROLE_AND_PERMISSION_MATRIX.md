@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.6 · 2026-12-17 (no solo agents: R‑SOLO and personal mode `/w/me` removed, owner decision; an approved agent always has an organization, their own one‑person organization when they have no agency, backend FBG‑011 + UX‑AUD‑004; v1.5: §4.1 `profile.manage_own` and §5.1 "My agent profile", FE‑ORG‑007; v1.4: §4.1: `contacts.view` not in personal mode; v1.3: §6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
+| **Version** | 1.7 · 2026-12-17 (§4.1 `inbox.take_over_from_agent`, managers take a chat from a teammate, owner decision UX‑AUD‑017; v1.6: no solo agents: R‑SOLO and personal mode `/w/me` removed, owner decision; an approved agent always has an organization, their own one‑person organization when they have no agency, backend FBG‑011 + UX‑AUD‑004; v1.5: §4.1 `profile.manage_own` and §5.1 "My agent profile", FE‑ORG‑007; v1.4: §4.1: `contacts.view` not in personal mode; v1.3: §6: `properties/` list scope, found while building Listings; v1.2: pipeline, appointments, AI‑stats) |
 | **Backend sources** | `apps/users/models.py` (`User.Role`, `User.PlatformRole`), `apps/organizations/models.py` (`OrganizationMembership.Role`), `apps/core/permissions.py`, `apps/leads/{pipeline,follow_ups,offers,assignment}.py`, `apps/properties/lifecycle.py: can_manage`, `apps/moderation/{models,services}.py`, `apps/organizations/membership.py`, `apps/security/permission_matrix.py` |
 | **Related** | [FRONTEND_MASTER_SPECIFICATION §4](FRONTEND_MASTER_SPECIFICATION.md#4-roles-and-workspaces) · [FRONTEND_ARCHITECTURE §5](FRONTEND_ARCHITECTURE.md#5-permission-system) |
 
@@ -83,6 +83,7 @@ The frontend computes a set of **capabilities** from the session bootstrap (FBG�
 | `inbox.view_all` | ✔ | ✔ | ✔ | ✔ | ✔ | — | — | ⚠ `whatsapp/history/` scopes by `User.role` (agents: assigned leads; developers: org). FBG‑005 |
 | `inbox.view_assigned` | — | — | — | — | — | ✔ | — | Same view, agent branch |
 | `inbox.take_control` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (assigned) | — | `whatsapp/sessions/{id}/take-control/` (`_IsDashboard`: User.role ∈ agent/developer/admin) ⚠ |
+| `inbox.take_over_from_agent` | ✔ | ✔ | ✔ | — | — | — | — | Take a chat from a teammate who is handling it, after confirming (owner, UX‑AUD‑017): `take-control/ {force: true}`, backend `control.is_manager` (MANAGERS) |
 | `leads.view_all` | ✔ | ✔ | ✔ ⚠ | ✔ ⚠ | ✔ ⚠ | — | — | ⚠ `LeadViewSet.get_queryset` uses `User.role`: `developer` → org, `agent` → assigned only. A team manager whose account type is `agent` sees only assigned leads. **FBG‑002 (blocking)** |
 | `leads.view_assigned` | — | — | — | — | — | ✔ | — | `LeadViewSet` agent branch |
 | `leads.edit` (status, notes, intent fields) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ own | — | `PATCH leads/{id}/` (IsDashboardUser + queryset scope) |

@@ -43,6 +43,8 @@ import {
   useInvoices,
   useOrgBilling,
   useRecordInvoice,
+  useInvoiceRequests,
+  type AdminInvoiceRequest,
   useSaveNote,
   type ManualInvoice,
   type OrgBillingState,
@@ -86,7 +88,7 @@ export function BillingPage() {
   const period = readPeriod(search.get("period"));
   const invoices = useInvoices(filters, timeZone);
   const org = useOrgBilling(filters.org);
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState<{ org: string; orgName: string; plan: string } | null>(null);
   const [opened, setOpened] = useState<ManualInvoice | null>(null);
   const filter = (next: Record<string, string | null>) => setParams({ ...next, page: null });
   const filtered = Boolean(filters.org || filters.from || filters.to);
@@ -126,10 +128,12 @@ export function BillingPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Header title={t("title")} subtitle={t("subtitle")}>
-        <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setRecording(true)}>
+        <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setRecording({ org: filters.org, orgName: org.data?.name ?? "", plan: "" })}>
           {t("record")}
         </Button>
       </Header>
+
+      <InvoiceRequests onRecord={(r) => setRecording({ org: r.organization_id, orgName: r.organization_name, plan: r.plan })} />
 
       <section className="space-y-4" aria-labelledby="billing-invoices">
         <h2 id="billing-invoices" className="text-lg font-semibold text-default">
@@ -202,7 +206,7 @@ export function BillingPage() {
         <RevenueReport period={period} />
       </section>
 
-      {recording && <RecordDialog org={filters.org} orgName={org.data?.name ?? ""} onClose={() => setRecording(false)} />}
+      {recording && <RecordDialog org={recording.org} orgName={recording.orgName} plan={recording.plan} onClose={() => setRecording(null)} />}
       {opened && <InvoiceDialog invoice={opened} onClose={() => setOpened(null)} />}
     </div>
   );
@@ -342,7 +346,51 @@ function InvoiceDialog({ invoice: i, onClose }: { invoice: ManualInvoice; onClos
 const SERVER_FIELD: Record<string, PaymentField> = { organization_id: "org", plan: "plan", months: "months", amount: "amount", currency: "currency", reference: "reference", paid_at: "paid", note: "note" };
 
 /** Record a payment: the form, then a review of what it will do. */
-function RecordDialog({ org, orgName, onClose }: { org: string; orgName: string; onClose: () => void }) {
+/** UX-J11 (owner 2026-12-17): organizations that asked to pay a plan by invoice, oldest first. Hidden when none. */
+function InvoiceRequests({ onRecord }: { onRecord: (r: AdminInvoiceRequest) => void }) {
+  const t = useTranslations("admin.billing.requests");
+  const words = useWords();
+  const q = useInvoiceRequests();
+  if (q.isPending || (q.data && q.data.length === 0)) return null;
+  return (
+    <section className="space-y-3" aria-labelledby="billing-requests">
+      <div>
+        <h2 id="billing-requests" className="text-lg font-semibold text-default">
+          {t("title", { count: q.data?.length ?? 0 })}
+        </h2>
+        <p className="text-sm text-muted">{t("body")}</p>
+      </div>
+      {q.error ? (
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+      ) : (
+        <Card>
+          <ul className="divide-y divide-default">
+            {q.data.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-default">
+                    <bdi>{r.organization_name}</bdi> · {words.plan(r.plan)}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {r.requested_by_name
+                      ? t.rich("meta", { by: () => <bdi>{r.requested_by_name}</bdi>, date: words.day(r.requested_at) })
+                      : t("metaNoBy", { date: words.day(r.requested_at) })}
+                    {r.amount != null && ` · ${words.money(String(r.amount), r.currency)}`}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => onRecord(r)} aria-label={t("recordFor", { name: r.organization_name })}>
+                  {t("record")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function RecordDialog({ org, orgName, plan = "", onClose }: { org: string; orgName: string; plan?: string; onClose: () => void }) {
   const t = useTranslations("admin.billing.form");
   const tb = useTranslations("admin.billing");
   const tu = useTranslations("ui");
@@ -352,7 +400,7 @@ function RecordDialog({ org, orgName, onClose }: { org: string; orgName: string;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const today = todayIn(timeZone);
   const record = useRecordInvoice();
-  const [v, setV] = useState<PaymentInput>({ org, plan: "", months: "1", amount: "", currency: "", reference: "", paid: today, note: "" });
+  const [v, setV] = useState<PaymentInput>({ org, plan, months: "1", amount: "", currency: "", reference: "", paid: today, note: "" });
   const [errors, setErrors] = useState<Partial<Record<PaymentField, string>>>({});
   const [failure, setFailure] = useState<{ title: string; body: string } | null>(null);
   const [review, setReview] = useState(false);

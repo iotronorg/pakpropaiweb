@@ -8,16 +8,12 @@
  * also covers agents still waiting for approval. The backend gives no reason, so none is shown.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { buttonClasses } from "@/components/ui/Button";
 import { signOut } from "@/lib/session/use-session";
-import { AuthShell } from "./parts";
-
-/** Support's WhatsApp is the platform number (the same as the public pages); hidden when unset. */
-const WHATSAPP = (process.env.NEXT_PUBLIC_WA_DEMO_NUMBER ?? "").replace(/\D/g, "");
+import { SUPPORT_WHATSAPP } from "@/lib/support";
+import { AuthShell, SupportLink } from "./parts";
 
 export function SuspendedPage() {
   const t = useTranslations("suspended");
@@ -37,13 +33,8 @@ export function SuspendedPage() {
         </Link>
       }
     >
-      <p className="text-sm text-default">{WHATSAPP ? t("contact") : t("contactNoNumber")}</p>
-      {WHATSAPP && (
-        <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "md", "w-full")}>
-          <MessageCircle aria-hidden className="size-4" />
-          {t("whatsapp")}
-        </a>
-      )}
+      <p className="text-sm text-default">{SUPPORT_WHATSAPP ? t("contact") : t("contactNoNumber")}</p>
+      <SupportLink>{t("whatsapp")}</SupportLink>
     </AuthShell>
   );
 }

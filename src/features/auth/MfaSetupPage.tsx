@@ -10,7 +10,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { SESSION_QUERY_KEY, useSession } from "@/lib/session/use-session";
@@ -43,10 +43,14 @@ export function MfaSetupPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const { data: session } = useSession();
+  // Asked once: confirming turns two-step on, so a session refetch (e.g. coming back from a password manager)
+  // would otherwise replace the recovery codes, shown only once, with "Already on" (UX-J12).
+  const [alreadyOn, setAlreadyOn] = useState<boolean | null>(session ? !!session.mfaEnabled : null);
   if (!session) return null; // AccountShell renders pages only with a session
+  if (alreadyOn === null) setAlreadyOn(!!session.mfaEnabled);
   return (
     <AccountSubPage title={t("title")} subtitle={t("subtitle")}>
-      {session.mfaEnabled ? (
+      {(alreadyOn ?? session.mfaEnabled) ? (
         <Alert tone="info" title={t("alreadyOnTitle")}>
           {t("alreadyOnBody")}
         </Alert>

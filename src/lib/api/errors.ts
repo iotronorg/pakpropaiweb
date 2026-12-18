@@ -196,12 +196,27 @@ export function toApiError(error: unknown): ApiError {
 }
 
 /**
- * The message the backend wrote for this error, or null when only our generic English fallback is
- * available (no response, 5xx, empty message) — screens then show a translated one: `useErrorMessage()`.
+ * Django REST Framework's stock sentences: always English, and no more than the status says. Ours, in the
+ * reader's language, replace them (UX-J13).
+ */
+const STOCK_MESSAGES: readonly RegExp[] = [
+  /^Request was throttled\b/,
+  /^You do not have permission to perform this action\.?$/,
+  /^Not found\.?$/,
+  /^No .+ matches the given query\.?$/,
+  /^Authentication credentials were not provided\.?$/,
+  /^Given token not valid for any token type\.?$/,
+  /^Method ".+" not allowed\.?$/,
+];
+
+/**
+ * The message the backend wrote for this error, or null when only a generic English one is
+ * available (no response, 5xx, empty message, a stock sentence) — screens then show a translated one: `useErrorMessage()`.
  */
 export function ownMessage(error: unknown): string | null {
   const e = toApiError(error);
   if (e.kind === "server" || e.kind === "network" || !e.message || e.message === FALLBACK_MESSAGES[e.kind]) return null;
+  if (STOCK_MESSAGES.some((m) => m.test(e.message))) return null;
   return e.message;
 }
 

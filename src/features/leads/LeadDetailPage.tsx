@@ -12,7 +12,7 @@
  * Not here yet: Matches, Offers (P2), WhatsApp templates (FBG-017).
  * Reached from Tasks and the Calendar; the leads list is blocked (FBG-002/015).
  */
-import { CalendarDays, Lock, Phone, Sparkles, UserPlus } from "lucide-react";
+import { CalendarDays, CalendarPlus, Lock, Phone, Sparkles, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -588,11 +588,20 @@ function ViewingsTab({ orgId, leadId, active }: { orgId: string; leadId: string;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const caps = useCapabilities();
   const canSee = caps.has("calendar.view_all") || caps.has("calendar.view_own");
+  const canBook = caps.has("calendar.manage_own");
   const query = useLeadAppointments(orgId, leadId, active && canSee);
   if (!canSee) return <p className="text-sm text-muted">{t("noAccess")}</p>;
   return (
     <Card>
-      <h2 className="border-b border-default px-4 py-3 text-sm font-semibold text-default">{t("title")}</h2>
+      <div className="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
+        <h2 className="text-sm font-semibold text-default">{t("title")}</h2>
+        {canBook && (
+          <Link href={`/w/${orgId}/calendar?book=${encodeURIComponent(leadId)}`} className={buttonClasses("secondary", "sm")}>
+            <CalendarPlus aria-hidden className="size-4" />
+            {t("book")}
+          </Link>
+        )}
+      </div>
       <TabBody query={query} empty={t("empty")}>
         {(items) => (
           <ul className="divide-y divide-default">

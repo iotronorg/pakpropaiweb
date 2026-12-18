@@ -13,5 +13,15 @@ import { ownMessage, toApiError } from "./errors";
 
 export function useErrorMessage(): (error: unknown) => string {
   const t = useTranslations("ui.error.message");
-  return useCallback((error: unknown) => ownMessage(error) ?? t(toApiError(error).kind), [t]);
+  return useCallback(
+    (error: unknown) => {
+      const own = ownMessage(error);
+      if (own) return own;
+      const { kind, retryAfterSeconds: wait } = toApiError(error);
+      // A rate limit says how long it lasts (FBG-088).
+      if (kind === "throttled" && wait) return wait < 60 ? t("throttledSeconds", { seconds: wait }) : t("throttledMinutes", { minutes: Math.ceil(wait / 60) });
+      return t(kind);
+    },
+    [t],
+  );
 }

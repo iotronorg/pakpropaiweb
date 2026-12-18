@@ -54,7 +54,7 @@ export function InvitesPage() {
   );
 }
 
-function InviteCard({ invite }: { invite: MyInvite }) {
+export function InviteCard({ invite }: { invite: MyInvite }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("accountInvites");
   const tRole = useTranslations("workspace.orgRole");
@@ -75,7 +75,12 @@ function InviteCard({ invite }: { invite: MyInvite }) {
         router.push(`/w/${invite.organization_id}`);
       },
       // A toast, not an inline message: a voided invite (409) leaves the list, and the card with it.
-      (e) => toast({ tone: "error", title: t("failed"), description: toApiError(e).status === 409 ? t("noLongerValid") : errorMessage(e) }),
+      (e) => {
+        const err = toApiError(e);
+        const description =
+          err.code === "billing.agent_seats_full" ? t("noSeat", { org: invite.organization_name }) : err.status === 409 ? t("noLongerValid") : errorMessage(e);
+        toast({ tone: "error", title: t("failed"), description });
+      },
     );
   }
 

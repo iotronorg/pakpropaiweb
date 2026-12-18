@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/Dialog";
 import { Textarea } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
@@ -40,6 +41,7 @@ import {
   useSendThreadMessage,
   useSendWhatsApp,
   useSuggestReplies,
+  useKeepControl,
   useTakeControl,
   whatsappWindow,
   type Control,
@@ -173,14 +175,33 @@ export function WhatsAppReply({
   return <WhatsAppReplyForm key={lead.id} orgId={orgId} lead={lead} messages={messages} hasOlder={hasOlder} leadPicker={leadPicker} />;
 }
 
-/** Shipped control state, with what this page just did until the next refresh says otherwise. */
+/**
+ * Who controls the chat: the server's word, with what this page just did until the server answers. Once the
+ * server reports a new state, it wins (UX-J7: what this page did must not come back when the server returns to
+ * the state it was in then, e.g. the assistant taking back a chat this page had taken over).
+ * `label`: "Handed back" while the assistant answers after this page handed the chat back.
+ * `lost`: the chat left this person without them handing it back (the assistant took it back after they
+ * stopped working in it, or a manager took over), until they act again.
+ */
 function useControlState(server: Control) {
   const [mine, setMine] = useState<{ control: Control; base: Control } | null>(null);
-  const local = mine && mine.base === server ? mine.control : null;
-  const control = local ?? server;
-  // "Handed back" only right after this page handed it back; otherwise the assistant simply answers.
-  const label: Control = control === "ai" && local !== "ai" ? "unknown" : control;
-  return [control, (next: Control) => setMine({ control: next, base: server }), label] as const;
+  const [seen, setSeen] = useState(server);
+  const [handedBack, setHandedBack] = useState(false);
+  const [lost, setLost] = useState(false);
+  if (server !== seen) {
+    setSeen(server);
+    if (mine && server !== mine.base) setMine(null);
+    if (server !== "ai") setHandedBack(false);
+    setLost(seen === "mine" && server !== "mine" && !handedBack);
+  }
+  const control = mine && mine.base === server ? mine.control : server;
+  const label: Control = control === "ai" && !handedBack ? "unknown" : control;
+  const set = (next: Control) => {
+    setMine({ control: next, base: server });
+    setHandedBack(next === "ai");
+    setLost(false);
+  };
+  return [control, set, label, lost && control !== "mine"] as const;
 }
 
 /** A send refused by the backend, in the person's terms (FBG-060). */
@@ -214,13 +235,24 @@ function WhatsAppReplyForm({
   const state = lead.conversation;
   const shipped = state !== undefined;
   const sessionId = state?.session_id ?? lead.wa_session_id ?? null;
-  const [control, setControl, controlLabel] = useControlState(shipped ? stateControl(state, session?.user.id) : "unknown");
+  const [control, setControl, controlLabel, lost] = useControlState(shipped ? stateControl(state, session?.user.id) : "unknown");
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<ReturnType<typeof sendProblem>>(null);
   // One Idempotency-Key per message: a retry of the same text can't send it twice.
   const key = useRef<string | null>(null);
   const takeOver = useTakeControl(sessionId, session?.user.id);
+  // UX-AUD-017 (owner): managers may take the chat from the teammate handling it, after confirming.
+  const canTakeFrom = useCapabilities().has("inbox.take_over_from_agent");
+  const [confirmTake, setConfirmTake] = useState(false);
   const handBack = useReleaseControl(sessionId);
+  useKeepControl(sessionId, control === "mine");
+  // After taking over, the composer is enabled only on the next render: focus it then, not in the callback.
+  const focusReply = useRef(false);
+  useEffect(() => {
+    if (control !== "mine" || !focusReply.current) return;
+    focusReply.current = false;
+    input.current?.querySelector("textarea")?.focus();
+  }, [control]);
   const send = useSendWhatsApp(orgId, lead.id);
   const suggest = useSuggestReplies(orgId, lead.id);
   const [live, setLive] = useState(false);
@@ -282,6 +314,10 @@ function WhatsAppReplyForm({
         <Button variant="secondary" size="sm" loading={handBack.isPending} onClick={() => handBack.mutate(undefined, { onSuccess: changed, onError: fail })}>
           {t("handBack")}
         </Button>
+      ) : control === "other" && canTakeFrom ? (
+        <Button size="sm" variant="secondary" onClick={() => setConfirmTake(true)}>
+          {holder ? t("takeFrom.button", { name: holder }) : t("takeFrom.buttonUnnamed")}
+        </Button>
       ) : (
         <Button
           size="sm"
@@ -289,8 +325,8 @@ function WhatsAppReplyForm({
           onClick={() =>
             takeOver.mutate(undefined, {
               onSuccess: (c) => {
+                focusReply.current = c === "mine";
                 changed(c);
-                if (c === "mine") input.current?.querySelector("textarea")?.focus();
               },
               onError: fail,
             })
@@ -300,6 +336,27 @@ function WhatsAppReplyForm({
         </Button>
       )}
     </div>
+  ) : null;
+
+  const takeFromDialog = canTakeFrom ? (
+    <ConfirmDialog
+      open={confirmTake}
+      onOpenChange={setConfirmTake}
+      title={holder ? t("takeFrom.title", { name: holder }) : t("takeFrom.titleUnnamed")}
+      description={t("takeFrom.body")}
+      confirmLabel={t("takeOver")}
+      onConfirm={async () => {
+        const c = await takeOver.mutateAsync(true);
+        focusReply.current = c === "mine";
+        changed(c);
+      }}
+    />
+  ) : null;
+
+  const lostLine = lost ? (
+    <Alert tone="warning" title={t(control === "other" ? "lost.otherTitle" : "lost.aiTitle")}>
+      {t(control === "other" ? "lost.otherBody" : "lost.aiBody")}
+    </Alert>
   ) : null;
 
   const handoff =
@@ -377,7 +434,9 @@ function WhatsAppReplyForm({
           <>
             {leadPicker}
             {handoff}
+            {lostLine}
             {controlBar}
+            {takeFromDialog}
             {windowLine}
             {problem === "sendFailed" && (
               <Alert tone="danger" title={t("sendFailed")}>

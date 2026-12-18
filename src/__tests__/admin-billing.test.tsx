@@ -51,6 +51,7 @@ beforeEach(() => {
       return HttpResponse.json({ count: 45, limit: 20, offset: 0, results: [invoice("1")] });
     }),
     http.get(apiUrl(`/billing/admin/organizations/${ORG}/`), () => HttpResponse.json(orgState())),
+    http.get(apiUrl("/billing/admin/invoice-requests/"), () => HttpResponse.json([])),
     http.get(apiUrl("/organizations/"), () => HttpResponse.json({ count: 1, next: null, previous: null, results: [{ id: ORG, name: "Crescent Homes" }] })),
     http.get(apiUrl("/reports/revenue/"), () =>
       HttpResponse.json({ deals: { total: 5, locked: 2, released: 2, expired: 1, cancelled: 0, by_currency: { PKR: { total: 500000, avg: 125000, count: 4 } }, by_gateway: {}, by_channel: {}, trend: [] }, payments: { by_currency: {}, by_gateway: {}, trend: [] } }),
@@ -113,6 +114,27 @@ describe("the page", () => {
     expect(screen.getByText("850 of 1,000 · Close to the limit")).toBeInTheDocument();
     expect(asked[0]!.get("organization")).toBe(ORG);
     expect(asked[0]!.get("offset")).toBe("20");
+  });
+
+  it("lists open invoice requests; Record payment starts with that organization and plan (UX-J11)", async () => {
+    server.use(
+      http.get(apiUrl("/billing/admin/invoice-requests/"), () =>
+        HttpResponse.json([{ id: "r1", organization_id: ORG, organization_name: "Crescent Homes", plan: "professional", status: "open", requested_at: "2026-12-17T09:00:00Z", requested_by_name: "Olivia", currency: "PKR", amount: null }]),
+      ),
+    );
+    render();
+    const section = await screen.findByRole("region", { name: "Invoice request" });
+    expect(within(section).getByText(/Crescent Homes/)).toBeInTheDocument();
+    expect(section).toHaveTextContent(/Asked by Olivia on/);
+    fireEvent.click(within(section).getByRole("button", { name: "Record a payment for Crescent Homes" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("combobox", { name: /Plan/ })).toHaveTextContent("Professional");
+  });
+
+  it("no open request: no section", async () => {
+    render();
+    expect(await screen.findAllByText("TRF-1")).not.toHaveLength(0);
+    expect(screen.queryByRole("region", { name: /Invoice request/ })).not.toBeInTheDocument();
   });
 
   it("empty, error and unknown organization", async () => {

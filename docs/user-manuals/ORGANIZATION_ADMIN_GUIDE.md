@@ -186,6 +186,8 @@ A plan without a price says **Price to be announced**. For larger teams, terms a
 3. Enter the code from the app and **Confirm**.
 4. **Save your recovery codes** somewhere safe. Each works once if you lose your phone.
 
+**New or lost phone?** Go to **Account settings → Security → Move to a new phone**. Confirm with a code from your app or one of your recovery codes, then scan the new code with your new phone. If you have neither, RealTron support can reset it.
+
 ## Common problems
 
 | Problem | What to do |

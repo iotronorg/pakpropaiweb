@@ -191,7 +191,7 @@ describe("password", () => {
           : HttpResponse.json({ detail: "Password updated." }),
     );
     const { container } = page(<SecurityPage />);
-    expect(screen.getByRole("link", { name: "Forgot password" })).toHaveAttribute("href", "/forgot-password");
+    expect(screen.getByRole("link", { name: "Forgot password" })).toHaveAttribute("href", "/forgot-password?next=%2Faccount%2Fsecurity");
     expect(await axe(container)).toHaveNoViolations();
     fill("old-pass-1", "1234567890");
     expect(await screen.findByText("Don't use only numbers.")).toBeInTheDocument();

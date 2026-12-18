@@ -8,6 +8,7 @@ import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
 import { listProblem, parseLines, profileDiff } from "@/features/routing/api";
 import { RoutingPage, blockReason, parseCap, rulesDiff, type RulesResponse, type TeamAgent } from "@/features/routing";
+import { missingRequired } from "@/features/routing/RoutingPage";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -65,6 +66,13 @@ const renderRouting = (session = as("owner")) =>
   );
 
 describe("routing helpers", () => {
+  it("missingRequired names what the saved rules require and the agent lacks (UX-AUD-035)", () => {
+    const bare = agent("n", { cities: [], languages: [], specializations: [] });
+    expect(missingRequired(bare, DEFAULTS)).toEqual(["cities"]);
+    expect(missingRequired(bare, { ...DEFAULTS, match_language: "require" })).toEqual(["cities", "languages"]);
+    expect(missingRequired(agent("1"), DEFAULTS)).toEqual([]);
+    expect(missingRequired(bare, undefined)).toEqual([]);
+  });
   it("parseCap: empty = no limit, 1–1000 whole numbers, anything else invalid", () => {
     expect(parseCap("")).toBeNull();
     expect(parseCap(" 25 ")).toBe(25);
@@ -230,5 +238,18 @@ describe("agent matching (FE-CRM-011, FBG-061)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save matching" }));
     expect(await within(dialog).findByText("Each value: 1 to 100 characters.")).toBeInTheDocument();
     expect(areas).toHaveValue("DHA");
+  });
+});
+
+describe("routing team: a new agent with nothing to match on (UX-AUD-035)", () => {
+  it("says what the rules require instead of only 'Gets new leads'", async () => {
+    mockApi(DEFAULTS, [agent("1"), agent("9", { name: "Waleed", cities: [], languages: [], specializations: [] })]);
+    const { container } = renderRouting();
+    const row = (await screen.findByRole("link", { name: "Waleed" })).closest("li")!;
+    expect(within(row).getByText(/No cities yet, and the rules require a match/)).toBeInTheDocument();
+    expect(within(row).queryByText("No cities, areas, languages or specializations yet.")).toBeNull();
+    const other = screen.getByRole("link", { name: "Agent 1" }).closest("li")!;
+    expect(within(other).queryByText(/the rules require a match/)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

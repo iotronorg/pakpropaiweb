@@ -28,6 +28,7 @@ export const ORG_MATRIX = {
   "inbox.view_all":                 ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N"],
   "inbox.view_assigned":            ["N",  "N",  "N",  "N",  "N",  "Y",  "N"],
   "inbox.take_control":             ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N"],
+  "inbox.take_over_from_agent":     ["Y",  "Y",  "Y",  "N",  "N",  "N",  "N"],
   "leads.view_all":                 ["Y",  "Y",  "Y",  "Y",  "Y",  "N",  "N"],
   "leads.view_assigned":            ["N",  "N",  "N",  "N",  "N",  "Y",  "N"],
   "leads.edit":                     ["Y",  "Y",  "Y",  "Y",  "Y",  "Y",  "N"],

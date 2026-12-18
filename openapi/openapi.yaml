@@ -1966,6 +1966,64 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/auth/mfa/totp/replace/:
+    post:
+      operationId: auth_mfa_totp_replace_create
+      description: 'POST {code}: start moving to a new phone; ``code`` is an authenticator
+        or a recovery code (UX-J12).'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaReplaceSetup'
+          description: ''
+  /api/v1/auth/mfa/totp/replace/confirm/:
+    post:
+      operationId: auth_mfa_totp_replace_confirm_create
+      description: 'POST {code}: first code from the new phone. Every other session
+        ends; new cookies and recovery codes.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/_CodeRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+          description: ''
   /api/v1/auth/mfa/totp/setup/:
     post:
       operationId: auth_mfa_totp_setup_create
@@ -2629,6 +2687,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Availability'
           description: ''
+  /api/v1/billing/admin/invoice-requests/:
+    get:
+      operationId: billing_admin_invoice_requests_retrieve
+      description: |-
+        UX-J11: ``GET billing/admin/invoice-requests/`` — open invoice requests, oldest first (at most 200):
+        ``[{id, organization_id, organization_name, plan, status, requested_at, requested_by_name, currency, amount}]``.
+      tags:
+      - billing
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/billing/admin/invoices/:
     get:
       operationId: billing_admin_invoices_list
@@ -2776,9 +2853,9 @@ paths:
     post:
       operationId: billing_checkout_create
       description: 'Organization owners and org admins (FBG-170). Stripe returns to
-        `/w/{org}/billing/success?plan=` (cancel: `/w/{org}/billing`). Codes: `billing.forbidden`
-        403, `billing.invalid_plan`, `billing.not_configured`, `billing.origin_not_allowed`
-        400, `billing.provider_error` 502.'
+        `/w/{org}/billing/success?plan=` (cancel: `/w/{org}/billing?checkout=cancelled`).
+        Codes: `billing.forbidden` 403, `billing.invalid_plan`, `billing.not_configured`,
+        `billing.origin_not_allowed` 400, `billing.provider_error` 502.'
       tags:
       - billing
       requestBody:
@@ -2809,6 +2886,24 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
         '502':
           description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/billing/invoice-request/:
+    delete:
+      operationId: billing_invoice_request_destroy
+      description: |-
+        UX-J11: ``DELETE billing/invoice-request/`` withdraws the organization's open invoice request
+        (owner/org admin). 204; 404 ``billing.no_request`` when none is open.
+      tags:
+      - billing
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '204':
+          description: No response body
+        '403':
+          description: billing.forbidden
+        '404':
+          description: billing.no_request
   /api/v1/billing/invoices/:
     get:
       operationId: billing_invoices_retrieve
@@ -16899,6 +16994,16 @@ components:
       - severity_display
       - threat_detail
       - user_id
+    AppealEnum:
+      enum:
+      - none
+      - pending
+      - upheld
+      type: string
+      description: |-
+        * `none` - none
+        * `pending` - pending
+        * `upheld` - upheld
     AppealRequest:
       type: object
       properties:
@@ -17476,6 +17581,19 @@ components:
         manual:
           type: boolean
           description: True when the plan is changed offline by an admin
+        plan:
+          type: string
+        currency:
+          type: string
+        amount:
+          type:
+          - integer
+          - 'null'
+          description: Catalogue price; null = to be announced
+        request:
+          type: object
+          additionalProperties: {}
+          description: 'UX-J11: the open invoice request'
       required:
       - checkout_url
     BillingCheckoutRequestRequest:
@@ -17556,6 +17674,29 @@ components:
       - period_start
       - plan
       - source
+      - status
+    BillingInvoiceRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        plan:
+          type: string
+        status:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        requested_by_name:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - plan
+      - requested_at
+      - requested_by_name
       - status
     BillingInvoiceSourceEnum:
       enum:
@@ -17674,6 +17815,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/BillingUsageMeters'
           description: Empty for platform admins
+        gateway:
+          type: string
+          description: stripe | manual | safepay | bsecure
+        has_subscription:
+          type: boolean
+        invoice_request:
+          oneOf:
+          - $ref: '#/components/schemas/BillingInvoiceRequest'
+          - type: 'null'
       required:
       - limits
       - plan
@@ -21971,10 +22121,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ListingTransition'
+        takedown:
+          oneOf:
+          - $ref: '#/components/schemas/ListingTakedown'
+          - type: 'null'
       required:
       - allowed
       - history
       - status
+      - takedown
     ListingMissingField:
       type: object
       properties:
@@ -22200,6 +22355,19 @@ components:
       required:
       - key
       - label
+    ListingTakedown:
+      type: object
+      properties:
+        reason_code:
+          type: string
+        note:
+          type: string
+        appeal:
+          $ref: '#/components/schemas/AppealEnum'
+      required:
+      - appeal
+      - note
+      - reason_code
     ListingTaxonomy:
       type: object
       properties:
@@ -22854,6 +23022,14 @@ components:
         * `processing` - Processing
         * `done` - Done
         * `failed` - Failed
+    MethodEnum:
+      enum:
+      - totp
+      - recovery
+      type: string
+      description: |-
+        * `totp` - totp
+        * `recovery` - recovery
     MfaChallenge:
       type: object
       properties:
@@ -22888,6 +23064,25 @@ components:
             type: string
       required:
       - recovery_codes
+    MfaReplaceSetup:
+      type: object
+      properties:
+        secret:
+          type: string
+        otpauth_uri:
+          type: string
+        qr_png:
+          type: string
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        recovery_codes_remaining:
+          type: integer
+      required:
+      - method
+      - otpauth_uri
+      - qr_png
+      - recovery_codes_remaining
+      - secret
     MfaSetup:
       type: object
       properties:

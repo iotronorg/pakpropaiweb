@@ -13,6 +13,7 @@ import { ListingPage } from "@/features/public-listing/ListingPage";
 import { Gallery } from "@/features/public-listing/Gallery";
 import { ShareButton } from "@/features/public-listing/ShareButton";
 import { ManageBanner, findManaged } from "@/features/public-listing/ManageBanner";
+import { ReportListing } from "@/features/public-listing/ReportListing";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { OTHER_ORG_ID, TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -371,5 +372,51 @@ describe("manager banner", () => {
     server.use(http.get(apiUrl("/auth/me/"), () => apiError(401, "not_authenticated", "x")));
     const { container } = renderWithProviders(<ManageBanner id={ID} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("report this listing (UX-AUD-026)", () => {
+  it("a signed-in visitor who doesn't manage it picks a reason and sends; the link then says it was sent", async () => {
+    const reports: unknown[] = [];
+    server.use(
+      http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ id: ID, status: "published", can_manage: false, organization_id: TEST_ORG_ID })),
+      http.post(apiUrl("/listing-reports/"), async ({ request }) => {
+        reports.push(await request.json());
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    const { container } = renderWithProviders(<ReportListing listingId={ID} />, { session: makeSession({ account: "client" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Report this listing" }));
+    const dialog = await screen.findByRole("dialog", { name: "Report this listing" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Send report" }));
+    expect(await within(dialog).findByText("Choose a reason.", { selector: "p" })).toBeInTheDocument();
+    expect(reports).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "Scam or fraud" }));
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Asked me for a token" } });
+    expect(await axe(document.body)).toHaveNoViolations();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(reports).toEqual([{ listing_id: ID, category: "fraud", text: "Asked me for a token" }]));
+    expect(await screen.findByText("Report sent. Thank you, a moderator will look at it.")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent("Report this listing");
+  });
+
+  it("the listing's manager gets no link; the daily limit is explained", async () => {
+    server.use(http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ id: ID, status: "published", can_manage: true, organization_id: TEST_ORG_ID })));
+    const first = renderWithProviders(<ReportListing listingId={ID} />, { session: makeSession({ role: "owner" }) });
+    await waitFor(() => expect(first.container).toBeEmptyDOMElement());
+    first.unmount();
+
+    server.use(
+      http.get(apiUrl(`/properties/${ID}/`), () => HttpResponse.json({ id: ID, status: "published", can_manage: false, organization_id: TEST_ORG_ID })),
+      http.post(apiUrl("/listing-reports/"), () => apiError(429, "moderation.limit", "You have reached today's limit.")),
+    );
+    renderWithProviders(<ReportListing listingId={ID} />, { session: makeSession({ account: "client" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Report this listing" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "Wrong information" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send report" }));
+    expect(await within(dialog).findByText("You've sent many reports today. Try again tomorrow.")).toBeInTheDocument();
   });
 });

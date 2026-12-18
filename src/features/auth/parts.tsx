@@ -3,17 +3,18 @@
 /** Shared pieces of the public auth pages (FE-AUTH-005): page shell, password field, WhatsApp code form. */
 import { BrandLogo } from "@/components/BrandLogo";
 import { isAxiosError } from "axios";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Alert, Card } from "@/components/ui/Surface";
 import { locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
 import { toApiError } from "@/lib/api/errors";
+import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
 export const linkClass =
@@ -41,7 +42,15 @@ export function LanguagePicker() {
   );
 }
 
-export function AuthShell({ title, subtitle, wide = false, children, footer }: { title: string; subtitle?: ReactNode; wide?: boolean; children: ReactNode; footer?: ReactNode }) {
+export function AuthShell({ title, subtitle, wide = false, languagePicker = true, children, footer }: {
+  title: string;
+  subtitle?: ReactNode;
+  wide?: boolean;
+  /** Off for the second sign-in step: changing the language reloads the page, which drops its challenge. */
+  languagePicker?: boolean;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
   return (
     <main id="main-content" className="min-h-dvh bg-canvas px-4 py-8">
       <div className={cn("mx-auto w-full space-y-6", wide ? "max-w-2xl" : "max-w-sm")}>
@@ -49,7 +58,7 @@ export function AuthShell({ title, subtitle, wide = false, children, footer }: {
           <Link href="/" className={cn(linkClass, "flex shrink-0 items-center")}>
             <BrandLogo label="RealTron AI" className="h-9 w-auto" />
           </Link>
-          <LanguagePicker />
+          {languagePicker && <LanguagePicker />}
         </div>
         <div>
           <h1 className="text-2xl font-semibold text-default">{title}</h1>
@@ -88,6 +97,17 @@ export function FormError({ children }: { children: string | null }) {
   return <div aria-live="polite">{children && <Alert tone="danger" title={children} />}</div>;
 }
 
+/** Support's WhatsApp, when the platform number is set. */
+export function SupportLink({ children }: { children: ReactNode }) {
+  if (!SUPPORT_WHATSAPP) return null;
+  return (
+    <a href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "md", "w-full")}>
+      <MessageCircle aria-hidden className="size-4" />
+      {children}
+    </a>
+  );
+}
+
 /** "By creating an account you agree to…" with both legal pages linked (new tab: the form keeps its values). */
 export function TermsNote() {
   const t = useTranslations("auth");
@@ -119,13 +139,14 @@ export function passwordStrength(pw: string): 1 | 2 | 3 {
 const STRENGTH_KEYS = { 1: "weak", 2: "fair", 3: "strong" } as const;
 const STRENGTH_BAR = { 1: "w-1/3 bg-danger-solid", 2: "w-2/3 bg-warning-solid", 3: "w-full bg-success-solid" } as const;
 
-export function PasswordField({ label, value, onChange, error, meter = false, autoComplete, required = true, name }: {
+export function PasswordField({ label, value, onChange, error, meter = false, size = "lg", autoComplete, required = true, name }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   error?: string;
   /** New passwords: shows the rules and how strong it is. */
   meter?: boolean;
+  size?: "md" | "lg";
   autoComplete: "current-password" | "new-password";
   required?: boolean;
   name?: string;
@@ -137,7 +158,7 @@ export function PasswordField({ label, value, onChange, error, meter = false, au
     <div>
       <Field label={label} name={name} error={error} helper={meter ? t("rules") : undefined} required={required}>
         <Input
-          size="lg"
+          size={size}
           type={show ? "text" : "password"}
           dir="ltr"
           autoComplete={autoComplete}
@@ -241,13 +262,13 @@ export function useCommonError() {
 
 export const RESEND_SECONDS = 60;
 
+/** Arabic and Persian keyboards type other digits. */
+function latinDigits(v: string) {
+  return v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+}
+
 export function cleanCode(v: string) {
-  // Arabic and Persian keyboards type other digits.
-  return v
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
-    .replace(/\D/g, "")
-    .slice(0, 6);
+  return latinDigits(v).replace(/\D/g, "").slice(0, 6);
 }
 
 export function CodeField({ value, onChange, error, autoFocus = true }: { value: string; onChange: (v: string) => void; error?: string; autoFocus?: boolean }) {
@@ -267,6 +288,43 @@ export function CodeField({ value, onChange, error, autoFocus = true }: { value:
       />
     </Field>
   );
+}
+
+/**
+ * A 6-digit code from an authenticator app. No `maxLength`: apps copy codes as "123 456", which the browser
+ * would cut to five digits before we could drop the space (UX-J12).
+ */
+export function AppCodeField({ label, helper, value, onChange, autoFocus = false, inputRef, className }: {
+  label: string;
+  helper?: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoFocus?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+  className?: string;
+}) {
+  return (
+    <Field label={label} helper={helper}>
+      <Input
+        ref={inputRef}
+        size="lg"
+        dir="ltr"
+        autoFocus={autoFocus}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        className={className}
+        inputClassName="text-center font-mono text-lg tracking-[0.4em]"
+        placeholder="000000"
+        value={value}
+        onChange={(e) => onChange(cleanCode(e.target.value))}
+      />
+    </Field>
+  );
+}
+
+/** A field that takes an authenticator or a recovery code: only the digits of other keyboards are changed. */
+export function cleanAnyCode(v: string) {
+  return latinDigits(v).slice(0, 20);
 }
 
 /**

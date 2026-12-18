@@ -13,7 +13,7 @@
  *
  * All three are controlled and work with React Hook Form via <Controller>.
  */
-import { forwardRef, useState, type ReactNode } from "react";
+import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { areaUnitLabel, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import {
   PHONE_COUNTRIES,
@@ -160,6 +160,16 @@ export function parseDecimal(raw: string, maxFractionDigits: number): { ok: true
   return Number.isFinite(n) ? { ok: true, value: n } : { ok: false };
 }
 
+/** How many characters other than grouping separators come before `at` in `text`. */
+function digitsBefore(text: string, at: number): number {
+  return text.slice(0, at).replace(/[,\s]/g, "").length;
+}
+
+/** The position in `raw` (no separators) after `n` such characters. */
+function atDigit(raw: string, n: number): number {
+  return Math.min(n, raw.length);
+}
+
 type NumberBoxProps = CommonProps & {
   value: number | null;
   onChange: (value: number | null) => void;
@@ -178,11 +188,26 @@ const NumberBox = forwardRef<HTMLInputElement, NumberBoxProps>(function NumberBo
   // While focused the raw text is shown; otherwise the grouped value.
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? (value == null ? "" : formatNumber(value, { grouping, maximumFractionDigits: maxFractionDigits }));
+  // Swapping the grouped text for the raw one on focus resets the selection: a field tabbed into (all selected)
+  // then appended what was typed ("50,00,000" + "5500000"). Keep the selection, counted in digits (UX-J9).
+  const box = useRef<HTMLInputElement | null>(null);
+  const keep = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const sel = keep.current;
+    keep.current = null;
+    if (!el || !sel || draft == null || document.activeElement !== el) return;
+    el.setSelectionRange(atDigit(draft, sel[0]), atDigit(draft, sel[1]));
+  }, [draft]);
   return (
     <div className={cn(controlBox, field.invalid ? invalidBorder : "border-default", size === "lg" ? "h-11" : "h-9", className)}>
       {start}
       <input
-        ref={ref}
+        ref={(el) => {
+          box.current = el;
+          if (typeof ref === "function") ref(el);
+          else if (ref) ref.current = el;
+        }}
         id={field.id}
         name={name}
         type="text"
@@ -193,7 +218,11 @@ const NumberBox = forwardRef<HTMLInputElement, NumberBoxProps>(function NumberBo
         placeholder={placeholder}
         value={shown}
         {...field.aria}
-        onFocus={() => setDraft(value == null ? "" : String(value))}
+        onFocus={(e) => {
+          const t = e.currentTarget;
+          keep.current = [digitsBefore(t.value, t.selectionStart ?? t.value.length), digitsBefore(t.value, t.selectionEnd ?? t.value.length)];
+          setDraft(value == null ? "" : String(value));
+        }}
         onChange={(e) => {
           const parsed = parseDecimal(e.target.value, maxFractionDigits);
           if (!parsed.ok) return; // ignore characters that can't be part of a number

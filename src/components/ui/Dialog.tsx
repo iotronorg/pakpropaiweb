@@ -13,7 +13,7 @@ import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ownMessage, toApiError } from "@/lib/api/errors";
+import { useErrorMessage } from "@/lib/api/use-error-message";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -129,6 +129,7 @@ export function ConfirmDialog({
   children?: ReactNode;
 }) {
   const tu = useTranslations("ui");
+  const errorMessage = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,7 +140,7 @@ export function ConfirmDialog({
       await onConfirm();
       onOpenChange(false);
     } catch (e) {
-      setError(ownMessage(e) ?? tu(`error.message.${toApiError(e).kind}`));
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

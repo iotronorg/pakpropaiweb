@@ -6,15 +6,19 @@
  * answers like a sign-in.
  */
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert } from "@/components/ui/Surface";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/api";
+import { toApiError } from "@/lib/api/errors";
 import { isPlausiblePhone } from "@/lib/format/phone";
 import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, useCommonError, useServerFields } from "./parts";
+import { signInPath } from "@/lib/session/sign-in-path";
+import { takePhoneForReset } from "./sign-in-draft";
 import { useCompleteSignIn } from "./use-complete-sign-in";
 
 export function ForgotPasswordPage() {
@@ -22,7 +26,14 @@ export function ForgotPasswordPage() {
   const complete = useCompleteSignIn();
   const common = useCommonError();
   const serverFields = useServerFields();
+  const next = useSearchParams().get("next");
   const [phone, setPhone] = useState("");
+  // Typed on the sign-in page already (after mount: a prerendered page has none).
+  useEffect(() => {
+    const typed = takePhoneForReset();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of what the previous page left
+    if (typed) setPhone(typed);
+  }, []);
   const [step, setStep] = useState<"phone" | "confirm" | "no-access">("phone");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -59,13 +70,14 @@ export function ForgotPasswordPage() {
     setBusy(true);
     try {
       const res = await confirmPasswordReset(phone, code, password);
-      const r = await complete(res.data, null);
+      const r = await complete(res.data, next, { passwordSaved: true });
       if (r === "no-access") setStep("no-access");
       if (r === "unexpected") setFormError(t("errors.server"));
     } catch (e) {
       const shared = common(e);
       const fields = serverFields(e);
       if (shared) setFormError(shared);
+      else if (toApiError(e).status === 403) setFormError(t("login.inactive")); // the code was right
       else if (fields.new_password) setErrors({ password: fields.new_password });
       else {
         setCode("");
@@ -78,7 +90,7 @@ export function ForgotPasswordPage() {
 
   const footer = (
     <p>
-      <Link href="/login" className={linkClass}>
+      <Link href={signInPath(next)} className={linkClass}>
         {t("backToSignIn")}
       </Link>
     </p>

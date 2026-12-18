@@ -8,9 +8,14 @@
  *                                  `billing.invoice_invalid` (Stripe market …), 409 `billing.invoice_duplicate` (reference
  *                                  already recorded). No undo: nothing but the note changes later, nothing is deleted.
  *   PATCH billing/admin/invoices/{id}/ {note}
- *   GET   billing/admin/organizations/{id}/   plan, its limits and usage, market, gateway, currency, subscription, invoices
+ *   GET   billing/admin/organizations/{id}/   plan, its limits and usage, market, gateway, currency, subscription, invoices,
+ *                                  invoice_request (UX-J11)
+ *   GET   billing/admin/invoice-requests/  UX-J11 (owner 2026-12-17): open invoice requests, oldest first (≤ 200)
+ *                                  [{id, organization_id, organization_name, plan, status, requested_at, requested_by_name,
+ *                                  currency, amount|null}]. Recording the organization's payment closes its request.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { dayBounds, wallToIso } from "@/features/calendar/time";
 import {
   billingAdminInvoicesCreate,
@@ -64,7 +69,26 @@ const keys = {
   all: ["admin", "billing"] as const,
   invoices: (p: object) => [...keys.all, "invoices", p] as const,
   org: (id: string) => [...keys.all, "org", id] as const,
+  requests: () => [...keys.all, "requests"] as const,
 };
+
+export type AdminInvoiceRequest = {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  plan: string;
+  status: string;
+  requested_at: string;
+  requested_by_name: string | null;
+  currency: string;
+  amount: number | null;
+};
+
+export const useInvoiceRequests = () =>
+  useQuery({
+    queryKey: keys.requests(),
+    queryFn: ({ signal }) => api.get<AdminInvoiceRequest[]>("/billing/admin/invoice-requests/", { signal }).then((r) => r.data),
+  });
 
 export function useInvoices(f: InvoiceFilters, timeZone?: string) {
   const params = invoiceParams(f, timeZone);

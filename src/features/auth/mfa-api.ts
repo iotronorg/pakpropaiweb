@@ -7,6 +7,10 @@
  *   POST auth/mfa/totp/confirm/        {code, mfa_token?} → {recovery_codes, user} + new auth cookies with
  *                                       `mfa: true`; every other session is revoked; 400 wrong code, 429 locked
  *   POST auth/mfa/recovery-codes/      {code} (authenticator code only) → {recovery_codes}; old codes stop working
+ *   POST auth/mfa/totp/replace/        {code} (authenticator or recovery code) → setup + {method,
+ *                                       recovery_codes_remaining}; the old phone works until confirmed (UX-J12)
+ *   POST auth/mfa/totp/replace/confirm/ {code} from the new phone → like totp/confirm; 400 wrong, 409 not
+ *                                       started or older than 15 minutes
  *   POST auth/mfa/totp/disable/        {code} → 204 and the auth cookies are cleared (signed out); 403 where
  *                                       MFA is required for the account
  *
@@ -33,6 +37,9 @@ export function mfaLimits(e: unknown): { left: number | null; minutes: number | 
 
 export const MFA_STATUS_KEY = ["auth", "mfa"] as const;
 
+/** Moving two-step verification to a new phone (UX-J12). */
+export const MOVE_PHONE_PATH = "/account/security/mfa/move";
+
 /** Recovery codes running low (shown as a warning). */
 export const LOW_RECOVERY_CODES = 3;
 
@@ -53,6 +60,11 @@ export const confirmMfaSetup = async (code: string, token?: string) =>
 
 export const regenerateRecoveryCodes = async (code: string) =>
   (await api.post<{ recovery_codes: string[] }>("/auth/mfa/recovery-codes/", { code })).data.recovery_codes;
+
+export const startMovePhone = async (code: string) => (await api.post<MfaSetup>("/auth/mfa/totp/replace/", { code })).data;
+
+export const confirmMovePhone = async (code: string) =>
+  (await api.post<{ recovery_codes: string[]; user: User }>("/auth/mfa/totp/replace/confirm/", { code })).data;
 
 export const disableMfa = async (code: string) => {
   await api.post("/auth/mfa/totp/disable/", { code });

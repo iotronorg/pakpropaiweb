@@ -11,7 +11,7 @@
  * Desktop: list and conversation side by side; phones: the list, then the conversation with Back.
  * Lists poll every 30 s, an open conversation every 10 s (no realtime yet, FBG-006).
  */
-import { ArrowLeft, Bot, Inbox, Lock, Search } from "lucide-react";
+import { ArrowLeft, Bot, CalendarPlus, Inbox, Lock, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -274,23 +274,28 @@ function InboxRowButton({ row: r, current, onOpen }: { row: InboxRow; current: b
           )}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          {r.needs_reply && <StatusBadge tone="warning" label={t("row.needsReply")} />}
+          {/* UX-J7: a person asking for someone is the most urgent state; it says more than "Needs reply". */}
+          {r.handoff_requested_at && r.controller !== "agent" ? (
+            <StatusBadge tone="warning" label={t("row.askedForPerson")} />
+          ) : (
+            r.needs_reply && <StatusBadge tone="warning" label={t("row.needsReply")} />
+          )}
           {r.kind === "thread" && <StatusBadge tone="neutral" label={t("row.enquiry")} />}
           {r.kind === "thread" && r.status && r.status !== "open" && (
             <StatusBadge tone="neutral" label={t.has(`threadStatus.${r.status}`) ? t(`threadStatus.${r.status}` as "threadStatus.closed") : r.status} />
           )}
-          {handler && (
-            <span className="inline-flex items-center gap-1 text-[11px] text-muted">
-              {r.controller === "ai" && <Bot aria-hidden className="size-3" />}
-              {handler}
-            </span>
-          )}
           {r.opted_out && <StatusBadge tone="danger" label={t("row.optedOut")} />}
-          {r.assigned_agent ? (
-            <span className="text-[11px] text-muted">· {r.assigned_agent.name ? t("row.agent", { name: r.assigned_agent.name }) : t("row.agentAssigned")}</span>
-          ) : (
-            <span className="text-[11px] text-muted">· {t("row.unassigned")}</span>
-          )}
+          {/* One run of text: the dot stands between two things and never starts a line (UX-AUD-008). */}
+          <span className="min-w-0 text-[11px] text-muted">
+            {handler && (
+              <>
+                {r.controller === "ai" && <Bot aria-hidden className="me-1 inline size-3 align-[-2px]" />}
+                {handler}
+                {"\u00a0· "}
+              </>
+            )}
+            {r.assigned_agent ? (r.assigned_agent.name ? t("row.agent", { name: r.assigned_agent.name }) : t("row.agentAssigned")) : t("row.unassigned")}
+          </span>
         </span>
       </span>
     </button>
@@ -321,6 +326,7 @@ function ConversationHeader({ title, subtitle, onBack, actions }: { title: React
  */
 function WhatsAppConversation({ orgId, sessionId, listRow, listLoading, onBack }: { orgId: string; sessionId: string; listRow?: InboxRow; listLoading: boolean; onBack: () => void }) {
   const t = useTranslations("inbox");
+  const canBook = useCapabilities().has("calendar.manage_own");
   const single = useConversation(orgId, sessionId, !listRow && !listLoading);
   const row = listRow ?? single.data;
   const leadId = row?.lead_id ?? "";
@@ -367,9 +373,25 @@ function WhatsAppConversation({ orgId, sessionId, listRow, listLoading, onBack }
         subtitle={c.name && c.phone ? <bdi dir="ltr">{formatPhone(c.phone)}</bdi> : c.contact_withheld ? t("phoneWithheld") : undefined}
         actions={
           leadId ? (
-            <Link href={`/w/${orgId}/leads/${encodeURIComponent(leadId)}`} className={buttonClasses("secondary", "sm")}>
-              {t("openLead")}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              {canBook && (
+                // Icon-only on phones so the person's name keeps the room (UX-J8, 390 px walk).
+                <Link
+                  href={`/w/${orgId}/calendar?book=${encodeURIComponent(leadId)}`}
+                  className={buttonClasses("secondary", "sm")}
+                  aria-label={t("bookViewing")}
+                  title={t("bookViewing")}
+                >
+                  <CalendarPlus aria-hidden className="size-4" />
+                  <span aria-hidden className="hidden sm:inline">
+                    {t("bookViewing")}
+                  </span>
+                </Link>
+              )}
+              <Link href={`/w/${orgId}/leads/${encodeURIComponent(leadId)}`} className={buttonClasses("secondary", "sm")}>
+                {t("openLead")}
+              </Link>
+            </div>
           ) : null
         }
       />

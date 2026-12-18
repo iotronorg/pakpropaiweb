@@ -100,7 +100,10 @@ export type ListingTransitionRow = {
 };
 
 /** GET transitions/: only for people who manage the listing (403 otherwise). */
-export type ListingLifecycle = { status: string; allowed: string[]; history: ListingTransitionRow[] };
+/** UX-J9: why a suspended listing is down and where its appeal stands (null unless suspended). */
+export type ListingTakedown = { reason_code: string; note: string; appeal: "none" | "pending" | "upheld" };
+
+export type ListingLifecycle = { status: string; allowed: string[]; history: ListingTransitionRow[]; takedown?: ListingTakedown | null };
 
 export const listingKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "listings"),

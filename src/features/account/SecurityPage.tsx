@@ -24,9 +24,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { signOut } from "@/lib/session/use-session";
-import { cleanTotp } from "@/features/auth/MfaPage";
-import { LOW_RECOVERY_CODES, disableMfa, useMfaStatus } from "@/features/auth/mfa-api";
-import { usePasswordReasons } from "@/features/auth/parts";
+import { LOW_RECOVERY_CODES, MOVE_PHONE_PATH, disableMfa, mfaLimits, useMfaStatus } from "@/features/auth/mfa-api";
+import { PasswordField, cleanAnyCode, usePasswordReasons } from "@/features/auth/parts";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { changePassword } from "./account-api";
@@ -89,6 +88,9 @@ function MfaCard() {
             <RecoveryLine left={q.data.recovery_codes_remaining} />
             {q.data.required && <p className="text-sm text-muted">{t("mfa.requiredOn")}</p>}
             <div className="flex flex-wrap gap-2">
+              <Link href={MOVE_PHONE_PATH} className={secondaryLink}>
+                {t("mfa.movePhone")}
+              </Link>
               <Link href="/account/security/mfa/recovery-codes" className={secondaryLink}>
                 {t("mfa.newCodes")}
               </Link>
@@ -126,8 +128,14 @@ function MfaCard() {
         cancelLabel={t("disable.cancel")}
         destructive
         onConfirm={async () => {
-          if (code.length < 6) throw new Error(t("disable.needCode"));
-          await disableMfa(code);
+          if (code.trim().length < 6) throw new Error(t("disable.needCode"));
+          try {
+            await disableMfa(code.trim());
+          } catch (e) {
+            if (toApiError(e).status !== 400) throw e;
+            const { left } = mfaLimits(e);
+            throw new Error(left == null ? t("disable.wrong") : t("disable.wrongLeft", { left }));
+          }
           setTurnedOff(true);
         }}
       >
@@ -137,10 +145,9 @@ function MfaCard() {
             autoComplete="one-time-code"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={20}
             className="font-mono"
             value={code}
-            onChange={(e) => setCode(/^\d/.test(e.target.value) ? cleanTotp(e.target.value) : e.target.value)}
+            onChange={(e) => setCode(cleanAnyCode(e.target.value))}
           />
         </Field>
       </ConfirmDialog>
@@ -230,16 +237,19 @@ function PasswordCard() {
     }
   }
 
-  const input = (k: PwField, autoComplete: string) => (
-    <Input
-      type="password"
-      dir="ltr"
-      autoComplete={autoComplete}
+  const field = (k: PwField, label: string) => (
+    <PasswordField
+      size="md"
+      label={label}
+      required={false}
+      meter={k === "next"}
+      autoComplete={k === "current" ? "current-password" : "new-password"}
       value={values[k]}
-      onChange={(e) => {
-        setValues((v) => ({ ...v, [k]: e.target.value }));
+      onChange={(v) => {
+        setValues((x) => ({ ...x, [k]: v }));
         setErrors((x) => ({ ...x, [k]: undefined }));
       }}
+      error={errors[k]}
     />
   );
 
@@ -259,18 +269,12 @@ function PasswordCard() {
             }}
           >
             <p className="text-sm text-muted">
-              {t.rich("password.body", { link: (c) => <Link href="/forgot-password" className="underline">{c}</Link> })}
+              {t.rich("password.body", { link: (c) => <Link href={`/forgot-password?next=${encodeURIComponent("/account/security")}`} className="underline">{c}</Link> })}
             </p>
             <div className="grid gap-4 sm:max-w-sm">
-              <Field label={t("password.current")} error={errors.current}>
-                {input("current", "current-password")}
-              </Field>
-              <Field label={t("password.new")} helper={t("password.newHelp")} error={errors.next}>
-                {input("next", "new-password")}
-              </Field>
-              <Field label={t("password.confirm")} error={errors.confirm}>
-                {input("confirm", "new-password")}
-              </Field>
+              {field("current", t("password.current"))}
+              {field("next", t("password.new"))}
+              {field("confirm", t("password.confirm"))}
             </div>
             <div aria-live="polite">{formError && <Alert tone="danger" title={t("password.failed")}>{formError}</Alert>}</div>
             <Button type="submit" loading={busy}>

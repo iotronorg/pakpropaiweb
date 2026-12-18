@@ -36,7 +36,7 @@ describe("primitive texts follow the language", () => {
         <ErrorState error={networkError} onRetry={() => {}} />
       </In>,
     );
-    expect(screen.getByText(ur.ui.error.title.network)).toBeInTheDocument();
+    expect(screen.getByText(ur.ui.error.title.unreachable)).toBeInTheDocument();
     expect(screen.getByText(ur.ui.error.message.network)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ur.ui.error.retry })).toBeInTheDocument();
   });

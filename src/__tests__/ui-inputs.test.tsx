@@ -220,6 +220,30 @@ describe("MoneyInput and AreaInput", () => {
     expect(screen.getByText("PKR")).toBeInTheDocument();
   });
 
+  it("UX-J9: focusing keeps the selection, so typing over a selected price replaces it", () => {
+    function Filled() {
+      const [value, setValue] = useState<number | null>(5_000_000);
+      return (
+        <Field name="price" label="Price">
+          <MoneyInput currency="PKR" value={value} onChange={setValue} />
+        </Field>
+      );
+    }
+    render(<Filled />);
+    const input = screen.getByLabelText("Price") as HTMLInputElement;
+    expect(input).toHaveValue("50,00,000");
+    // Tabbing in selects the whole field; the raw text replaces the grouped one and stays selected.
+    input.setSelectionRange(0, input.value.length);
+    act(() => input.focus());
+    expect(input).toHaveValue("5000000");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 7]);
+    act(() => input.blur());
+    // A caret after "50,00" (4 digits) lands after "5000".
+    input.setSelectionRange(5, 5);
+    act(() => input.focus());
+    expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+  });
+
   it("AED: decimals allowed, standard grouping", async () => {
     render(<MoneyHarness currency="AED" />);
     const input = screen.getByLabelText("Price");

@@ -3,7 +3,7 @@
  * pakpropai@b25ddb2 apps/users/mfa_views.py: status, enrolment signed in and with the enrolment challenge,
  * recovery codes (shown once, acknowledged), new codes, turning it off, and the account navigation.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -11,9 +11,11 @@ import { AccountShell } from "@/features/account";
 import { SecurityPage } from "@/features/account/SecurityPage";
 import { MfaEnrolRequiredPage } from "@/features/auth/MfaEnrolRequiredPage";
 import { MfaSetupPage } from "@/features/auth/MfaSetupPage";
+import { MovePhonePage } from "@/features/auth/MovePhonePage";
 import { RecoveryCodesPage } from "@/features/auth/RecoveryCodesPage";
 import { groupKey, recoveryCodesFile, type MfaStatus } from "@/features/auth/mfa-api";
 import { clearMfaChallenge, getMfaChallenge, setMfaChallenge } from "@/lib/session/mfa-challenge";
+import { SESSION_QUERY_KEY } from "@/lib/session/use-session";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { makeSession } from "@/test/fixtures";
@@ -120,7 +122,7 @@ describe("security page", () => {
     const input = within(dialog).getByLabelText("Authenticator or recovery code");
     fireEvent.change(input, { target: { value: "000000" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
-    expect(await within(dialog).findByText(/Invalid or already used code/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/wrong or was already used/)).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "111111" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
     expect(await screen.findByText("Two-step verification is off")).toBeInTheDocument();
@@ -152,6 +154,22 @@ describe("set up, signed in", () => {
     fireEvent.click(done);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/account/security"));
     expect(await screen.findByText("Two-step verification is on")).toBeInTheDocument();
+  });
+
+  it("the recovery codes stay on screen when the session is read again and says two-step is on (UX-J12)", async () => {
+    mockEnrol();
+    const { queryClient } = inAccount(<MfaSetupPage />, agent);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.change(await screen.findByLabelText("6-digit code from the app"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await screen.findByRole("list", { name: "Recovery codes" });
+    act(() => void queryClient.setQueryData(SESSION_QUERY_KEY, { ...agent, mfaEnabled: true }));
+    expect(screen.getByRole("list", { name: "Recovery codes" })).toBeInTheDocument();
+    // Leaving before they're saved is questioned by the browser; not after.
+    const leave = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(leave()).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "I've saved my recovery codes" }));
+    expect(leave()).toBe(false);
   });
 
   it("a wrong first code explains the clock; a lock says wait", async () => {
@@ -200,6 +218,64 @@ describe("new recovery codes", () => {
   it("MFA off: points to setup first", () => {
     inAccount(<RecoveryCodesPage />, agent);
     expect(screen.getByText("Recovery codes come with two-step verification. Set it up first.")).toBeInTheDocument();
+  });
+});
+
+describe("move to a new phone (UX-J12)", () => {
+  const on = { ...agent, mfaEnabled: true };
+  function mockMove(confirm: (code: string) => Response = () => HttpResponse.json({ recovery_codes: CODES, user: USER })) {
+    const sent: Array<[string, string]> = [];
+    server.use(
+      http.post(apiUrl("/auth/mfa/totp/replace/"), async ({ request }) => {
+        const { code } = (await request.json()) as { code: string };
+        sent.push(["start", code]);
+        return code === "000000"
+          ? HttpResponse.json({ detail: "Invalid or already used code.", attempts_remaining: 4 }, { status: 400 })
+          : HttpResponse.json({ ...SETUP, method: "recovery", recovery_codes_remaining: 8 });
+      }),
+      http.post(apiUrl("/auth/mfa/totp/replace/confirm/"), async ({ request }) => {
+        const { code } = (await request.json()) as { code: string };
+        sent.push(["confirm", code]);
+        return confirm(code);
+      }),
+    );
+    return sent;
+  }
+  const label = "Authenticator or recovery code";
+
+  it("a recovery code starting with digits → scan → first code → new codes → Security; accessible", async () => {
+    const sent = mockMove();
+    const { container } = inAccount(<MovePhonePage />, on);
+    expect(await axe(container)).toHaveNoViolations();
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/a recovery code you haven't used/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "23abc-fghjk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("link", { name: "Open my authenticator app", hidden: true })).toHaveAttribute("href", SETUP.otpauth_uri);
+    fireEvent.change(screen.getByLabelText("6-digit code from the app"), { target: { value: "123 456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByRole("list", { name: "Recovery codes" })).toBeInTheDocument();
+    expect(sent).toEqual([["start", "000000"], ["start", "23abc-fghjk"], ["confirm", "123456"]]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "I've saved my recovery codes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/account/security"));
+  });
+
+  it("too late (409): says the old phone still works and starts again", async () => {
+    mockMove(() => HttpResponse.json({ detail: "This took too long. Start again." }, { status: 409 }));
+    inAccount(<MovePhonePage />, on);
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(await screen.findByLabelText("6-digit code from the app"), { target: { value: "654321" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/your old phone still works/)).toBeInTheDocument();
+    expect(screen.getByLabelText(label)).toBeInTheDocument();
+  });
+
+  it("two-step off: points to set-up", () => {
+    inAccount(<MovePhonePage />, agent);
+    expect(screen.getByRole("link", { name: "Set up two-step verification" })).toHaveAttribute("href", "/account/security/mfa/setup");
   });
 });
 

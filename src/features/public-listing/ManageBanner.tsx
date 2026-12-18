@@ -47,18 +47,22 @@ const TONE: Record<string, string> = {
   suspended: "border-danger-border bg-danger-subtle",
 };
 
-export function ManageBanner({ id }: { id: string }) {
-  const t = useTranslations("publicListing");
-  const tListing = useTranslations("listings");
+/** Whether the signed-in visitor manages this listing (null: no, or not signed in). Shared with ReportListing. */
+export function useManagedListing(id: string) {
   const { data: session } = useSession();
-  const managed = useQuery({
+  return useQuery({
     queryKey: ["public-listing-manage", id, session?.user.id],
     queryFn: ({ signal }) => findManaged(id, session!, signal),
     enabled: !!session,
     retry: false,
     staleTime: 60_000,
   });
-  const m = managed.data;
+}
+
+export function ManageBanner({ id }: { id: string }) {
+  const t = useTranslations("publicListing");
+  const tListing = useTranslations("listings");
+  const m = useManagedListing(id).data;
   if (!m) return null;
   const status = tListing.has(`status.${m.status}`) ? tListing(`status.${m.status}`) : m.status;
   const hint = ["draft", "pending_review", "suspended", "expired", "published"].includes(m.status) ? t(`manage.hint.${m.status}`) : t("manage.hint.other");

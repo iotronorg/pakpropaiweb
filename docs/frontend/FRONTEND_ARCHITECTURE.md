@@ -213,7 +213,11 @@ function capabilitiesFor(session: Session, orgId: string | 'me'): Set<Capability
 | 404 on detail | "Not found or no access" (never distinguish) |
 | 409 | Conflict copy from `error_info.code` (slot taken, invalid transition, already member) with a refresh action |
 | 422 | Domain choice needed (e.g. `location.ambiguous` → candidate picker) |
-| 429 | Retry‑after message, disable control |
+| 429 | Our words with the server's wait ("Try again in 42 seconds", `useErrorMessage`) |
+| No connection, 5xx, 429 on a **refetch** | The data stays on screen (`lib/query-client.ts` puts the query back to success) and `ConnectionNote` offers **Try again**. First loads still show `ErrorState` |
+| A render crash | `error.tsx` per area (`RouteError`), inside the area's layout |
+
+Queries are retried once for no connection and 5xx only, never for a 4xx. Mutations use `networkMode: "always"`: offline they fail at once instead of waiting (UX‑J13). Django's stock sentences are replaced by ours (`ownMessage`).
 
 ## 6. Authentication, session and security
 
@@ -227,7 +231,7 @@ function capabilitiesFor(session: Session, orgId: string | 'me'): Set<Capability
 | Logout | `auth/logout/` → clear query cache, Zustand, Sentry user → `/login` | profile menu |
 | Refresh | Interceptor: on 401, one in‑flight `auth/token/refresh/` shared by all requests; queue others | — |
 | Registration | Agent / org forms → OTP verify → logged in (via `login_response`) | AUTH‑004/005 |
-| Invitation | Banner + `/account/invites` → accept → bootstrap refetch → org appears in switcher | ACC‑008 |
+| Invitation | Banner (workspace) or the invitation itself on `/client` (UX‑AUD‑030) + `/account/invites` → accept → bootstrap refetch → org appears in switcher. Joining as agent/freelance agent creates a basic agent profile (backend, UX‑AUD‑034) | ACC‑008 |
 | Forgot/reset password | WhatsApp OTP → new password → logged in | AUTH‑003 |
 | Access denied / suspended | 403 on bootstrap or org → `/403` or `/suspended` | AUTH‑008/010 |
 | Org switch | Navigate to `/w/{newOrgId}` → new header → caches keyed by org | shell |
@@ -312,7 +316,7 @@ Multipart via Axios with `onUploadProgress`; one request per file for granular p
 
 ### 7.7 Realtime
 
-- `RealtimeManager` (singleton per tab) opens `ws/agent/org/{orgId}/` for the active org; exponential backoff (1 s → 30 s, jitter); heartbeat `ping` every 25 s; status exposed for the shell indicator.
+- `RealtimeManager` (singleton per tab) opens `ws/agent/org/{orgId}/` for the active org; exponential backoff (1 s → 30 s, jitter); heartbeat `ping` every 25 s; status exposed for the shell indicator. A WhatsApp chat the person has taken over is kept by `useKeepControl` (UX‑J7): while the tab is visible and they were active in the last minute, `{type: "ping", session_id}` every 30 s renews their 180 s lock (no socket: the chat is taken again over HTTP); idle, the lock lapses and the backend hands the chat back to the assistant.
 - Events route to an event bus; feature hooks subscribe and patch/invalidate queries.
 - Until FBG‑006 adds events, the inbox and notifications **poll** (inbox list 15 s when visible, conversation 5 s while open and controlled, notifications 30 s), using `refetchInterval` paused when the tab is hidden.
 - Copilot: `ws/agent/copilot/session/{sessionId}/` opened only while the copilot panel is visible.
