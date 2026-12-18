@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </button>
                 </RT.Action>
               )}
-              <RT.Close aria-label={tu("dismiss")} className="shrink-0 rounded-control p-0.5 text-[var(--slate-300)] hover:text-inverse focus-visible:outline-2 focus-visible:outline-focus">
+              <RT.Close aria-label={tu("dismiss")} className="-m-0.5 shrink-0 rounded-control p-1 text-[var(--slate-300)] hover:text-inverse focus-visible:outline-2 focus-visible:outline-focus">
                 <X aria-hidden className="size-4" />
               </RT.Close>
             </RT.Root>

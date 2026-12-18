@@ -64,7 +64,7 @@ export function UserDetailPage({ id }: { id: string }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
-    <Link href="/admin/users" className="inline-flex items-center gap-1 text-sm text-muted hover:text-default hover:underline">
+    <Link href="/admin/users" className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default hover:underline">
       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("back")}
     </Link>

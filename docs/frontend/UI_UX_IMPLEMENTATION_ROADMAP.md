@@ -35,6 +35,7 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑AI | Medium | Audit: AI console step by step | Done (s7), UX‑AUD‑073 to 075; 076 done (s8, owner decision) | Backend (extended), Jest (+1 and extended), browser 1280/390, ar/ur |
 | UX‑J16 | Medium | Audit: pipeline drag and "Move to…", offers, campaigns, reports | Done (s8), UX‑AUD‑078 to 080 fixed; 081 open (owner) | Jest (+4 and extended), browser 1440/390, en/ar, keyboard drop |
 | UX‑J17 | Medium | Audit: Analytics tabs (Performance, Funnel, Listings, AI assistant) with seeded numbers | Done (s8), UX‑AUD‑082 to 085 fixed (082 owner decision: conversion = won only); 086 open (backend, Low) | Backend (+2, extended), Jest (+2 and extended), browser 1440/390 en/ar, owner and agent |
+| UX‑XB | Medium | Safari (WebKit desktop + iPhone) and Firefox pass of J1, J3, J8, J16, J17 | Done for Safari (s9), UX‑AUD‑088 to 091 fixed; **Firefox blocked** on the session Mac (see s9) | Jest (+1), WebKit smoke 192/192, real‑stack WebKit walk |
 
 ## Session log
 
@@ -180,8 +181,26 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Walked:** owner AI tab (Karachi days, no "UTC"), console AI costs for all organizations (UTC) and one organization ("… (Asia/Karachi)"), no page errors.
 - **Tests:** tsc, lint clean; Jest **1432/1432**; backend targeted 97/97, full suite **3724 passed, 1 skipped**; `makemigrations --check`: no changes; OpenAPI snapshot and client updated (`api:check` 1020 files).
 
+### Session 9, 2026-12-18: Safari and Firefox (UX‑XB)
+
+- **Checked first:** session 8's "Next action" (cross‑browser pass, never run) and that the isolated stack was up; session 8's work is committed (`git status` clean).
+- **Set‑up:** `playwright.config.ts` gains opt‑in projects with `E2E_BROWSERS=1`: `webkit` (Desktop Safari), `webkit-iphone` (iPhone 13), `firefox` (smoke specs only; a11y stays on Chromium). Installed the project's pinned WebKit and Firefox builds (`npx playwright install webkit firefox`).
+- **Firefox: blocked.** The pinned Firefox (v1522) won't start on this Mac (macOS 27): "sandbox_extension_issue_file_to_process … Operation not permitted", inside or outside the command sandbox, and with `MOZ_DISABLE_*_SANDBOX`. It is the OS, not the app. Run `E2E_BROWSERS=1 npx playwright test --project=firefox` on Linux CI.
+- **WebKit smoke, first run: 16 of 192 failed.** Causes:
+  1. **Product, High (UX‑AUD‑088):** deactivated account sent to Sign in instead of `/suspended` (navigation race that Safari resolves the other way). Fixed in `lib/api/interceptors.ts`.
+  2. **Product, a11y (UX‑AUD‑089, 091):** message log not keyboard‑scrollable on a short phone; toast × and 19 back links under 24 px. Fixed in `features/inbox/MessageLog.tsx`, `components/ui/Toast.tsx`, back links in `features/{listings,admin,availability,account,knowledge,moderation}/…`.
+  3. **Stale spec (not a browser issue):** `smoke/analytics` funnel still expected the Deals table that UX‑AUD‑085 (s8) hides when deal lock is off. It failed in Chromium too; s8's main suite ran before that change. Now checks the table and "Transact" are absent.
+  4. **Safari behaviour:** Tab skips links by default (Option+Tab reaches them). `smoke/moderation` presses Option+Tab in WebKit.
+  5. **Test noise:** WebKit reports Next.js `?_rsc=` prefetches that a test's full `page.goto` cancels as uncaught "access control checks" errors. The page is already gone, so no user sees it. `watchErrors` ignores exactly that message; other errors still fail.
+  6. `isPhone()` now includes `webkit-iphone` (phone menu path).
+- **Real‑stack walk (isolated stack, `next dev -p 3127`, scratch Playwright script, WebKit desktop 1440 and iPhone 13):** owner J1 sign‑in, Home, Inbox (roles seed has no conversations; thread and reply covered by the smoke specs), Pipeline card menu → Move to → Lost → reason → confirm → Undo, Analytics 4 tabs; agent J1, Calendar → New viewing (the `datetime-local` field accepts and keeps `2027-01-15T11:30`), Analytics. No sideways scroll and no page errors (WebSocket "closed before established" lines are sockets ended by full page loads). Found **UX‑AUD‑090** (scrollbar beside the last tab of every tab strip) → `components/ui/Tabs.tsx` `overflow-y-hidden`. The owner's Calendar has no "New viewing": by the permission matrix only agents book (`calendar.manage_own`), so that is not a bug. One pipeline load hung on its skeleton while `next dev` recompiled after an edit; two reruns were clean.
+- **Walk data:** the Lost and Undo activities on Consumer Zara were deleted and her `routing_state` set back to `ai_queue` (Undo of Lost sends a lead to its agent, UX‑AUD‑081).
+- **Motion:** none added or changed.
+- **Tests:** tsc clean, lint 0 warnings; Jest **1433/1433** (+1, `api-core` UX‑AUD‑088), twice (one earlier run had a suite fail to load under load; it did not recur). Playwright after `npm run build`: desktop, mobile‑375, rtl (incl. a11y), webkit, webkit‑iphone **1720 passed, 1 skipped, 0 failed**. Role suite on the isolated stack **375/375**. Backend: no change.
+- **Not covered:** Firefox (blocked, above); a real iPhone (touch drag); Urdu Analytics screenshots.
+
 ## Next action
 
 1. No owner decision is waiting.
-2. Engineering: every audit row is fixed or accepted. Next: a WebKit (Safari) and Firefox pass of the main journeys (J1 sign‑in, J3 inbox, J8 viewings, J16 pipeline, J17 analytics) with Playwright's `webkit`/`firefox` projects, never run so far; then Urdu screenshots of Analytics. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed; start `next dev -p 3127`.
-3. Owner: commit the frontend and backend changes of session 8 (no migration); set `NEXT_PUBLIC_WA_DEMO_NUMBER`; native review of the ar/ur strings, also the backend's `notifications/copy.py` (PROD-L10N-001); real plan prices (`PLAN_PRICES`).
+2. Engineering: Urdu screenshots of Analytics (session 8 left strings only). Then, when CI or a Linux machine is available: `E2E_BROWSERS=1 E2E_SERVER=start npx playwright test --project=firefox` and fix what it finds. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed (data restored); start `next dev -p 3127`.
+3. Owner: commit the frontend changes of session 9 (no backend change, no migration); set `NEXT_PUBLIC_WA_DEMO_NUMBER`; native review of the ar/ur strings, also the backend's `notifications/copy.py` (PROD-L10N-001); real plan prices (`PLAN_PRICES`); optionally add the `webkit` and `webkit-iphone` projects (`E2E_BROWSERS=1`) to CI.

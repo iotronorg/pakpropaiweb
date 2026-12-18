@@ -212,7 +212,7 @@ export function AiEvalDetailPage({ id }: { id: string }) {
   const run = useEvalRun(id);
 
   const back = (
-    <Link href="/admin/ai/evals" className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+    <Link href="/admin/ai/evals" className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("back")}
     </Link>

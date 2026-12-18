@@ -81,6 +81,13 @@ export default defineConfig({
       testMatch: SMOKE,
       use: { ...devices["Desktop Chrome"], locale: "ar", storageState: startState("ar") },
     },
+    // UX-XB (2026-12-18): Safari and Firefox engines, opt-in with E2E_BROWSERS=1 (smoke specs only;
+    // the a11y specs stay on Chromium, where axe results are the reference).
+    ...(process.env.E2E_BROWSERS === "1" ? [
+      { name: "webkit", testMatch: "**/smoke/**/*.spec.ts", use: { ...devices["Desktop Safari"], storageState: startState() } },
+      { name: "webkit-iphone", testMatch: "**/smoke/**/*.spec.ts", use: { ...devices["iPhone 13"], storageState: startState() } },
+      { name: "firefox", testMatch: "**/smoke/**/*.spec.ts", use: { ...devices["Desktop Firefox"], storageState: startState() } },
+    ] : []),
   ],
   webServer: roles ? [
     {

@@ -79,11 +79,12 @@ function isSuperseded(error: unknown): boolean {
   return data?.code === "auth.refresh_superseded" || data?.error_info?.code === "auth.refresh_superseded";
 }
 
-function defaultAccountInactive(): void {
+function defaultAccountInactive(): "leaving" | void {
   if (typeof window === "undefined" || window.location.pathname === "/suspended") return;
   // Intentional hard navigation: outside React, and it drops every in-memory cache of the refused session.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
   window.location.assign("/suspended");
+  return "leaving";
 }
 
 /** Django's CSRF refusal (`{"detail": "CSRF Failed: …", "error_info": {"code": "permission_denied"}}`). */
@@ -102,8 +103,11 @@ export type InterceptorOptions = {
   baseUrl: string;
   /** The refresh was refused. A returned promise makes the request wait, then replay; otherwise it fails. */
   onSessionExpired?: () => void | Promise<void>;
-  /** The account was deactivated (`user_inactive`). Defaults to opening `/suspended`. */
-  onAccountInactive?: () => void;
+  /**
+   * The account was deactivated (`user_inactive`). Defaults to opening `/suspended`. Returning `"leaving"` (the
+   * page is being replaced) holds the refused request instead of failing it (UX-AUD-088).
+   */
+  onAccountInactive?: () => "leaving" | void;
   /** Injected for tests. */
   refresh?: () => Promise<unknown>;
   /** Injected for tests: sets the `csrftoken` cookie (`GET auth/csrf/`). */
@@ -177,7 +181,9 @@ export function installInterceptors(instance: AxiosInstance, options: Intercepto
         return instance(original);
       }
       if (error.response?.status === 401 && isInactive(error)) {
-        onAccountInactive();
+        // UX-AUD-088: while the browser loads /suspended, a failed session would make the page guards send it to
+        // /login instead; Safari lets that later navigation win. The page is going away, so the request waits.
+        if (onAccountInactive() === "leaving") return new Promise<never>(() => {});
         return Promise.reject(error);
       }
       if (error.response?.status !== 401 || !original || original._retry || isNoRefreshPath(original.url) || isLinkScoped(error)) {

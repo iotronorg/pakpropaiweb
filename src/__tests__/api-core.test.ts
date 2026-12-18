@@ -273,6 +273,22 @@ describe("interceptor pipeline", () => {
     expect(worksSignedOut("/suspended", "")).toBe(true);
   });
 
+  it("UX-AUD-088: while the page leaves for /suspended, the refused request waits instead of failing", async () => {
+    const refresh = jest.fn().mockResolvedValue({});
+    const { client, onSessionExpired } = makeClient(
+      () => ({ status: 401, data: { detail: "User is inactive", code: "user_inactive" } }),
+      refresh,
+    );
+    client.interceptors.response.clear();
+    installInterceptors(client, { baseUrl: "http://api", refresh, onSessionExpired, onAccountInactive: () => "leaving" });
+    const settled = jest.fn();
+    void client.get("/auth/me/").then(settled, settled);
+    await new Promise((r) => setTimeout(r, 20));
+    // No rejection reaches the page guards, so none of them can start a sign-in redirect.
+    expect(settled).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("pages that work signed out don't send a failed session to sign-in", () => {
     expect(worksSignedOut("/l/abc", "")).toBe(true);
     expect(worksSignedOut("/listings/corner-rt-1", "")).toBe(true);

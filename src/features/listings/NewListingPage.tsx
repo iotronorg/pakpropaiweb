@@ -352,7 +352,7 @@ export function remapSizeError(error: unknown): ApiError {
 function Shell({ orgId, t, status, children }: { orgId: string; t: ReturnType<typeof useTranslations<"listings.wizard">>; status?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
-      <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+      <Link href={`/w/${orgId}/listings`} className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
         <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
         {t("backToList")}
       </Link>

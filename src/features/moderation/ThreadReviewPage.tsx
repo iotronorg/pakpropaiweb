@@ -50,7 +50,7 @@ function Back() {
   return (
     <Link
       href="/moderation/threads"
-      className="inline-flex items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("threads.back")}

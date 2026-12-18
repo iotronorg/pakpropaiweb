@@ -133,6 +133,7 @@ test("the current section tab is scrolled into view, and Tab still starts at the
   await expect(current).toHaveText(msg(info, "moderation.nav.threads"));
   await expect(current).toBeInViewport({ ratio: 0.9 }); // the tab overlaps the strip border by 1 px
   await page.locator("body").focus();
-  await page.keyboard.press("Tab");
+  // Safari's default: Tab moves between form controls only; Option+Tab also reaches links (UX-XB).
+  await page.keyboard.press(info.project.name.startsWith("webkit") ? "Alt+Tab" : "Tab");
   await expect(page.locator(":focus")).toHaveAttribute("href", "#main-content");
 });

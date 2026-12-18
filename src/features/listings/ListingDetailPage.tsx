@@ -65,7 +65,7 @@ function ListingDetail({ orgId, listingId }: { orgId: string; listingId: string 
   const [investment, setInvestment] = useState(EMPTY_INPUTS);
   const initialTab = useSearchParams()?.get("tab") ?? null; // null outside the App Router (tests, embeds)
   const back = (
-    <Link href={`/w/${orgId}/listings`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+    <Link href={`/w/${orgId}/listings`} className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
       <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
       {t("detail.back")}
     </Link>

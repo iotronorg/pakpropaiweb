@@ -50,7 +50,14 @@ export function MessageLog<M extends { id: string | number; created_at: string }
   if (messages.length === 0) return <p className="m-auto p-6 text-sm text-muted">{t("noMessages")}</p>;
 
   return (
-    <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 py-4 md:px-6", className)} role="log" aria-label={t("conversationLabel")} aria-live="polite">
+    <div
+      // UX-AUD-089: focusable so a keyboard can scroll the messages (they rarely contain a link to stop on).
+      tabIndex={0}
+      className={cn("min-h-0 flex-1 overflow-y-auto px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus md:px-6", className)}
+      role="log"
+      aria-label={t("conversationLabel")}
+      aria-live="polite"
+    >
       {older && (
         <div className="mb-3 text-center">
           <Button variant="ghost" size="sm" loading={older.loading} onClick={() => older.load()}>

@@ -83,7 +83,7 @@ function Knowledge({ orgId }: { orgId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
       <header className="space-y-3">
-        <Link href={`/w/${orgId}/ai`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+        <Link href={`/w/${orgId}/ai`} className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
           <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
           {t("back")}
         </Link>

@@ -154,7 +154,7 @@ export function BenchmarksPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <Link href="/admin/audit" className="inline-flex items-center gap-1 text-sm text-muted hover:text-default hover:underline">
+      <Link href="/admin/audit" className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default hover:underline">
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("back")}
       </Link>

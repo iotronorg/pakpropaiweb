@@ -119,7 +119,9 @@ test("an owner moves to the funnel and to listing performance, sorted by the ser
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "analytics.funnel.title") })).toBeVisible();
   const stages = p.getByRole("table", { name: msg(info, "analytics.funnel.stages.caption") });
   await expect(stages.getByRole("rowheader", { name: new RegExp(msg(info, "analytics.funnel.stages.name.Verify")) })).toBeVisible();
-  await expect(p.getByRole("table", { name: msg(info, "analytics.funnel.deals.byStatus") })).toBeVisible();
+  // Deal lock is off for this organization: no token deals and no "Transact" stage (UX-AUD-085).
+  await expect(p.getByRole("table", { name: msg(info, "analytics.funnel.deals.byStatus") })).toHaveCount(0);
+  await expect(stages.getByRole("rowheader", { name: new RegExp(msg(info, "analytics.funnel.stages.name.Transact")) })).toHaveCount(0);
   await expectDirection(p, info);
   await expectNoHorizontalScroll(p);
 

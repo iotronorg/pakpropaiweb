@@ -246,7 +246,7 @@ export function DocumentDetailPage({ id }: { id: number }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
-    <Link href="/admin/verification/documents" className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+    <Link href="/admin/verification/documents" className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("back")}
     </Link>

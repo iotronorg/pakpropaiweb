@@ -28,7 +28,9 @@ export function TabsList({
       className={cn(
         "group flex",
         variant === "line"
-          ? "gap-4 overflow-x-auto border-b border-default"
+          ? // overflow-y-hidden: the triggers' 1 px underline overhang (-mb-px) made the strip scroll vertically, and
+            // WebKit drew a scrollbar beside the last tab (UX-AUD-090). The overhang was already clipped.
+            "gap-4 overflow-x-auto overflow-y-hidden border-b border-default"
           : "inline-flex gap-1 rounded-control bg-muted p-1",
         className,
       )}

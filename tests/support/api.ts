@@ -198,7 +198,12 @@ export function watchErrors(page: Page, opts: { expectedStatuses?: number[] } = 
   const statuses = [404, ...(opts.expectedStatuses ?? [])].join("|");
   const expected = new RegExp(`status of (${statuses})\\b`);
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("pageerror", (e) => {
+    // WebKit reports a Next.js prefetch (`?_rsc=`) that a full `page.goto` cancels as an uncaught error; the
+    // page it belonged to is already gone, so no one sees it (UX-XB). Every other error still fails the test.
+    if (/\?_rsc=[^ ]* due to access control checks/.test(e.message)) return;
+    errors.push(`pageerror: ${e.message}`);
+  });
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const text = m.text();
@@ -225,7 +230,7 @@ export async function expectDirection(page: Page, info: TestInfo) {
 }
 
 export const isRtl = (info: TestInfo) => info.project.name === "rtl";
-export const isPhone = (info: TestInfo) => info.project.name === "mobile-375";
+export const isPhone = (info: TestInfo) => info.project.name === "mobile-375" || info.project.name === "webkit-iphone";
 
 /** A message from the app's own files in the project's language (Arabic for `rtl`), by dotted key. */
 export function msg(info: TestInfo, key: string): string {

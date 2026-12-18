@@ -255,6 +255,24 @@ Walked and working without change: offers (record, counter, accept with a note, 
 4. Token deals appear only while deal lock is on.
 5. "Leads won 1", "not rated yet".
 
+## J18: The same journeys in Safari, on a Mac and on an iPhone (UX‑XB, session 9)
+
+**Before**
+
+1. A deactivated person opening the app in Safari was sent to Sign in, not told their account was deactivated, so they kept trying passwords.
+2. In a long conversation on an iPhone, a keyboard or switch user could not scroll the messages.
+3. A grey bar stood beside the last tab of every tab strip (Calendar, Analytics, settings…).
+4. The toast's ×, and "Back to …" links on detail pages, were too small to tap reliably.
+
+**After (implemented 2026-12-18, session 9)**
+
+1. Safari shows "Account deactivated" like every other browser.
+2. The message list takes focus and scrolls with the arrow keys, with a visible ring.
+3. Tab strips are clean in Safari.
+4. 24 px targets for both.
+
+**Walked and working in Safari, no change needed:** sign‑in (owner, agent); Home; Inbox; Calendar, New viewing (agent), the date‑and‑time field accepts and keeps a value; Pipeline card menu → Move to → Lost → reason → confirm → Undo (iPhone and desktop); Analytics Performance, Funnel, Listings, AI assistant (owner) and Performance, Listings (agent). No sideways scroll, no page errors.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.
@@ -265,4 +283,4 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 ## Remaining journey work
 
-See the roadmap: UX‑AUD‑086 (backend), the legacy pages still reading `closed_leads`; native review of the Arabic and Urdu wording.
+See the roadmap: a Firefox pass (could not start on the session machine; run it in Linux CI), Urdu screenshots of Analytics, native review of the Arabic and Urdu wording.

@@ -102,7 +102,7 @@ export function ExportPage({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
-      <Link href="/account/privacy" className="inline-flex items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <Link href="/account/privacy" className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("back")}
       </Link>

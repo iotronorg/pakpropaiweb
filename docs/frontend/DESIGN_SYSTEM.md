@@ -53,3 +53,6 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 24. **One word, one count.** A figure name means the same thing on every page ("won" = in a won stage); success figures never include failures (lost leads). (UX‑AUD‑082)
 25. **Labels are whole or absent.** Chart labels are never truncated; show fewer of them instead. (UX‑AUD‑083)
 26. **Don't show a switched-off feature's zeros.** Figures for a module that is off (deal lock) are hidden, not shown as 0. (UX‑AUD‑085)
+27. **24 px or more to tap.** Every control, including a toast's × and a "Back to …" link, is at least 24×24 px (`p-1` around a 16 px icon; `min-h-6` on text links); pull it back with a negative margin if the look must not change. (UX‑AUD‑091)
+28. **A scrolling region can be focused.** A box that scrolls on its own and may hold no link or button (a message list) gets `tabIndex={0}` and a focus ring. (UX‑AUD‑089)
+29. **Check Safari, not only Chrome.** Journeys are also run in WebKit (`E2E_BROWSERS=1`, projects `webkit` and `webkit-iphone`): navigation races, scrollbars and touch sizes differ there. (UX‑XB)

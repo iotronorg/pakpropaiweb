@@ -48,7 +48,7 @@ function EditListing({ orgId, listingId }: { orgId: string; listingId: string })
   const detailHref = `/w/${orgId}/listings/${encodeURIComponent(listingId)}`;
 
   const back = (
-    <Link href={detailHref} className="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
+    <Link href={detailHref} className="inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-default">
       <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
       {t("backToListing")}
     </Link>
