@@ -204,6 +204,24 @@ export function formatDayLong(value: string | Date | null | undefined, opts: Omi
   }).format(d);
 }
 
+/**
+ * A time zone as people say it ("Pakistan Standard Time", "Gulf Standard Time", "Eastern Time"), in the
+ * interface language, instead of the IANA id ("Asia/Karachi") that means little to most people (UX‑AUD‑093).
+ * UTC stays "UTC"; an id the browser does not know is shown as given.
+ */
+export function formatZoneName(zone: string | null | undefined, locale: AppLocale = "en"): string {
+  if (!zone) return EMPTY;
+  if (/^(Etc\/)?(UTC|GMT|Zulu|UCT)$/i.test(zone)) return "UTC";
+  try {
+    const part = new Intl.DateTimeFormat(intlLocale(locale), { timeZone: zone, timeZoneName: "longGeneric" })
+      .formatToParts(new Date())
+      .find((p) => p.type === "timeZoneName")?.value;
+    return part && !/^GMT\s?[+-]/.test(part) ? part : zone;
+  } catch {
+    return zone;
+  }
+}
+
 /** Calendar day key ("2026-12-01") of an instant in a time zone; for "is it today?" checks. */
 export function dayKey(value: string | Date, timeZone?: string): string {
   const d = value instanceof Date ? value : new Date(value);

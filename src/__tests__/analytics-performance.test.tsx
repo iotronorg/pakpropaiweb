@@ -142,7 +142,7 @@ describe("Performance — managers", () => {
     expect(screen.getByText("42 min")).toBeInTheDocument();
     expect(screen.getByText("8 answered · 2 waiting")).toBeInTheDocument();
     expect(screen.getAllByText("4.33 / 5").length).toBeGreaterThan(0);
-    expect(screen.getByText(/days in Asia\/Karachi/)).toBeInTheDocument();
+    expect(screen.getByText(/days by Pakistan Standard Time/)).toBeInTheDocument();
     // UX-AUD-082: conversion is won ÷ assigned; lost leads (closed, not won) don't count.
     expect(screen.getByText("3 won of 12; lost leads don't count")).toBeInTheDocument();
     expect(screen.queryByText("Leads closed")).not.toBeInTheDocument();

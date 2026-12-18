@@ -25,7 +25,7 @@ import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDayLong, formatPhone, formatTime, type AppLocale } from "@/lib/format";
+import { formatDayLong, formatPhone, formatTime, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import {
   endsAt,
@@ -261,6 +261,7 @@ function RescheduleForm({
 }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("calendar.actions");
+  const locale = useLocale() as AppLocale;
   const toast = useToast();
   const [wall, setWall] = useState(() => isoToWall(new Date(Math.max(Date.now() + 3_600_000, new Date(a.scheduled_at).getTime())), zone));
   const [error, setError] = useState<string | null>(null);
@@ -285,7 +286,7 @@ function RescheduleForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-card border border-default bg-subtle p-3">
-      <Field label={t("newTime")} helper={zone ? t("zoneHelper", { zone }) : undefined} error={error ?? undefined} required>
+      <Field label={t("newTime")} helper={zone ? t("zoneHelper", { zone: formatZoneName(zone, locale) }) : undefined} error={error ?? undefined} required>
         <Input type="datetime-local" value={wall} onChange={(e) => setWall(e.target.value)} invalid={Boolean(error)} />
       </Field>
       <div className="flex gap-2">

@@ -9,7 +9,7 @@
  * Backend refusals (`due_at` in the past or > 1 year, `remind_at` after due,
  * assignee not an active agent, lead not visible → 404) land on their fields.
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { z } from "zod";
@@ -19,6 +19,7 @@ import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
+import { formatZoneName, type AppLocale } from "@/lib/format";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
@@ -121,6 +122,7 @@ function TaskForm({
 }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("tasks.form");
+  const locale = useLocale() as AppLocale;
   const tp = useTranslations("leadPicker");
   const tk = useTranslations("tasks.kind");
   const toast = useToast();
@@ -251,7 +253,7 @@ function TaskForm({
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("due")} name="due" required error={errors.due?.message} helper={timeZone ? t("zoneHelper", { zone: timeZone }) : undefined}>
+        <Field label={t("due")} name="due" required error={errors.due?.message} helper={timeZone ? t("zoneHelper", { zone: formatZoneName(timeZone, locale) }) : undefined}>
           <Input type="datetime-local" {...register("due")} invalid={Boolean(errors.due)} />
         </Field>
         <Field label={t("remind")} name="remind" error={errors.remind?.message}>

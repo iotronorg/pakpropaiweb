@@ -56,3 +56,5 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 27. **24 px or more to tap.** Every control, including a toast's × and a "Back to …" link, is at least 24×24 px (`p-1` around a 16 px icon; `min-h-6` on text links); pull it back with a negative margin if the look must not change. (UX‑AUD‑091)
 28. **A scrolling region can be focused.** A box that scrolls on its own and may hold no link or button (a message list) gets `tabIndex={0}` and a focus ring. (UX‑AUD‑089)
 29. **Check Safari, not only Chrome.** Journeys are also run in WebKit (`E2E_BROWSERS=1`, projects `webkit` and `webkit-iphone`): navigation races, scrollbars and touch sizes differ there. (UX‑XB)
+30. **Say a time zone by its name.** Show `formatZoneName(zone, locale)` (“Pakistan Standard Time”, translated), never the IANA id (“Asia/Karachi”); write the sentence so a long name fits (“Times are in {zone}”). (UX‑AUD‑093)
+31. **One feature, one name, in every language.** A translated name is checked against the sidebar entry it leads to. (UX‑AUD‑092)

@@ -1,7 +1,7 @@
 /**
  * lib/format — market- and locale-aware display.
  */
-import { formatArea, formatDate, formatDateTime, formatMoney, formatNumber, formatPhone, formatRelative } from "@/lib/format";
+import { formatArea, formatDate, formatDateTime, formatMoney, formatNumber, formatPhone, formatRelative, formatZoneName } from "@/lib/format";
 import { getMarketConventions } from "@/lib/market/fallback";
 
 describe("formatMoney", () => {
@@ -76,5 +76,21 @@ describe("phone and market conventions", () => {
   it("falls back to the default market for unknown codes", () => {
     expect(getMarketConventions("AE").rentPeriod).toBe("year");
     expect(getMarketConventions("ZZ").code).toBe("PK");
+  });
+});
+
+describe("formatZoneName (UX-AUD-093)", () => {
+  it("names a zone the way people say it, in the interface language", () => {
+    expect(formatZoneName("Asia/Karachi")).toBe("Pakistan Standard Time");
+    expect(formatZoneName("America/New_York")).toBe("Eastern Time");
+    expect(formatZoneName("Asia/Karachi", "ur")).not.toMatch(/Asia|Karachi/);
+    expect(formatZoneName("Asia/Dubai", "ar")).not.toMatch(/Asia|Dubai/);
+  });
+
+  it("keeps UTC short and falls back to the id it does not know", () => {
+    expect(formatZoneName("UTC")).toBe("UTC");
+    expect(formatZoneName("Etc/UTC")).toBe("UTC");
+    expect(formatZoneName("Mars/Olympus")).toBe("Mars/Olympus");
+    expect(formatZoneName(null)).toBe("—");
   });
 });

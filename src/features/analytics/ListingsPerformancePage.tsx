@@ -30,7 +30,7 @@ import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
 import type { ListingPerformanceRow } from "@/lib/api/generated/model/listingPerformanceRow";
-import { formatNumber, type AppLocale } from "@/lib/format";
+import { formatNumber, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { AnalyticsNav } from "./AnalyticsNav";
 import {
@@ -142,7 +142,7 @@ function Performance({ orgId }: { orgId: string }) {
       <RangeBar key={`${state.preset}-${state.range.from}-${state.range.to}`} state={state} compareLabel={false} />
       {q.data && (
         <p className="text-sm text-muted" aria-live="polite">
-          {ta("period", { range: formatRange({ from: q.data.from, to: q.data.to }), zone: q.data.timezone })}
+          {ta("period", { range: formatRange({ from: q.data.from, to: q.data.to }), zone: formatZoneName(q.data.timezone, locale) })}
         </p>
       )}
       {q.isError ? (

@@ -27,7 +27,7 @@ import { Alert } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { type AppLocale } from "@/lib/format";
+import { formatZoneName, type AppLocale } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import {
   newIdempotencyKey,
@@ -203,7 +203,7 @@ function NewAppointmentForm({
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-        <Field label={t("when")} name="when" required error={errors.when?.message} helper={timeZone ? t("zoneHelper", { zone: timeZone }) : undefined}>
+        <Field label={t("when")} name="when" required error={errors.when?.message} helper={timeZone ? t("zoneHelper", { zone: formatZoneName(timeZone, locale) }) : undefined}>
           <Input type="datetime-local" {...register("when")} invalid={Boolean(errors.when)} lang={locale} />
         </Field>
         <Field label={t("duration")} name="duration">

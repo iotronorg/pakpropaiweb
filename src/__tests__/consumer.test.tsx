@@ -174,7 +174,7 @@ describe("viewing page", () => {
     renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { session: client });
     fireEvent.click(await screen.findByRole("button", { name: "Change time" }));
     const dialog = await screen.findByRole("dialog", { name: "Choose a new time" });
-    expect(within(dialog).getByText("Times are local to the property (Asia/Karachi).")).toBeInTheDocument();
+    expect(within(dialog).getByText("Times are local to the property (Pakistan Standard Time).")).toBeInTheDocument();
     fireEvent.click(await within(dialog).findByRole("button", { name: "15:00" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Move viewing" }));
     expect(await within(dialog).findByText("Someone just took that time. Please choose another.")).toBeInTheDocument();

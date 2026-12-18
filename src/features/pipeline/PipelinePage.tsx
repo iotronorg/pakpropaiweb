@@ -455,17 +455,19 @@ function CardBody({
           <Link href={`/w/${orgId}/leads/${encodeURIComponent(card.id)}`} className="block break-words text-sm font-medium text-default hover:text-brand-fg hover:underline">
             {card.name ? <bdi>{card.name}</bdi> : t("unnamed")}
           </Link>
-          <p className="mt-0.5 truncate text-xs text-muted">
+          {/* UX-AUD-095: two lines, not one cut line, so the area is never lost (RTL cut the start of "Lahore"). */}
+          <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted">
             {[budget && `⁦${budget}⁩`, card.location_interest].filter(Boolean).join(" · ") || t("noDetails")}
           </p>
         </div>
         {card.score != null && <StatusBadge tone={scoreTone(card.score)} label={t("score", { score: card.score })} />}
         {menu}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-        <span className="truncate">{card.assigned_agent_name ? <bdi>{card.assigned_agent_name}</bdi> : t("unassigned")}</span>
+      {/* UX-AUD-094: when the agent and "moved …" don't fit on one line, the time wraps below instead of running past the card. */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-muted">
+        <span className="min-w-0 truncate">{card.assigned_agent_name ? <bdi>{card.assigned_agent_name}</bdi> : t("unassigned")}</span>
         {card.stage_changed_at && (
-          <time dateTime={card.stage_changed_at} className="shrink-0">
+          <time dateTime={card.stage_changed_at} className="ms-auto shrink-0">
             {t("since", { when: formatRelative(card.stage_changed_at, { locale, now }) })}
           </time>
         )}

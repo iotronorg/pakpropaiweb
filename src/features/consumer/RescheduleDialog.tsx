@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDate, type AppLocale } from "@/lib/format";
+import { formatDate, formatZoneName, type AppLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SLOT_DAYS, useRescheduleViewing, useSlots, type Viewing } from "./api";
 
@@ -69,7 +69,7 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
   return (
     <DialogContent
       title={t("move.title")}
-      description={t("move.zone", { zone })}
+      description={t("move.zone", { zone: formatZoneName(zone, locale) })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

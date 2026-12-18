@@ -27,7 +27,7 @@ import { Alert, Card, IconButton } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { dayKey, formatNumber, type AppLocale } from "@/lib/format";
+import { dayKey, formatNumber, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { useJustDone } from "@/lib/motion";
@@ -146,7 +146,7 @@ function Editor({ initial, save, justDone }: { initial: Hours; save: ReturnType<
       {zone && (
         <p className="flex items-center gap-1.5 text-sm text-muted">
           <Clock aria-hidden className="size-4" />
-          {t("zone", { zone })}
+          {t("zone", { zone: formatZoneName(zone, locale) })}
         </p>
       )}
       {problems.some((p) => p.where === "all") && <Alert tone="danger" title={t("errors.tooMany")} />}

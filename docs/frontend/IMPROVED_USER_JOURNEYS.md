@@ -273,6 +273,25 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 **Walked and working in Safari, no change needed:** sign‑in (owner, agent); Home; Inbox; Calendar, New viewing (agent), the date‑and‑time field accepts and keeps a value; Pipeline card menu → Move to → Lost → reason → confirm → Undo (iPhone and desktop); Analytics Performance, Funnel, Listings, AI assistant (owner) and Performance, Listings (agent). No sideways scroll, no page errors.
 
+## J19: Reading the figures in Urdu and Arabic, and knowing which day they mean (session 10)
+
+**Before**
+
+1. Every period line on Analytics ended "· دن Asia/Karachi کے مطابق" (en "days in Asia/Karachi"): a developer's zone id, in Latin script inside Urdu, and meaningless for a US office ("America/New_York").
+2. The same id appeared under every date field: New viewing, Reschedule, Task due, Offer expiry, Campaign schedule, Viewing hours, the client's "Move viewing", the profile's time-zone helper and the console's AI costs.
+3. The Urdu sidebar said "اے آئی معاون" but the page it opened said "AI اسسٹنٹ"; the listing editor's panel said "AI معاون". In Arabic, Home said "مساعد الذكاء الاصطناعي" and everything else "المساعد الذكي".
+
+**After (implemented 2026-12-18, session 10)**
+
+1. "Nov 19 – Dec 18, 2026 · days by Pakistan Standard Time"; ur "… · دن، پاکستان کا معیاری وقت کے مطابق"; ar "… · الأيام حسب توقيت باكستان الرسمي".
+2. The same readable name, in the interface language, under every date field ("Times are in Pakistan Standard Time", "Times are in Eastern Time"); UTC stays "UTC".
+3. One name per language: ur "AI اسسٹنٹ" (sidebar, Analytics tab, Home, Inbox, listing panel), ar "المساعد الذكي".
+4. Pipeline cards (found in the Firefox pass, true everywhere): "moved 51 minutes ago" no longer runs past the card, and the budget · area line shows both instead of "PKR 1.5 crore · L…" (Urdu cut "Lahore" to "…re").
+
+**Firefox (Linux, session 10):** smoke 96/96; sign‑in, Home, Inbox, Pipeline → Lost dialog, Calendar → New viewing, Analytics walked on the real stack; live updates connect.
+
+**Walked and working in Urdu (owner and agent, 1440 and 390 px), no change needed:** Performance (30 days; 90 days with comparison), Funnel, Listings, AI assistant; no sideways scroll, no page errors, tables turn into cards on a phone, numbers keep Latin digits, listing references and agent names stay left-to-right inside right-to-left lines. Times in "Latest messages" read "PM 4:48": that is the Urdu standard form (CLDR), left as is.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.
@@ -283,4 +302,4 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 ## Remaining journey work
 
-See the roadmap: a Firefox pass (could not start on the session machine; run it in Linux CI), Urdu screenshots of Analytics, native review of the Arabic and Urdu wording.
+See the roadmap: native review of the Arabic and Urdu wording (PROD‑L10N‑001); touch drag on a real phone.

@@ -31,7 +31,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatTile, type StatDelta } from "@/components/ui/StatTile";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
-import { formatNumber, type AppLocale } from "@/lib/format";
+import { formatNumber, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -76,6 +76,7 @@ export function PerformancePage({ orgId }: { orgId: string }) {
 
 function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
   const t = useTranslations("analytics");
+  const locale = useLocale() as AppLocale;
   const search = useSearchParams();
   const setParams = useSetParams();
   const state = useRangeState();
@@ -106,7 +107,7 @@ function PerformanceScreen({ orgId, team }: { orgId: string; team: boolean }) {
 
       {perf.data && (
         <p className="text-sm text-muted" aria-live="polite">
-          {t("period", { range: formatRange({ from: perf.data.from, to: perf.data.to }), zone: perf.data.timezone })}
+          {t("period", { range: formatRange({ from: perf.data.from, to: perf.data.to }), zone: formatZoneName(perf.data.timezone, locale) })}
           {state.compare && <> · {t("comparedWith", { range: formatRange(state.previous) })}</>}
         </p>
       )}

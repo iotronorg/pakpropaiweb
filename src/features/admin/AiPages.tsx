@@ -31,7 +31,7 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Alert, Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger, useTabParam } from "@/components/ui/Tabs";
 import { toApiError } from "@/lib/api/errors";
-import { formatDate, formatDateTime, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber, formatRelative, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
@@ -993,7 +993,7 @@ export function AiCostsPage() {
                             locale,
                             timeZone: "UTC",
                           }),
-                          zone: r.timezone || "UTC",
+                          zone: formatZoneName(r.timezone || "UTC", locale),
                         })
                       : undefined
                   }
@@ -1141,7 +1141,7 @@ export function AiCostsPage() {
                   </tbody>
                 </table>
                 {/* UX-AUD-086: one organization's report is in its local days; across every organization, UTC. */}
-                <p className="px-4 py-2 text-xs text-subtle">{r && r.timezone && r.timezone !== "UTC" ? t("localDays", { zone: r.timezone }) : t("utc")}</p>
+                <p className="px-4 py-2 text-xs text-subtle">{r && r.timezone && r.timezone !== "UTC" ? t("localDays", { zone: formatZoneName(r.timezone, locale) }) : t("utc")}</p>
               </Card>
             )}
           </section>

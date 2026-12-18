@@ -28,7 +28,7 @@ import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDateTime, formatMoney, formatNumber, type AppLocale } from "@/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatZoneName, type AppLocale } from "@/lib/format";
 import { getMarketConventions } from "@/lib/market/fallback";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -741,6 +741,7 @@ function Delivery({ orgId, campaign: c }: { orgId: string; campaign: Campaign })
 
 function ScheduleDialog({ open, onOpenChange, name, onSchedule }: { open: boolean; onOpenChange: (o: boolean) => void; name: string; onSchedule: (iso: string) => Promise<boolean> }) {
   const t = useTranslations("campaigns.scheduleDialog");
+  const locale = useLocale() as AppLocale;
   const timeZone = useTimeZone();
   const [wall, setWall] = useState("");
   const [busy, setBusy] = useState(false);
@@ -777,7 +778,7 @@ function ScheduleDialog({ open, onOpenChange, name, onSchedule }: { open: boolea
           </>
         }
       >
-        <Field label={t("when")} required helper={timeZone ? t("zone", { zone: timeZone }) : t("localZone")} error={error ?? undefined}>
+        <Field label={t("when")} required helper={timeZone ? t("zone", { zone: formatZoneName(timeZone, locale) }) : t("localZone")} error={error ?? undefined}>
           <Input type="datetime-local" min={min} value={wall} invalid={!!error} onChange={(e) => (setWall(e.target.value), setError(null))} />
         </Field>
       </DialogContent>

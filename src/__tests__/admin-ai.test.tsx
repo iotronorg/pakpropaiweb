@@ -253,7 +253,7 @@ describe("costs", () => {
     expect(await screen.findByText("4 turns have no price")).toBeInTheDocument();
     expect(asked[0].get("org")).toBe(ORG);
     // One organization's report is in its local days (UX-AUD-086).
-    expect(screen.getByText(/\(Asia\/Karachi\)$/)).toBeInTheDocument();
+    expect(screen.getByText(/\(Pakistan Standard Time\)$/)).toBeInTheDocument();
     // AI admins pick organizations by name (UX-AUD-076); the one in the address is shown by its name.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Organization" })).toHaveTextContent("Crescent Homes"));
   });

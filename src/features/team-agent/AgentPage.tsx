@@ -30,7 +30,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDate, type AppLocale } from "@/lib/format";
+import { formatDate, formatZoneName, type AppLocale } from "@/lib/format";
 import { languageName } from "@/lib/format/language";
 import { useCan } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
@@ -237,6 +237,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function Figures({ orgId, agentId }: { orgId: string; agentId: string }) {
   const t = useTranslations("teamAgent.figures");
   const ta = useTranslations("analytics");
+  const locale = useLocale() as AppLocale;
   const search = useSearchParams();
   const state = useRangeState();
   const formatRange = useFormatRange();
@@ -268,7 +269,7 @@ function Figures({ orgId, agentId }: { orgId: string; agentId: string }) {
       <RangeBar key={`${state.preset}-${state.range.from}-${state.range.to}`} state={state} />
       {perf.data && (
         <p className="text-sm text-muted" aria-live="polite">
-          {ta("period", { range: formatRange({ from: perf.data.from, to: perf.data.to }), zone: perf.data.timezone })}
+          {ta("period", { range: formatRange({ from: perf.data.from, to: perf.data.to }), zone: formatZoneName(perf.data.timezone, locale) })}
           {state.compare && <> · {ta("comparedWith", { range: formatRange(state.previous) })}</>}
         </p>
       )}

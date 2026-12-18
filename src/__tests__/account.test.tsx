@@ -87,7 +87,7 @@ describe("profile", () => {
     const { container } = page(<ProfilePage />);
     const name = await screen.findByLabelText(/Full name/);
     expect(screen.queryByText("Tax details (Pakistan)")).toBeNull();
-    expect(screen.getByText("Times are shown in Asia/Dubai.")).toBeInTheDocument();
+    expect(screen.getByText("Times are shown in Gulf Standard Time.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     expect(await axe(container)).toHaveNoViolations();
     fireEvent.change(name, { target: { value: "Bilal Khan" } });

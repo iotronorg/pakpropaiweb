@@ -83,7 +83,7 @@ describe("Viewing hours page", () => {
       }),
     );
     const view = renderPage();
-    expect(await screen.findByText("Times in Asia/Karachi")).toBeInTheDocument();
+    expect(await screen.findByText("Times are in Pakistan Standard Time")).toBeInTheDocument();
     expect(screen.getByText("11 hours a week")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Monday" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "Tuesday" })).not.toBeChecked();

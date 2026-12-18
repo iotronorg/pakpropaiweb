@@ -23,7 +23,7 @@ import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatMoney, type AppLocale } from "@/lib/format";
+import { formatMoney, formatZoneName, type AppLocale } from "@/lib/format";
 import { applyServerErrors, FormErrorSummary, useZodForm } from "@/lib/forms";
 import { isoToWall, wallToIso } from "@/features/calendar/time";
 import { LeadPicker } from "@/features/leads/LeadPicker";
@@ -311,7 +311,7 @@ function OfferForm({
             )}
           />
         </Field>
-        <Field label={t("expires")} name="expires" error={errors.expires?.message} helper={timeZone ? t("expiresHelperZone", { zone: timeZone }) : t("expiresHelper")}>
+        <Field label={t("expires")} name="expires" error={errors.expires?.message} helper={timeZone ? t("expiresHelperZone", { zone: formatZoneName(timeZone, locale) }) : t("expiresHelper")}>
           <Input type="datetime-local" min={minExpiry} {...register("expires")} invalid={Boolean(errors.expires)} />
         </Field>
       </div>

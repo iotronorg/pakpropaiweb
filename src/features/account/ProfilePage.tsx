@@ -8,7 +8,7 @@
  * The agent's licence number (LicenceCard) has its own form: it belongs to the agent profile.
  */
 import { Eye, UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Choice";
@@ -20,6 +20,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert, Card, CardHeader } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
+import { formatZoneName, type AppLocale } from "@/lib/format";
 import { LOCALE_LABELS, locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
 import { toApiError } from "@/lib/api/errors";
@@ -76,6 +77,7 @@ export function ProfilePage() {
 function ProfileForm({ profile, save, justDone }: { profile: MyProfile; save: ReturnType<typeof useSaveProfile>; justDone: boolean }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("accountProfile");
+  const locale = useLocale() as AppLocale;
   const toast = useToast();
   const withIdentity = isPakistani(profile.phone);
   const saved = useMemo(() => toDraft(profile), [profile]);
@@ -156,7 +158,7 @@ function ProfileForm({ profile, save, justDone }: { profile: MyProfile; save: Re
               options={[{ value: AUTO, label: t("languageAuto") }, ...locales.map((l) => ({ value: l, label: LOCALE_LABELS[l] }))]}
             />
           </Field>
-          <Field label={t("timeZone")} helper={t("timeZoneHelp", { zone: profile.effective_time_zone })} error={err("time_zone")}>
+          <Field label={t("timeZone")} helper={t("timeZoneHelp", { zone: formatZoneName(profile.effective_time_zone, locale) })} error={err("time_zone")}>
             <Combobox
               options={tzOptions}
               value={draft.time_zone || AUTO}
