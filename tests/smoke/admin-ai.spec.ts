@@ -48,7 +48,7 @@ test("an AI admin goes from the overview to the matching traces and one turn", a
   await expect(p).toHaveURL(/\/admin\/ai\/traces\?route=stopped$/);
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "admin.ai.traces.title") })).toBeVisible();
   await expectNoHorizontalScroll(p);
-  await p.locator(`a[href="/admin/ai/traces/${TID}"]`).filter({ visible: true }).first().click();
+  await p.locator(`a[href^="/admin/ai/traces/${TID}"]`).filter({ visible: true }).first().click();
   await expect(p.getByRole("heading", { level: 1, name: msg(info, "admin.ai.trace.title") })).toBeVisible();
   await expectNoHorizontalScroll(p);
   errors.expectClean();

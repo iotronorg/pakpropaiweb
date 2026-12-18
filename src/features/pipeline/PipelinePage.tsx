@@ -48,6 +48,7 @@ import { cn } from "@/lib/utils";
 import { formatMoney, formatNumber, formatRelative, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { PER_STAGE, hasMore, useBoard, useMoveCard, type BoardFilters, type Card, type Column, type Expanded } from "./api";
+import { LostReasonDialog } from "./LostReasonDialog";
 import { StageSettings } from "./StageSettings";
 import { useAssignees } from "@/features/leads/api";
 
@@ -118,14 +119,18 @@ function Pipeline({ orgId }: { orgId: string }) {
   const label = useStageName();
   const stageName = (id: string | number | undefined) => label(stages.find((s) => s.id === id));
 
+  // A move into a lost stage closes the lead: it waits here for the reason dialog (UX-AUD-079).
+  const [losing, setLosing] = useState<{ card: Card; from: string; to: string } | null>(null);
   function moveTo(card: Card, to: string) {
     const from = stageOf(card.id);
-    if (from && from.id !== to) send(card, from.id, to, true);
+    if (!from || from.id === to) return;
+    if (stages.find((s) => s.id === to)?.kind === "lost") setLosing({ card, from: from.id, to });
+    else send(card, from.id, to, true);
   }
   // `from` is passed in, not looked up: the toast's Undo runs after the board has changed.
-  function send(card: Card, from: string, to: string, undoable: boolean) {
+  function send(card: Card, from: string, to: string, undoable: boolean, note = "") {
     move.mutate(
-      { leadId: card.id, stage: to, from },
+      { leadId: card.id, stage: to, from, note },
       {
         onSuccess: () =>
           toast({
@@ -209,6 +214,16 @@ function Pipeline({ orgId }: { orgId: string }) {
       )}
 
       {canConfigure && <StageSettings orgId={orgId} open={settings} onOpenChange={setSettings} />}
+      <LostReasonDialog
+        open={losing != null}
+        name={losing?.card.name || null}
+        stage={losing ? stageName(losing.to) : ""}
+        onCancel={() => setLosing(null)}
+        onConfirm={(note) => {
+          if (losing) send(losing.card, losing.from, losing.to, true, note);
+          setLosing(null);
+        }}
+      />
     </div>
   );
 }

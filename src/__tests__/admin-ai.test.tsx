@@ -42,7 +42,7 @@ const ORG = "11111111-2222-4333-8444-555555555555";
 const LISTING = "f16837f3-bc6c-475d-84a7-755b4c584067";
 
 const trace = (over: Partial<AiTrace> = {}): AiTrace => ({
-  id: TID, created_at: "2026-12-08T09:00:00Z", organization_id: ORG, conversation_ref: "c0ffee12ab", interactive: true,
+  id: TID, created_at: "2026-12-08T09:00:00Z", organization_id: ORG, organization_name: "Acme Realty", conversation_ref: "c0ffee12ab", interactive: true,
   route: "llm", intent: "search", prompt_name: "faq", prompt_version: 3, prompt_digest: "abc123def456", provider: "openai",
   model: "gpt-x-mini", llm_calls: 2, tokens_in: 1200, tokens_out: 300, cached_tokens: 100, pricing: "priced", cost: 0.001234,
   currency: "USD", latency_ms: 1450, tool_calls: [{ name: "search_listings", step: 1, status: "ok", side_effect: "read", ms: 220 }],
@@ -54,11 +54,11 @@ const overview: AIOpsOverview = {
   failed_turns: 10, unpriced_turns: 3, by_route: { llm: 150, direct: 40, stopped: 10 }, by_model: { "gpt-x-mini": 150, "": 50 },
   by_prompt: { faq: 120, "": 80 }, grounding: { passed: 140, fallback: 10, "": 50 }, errors: { "": 190, provider_timeout: 10 },
   latency_ms: { p50: 850, p95: 2400, max: 9000 }, cost: [{ currency: "USD", total: 1.25 }],
-  active_kill_switches: [{ id: "k1", scope: "market", market_id: "AE", organization_id: null, reason: "Model misbehaving", created_at: "2026-12-08T08:00:00Z" }],
+  active_kill_switches: [{ id: "k1", scope: "market", market_id: "AE", organization_id: null, organization_name: null, reason: "Model misbehaving", created_at: "2026-12-08T08:00:00Z" }],
 };
 
 const report = (over: Partial<AICostReport> = {}): AICostReport => ({
-  start: "2026-12-06", end: "2026-12-08", turns: 30, model_turns: 25, conversations: 10, qualified_leads: 2, tokens_in: 5000,
+  start: "2026-12-06", end: "2026-12-08", timezone: "UTC", turns: 30, model_turns: 25, conversations: 10, qualified_leads: 2, tokens_in: 5000,
   tokens_out: 1000, cached_tokens: 200, unpriced_turns: 0, fallback_turns: 1, guard_blocked_turns: 2, grounding_blocked_turns: 1,
   failed_turns: 3, costs: [{ currency: "USD", total: "0.50000000", per_conversation: "0.05000000", per_qualified_lead: "0.25000000" }],
   by_day: [
@@ -108,7 +108,9 @@ describe("overview", () => {
     expect(await screen.findByText("200")).toBeInTheDocument();
     expect(asked[0].get("from")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(screen.getByText("150 used a model")).toBeInTheDocument();
-    expect(screen.getByText("5% of turns")).toBeInTheDocument(); // failed 10 of 200
+    expect(screen.getByText(/5% of turns/)).toBeInTheDocument(); // failed 10 of 200
+    expect(screen.getByRole("link", { name: "See them: Failed turns" })).toHaveAttribute("href", "/admin/ai/traces?failed=true");
+    expect(screen.getByRole("link", { name: "See them: Fallback turns" })).toHaveAttribute("href", "/admin/ai/traces?fallback=true");
     expect(screen.getByText("850 ms")).toBeInTheDocument();
     expect(screen.getByText("95th percentile 2.4 s · slowest 9 s")).toBeInTheDocument();
     expect(screen.getByText("USD 1.25")).toBeInTheDocument();
@@ -158,7 +160,7 @@ describe("traces", () => {
     expect(screen.getAllByText("gpt-x-mini").length).toBeGreaterThan(0);
     expect(screen.getAllByText("USD 0.00123").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Failed").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === `/admin/ai/traces/${TID}`)).toBe(true);
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === `/admin/ai/traces/${TID}?route=llm&page=2`)).toBe(true);
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(mockReplace).toHaveBeenLastCalledWith("/admin/ai/traces?route=llm&page=3");
@@ -191,16 +193,24 @@ describe("trace detail", () => {
     expect(within(screen.getByRole("table", { name: "Tool calls" })).getByText("search_listings")).toBeInTheDocument();
     // AI admins don't manage listings or read organizations: identifiers only.
     expect(screen.getByText(LISTING).closest("a")).toBeNull();
-    expect(screen.getByText(ORG).closest("a")).toBeNull();
+    expect(screen.getByText("Acme Realty").closest("a")).toBeNull();
     expect(screen.getByRole("link", { name: "This organization's turns" })).toHaveAttribute("href", `/admin/ai/traces?days=30&organization=${ORG}`);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("Back returns to the same filtered list (UX-AUD-074)", async () => {
+    mockSearch = new URLSearchParams("failed=true&days=30&page=2");
+    server.use(http.get(apiUrl(`/ai/ops/traces/${TID}/`), () => HttpResponse.json(trace())));
+    renderWithProviders(<AiTraceDetailPage id={TID} />, { session: staff("ai_admin") });
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to traces" })).toHaveAttribute("href", "/admin/ai/traces?days=30&failed=true&page=2");
   });
 
   it("super admins open the cited listing and the organization; an unknown turn says so", async () => {
     server.use(http.get(apiUrl(`/ai/ops/traces/${TID}/`), () => HttpResponse.json(trace())));
     const { unmount } = renderWithProviders(<AiTraceDetailPage id={TID} />, { session: staff("super_admin") });
     expect(await screen.findByRole("link", { name: LISTING })).toHaveAttribute("href", `/admin/properties/${LISTING}`);
-    expect(screen.getByRole("link", { name: ORG })).toHaveAttribute("href", `/admin/organizations/${ORG}`);
+    expect(screen.getByRole("link", { name: "Acme Realty" })).toHaveAttribute("href", `/admin/organizations/${ORG}`);
     unmount();
     server.use(http.get(apiUrl(`/ai/ops/traces/${TID}/`), () => apiError(404, "not_found", "Trace not found.")));
     renderWithProviders(<AiTraceDetailPage id={TID} />, { session: staff("super_admin") });
@@ -233,12 +243,19 @@ describe("costs", () => {
   it("one organization, and a warning when some turns had no price", async () => {
     mockSearch = new URLSearchParams(`org=${ORG}&days=7`);
     const asked: URLSearchParams[] = [];
-    server.use(http.get(apiUrl("/ai/costs/"), ({ request }) => (asked.push(new URL(request.url).searchParams), HttpResponse.json(report({ unpriced_turns: 4 })))));
+    server.use(
+      http.get(apiUrl("/ai/costs/"), ({ request }) => (asked.push(new URL(request.url).searchParams), HttpResponse.json(report({ unpriced_turns: 4, timezone: "Asia/Karachi" })))),
+      http.get(apiUrl("/ai/ops/organizations/"), ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get("id") === ORG ? [{ id: ORG, name: "Crescent Homes" }] : []),
+      ),
+    );
     renderWithProviders(<AiCostsPage />, { session: staff("ai_admin") });
     expect(await screen.findByText("4 turns have no price")).toBeInTheDocument();
     expect(asked[0].get("org")).toBe(ORG);
-    // AI admins can't search organizations: the id is typed.
-    expect(screen.getByRole("textbox", { name: "Organization" })).toHaveValue(ORG);
+    // One organization's report is in its local days (UX-AUD-086).
+    expect(screen.getByText(/\(Asia\/Karachi\)$/)).toBeInTheDocument();
+    // AI admins pick organizations by name (UX-AUD-076); the one in the address is shown by its name.
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Organization" })).toHaveTextContent("Crescent Homes"));
   });
 });
 
@@ -297,16 +314,29 @@ describe("kill switches", () => {
     expect(posted).toEqual([{ scope: "market", market: "AE", reason: "Bad answers" }]);
   });
 
-  it("an organization stop asks for an organization; AI admins type its id", async () => {
+  it("an organization stop asks for an organization; AI admins find it by name (UX-AUD-076)", async () => {
     const posted = backend();
+    const searched: string[] = [];
+    server.use(
+      http.get(apiUrl("/ai/ops/organizations/"), ({ request }) => {
+        searched.push(new URL(request.url).searchParams.get("q") ?? "");
+        return HttpResponse.json([{ id: ORG, name: "Crescent Homes" }]);
+      }),
+    );
     renderWithProviders(<AiKillSwitchesPage />, { session: staff("ai_admin") });
     await screen.findAllByText("Model misbehaving");
     fireEvent.click(screen.getByRole("radio", { name: /One organization/ }));
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "Abuse" } });
-    fireEvent.change(screen.getByRole("textbox", { name: /^Organization/ }), { target: { value: "not-an-id" } });
     fireEvent.click(screen.getByRole("button", { name: "Stop the assistant" }));
     expect(await screen.findByText("Choose an organization.")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: /^Organization/ }), { target: { value: ORG } });
+    fireEvent.click(screen.getByRole("combobox", { name: /^Organization/ }));
+    const box = await screen.findByPlaceholderText("Type 2 or more letters of the name");
+    fireEvent.change(box, { target: { value: "c" } });
+    expect(searched).toEqual([]); // one letter: no request
+    fireEvent.change(box, { target: { value: "cres" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Crescent Homes/ }));
+    expect(searched).toContain("cres");
+    expect(screen.getByRole("combobox", { name: /^Organization/ })).toHaveTextContent("Crescent Homes");
     fireEvent.click(screen.getByRole("button", { name: "Stop the assistant" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stop the assistant" }));
     await waitFor(() => expect(posted).toEqual([{ scope: "organization", organization: ORG, reason: "Abuse" }]));

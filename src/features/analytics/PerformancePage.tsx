@@ -182,7 +182,7 @@ export function Kpis({ now, before, comparison, comparing }: { now: PerfFigures;
     { key: "noShow", value: f.pct(v.no_show_pct), hint: t("noShowHint", { n: v.no_show }), delta: delta(v.no_show_pct, before?.viewings.no_show_pct, "points", "down") },
     { key: "rating", value: f.rating(v.feedback_avg), hint: t("ratingHint", { n: v.feedback_count }), delta: delta(v.feedback_avg, before?.viewings.feedback_avg, "points", "up", 2) },
     { key: "assigned", value: f.n(l.assigned), hint: t("assignedHint", { n: l.qualified }), delta: delta(l.assigned, before?.leads.assigned, "relative") },
-    { key: "conversion", value: f.pct(l.conversion_pct), hint: t("conversionHint", { n: l.closed }), delta: delta(l.conversion_pct, before?.leads.conversion_pct, "points") },
+    { key: "conversion", value: f.pct(l.conversion_pct), hint: t("conversionHint", { n: l.won, assigned: l.assigned }), delta: delta(l.conversion_pct, before?.leads.conversion_pct, "points") },
   ];
   return (
     <section aria-labelledby="kpi-heading" aria-busy={comparing || undefined}>
@@ -334,9 +334,10 @@ function SelfAllTime({ orgId }: { orgId: string }) {
           {q.data.is_verified === false && <Alert tone="warning" title={t("unverified")} />}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label={t("totalLeads")} value={f.n(q.data.total_leads)} hint={t("hotHint", { n: q.data.hot_leads, score: f.n(q.data.avg_score, 1) })} />
-            <StatTile label={t("closedLeads")} value={f.n(q.data.closed_leads)} />
+            {/* Won, not merely closed: a lost lead is no success (UX-AUD-082). Older backends: closed. */}
+            <StatTile label={t("wonLeads")} value={f.n(q.data.won_leads ?? q.data.closed_leads)} />
             <StatTile label={t("avgResponse")} value={f.hours(q.data.avg_response_time_hours)} hint={t("avgResponseHint")} />
-            <StatTile label={t("listings")} value={f.n(q.data.total_listings)} hint={t("dealsHint", { n: q.data.closed_deals, rating: f.n(q.data.rating, 1) })} />
+            <StatTile label={t("listings")} value={f.n(q.data.total_listings)} hint={q.data.rating ? t("dealsHint", { n: q.data.closed_deals, rating: f.n(q.data.rating, 1) }) : t("dealsHintUnrated", { n: q.data.closed_deals })} />
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             <Card className="min-w-0 p-4">
@@ -366,6 +367,12 @@ function Leaderboard({ orgId, range }: { orgId: string; range: DayRange }) {
   const t = useTranslations("analytics.leaderboard");
   const f = useFigures();
   const q = useLeaderboard(orgId, range, true);
+  // Only agents with a reply time in the period are ranked (UX-AUD-084); the others are named below the table.
+  // The server orders by conversion; this table is about speed, so fastest first.
+  const ranked = (q.data ?? [])
+    .filter((r) => r.avg_response_time_hours != null)
+    .sort((a, b) => a.avg_response_time_hours! - b.avg_response_time_hours!);
+  const unranked = (q.data ?? []).filter((r) => r.avg_response_time_hours == null);
   return (
     <Card>
       <CardHeader title={t("title")} description={t("description")} level={2} />
@@ -373,9 +380,10 @@ function Leaderboard({ orgId, range }: { orgId: string; range: DayRange }) {
         <div className="p-4"><Skeleton className="h-32 w-full" /></div>
       ) : q.isError ? (
         <div className="p-4"><ErrorState error={q.error} onRetry={() => void q.refetch()} /></div>
-      ) : q.data.length === 0 ? (
+      ) : ranked.length === 0 ? (
         <p className="p-4 text-sm text-muted">{t("empty")}</p>
       ) : (
+        <>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("title")}>
           <table className="w-full text-sm">
             <caption className="sr-only">{t("title")}</caption>
@@ -389,18 +397,23 @@ function Leaderboard({ orgId, range }: { orgId: string; range: DayRange }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-default">
-              {q.data.map((r) => (
+              {ranked.map((r, i) => (
                 <tr key={r.agent_id}>
-                  <td className="px-4 py-2 tabular-nums text-muted">{f.n(r.rank)}</td>
+                  <td className="px-4 py-2 tabular-nums text-muted">{f.n(i + 1)}</td>
                   <th scope="row" className="px-4 py-2 text-start font-medium text-default">{r.name}</th>
                   <td className="px-4 py-2 text-end tabular-nums">{f.hours(r.avg_response_time_hours)}</td>
                   <td className="px-4 py-2 text-end tabular-nums">{f.n(r.closed_deals)}</td>
-                  <td className="px-4 py-2 text-end tabular-nums">{f.n(r.rating, 1)}</td>
+                  {/* Ratings are 1–5: 0 is the default of an agent nobody has rated yet. */}
+                  <td className="px-4 py-2 text-end tabular-nums">{r.rating ? f.n(r.rating, 1) : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {unranked.length > 0 && (
+          <p className="border-t border-default px-4 py-2 text-xs text-muted">{t("unranked", { names: unranked.map((r) => r.name).join(", ") })}</p>
+        )}
+        </>
       )}
     </Card>
   );

@@ -12,7 +12,10 @@ export interface AgentPersonalStats {
      */
   organization_id: string | null;
   total_leads: number;
+  /** Closed either way: won or lost */
   closed_leads: number;
+  /** In a pipeline stage of kind won */
+  won_leads: number;
   hot_leads: number;
   avg_score: number;
   /** value → count */

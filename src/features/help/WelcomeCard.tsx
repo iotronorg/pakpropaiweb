@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/Surface";
 import type { Capability } from "@/lib/permissions/matrix";
 import { useCapabilities } from "@/lib/permissions/react";
 import type { OrgRole } from "@/lib/session/types";
+import { useSession } from "@/lib/session/use-session";
 import { guideFor, type GuideSlug } from "./help-links";
 
 const keyFor = (userId: string, orgId: string) => `realtron.welcome.dismissed.${userId}.${orgId}`;
@@ -73,8 +74,10 @@ export function WelcomeCard({ userId, orgId, role }: { userId: string; orgId: st
   const caps = useCapabilities();
   const key = keyFor(userId, orgId);
   const dismissed = useWelcomeDismissed(userId, orgId);
+  const individual = useSession().data?.memberships.find((m) => m.organization.id === orgId)?.organization.type === "individual";
   if (dismissed) return null;
   const guide = guideFor(role);
+  const alone = individual && guide === "organization-admin-guide";
   const actions = actionsFor(guide, orgId, caps);
   const dismiss = () => {
     try {
@@ -93,7 +96,7 @@ export function WelcomeCard({ userId, orgId, role }: { userId: string; orgId: st
         <h2 id="welcome-title" className="font-semibold text-default">
           {t("title")}
         </h2>
-        <p className="text-sm text-default">{t(`body.${guide}`)}</p>
+        <p className="text-sm text-default">{alone ? t("bodyAlone") : t(`body.${guide}`)}</p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {actions.map((a, i) => (
             <Link key={a.key} href={a.href} className={buttonClasses(i === 0 ? "primary" : "secondary", "sm")}>

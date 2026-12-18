@@ -34,6 +34,7 @@ import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import { cn } from "@/lib/utils";
 import { isoToWall, wallToIso } from "@/features/calendar/time";
+import { useWhatsAppConfig, whatsAppHealth } from "@/features/home/api";
 import {
   AREA_MAX,
   AUDIENCES,
@@ -304,17 +305,38 @@ export function NewCampaignPage({ orgId }: { orgId: string }) {
 type FormProps = { orgId: string; campaign?: Campaign; onSaved: (c: Campaign) => void; onCancel?: () => void };
 
 function CampaignForm({ orgId, campaign, onSaved, onCancel }: FormProps) {
-  const t = useTranslations("campaigns.form");
   const templates = useCampaignTemplates(orgId);
   if (templates.isPending) return <SkeletonRows rows={6} />;
   if (templates.error) return <ErrorState error={templates.error} onRetry={() => templates.refetch()} />;
-  if (templates.data.length === 0)
-    return (
-      <Alert tone="warning" title={t("noTemplates.title")}>
-        {t("noTemplates.body")}
-      </Alert>
-    );
+  if (templates.data.length === 0) return <NoTemplates orgId={orgId} />;
   return <FormBody orgId={orgId} campaign={campaign} templates={templates.data} onSaved={onSaved} onCancel={onCancel} />;
+}
+
+/**
+ * No approved template: say what to do first. Without a connected number there can be no template, so
+ * people who may connect it get the way there (UX-AUD-078).
+ */
+function NoTemplates({ orgId }: { orgId: string }) {
+  const t = useTranslations("campaigns.form");
+  const canConfigure = useCapabilities().has("whatsapp.configure");
+  const config = useWhatsAppConfig(orgId, canConfigure);
+  const health = config.data ? whatsAppHealth(config.data) : null;
+  const noNumber = health === "not_connected" || health === "inactive";
+  return (
+    <Alert
+      tone="warning"
+      title={noNumber ? t("noNumber.title") : t("noTemplates.title")}
+      action={
+        noNumber ? (
+          <Link href={`/w/${orgId}/settings/whatsapp`} className={buttonClasses("secondary", "sm")}>
+            {t("noNumber.action")}
+          </Link>
+        ) : undefined
+      }
+    >
+      {noNumber ? t("noNumber.body") : t("noTemplates.body")}
+    </Alert>
+  );
 }
 
 const toNumber = (v: string) => (v.trim() === "" ? null : Number(v));

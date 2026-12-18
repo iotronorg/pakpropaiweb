@@ -205,6 +205,56 @@ Verified in the browser: the owner removes a freelancer on Team → the freelanc
 
 Walked and working, unchanged: approve or reject an agent, suspend an organization, deactivate a user, record a payment, kill switches, privacy operations (dialogs opened, not all confirmed).
 
+## J15: Finding out why the assistant fails, and stopping it (AI admin)
+
+**Before**
+
+1. "8 failed turns" on the overview → no link → type an exact error code in the traces filter.
+2. Open a turn → **Back to traces** → filters gone.
+3. Stop or restart for one organization: "Organization e2e00000-0000-4000…".
+
+**After (implemented 2026-12-18)**
+
+1. **See them** beside failed and fallback turns opens exactly those turns; **Failed turns only** is a filter.
+2. Back returns to the same list and page.
+3. The stop, the red banner, Restart and its confirmation name the organization. Since session 8 AI admins also choose it by name (type two letters), and a link to AI costs for one organization shows its name (UX‑AUD‑076).
+
+Smaller journeys improved the same day: a market moderator is told about overdue items and opens the queue from the bell; an invitation on WhatsApp carries a link; a client reads viewing changes in their language; someone working alone sets up in 5 steps instead of 7; Home puts people who asked for a person first.
+
+## J16: Closing a lead, starting a campaign (owner, manager, agent)
+
+**Before**
+
+1. Drag a card onto **Lost** (or pick Lost on the lead page) → it is closed at once; nothing says it leaves the open leads, and nobody can say why it was lost.
+2. Later, the lead's activity shows "Stage changed" three times, with no stages.
+3. New organization → **Campaigns → New campaign** → "Create a template in WhatsApp Manager" → stuck: there is no number to make a template for, and no link.
+
+**After (implemented 2026-12-18, session 8)**
+
+1. Lost asks first: "Move Bilal to Lost? The lead is closed… you can move it back at any time", with an optional reason ("bought elsewhere"). Keyboard drop, card menu and the lead page all ask the same way. Won and open stages move in one step with Undo, as before.
+2. Activity reads "New → Lost" and the reason, in the person's language.
+3. **New campaign** says "Connect your WhatsApp number first" with a **Connect WhatsApp** button.
+
+Walked and working without change: offers (record, counter, accept with a note, chain in a drawer; accepting leaves the stage to the person, as the copy says), reports (generate, CSV export, monthly list), the campaign list and its states.
+
+## J17: Reading how the team is doing (owner, manager, agent)
+
+**Before**
+
+1. Performance → "Leads closed 25 %": a lead marked Lost counted as a success; the Funnel two tabs over said "Won 8 %" for the same leads.
+2. The trend chart's dates read "No… No… De…".
+3. "Fastest to reply" listed agents who had never replied, in conversion order, rated "0"; its empty text said nobody had replied while the tiles above showed answered enquiries.
+4. Funnel: a Deals section, a tile and a stage, always 0, for a feature that is off.
+5. An agent's all-time "Leads closed: 0" sat under "1 won" for the period.
+
+**After (implemented 2026-12-18, session 8; owner decision on conversion)**
+
+1. "Conversion 12.5 % — 1 won of 8; lost leads don't count", the same definition as the Funnel's Won step, the agent's own tiles and the agent stats API.
+2. Whole dates under the chart, spaced for the screen, in Arabic and Urdu too.
+3. Fastest first, only agents with a reply time; the others named below; "—" for no rating.
+4. Token deals appear only while deal lock is on.
+5. "Leads won 1", "not rated yet".
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.
@@ -215,4 +265,4 @@ Walked and working, unchanged: approve or reject an agent, suspend an organizati
 
 ## Remaining journey work
 
-See the roadmap: the low backlog; AI console sections step by step; native review of the Arabic and Urdu wording.
+See the roadmap: UX‑AUD‑086 (backend), the legacy pages still reading `closed_leads`; native review of the Arabic and Urdu wording.

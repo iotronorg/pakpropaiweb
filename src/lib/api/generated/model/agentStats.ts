@@ -12,7 +12,11 @@ export interface AgentStats {
   name: string;
   availability_status: string;
   total_leads: number;
+  /** Closed either way: won or lost */
   closed_leads: number;
+  /** In a pipeline stage of kind won */
+  won_leads: number;
+  /** won_leads ÷ total_leads × 100; lost leads never count */
   conversion_rate: number;
   closed_deals: number;
   /** @nullable */

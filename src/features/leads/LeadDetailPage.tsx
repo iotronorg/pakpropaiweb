@@ -21,6 +21,7 @@ import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Textarea } from "@/components/ui/Input";
+import { LostReasonDialog } from "@/features/pipeline/LostReasonDialog";
 import { Select } from "@/components/ui/Select";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, scoreTone, statusTone } from "@/components/ui/StatusBadge";
@@ -54,6 +55,7 @@ import {
   useSuggestedAgents,
   useSummarize,
   useUpdateLead,
+  type Activity,
   type Lead,
   type ScoreFactors,
 } from "./api";
@@ -159,7 +161,14 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
   const move = useMoveStage(orgId, lead.id);
   const update = useUpdateLead(orgId, lead.id);
   const [assigning, setAssigning] = useState(false);
+  // UX-AUD-079: a lost stage closes the lead, so it asks for a reason first.
+  const [losing, setLosing] = useState<string | null>(null);
   const score = lead.intent_score;
+  const moveStage = (stage: string, note = "") =>
+    move.mutate(
+      { stage, ...(note ? { note } : {}) },
+      { onSuccess: (l) => toast({ tone: "success", title: t("moved", { stage: stageName(l.stage) }) }), onError: fail },
+    );
 
   const fail = (e: unknown) => toast({ tone: "error", title: t("failed"), description: errorMessage(e) });
 
@@ -200,12 +209,7 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
                 aria-label={t("stage")}
                 value={lead.stage.id}
                 disabled={move.isPending}
-                onValueChange={(stage) =>
-                  move.mutate(
-                    { stage },
-                    { onSuccess: (l) => toast({ tone: "success", title: t("moved", { stage: stageName(l.stage) }) }), onError: fail },
-                  )
-                }
+                onValueChange={(stage) => (stages.data?.find((s) => s.id === stage)?.kind === "lost" ? setLosing(stage) : moveStage(stage))}
                 options={[
                   // A lead can sit in an archived stage: shown, but not one to move to.
                   ...(stages.data.some((s) => s.id === lead.stage!.id) ? [] : [{ value: lead.stage.id, label: stageName(lead.stage), disabled: true }]),
@@ -249,6 +253,18 @@ function Header({ orgId, lead }: { orgId: string; lead: Lead }) {
         </div>
       </dl>
       {canAssign && <AssignDialog orgId={orgId} lead={lead} open={assigning} onOpenChange={setAssigning} />}
+      {canMove && (
+        <LostReasonDialog
+          open={losing != null}
+          name={lead.name || null}
+          stage={stageName(stages.data?.find((s) => s.id === losing))}
+          onCancel={() => setLosing(null)}
+          onConfirm={(note) => {
+            if (losing) moveStage(losing, note);
+            setLosing(null);
+          }}
+        />
+      )}
     </header>
   );
 }
@@ -686,6 +702,23 @@ function ActivityTab({ orgId, leadId, active }: { orgId: string; leadId: string;
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
   const query = useActivities(orgId, leadId, active);
+  // A stage move names where from and where to (the activity keeps stage keys).
+  const canSeeStages = useCapabilities().has("pipeline.view");
+  const stages = useStages(orgId, active && canSeeStages);
+  const stageName = useStageName();
+  const tStage = useTranslations("pipeline.stageName");
+  const nameOfKey = (key: unknown) => {
+    if (typeof key !== "string" || !key) return null;
+    const s = stages.data?.find((x) => x.key === key);
+    return s ? stageName(s) : tStage.has(key) ? tStage(key as "new") : key;
+  };
+  const moveLine = (a: Activity) => {
+    if (a.action !== "stage") return null;
+    const from = nameOfKey(a.meta?.from), to = nameOfKey(a.meta?.to);
+    return to ? (from ? t("stageFromTo", { from, to }) : t("stageTo", { to })) : null;
+  };
+  // The backend's own note when an offer moves the lead on; anything else here was typed by a person.
+  const SYSTEM_NOTE = "Offer recorded";
   return (
     <Card>
       <h2 className="border-b border-default px-4 py-3 text-sm font-semibold text-default">{t("title")}</h2>
@@ -700,7 +733,15 @@ function ActivityTab({ orgId, leadId, active }: { orgId: string; leadId: string;
                     {formatDateTime(a.created_at, { locale, timeZone })}
                   </time>
                 </div>
-                {a.notes && <p className="mt-0.5 whitespace-pre-line break-words text-default" dir="auto" lang={a.action === "note" ? undefined : "en"}>{a.notes}</p>}
+                {moveLine(a) && <p className="mt-0.5 text-default">{moveLine(a)}</p>}
+                {a.notes &&
+                  (a.action === "stage" && a.notes === SYSTEM_NOTE ? (
+                    <p className="mt-0.5 text-muted">{t("offerRecorded")}</p>
+                  ) : (
+                    <p className="mt-0.5 whitespace-pre-line break-words text-default" dir="auto" lang={a.action === "note" || a.action === "stage" ? undefined : "en"}>
+                      {a.notes}
+                    </p>
+                  ))}
                 <p className="mt-0.5 text-xs text-muted">{a.actor_name ? t.rich("by", { name: a.actor_name, b: (c) => <bdi>{c}</bdi> }) : t("system")}</p>
               </li>
             ))}

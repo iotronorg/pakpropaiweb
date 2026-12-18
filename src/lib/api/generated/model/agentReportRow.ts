@@ -10,6 +10,8 @@ export interface AgentReportRow {
   total_leads: number;
   /** Leads qualified by the assistant */
   closed_leads: number;
+  /** Leads in a won stage; conversion is won ÷ total (never lost) */
+  won_leads: number;
   closed_deals: number;
   rating: number;
   primary_city: string;

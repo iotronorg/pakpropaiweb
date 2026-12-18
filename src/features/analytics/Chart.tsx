@@ -108,12 +108,29 @@ export function TrendChart({
                 </div>
               ))}
             </div>
-            <div aria-hidden className="mt-1.5 flex gap-1.5">
-              {points.map((p, i) => (
-                <span key={p.key} className="min-w-0 flex-1 truncate text-center text-[11px] text-subtle">
-                  {points.length <= 8 || i % Math.ceil(points.length / 8) === 0 ? p.label : ""}
-                </span>
-              ))}
+            {/* Whole labels, never cut (UX-AUD-083): at most 3 on a phone (a week label is long) and 8 wider, each free to run past its
+                own narrow column; the first starts at the edge so it stays inside the card. */}
+            <div aria-hidden className="mt-1.5 flex h-4 gap-1.5">
+              {points.map((p, i) => {
+                const wide = i % Math.max(1, Math.ceil(points.length / 8)) === 0;
+                const narrow = i % Math.max(1, Math.ceil(points.length / 3)) === 0;
+                return (
+                  <span key={p.key} className="relative min-w-0 flex-1">
+                    {(wide || narrow) && (
+                      <span
+                        className={cn(
+                          "absolute top-0 whitespace-nowrap text-[11px] text-subtle",
+                          i === 0 ? "start-0" : "start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
+                          !narrow && "hidden sm:block",
+                          !wide && "sm:hidden",
+                        )}
+                      >
+                        {p.label}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
             </div>
             <figcaption className="sr-only">
               <PointsTable caption={title} valueLabel={valueLabel} periodLabel={periodLabel} points={points} />

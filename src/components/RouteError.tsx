@@ -11,7 +11,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 /** After a release, a tab still on the old version asks for files that are gone: only a reload helps. */
 const isOldVersion = (e: Error) => e.name === "ChunkLoadError" || /loading (css )?chunk|dynamically imported module/i.test(e.message);
 
-export function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export function RouteError({ error, retry: renderAgain }: { error: Error & { digest?: string }; retry: () => void }) {
   const t = useTranslations("ui.crash");
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -21,7 +21,7 @@ export function RouteError({ error, reset }: { error: Error & { digest?: string 
     if (isOldVersion(error)) return window.location.reload();
     // What the crashed page had loaded may be what crashed it: ask for it again.
     queryClient.removeQueries({ type: "inactive" });
-    reset();
+    renderAgain(); // also asks the server for the page again
   }
   return (
     <div role="alert" className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center">

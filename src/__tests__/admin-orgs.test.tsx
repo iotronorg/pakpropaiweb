@@ -248,7 +248,7 @@ describe("agents", () => {
     server.use(
       http.get(apiUrl("/agents/7/"), () => HttpResponse.json(agent({ registration_status: "approved" }))),
       http.get(apiUrl("/agents/7/stats/"), () =>
-        HttpResponse.json({ agent_id: 7, name: "Sara Agent", availability_status: "available", total_leads: 12, closed_leads: 3, conversion_rate: 25, closed_deals: 1, avg_response_time_hours: 1.25, rating: 4.5, is_verified: true, by_status: {}, by_source: {} }),
+        HttpResponse.json({ agent_id: 7, name: "Sara Agent", availability_status: "available", total_leads: 12, closed_leads: 5, won_leads: 3, conversion_rate: 25, closed_deals: 1, avg_response_time_hours: 1.25, rating: 4.5, is_verified: true, by_status: {}, by_source: {} }),
       ),
       http.get(apiUrl("/agents/8/"), () => HttpResponse.json(agent({ id: 8, registration_status: "rejected", rejection_reason: "Licence expired" }))),
     );
@@ -257,6 +257,8 @@ describe("agents", () => {
     expect(screen.getByRole("link", { name: "Acme Realty" })).toHaveAttribute("href", "/admin/organizations/o1");
     expect(await screen.findByText("12")).toBeInTheDocument();
     expect(screen.getByText("25 %")).toBeInTheDocument();
+    // Won, not closed (5 closed of which 3 won): the figure beside conversion (UX-AUD-082).
+    expect(screen.getByText("Leads won").nextElementSibling).toHaveTextContent("3");
     expect(screen.queryByText(/35202|NTN-555/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();

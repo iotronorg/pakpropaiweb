@@ -66,7 +66,7 @@ function OrgAgentDetailPage({ id }: { id: string }) {
     { label: "Warm",      value: stats.by_status?.warm      ?? 0, color: "bg-sky-400"     },
     { label: "Qualified", value: stats.by_status?.qualified ?? 0, color: "bg-blue-500"    },
     { label: "Cold",      value: stats.by_status?.cold      ?? 0, color: "bg-orange-300"  },
-    { label: "Closed",    value: stats.closed_leads,               color: "bg-emerald-500" },
+    { label: "Won",       value: stats.won_leads ?? 0,             color: "bg-emerald-500" },
   ];
 
   const ratingDisplay = stats.rating > 0 ? `${stats.rating.toFixed(1)} / 5` : "—";
@@ -179,8 +179,8 @@ function OrgAgentDetailPage({ id }: { id: string }) {
               <p className="text-xs text-[var(--text-muted)]">Total</p>
             </div>
             <div>
-              <p className="text-lg font-bold text-emerald-600 tabular-nums">{stats.closed_leads}</p>
-              <p className="text-xs text-[var(--text-muted)]">Closed</p>
+              <p className="text-lg font-bold text-emerald-600 tabular-nums">{stats.won_leads ?? 0}</p>
+              <p className="text-xs text-[var(--text-muted)]">Won</p>
             </div>
             <div>
               <p className="text-lg font-bold text-blue-600 tabular-nums">

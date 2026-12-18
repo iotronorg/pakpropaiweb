@@ -36,7 +36,7 @@ beforeEach(() => {
 const as = (role: OrgRole) => ({ ...makeSession({ account: "developer", role }), timeZone: "Asia/Karachi" });
 
 const COSTS = {
-  start: "2026-11-11", end: "2026-12-10", turns: 40, model_turns: 30, conversations: 12, qualified_leads: 3,
+  start: "2026-11-11", end: "2026-12-10", timezone: "Asia/Karachi", turns: 40, model_turns: 30, conversations: 12, qualified_leads: 3,
   tokens_in: 90000, tokens_out: 20000, cached_tokens: 1000, unpriced_turns: 2, fallback_turns: 4, guard_blocked_turns: 1,
   grounding_blocked_turns: 2, failed_turns: 0,
   costs: [{ currency: "USD", total: "0.36000000", per_conversation: "0.03000000", per_qualified_lead: "0.12000000" }, { currency: "PKR", total: "15.50000000", per_conversation: "1.29166667", per_qualified_lead: "5.16666667" }],
@@ -111,7 +111,8 @@ describe("AI assistant page", () => {
     expect(screen.getByText("2 replies have no price, so the costs are incomplete.")).toBeInTheDocument();
     const byCurrency = screen.getByRole("table", { name: "Cost by currency" });
     expect(within(byCurrency).getByText("PKR 15.50")).toBeInTheDocument();
-    expect(screen.getByText(/days in UTC/)).toBeInTheDocument();
+    // Local days, like every other tab (UX-AUD-086): no "UTC" left on the page.
+    expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
     // Turns per day add every currency (12 on the 9th); tokens come from the cost report.
     fireEvent.click(screen.getAllByRole("button", { name: "Show as table" })[0]);
     expect(await screen.findByRole("region", { name: "Replies per day" })).toHaveTextContent("12");

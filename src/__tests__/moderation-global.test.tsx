@@ -13,6 +13,8 @@ import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { makeSession } from "@/test/fixtures";
 
 setupMswServer();
+// The header bell (UX-AUD-071).
+beforeEach(() => server.use(http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 0, results: [] }))));
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();

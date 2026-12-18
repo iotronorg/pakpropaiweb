@@ -16,7 +16,7 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑AUD‑003 | Medium | Remove "Open current dashboard" | Done (s1) | Jest (1 new), browser menu check |
 | UX‑AUD‑010 | Medium | Viewing hours in the account menu | Done (s1) | Jest (1 new) |
 | UX‑AUD‑004 | High | No solo agents (owner 2026‑12‑17): personal organization when an agent is removed from their only agency (backend KI‑167); drop `/w/me` and legacy agent pages; R‑SOLO → R‑IND | Done (s1, continued) | See session log |
-| UX‑AUD‑011 | Low | Tailor setup for one‑person organizations | Not started | — |
+| UX‑AUD‑011 | Low | Tailor setup for one-person organizations | Done (s7) | Jest (+1), browser |
 | UX‑AUD‑009 | Medium | Motion (owner 2026‑12‑17: A workspace change motion, C livelier public pages) | Done (s2) | Jest (19 new), browser check of 11 save buttons, rows, hero; Playwright, roles |
 | UX‑AUD‑006 | Low | Inbox filter chips on one line | Accepted (s5): a scroll strip would hide choices | — |
 | UX‑AUD‑008 | Low | Inbox row meta separator wrap | Done (s5) | Existing Jest |
@@ -30,6 +30,11 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑J13 | Medium | Audit: error recovery (offline, 403, 409, 429) | Done (s5), UX‑AUD‑047, 048, 059 to 061 (`global-error.tsx` open, Low); 409s walked in J8, J10, J11 | Jest (+11), browser 1440/390, en/ar |
 | UX‑J14 | Medium | Audit: admin console and moderation review flow | Done (s6), UX‑AUD‑063 to 070 (071 open: owner) | Jest (+2 and extended), backend (+4), browser 1440/390 on the isolated stack |
 | UX‑RTL | Medium | Arabic/Urdu walk of the same journeys | Done (s6), UX‑AUD‑072 | 47 pages in ar and ur at 390 px: no sideways scroll, no untranslated interface text left; two‑step flow walked in both; Jest (+2) |
+| UX‑AUD‑071 | Low | Tell market moderators about overdue items (owner 2026-12-18: yes) | Done (s7) | Backend (+2), Jest (+1), browser end to end |
+| UX-backlog | Low | UX‑AUD‑014 (Home), 020, 029, 037, 044, 061 | Done (s7) | Backend (+7), Jest (+6), browser |
+| UX‑AI | Medium | Audit: AI console step by step | Done (s7), UX‑AUD‑073 to 075; 076 done (s8, owner decision) | Backend (extended), Jest (+1 and extended), browser 1280/390, ar/ur |
+| UX‑J16 | Medium | Audit: pipeline drag and "Move to…", offers, campaigns, reports | Done (s8), UX‑AUD‑078 to 080 fixed; 081 open (owner) | Jest (+4 and extended), browser 1440/390, en/ar, keyboard drop |
+| UX‑J17 | Medium | Audit: Analytics tabs (Performance, Funnel, Listings, AI assistant) with seeded numbers | Done (s8), UX‑AUD‑082 to 085 fixed (082 owner decision: conversion = won only); 086 open (backend, Low) | Backend (+2, extended), Jest (+2 and extended), browser 1440/390 en/ar, owner and agent |
 
 ## Session log
 
@@ -122,8 +127,61 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Tests:** tsc, lint (0 warnings), Jest **1418/1418** (+4), API client check, production build; backend moderation, listings, duplicates, enquiries, erasure and schema suites **350/350**, no missing migration; role suite **375/375**; main Playwright suite **1528 passed, 1 skipped**.
 - **Not covered:** Safari and Firefox; a listing with real photos behind "Image reused" (Jest only); the AI console sections step by step.
 
+### Session 7, 2026-12-18: UX‑AUD‑071, the low backlog, UX‑AI (AI console)
+
+- **Owner decision:** market moderators are also told when items in their markets pass the deadline.
+- **Walked (isolated stack):** a one-person organization's Home and setup; a market moderator from the notice to the queue; a signed-out buyer's return from payment (ar); the AI console as AI admin with 80 seeded turns: overview → failed turns → one turn → back, stop and restart (organization, market), add a price (empty form refused), run evals (414 cases), tools, prompts, costs; all AI pages in ar and ur.
+- **Findings:** UX‑AUD‑073 to 077 (audit). Two High: stops named by id (073), payment called successful from the address alone (077).
+- **Backend (pakpropai), no migration:** new `apps/notifications/copy.py` (texts en/ar/ur by `User.locale`, English when none is chosen); `moderation/services.py` (`notify_overdue`, `_tell_lister`), `leads/views.py` (`_notify_appointment`), `organizations/membership.py` (`_notify_invitee`); `ai/{ops,ops_views,ops_schema,kill_switch_views}.py` (`organization_name`, `?failed=true`). Tests: new `test_notification_copy.py`, `test_moderation.py` +2, `test_ai_ops.py`, `test_kill_switch.py`. OpenAPI snapshot and client updated.
+- **Frontend:** `features/onboarding/{readiness.ts,SetupGuidePage,SetupProgressCard}`, `features/help/WelcomeCard`, `features/home/widgets.tsx`, `app/global-error.tsx`, `components/RouteError.tsx` (Next's `retry`, which also asks the server again), new `features/payments/PaymentReturnPage.tsx`, `lib/session/signed-out-pages.ts`, `features/notifications/*` and new `/moderation/notifications`, `features/admin/{AiPages,AiCatalogPages}.tsx`, `ai-api.ts`.
+- **Strings:** `home.attention.asked`, `setupGuide.subtitleAlone`, `help.welcome.bodyAlone`, `paymentReturn.*`, `notificationCenter.moderation.emptyBody`, `admin.ai.{overview.seeTurns,traces.failedOnly}`, and the backend texts (ar/ur machine-drafted).
+- **Bug made and fixed on the way:** `<wbr>` in identifiers put a space in link names for screen readers ("property. score"); replaced by plain wrapping.
+- **Motion:** none added.
+- **Tests:** not recorded at the end of session 7; run at the start of session 8 on the unchanged code: tsc clean, lint 0 warnings, Jest **1427/1427**; backend `test_notification_copy`, `test_moderation`, `test_ai_ops`, `test_kill_switch`, `test_membership_contract`, `test_membership_phase_c`, `test_openapi_schema`, `test_lead_offers` **154/154**. Role and main Playwright suites were not rerun for session 7.
+- **Not covered:** Safari and Firefox; notification texts on a real WhatsApp number or mailbox; the last-resort error page in a browser (Jest only).
+
+### Session 8, 2026-12-18: UX‑J16 pipeline, offers, campaigns, reports
+
+- **Checked first:** session 7 had left its test line empty; ran its checks (see session 7) — all green, so work continued from its "Next action" 2.
+- **Walked (isolated stack, owner R‑OWN, 1440 and 390, en and ar):** pipeline board (menu move, keyboard drag Space/→/Space onto Lost, cancel, confirm with a reason, Undo), lead page stage picker and Activity, Offers (list, drawer, decisions by code reading), Campaigns (list, New with no number), Reports (generate, export, monthly). No sideways scroll, no page errors.
+- **Findings:** UX‑AUD‑078 to 081 (audit). Two High: New campaign was a dead end without a number (078); Lost closed a lead silently, with no reason kept (079).
+- **Frontend:** new `features/pipeline/LostReasonDialog.tsx`; `features/pipeline/{PipelinePage.tsx,api.ts}` (move carries `note`); `features/leads/LeadDetailPage.tsx` (Lost dialog from the stage picker; Activity "from → to", typed reasons keep their language, "Offer recorded" translated); `features/campaigns/CampaignPages.tsx` (`NoTemplates`: connect-number step with link).
+- **Backend:** no change (the move endpoint already took `note`).
+- **Strings:** `pipeline.lost.*`, `campaigns.form.noNumber.*`, `lead.activity.{stageFromTo,stageTo,offerRecorded}` (ar/ur machine‑drafted).
+- **Motion:** none added (the dialog uses the existing 200 ms dialog motion).
+- **Tests:** tsc clean, lint 0 warnings, Jest **1431/1431** (+4: pipeline lost dialog and won without dialog, lead page lost dialog, campaign no-number; lead activity test extended). Role suite **374/375**; the one failure (R‑CRM console refused) passed on rerun alone: timing. Main Playwright suite **1520 passed, 8 failed, 1 skipped**; see "Analytics" below for the fixes.
+- **Walk data:** the 4 stage activities the walk created were deleted and the seed lead's routing set back to `ai_queue`.
+- **Not covered:** Safari and Firefox; touch drag on a real phone.
+
+#### Session 8 continued: UX‑J17 Analytics, and the main suite's failures
+
+- **Main suite failures (none from session 8):** `smoke/admin-ai` (3 widths) expected a turn link without the list filters that session 7 now keeps on it (UX‑AUD‑074) → selector by prefix; `smoke/moderation` thread close (2 widths) waited for the brief "Decided" panel although the page now moves on (UX‑AUD‑063) → checks the "Conversation closed" note and the list. Three a11y route timeouts did not come back. Both specs **63/63** over three repeats; the 3 a11y spec files **991 passed** on rerun.
+- **Walked (screenshot seed `tests/screens/seed_screens*.py` on the isolated stack, run from a patched copy that skips two leftover agents without a user; afterwards the database was rebuilt with the roles seed only):** owner Performance (30 d, 90 d + compare), Funnel, Listings, AI assistant at 1440/390 in en and ar; agent Performance.
+- **Owner decision (2026‑12‑18):** "count only won leads as conversion, not lost" (UX‑AUD‑082).
+- **Backend (pakpropai), no migration:** `apps/reports/performance.py` (`won`, `leads_won`, conversion = won ÷ assigned), `apps/agents/stats.py` (`won_leads`; `conversion_rate` and the leaderboard use won), `apps/reports/views.py` my‑stats `won_leads`, `openapi.py` in reports and agents. Tests: `test_agent_performance.py` (conversion rewritten, +1 series), `test_agent_dashboard.py` (won vs lost). OpenAPI snapshot and generated client updated.
+- **Frontend:** `features/analytics/{api.ts,PerformancePage.tsx,Chart.tsx,FunnelPage.tsx}`.
+- **Strings:** `analytics.kpi.{conversion,conversionHint}`, `analytics.table.{conversion,card}`, `analytics.trend.metric.leads_won` (replaces `leads_closed`), `analytics.leaderboard.{empty,unranked}`, `analytics.self.{wonLeads,dealsHintUnrated}` (replaces `closedLeads`) (ar/ur machine‑drafted).
+- **Found, not a bug:** "By agent" rows looked faded in full‑page screenshots: the content fade‑in restarts when Playwright resizes for the capture; opacity is 1 on screen.
+- **Tests:** tsc clean, lint 0 warnings, Jest **1432/1432**; backend **3717 passed, 1 skipped** (whole suite), `makemigrations --check` clean.
+- **Not covered:** Urdu screenshots of Analytics (strings only); Safari and Firefox.
+
+#### Session 8 continued: owner decisions UX‑AUD‑076 and 081
+
+- **Owner (2026‑12‑18):** AI admins may look organizations up by name (name and id only); a lead reopened from Lost keeps going to its agent (081 accepted, no change).
+- **Backend (pakpropai), no migration:** `apps/ai/ops_views.py` `OrganizationLookupView` (`GET ai/ops/organizations/?q=` 2+ characters, at most 20, or `?id=`; AI and ops admins; id and name only), `urls.py`, `ops_schema.organization_lookup`. Tests: `test_ai_ops.py` `OrganizationLookupTest` (4). OpenAPI snapshot and client updated.
+- **Frontend:** `features/admin/{orgs-api.ts (useAiOrgSearch, useAiOrgName), OrgPicker.tsx}`; string `admin.orgPicker.placeholderTyped` (ar/ur machine‑drafted). Jest: kill‑switch organization stop by name, costs link shows the name.
+- **Walked:** AI admin (R‑AIA) on the isolated stack: kill switch → One organization → type "E2E" → E2E Realty; AI costs filtered by name, reload keeps the name; 390 px no sideways scroll.
+- **Tests:** tsc, lint clean; Jest **1432/1432**; backend `test_ai_ops`, `test_kill_switch`, `test_openapi_schema` **49/49**.
+
+#### Session 8 continued: UX‑AUD‑086 and the legacy pages check
+
+- **UX‑AUD‑086 (backend, no migration):** `apps/ai/cost_views.py` (period, default today and `by_day` in the organization's zone; `timezone` in the response; UTC across every organization), `apps/ai/views.py` `TokenUsageStatsView` (a time without an offset is the organization's local time; explicit offsets kept), `apps/ai/openapi.py`. Tests: `test_ai_traces.py` `LocalDayTest` (2; a 22:30 UTC turn lands on the next local day in Karachi). Frontend: AI tab copy without "UTC" (`analytics.ai.period.days`, `perDayHelp`), console AI costs period names the zone, `admin.ai.costs.localDays`; comments in `ai-api.ts`, `AiAssistantPage.tsx`.
+- **Legacy pages check:** `/organization/*` pages redirect every member to their `/w` screen (`LegacyRedirect`); only a developer account left without any organization still sees them (sign‑up always creates one), agents without one get `/403`. Of the `closed_leads` uses, the legacy and console agent tables already label the figure "Qualified" (it is the assistant's qualified count) — correct, unchanged. The one real mismatch, now UX‑AUD‑087: "Leads closed" beside a won‑only conversion on the console agent page and the legacy agent profile → "Leads won". Backend `reports/agents/` adds `won_leads` (`test_report_views.py` +1).
+- **Walked:** owner AI tab (Karachi days, no "UTC"), console AI costs for all organizations (UTC) and one organization ("… (Asia/Karachi)"), no page errors.
+- **Tests:** tsc, lint clean; Jest **1432/1432**; backend targeted 97/97, full suite **3724 passed, 1 skipped**; `makemigrations --check`: no changes; OpenAPI snapshot and client updated (`api:check` 1020 files).
+
 ## Next action
 
-1. Engineering: the low backlog: UX‑AUD‑011, 014 (Home), 020, 029, 037, 044, 061 (`global-error.tsx`), then the AI console sections (`/admin/ai/*`) step by step. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed (walk data removed); start `next dev -p 3127`.
-2. Owner decision, UX‑AUD‑071: should market moderators also be told when items in their market pass the deadline? Today only platform moderators are.
-3. Owner: commit the frontend and backend changes of sessions 2–6 (new backend migrations `billing.0004_invoice_request` and `users.0019_mfa_device_replacement`); set `NEXT_PUBLIC_WA_DEMO_NUMBER` so the support links show; native review of the new ar/ur strings (PROD‑L10N‑001); real plan prices (`PLAN_PRICES`) when ready.
+1. No owner decision is waiting.
+2. Engineering: every audit row is fixed or accepted. Next: a WebKit (Safari) and Firefox pass of the main journeys (J1 sign‑in, J3 inbox, J8 viewings, J16 pipeline, J17 analytics) with Playwright's `webkit`/`firefox` projects, never run so far; then Urdu screenshots of Analytics. Isolated stack `uxcheck-*` on :8011 is left running with the roles seed; start `next dev -p 3127`.
+3. Owner: commit the frontend and backend changes of session 8 (no migration); set `NEXT_PUBLIC_WA_DEMO_NUMBER`; native review of the ar/ur strings, also the backend's `notifications/copy.py` (PROD-L10N-001); real plan prices (`PLAN_PRICES`).

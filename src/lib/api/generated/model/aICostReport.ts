@@ -7,6 +7,8 @@ import type { DayRow } from './dayRow';
 export interface AICostReport {
   start: string;
   end: string;
+  /** Zone of the days: the organization's local days, else UTC (UX-AUD-086) */
+  timezone: string;
   turns: number;
   model_turns: number;
   conversations: number;

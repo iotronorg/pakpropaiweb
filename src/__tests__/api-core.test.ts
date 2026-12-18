@@ -281,6 +281,7 @@ describe("interceptor pipeline", () => {
     expect(worksSignedOut("/viewings/x", "")).toBe(true);
     expect(worksSignedOut("/threads/x", "")).toBe(true);
     expect(worksSignedOut("/compare", "?ids=a,b")).toBe(true);
+    expect(worksSignedOut("/payments/return", "?status=success&deal_id=1")).toBe(true);
     expect(worksSignedOut("/client", "")).toBe(false);
     expect(worksSignedOut("/w/org/leads", "")).toBe(false);
   });

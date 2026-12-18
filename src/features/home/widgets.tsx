@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, MessageCircleReply, UserX } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, MessageCircleReply, UserRoundCheck, UserX } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useStageName } from "@/lib/labels";
 import { toApiError } from "@/lib/api/errors";
@@ -244,7 +244,13 @@ export function NeedsAttention({
 
   const items: AttentionItem[] = [];
   const base = `/w/${orgId}`;
-  const waitingCount = waiting.data?.rows.length ?? 0;
+  // Same rule as the inbox's "Asked for a person" tag: until a person has taken the chat over.
+  const rows = waiting.data?.rows ?? [];
+  const askedCount = rows.filter((r) => r.handoff_requested_at && r.controller !== "agent").length;
+  if (replies && askedCount > 0) {
+    items.push({ key: "asked", icon: <UserRoundCheck />, label: t("asked", { count: askedCount }), tone: "danger", href: `${base}/inbox?filter=needs_reply` });
+  }
+  const waitingCount = rows.length - askedCount;
   if (replies && waitingCount > 0) {
     const label = waiting.data?.hasMore ? t("repliesMore", { count: waitingCount }) : t("replies", { count: waitingCount });
     items.push({ key: "replies", icon: <MessageCircleReply />, label, tone: "danger", href: `${base}/inbox?filter=needs_reply` });

@@ -359,7 +359,7 @@ function ProviderCard({ m, days }: { m: AIOpsModel; days: number }) {
         </div>
         <StatusBadge tone={state.tone} label={state.label} />
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
         <dt className="text-muted">{t("price")}</dt>
         <dd className="text-default">
           {m.price ? (

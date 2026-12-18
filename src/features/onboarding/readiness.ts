@@ -23,6 +23,7 @@ import { api } from "@/lib/api";
 import { orgKey } from "@/lib/api/query-keys";
 import { useMarketConfig } from "@/lib/market/api";
 import type { WorkspaceOrgId } from "@/lib/session/types";
+import { useSession } from "@/lib/session/use-session";
 import { useOrgProfile, useOrgTheme } from "@/features/settings/org-api";
 import { connectionState, isSecretSet, useProvisioning, useWaConfig, type WaConfig } from "@/features/settings/whatsapp-api";
 import { useInvites, useMembers } from "@/features/team/api";
@@ -30,6 +31,8 @@ import { useRules, useTeam } from "@/features/routing/api";
 
 export const SETUP_STEPS = ["profile", "licence", "branding", "whatsapp", "team", "routing", "listing"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
+/** UX-AUD-011: steps about other people, left out for someone working alone. */
+const TEAM_STEPS: readonly SetupStep[] = ["team", "routing"];
 /** done · todo · notNeeded (e.g. no licence rule in this market) · unknown (we can't read it) · loading */
 /** Whether a source answered. */
 export type LoadState = "loading" | "unknown" | "ok";
@@ -109,13 +112,13 @@ export const shownStatus = (status: StepStatus, skipped: ReadonlySet<SetupStep>,
 const HANDLED: readonly ShownStep[] = ["done", "notNeeded", "skipped"];
 
 /** How far setup is: handled steps, whether any source is still loading, and the first step left to do. */
-export function setupProgress(steps: Record<SetupStep, StepStatus>, skipped: ReadonlySet<SetupStep>) {
-  const shown = SETUP_STEPS.map((s) => shownStatus(steps[s], skipped, s));
+export function setupProgress(steps: Record<SetupStep, StepStatus>, skipped: ReadonlySet<SetupStep>, order: readonly SetupStep[] = SETUP_STEPS) {
+  const shown = order.map((s) => shownStatus(steps[s], skipped, s));
   return {
     handled: shown.filter((s) => HANDLED.includes(s)).length,
-    total: SETUP_STEPS.length,
-    loading: SETUP_STEPS.some((s) => steps[s] === "loading"),
-    next: SETUP_STEPS.find((s, i) => shown[i] === "todo") ?? null,
+    total: order.length,
+    loading: order.some((s) => steps[s] === "loading"),
+    next: order.find((s, i) => shown[i] === "todo") ?? null,
   };
 }
 
@@ -126,7 +129,13 @@ const filled = (v: string | null | undefined) => !!v && v.trim() !== "";
 /** Credentials provisioning/start insists on. */
 export const canStartGoLive = (c: Pick<WaConfig, "waba_id" | "access_token"> | undefined) => !!c && filled(c.waba_id) && isSecretSet(c.access_token);
 
+/** The organization was registered for one person (`org_type` individual). */
+export function useIndividualOrg(orgId: string): boolean {
+  return useSession().data?.memberships.find((m) => m.organization.id === orgId)?.organization.type === "individual";
+}
+
 export function useSetupState(orgId: WorkspaceOrgId) {
+  const individual = useIndividualOrg(orgId);
   const profile = useOrgProfile(orgId);
   const own = profile.data && "profile" in profile.data ? profile.data.profile : null;
   const market = useMarketConfig(own?.country ?? "");
@@ -154,8 +163,12 @@ export function useSetupState(orgId: WorkspaceOrgId) {
     routing: of(rules, () => !!rules.data?.saved),
     listing: of(published, () => (published.data ?? 0) > 0),
   };
+  // Once they have invited someone, the steps about a team apply to them too.
+  const alone = individual && steps.team !== "done";
   return {
     steps,
+    alone,
+    order: alone ? SETUP_STEPS.filter((s) => !TEAM_STEPS.includes(s)) : SETUP_STEPS,
     profileBlocked: !profile.isPending && !own,
     wa: wa.data,
     waState: load(wa),

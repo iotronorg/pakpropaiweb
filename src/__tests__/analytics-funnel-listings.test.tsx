@@ -130,9 +130,21 @@ describe("Funnel", () => {
     mockPath = `/w/${TEST_ORG_ID}/analytics/funnel`;
   });
 
+  it("while deal lock is off, no token-deal figures: no Deals section, tile or stage (UX-AUD-085)", async () => {
+    const asked = funnelMocks();
+    renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
+    const table = await screen.findByRole("table", { name: "Funnel stages" });
+    expect(within(table).getAllByRole("row")).toHaveLength(6); // header + five stages, no Deals
+    expect(within(table).queryByText(/counted per deal, not per lead/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Deals per lead")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Deals", level: 2 })).not.toBeInTheDocument();
+    expect(asked).not.toContain("deals");
+  });
+
   it("an owner reads the stages in words, leads and deals", async () => {
     const asked = funnelMocks();
-    const { container } = renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
+    const owner = { ...as("owner"), features: { feature_deal_lock: true } };
+    const { container } = renderWithProviders(<FunnelPage orgId={TEST_ORG_ID} />, { session: owner, orgId: TEST_ORG_ID });
     expect(screen.getByRole("heading", { level: 1, name: "Funnel" })).toBeInTheDocument();
     const table = await screen.findByRole("table", { name: "Funnel stages" });
     const rows = within(table).getAllByRole("row");

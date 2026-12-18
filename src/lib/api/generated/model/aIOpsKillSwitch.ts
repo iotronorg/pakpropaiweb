@@ -9,6 +9,8 @@ export interface AIOpsKillSwitch {
   market_id: string | null;
   /** @nullable */
   organization_id: string | null;
+  /** @nullable */
+  organization_name: string | null;
   reason: string;
   created_at: string;
 }

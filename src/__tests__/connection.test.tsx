@@ -140,7 +140,7 @@ it("a crashed page offers to try again and a way home; accessible", async () => 
   const reset = jest.fn();
   const client = createQueryClient();
   client.setQueryData(["bad"], null); // what the crashed page had loaded
-  const { container } = wrap(<RouteError error={Object.assign(new Error("boom"), { digest: "d-1" })} reset={reset} />, client);
+  const { container } = wrap(<RouteError error={Object.assign(new Error("boom"), { digest: "d-1" })} retry={reset} />, client);
   expect(screen.getByRole("heading", { level: 1, name: "This page stopped working" })).toBeInTheDocument();
   expect(screen.getByText("d-1")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/");

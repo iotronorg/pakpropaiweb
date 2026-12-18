@@ -7,7 +7,7 @@
  *        breakdowns by route/model/prompt/grounding/error, latency percentiles of model turns, priced cost
  *        per currency, the kill switches in force. AI or ops admins (`IsAIAdmin | IsOpsAdmin`).
  *   GET  ai/ops/traces/?from&to&route&model&provider&prompt&grounding&error&conversation&organization
- *        &fallback&limit&offset            newest first, limit ≤ 200 (default 50), `count`. No message text,
+ *        &fallback&failed&limit&offset            newest first, limit ≤ 200 (default 50), `count`. No message text,
  *        no person (`conversation_ref` is a keyed hash). Unknown organization id → 400.
  *   GET  ai/ops/traces/{id}/               one turn; 404 when unknown.
  *   GET  ai/costs/?start&end&org           UTC days, 1–366 (default 30); `org` narrows to one organization
@@ -153,6 +153,7 @@ export type TraceFilters = {
   organization: string;
   conversation: string;
   fallback: boolean;
+  failed: boolean;
   page: number;
 };
 
@@ -171,6 +172,7 @@ export function readTraceFilters(p: URLSearchParams): TraceFilters {
     organization: (p.get("organization") ?? "").trim().slice(0, 36),
     conversation: (p.get("conversation") ?? "").trim().slice(0, 64),
     fallback: p.get("fallback") === "true",
+    failed: p.get("failed") === "true",
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -181,6 +183,7 @@ export function traceFilterQuery(f: Partial<TraceFilters>): string {
   if (f.days && f.days !== 7) q.set("days", String(f.days));
   for (const k of ["route", "grounding", ...TRACE_TEXT_FILTERS] as const) if (f[k]) q.set(k, f[k]!);
   if (f.fallback) q.set("fallback", "true");
+  if (f.failed) q.set("failed", "true");
   if (f.page && f.page > 1) q.set("page", String(f.page));
   const s = q.toString();
   return s ? `?${s}` : "";
@@ -203,6 +206,7 @@ export function useTraces(f: TraceFilters) {
           ...(f.organization ? { organization: f.organization } : {}),
           ...(f.conversation ? { conversation: f.conversation } : {}),
           ...(f.fallback ? { fallback: true } : {}),
+          ...(f.failed ? { failed: true } : {}),
         },
         { signal },
       ).then((r) => ({ ...r, results: r.results.map(readTrace) })),

@@ -13,6 +13,8 @@ export interface KillSwitch {
   market?: string | null;
   /** @nullable */
   organization?: string | null;
+  /** @nullable */
+  readonly organization_name: string | null;
   /** @maxLength 300 */
   reason: string;
   /** @nullable */

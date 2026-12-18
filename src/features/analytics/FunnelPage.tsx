@@ -10,8 +10,8 @@
  *    count and its share of all leads. The stages are the backend's fixed definitions — statuses, routing and
  *    token deals — not the organization's pipeline, and they are not nested (a later stage can be larger), so
  *    no step-to-step rate is shown; each stage says in words what it counts.
- *  - The organization's leads by status, intent and source (`reports/leads/`, all time) and its token deals
- *    (`reports/deals/`) — moved here from the legacy `/organization/analytics` (KI-FE-146).
+ *  - The organization's leads by status, intent and source (`reports/leads/`, all time) and, while deal lock is
+ *    on (`frozen.deal_lock`), its token deals (`reports/deals/`) — moved here from the legacy `/organization/analytics` (KI-FE-146).
  */
 import { Filter, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -55,6 +55,7 @@ export function FunnelPage({ orgId }: { orgId: string }) {
       </div>
     );
   }
+  const dealLock = caps.has("frozen.deal_lock");
   return (
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       <header className="space-y-4">
@@ -68,9 +69,10 @@ export function FunnelPage({ orgId }: { orgId: string }) {
         <AnalyticsNav orgId={orgId} />
       </header>
       <Period orgId={orgId} />
-      <Stages orgId={orgId} />
+      <Stages orgId={orgId} dealLock={dealLock} />
       <Leads orgId={orgId} />
-      <Deals orgId={orgId} />
+      {/* Token deals only while deal lock is on: otherwise every figure is a permanent 0 (UX-AUD-085). */}
+      {dealLock && <Deals orgId={orgId} />}
     </div>
   );
 }
@@ -164,7 +166,7 @@ function StepTable({ period }: { period: FunnelPeriod }) {
   );
 }
 
-function Stages({ orgId }: { orgId: string }) {
+function Stages({ orgId, dealLock }: { orgId: string; dealLock: boolean }) {
   const t = useTranslations("analytics.funnel");
   const q = useFunnel(orgId);
   const f = useFigures();
@@ -179,14 +181,14 @@ function Stages({ orgId }: { orgId: string }) {
           <>
             <div className="grid grid-cols-2 gap-3 sm:max-w-lg">
               <StatTile label={t("stages.total")} value={f.n(d.total)} />
-              <StatTile label={t("stages.overall")} value={f.pct(d.overall)} hint={t("stages.overallHint")} />
+              {dealLock && <StatTile label={t("stages.overall")} value={f.pct(d.overall)} hint={t("stages.overallHint")} />}
             </div>
             {d.total === 0 && d.stages.every((s) => s.count === 0) ? (
               <Card className="p-4">
                 <p className="py-4 text-center text-sm text-muted">{t("stages.empty")}</p>
               </Card>
             ) : (
-              <StageTable funnel={d} />
+              <StageTable funnel={dealLock ? d : { ...d, stages: d.stages.filter((s) => s.stage !== "Transact") }} />
             )}
           </>
         )}

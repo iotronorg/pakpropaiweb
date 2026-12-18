@@ -26,6 +26,11 @@ export function ConsoleNotificationBell() {
   return <BellView linkFor={useConsoleLinks()} allHref="/admin/notifications" />;
 }
 
+/** In `/moderation` (UX-AUD-071): a market moderator may have no other workspace with a bell. */
+export function ModerationNotificationBell() {
+  return <BellView linkFor={useConsoleLinks()} allHref="/moderation/notifications" />;
+}
+
 function BellView({ orgId, linkFor, allHref }: { orgId?: string; linkFor: LinkFor; allHref: string }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;

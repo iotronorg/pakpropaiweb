@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
+import { ModerationNotificationBell } from "@/features/notifications";
 import { AccessDenied } from "@/features/workspace";
 import { moderationScope } from "@/lib/permissions/capabilities";
 import { CapabilityProvider } from "@/lib/permissions/react";
@@ -95,6 +96,7 @@ export function ModerationShell({ children }: { children: ReactNode }) {
                 {scope === "*" ? t("scope.all") : t("scope.markets", { markets: scope.join(", ") })}
               </span>
               <div className="flex-1" />
+              <ModerationNotificationBell />
               {other && (
                 <Link
                   href={other.path}

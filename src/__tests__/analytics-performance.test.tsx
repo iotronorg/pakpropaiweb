@@ -33,14 +33,14 @@ beforeEach(() => {
   mockSearch = new URLSearchParams();
 });
 
-const figures = (o: { received?: number; answered?: number; median?: number | null; within?: number | null; completed?: number; noShowPct?: number | null; assigned?: number; closed?: number; conv?: number | null } = {}) => ({
+const figures = (o: { received?: number; answered?: number; median?: number | null; within?: number | null; completed?: number; noShowPct?: number | null; assigned?: number; closed?: number; won?: number; conv?: number | null } = {}) => ({
   enquiries: { received: o.received ?? 10, answered: o.answered ?? 8, unanswered: (o.received ?? 10) - (o.answered ?? 8), median_first_reply_minutes: o.median === undefined ? 42 : o.median, answered_within_1h_pct: o.within === undefined ? 60 : o.within },
   viewings: { scheduled: 6, completed: o.completed ?? 4, no_show: 1, cancelled: 1, no_show_pct: o.noShowPct === undefined ? 20 : o.noShowPct, feedback_count: 3, feedback_avg: 4.33 },
-  leads: { assigned: o.assigned ?? 12, qualified: 5, closed: o.closed ?? 3, conversion_pct: o.conv === undefined ? 25 : o.conv },
+  leads: { assigned: o.assigned ?? 12, qualified: 5, closed: o.closed ?? 5, won: o.won ?? 3, conversion_pct: o.conv === undefined ? 25 : o.conv },
 });
 const SARA = { agent_id: 7, name: "Sara Ahmed", ...figures({ received: 6, answered: 5, median: 30 }) };
 const OMAR = { agent_id: 9, name: "Omar Khan", ...figures({ received: 4, answered: 3, median: 150, within: 25 }) };
-const point = (period: string, enquiries: number) => ({ period, enquiries, viewings_scheduled: 1, viewings_completed: 1, leads_assigned: 2, leads_closed: 0 });
+const point = (period: string, enquiries: number) => ({ period, enquiries, viewings_scheduled: 1, viewings_completed: 1, leads_assigned: 2, leads_won: 0 });
 const report = (from: string, to: string, agents = [SARA, OMAR], totals = figures(), interval?: string) => ({
   organization: TEST_ORG_ID, from, to, timezone: "Asia/Karachi", agents, totals,
   ...(interval ? { interval, series: interval === "month" ? [point("2026-11-01", 6), point("2026-12-01", 4)] : [point("2026-11-30", 3), point("2026-12-07", 7)] } : {}),
@@ -66,10 +66,10 @@ function mocks({ perfStatus = 200 }: { perfStatus?: number } = {}) {
     }),
     http.get(apiUrl("/reports/leaderboard/"), ({ request }) => {
       board.push(Object.fromEntries(new URL(request.url).searchParams));
-      return HttpResponse.json([{ rank: 1, agent_id: 7, name: "Sara Ahmed", avg_response_time_hours: 0.5, closed_deals: 2, rating: 4.6 }, { rank: 2, agent_id: 9, name: "Omar Khan", avg_response_time_hours: null, closed_deals: 0, rating: 0 }]);
+      return HttpResponse.json([{ rank: 1, agent_id: 7, name: "Sara Ahmed", avg_response_time_hours: 0.5, closed_deals: 2, rating: 4.6 }, { rank: 2, agent_id: 8, name: "Ali Raza", avg_response_time_hours: 0.25, closed_deals: 0, rating: 0 }, { rank: 3, agent_id: 9, name: "Omar Khan", avg_response_time_hours: null, closed_deals: 0, rating: 0 }]);
     }),
     http.get(apiUrl("/reports/my-stats/"), () =>
-      HttpResponse.json({ total_leads: 14, closed_leads: 3, hot_leads: 4, avg_score: 61.5, by_status: { warm: 6, new: 5, qualified: 3 }, by_source: { whatsapp: 12, manual: 2 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: false, avg_response_time_hours: 2.5, organization_id: TEST_ORG_ID }),
+      HttpResponse.json({ total_leads: 14, closed_leads: 3, won_leads: 1, hot_leads: 4, avg_score: 61.5, by_status: { warm: 6, new: 5, qualified: 3 }, by_source: { whatsapp: 12, manual: 2 }, total_listings: 5, closed_deals: 2, rating: 4.2, is_verified: false, avg_response_time_hours: 2.5, organization_id: TEST_ORG_ID }),
     ),
   );
   return calls;
@@ -116,10 +116,11 @@ describe("period helpers", () => {
     expect(autoInterval({ from: "2026-01-01", to: "2026-12-09" })).toBe("month");
     expect(readInterval("week", { from: "2026-12-01", to: "2026-12-09" })).toBe("week");
     expect(readInterval("year", { from: "2026-12-01", to: "2026-12-09" })).toBe("day");
-    expect(readMetric("leads_closed")).toBe("leads_closed");
+    expect(readMetric("leads_won")).toBe("leads_won");
+    expect(readMetric("leads_closed")).toBe("enquiries"); // an old link: closed counted lost leads too (UX-AUD-082)
     expect(readMetric("bogus")).toBe("enquiries");
     expect(readPerformance({ interval: "week", series: [{ period: "2026-12-07", enquiries: 3 }] }).series).toEqual([
-      { period: "2026-12-07", enquiries: 3, viewings_scheduled: 0, viewings_completed: 0, leads_assigned: 0, leads_closed: 0 },
+      { period: "2026-12-07", enquiries: 3, viewings_scheduled: 0, viewings_completed: 0, leads_assigned: 0, leads_won: 0 },
     ]);
     const r = readPerformance({ from: "2026-12-01", agents: [{ agent_id: 1, name: "A", enquiries: { received: 2 } }], totals: null });
     expect(r.series).toBeNull();
@@ -142,6 +143,9 @@ describe("Performance — managers", () => {
     expect(screen.getByText("8 answered · 2 waiting")).toBeInTheDocument();
     expect(screen.getAllByText("4.33 / 5").length).toBeGreaterThan(0);
     expect(screen.getByText(/days in Asia\/Karachi/)).toBeInTheDocument();
+    // UX-AUD-082: conversion is won ÷ assigned; lost leads (closed, not won) don't count.
+    expect(screen.getByText("3 won of 12; lost leads don't count")).toBeInTheDocument();
+    expect(screen.queryByText("Leads closed")).not.toBeInTheDocument();
 
     const table = await screen.findByRole("table", { name: "By agent" });
     expect(await within(table).findByRole("button", { name: "Sara Ahmed" })).toBeInTheDocument();
@@ -152,7 +156,14 @@ describe("Performance — managers", () => {
     // The ranking is over the same period.
     expect(board[0]).toMatchObject({ from: calls[0].from, to: calls[0].to, top_n: "10" });
     expect(await within(ranking).findByText("30 min")).toBeInTheDocument(); // Sara's 0.5 h average
-    expect(within(ranking).getByText("—")).toBeInTheDocument(); // Omar never replied
+    // Omar never replied: not ranked, named under the table (UX-AUD-084); Sara's rating, Omar's would be "—".
+    expect(within(ranking).queryByText("Omar Khan")).not.toBeInTheDocument();
+    expect(screen.getByText("Not ranked yet, no reply in this period: Omar Khan")).toBeInTheDocument();
+    expect(within(ranking).getByText("4.6")).toBeInTheDocument();
+    // Fastest first, whatever order the server sent; an unrated agent shows "—", not 0.
+    const rows = within(ranking).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual(["Ali Raza", "Sara Ahmed"]);
+    expect(within(rows[0]!).getAllByRole("cell").at(-1)).toHaveTextContent("—");
 
     // Every legacy section has moved (FE-ANL-003/004): no "old version" link any more.
     expect(screen.queryByRole("link", { name: /old version/ })).not.toBeInTheDocument();
@@ -278,6 +289,10 @@ describe("Performance — agents", () => {
     expect(await screen.findByRole("heading", { name: "Enquiries received over the period" })).toBeInTheDocument();
     expect(await screen.findByText("4 hot · average score 61.5")).toBeInTheDocument();
     expect(screen.getByText(/isn't verified yet/)).toBeInTheDocument();
+    // Won, not closed: 1 of the 3 closed leads was won (UX-AUD-082).
+    const won = screen.getByText("Leads won").closest("div")!.parentElement!;
+    expect(won).toHaveTextContent("1");
+    expect(screen.queryByText("Leads closed")).not.toBeInTheDocument();
     const status = screen.getByRole("table", { name: "Leads by status" });
     expect(within(status).getAllByRole("rowheader").map((c) => c.textContent)).toEqual(["New", "Warm", "Qualified"]);
     expect(screen.getByRole("table", { name: "Leads by source" })).toBeInTheDocument();

@@ -202,6 +202,24 @@ describe("setup progress on Home (UX-J-001)", () => {
     expect(await screen.findByText("Next: WhatsApp")).toBeInTheDocument();
   });
 
+  it("someone working alone: no team or routing steps, until they invite someone (UX-AUD-011)", async () => {
+    const solo = () => {
+      const session = { ...makeSession({ account: "developer", role: "owner" }), timeZone: "Asia/Dubai" };
+      session.memberships[0]!.organization.type = "individual";
+      return renderWithProviders(<ToastProvider><SetupGuidePage orgId={TEST_ORG_ID} /></ToastProvider>, { session, orgId: TEST_ORG_ID });
+    };
+    mockSetup({ ...DONE, members: [member("1", "owner")], saved: false });
+    const first = solo();
+    expect(await screen.findByText("5 of 5 steps done")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(Team|Lead routing)/ })).toBeNull();
+    expect(screen.getByText(/You work on your own/)).toBeInTheDocument();
+    first.unmount();
+    mockSetup({ ...DONE, saved: false });
+    solo();
+    expect(await screen.findByText("6 of 7 steps done")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Lead routing/ })).toBeInTheDocument();
+  });
+
   it("finished setup: nothing on Home", async () => {
     const log = mockSetup(DONE);
     render(<SetupProgressCard orgId={TEST_ORG_ID} />);

@@ -6,3 +6,4 @@ export { DuplicatesPage } from "./DuplicatesPage";
 export { DuplicateDetailPage } from "./DuplicateDetailPage";
 export { ThreadsPage } from "./ThreadsPage";
 export { ThreadReviewPage } from "./ThreadReviewPage";
+export { ModerationNotificationsPage } from "./ModerationNotificationsPage";

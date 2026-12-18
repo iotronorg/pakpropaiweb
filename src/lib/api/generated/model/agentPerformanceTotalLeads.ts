@@ -5,7 +5,13 @@
 export interface AgentPerformanceTotalLeads {
   assigned: number;
   qualified: number;
+  /** Closed either way: won or lost */
   closed: number;
-  /** @nullable */
+  /** In a pipeline stage of kind won */
+  won: number;
+  /**
+     * won ÷ assigned; lost leads never count
+     * @nullable
+     */
   conversion_pct: number | null;
 }

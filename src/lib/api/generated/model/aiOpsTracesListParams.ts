@@ -5,6 +5,7 @@
 export type AiOpsTracesListParams = {
   conversation?: string;
   error?: string;
+  failed?: boolean;
   fallback?: boolean;
   /** First UTC day, YYYY-MM-DD (default: 6 days before "to") */
   from?: string;

@@ -692,8 +692,9 @@ paths:
   /api/v1/ai/costs/:
     get:
       operationId: ai_costs_retrieve
-      description: 'Org owner/admin/viewer: the active org (FBG-139). Platform admin:
-        everything, or ?org=<uuid>. Days are UTC.'
+      description: |-
+        Org owner/admin/viewer: the active org (FBG-139). Platform admin: everything, or ?org=<uuid>.
+        Days are the organization's local days; across every organization they are UTC (UX-AUD-086).
       parameters:
       - in: query
         name: end
@@ -1091,6 +1092,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/AIOpsModelList'
           description: ''
+  /api/v1/ai/ops/organizations/:
+    get:
+      operationId: ai_ops_organizations_list
+      description: 'Organizations by name: id and name only'
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: string
+        description: One organization by id
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Part of the name (2+ characters)
+      tags:
+      - ai
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIOpsOrganization'
+          description: ''
   /api/v1/ai/ops/overview/:
     get:
       operationId: ai_ops_overview_retrieve
@@ -1206,6 +1236,10 @@ paths:
         name: error
         schema:
           type: string
+      - in: query
+        name: failed
+        schema:
+          type: boolean
       - in: query
         name: fallback
         schema:
@@ -1323,6 +1357,7 @@ paths:
         schema:
           type: string
           format: date-time
+        description: Inclusive; read like start
       - in: query
         name: intent
         schema:
@@ -1341,6 +1376,8 @@ paths:
         schema:
           type: string
           format: date-time
+        description: 'Without an offset: the organization''s local time (UTC across
+          every organization)'
       tags:
       - ai
       security:
@@ -14470,6 +14507,10 @@ components:
         end:
           type: string
           format: date
+        timezone:
+          type: string
+          description: 'Zone of the days: the organization''s local days, else UTC
+            (UX-AUD-086)'
         turns:
           type: integer
         model_turns:
@@ -14516,6 +14557,7 @@ components:
       - model_turns
       - qualified_leads
       - start
+      - timezone
       - tokens_in
       - tokens_out
       - turns
@@ -14722,6 +14764,10 @@ components:
           - string
           - 'null'
           format: uuid
+        organization_name:
+          type:
+          - string
+          - 'null'
         reason:
           type: string
         created_at:
@@ -14732,6 +14778,7 @@ components:
       - id
       - market_id
       - organization_id
+      - organization_name
       - reason
       - scope
     AIOpsLatency:
@@ -14838,6 +14885,17 @@ components:
       - tokens_in
       - tokens_out
       - turns
+    AIOpsOrganization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     AIOpsOverview:
       type: object
       properties:
@@ -15159,6 +15217,10 @@ components:
           - string
           - 'null'
           format: uuid
+        organization_name:
+          type:
+          - string
+          - 'null'
         conversation_ref:
           type: string
         interactive:
@@ -15238,6 +15300,7 @@ components:
       - llm_calls
       - model
       - organization_id
+      - organization_name
       - pricing
       - prompt_digest
       - prompt_name
@@ -15946,16 +16009,22 @@ components:
           type: integer
         closed:
           type: integer
+          description: 'Closed either way: won or lost'
+        won:
+          type: integer
+          description: In a pipeline stage of kind won
         conversion_pct:
           type:
           - number
           - 'null'
           format: double
+          description: won ÷ assigned; lost leads never count
       required:
       - assigned
       - closed
       - conversion_pct
       - qualified
+      - won
     AgentPerformancePoint:
       type: object
       properties:
@@ -15974,10 +16043,13 @@ components:
           type: integer
         leads_closed:
           type: integer
+        leads_won:
+          type: integer
       required:
       - enquiries
       - leads_assigned
       - leads_closed
+      - leads_won
       - period
       - viewings_completed
       - viewings_scheduled
@@ -16071,16 +16143,22 @@ components:
           type: integer
         closed:
           type: integer
+          description: 'Closed either way: won or lost'
+        won:
+          type: integer
+          description: In a pipeline stage of kind won
         conversion_pct:
           type:
           - number
           - 'null'
           format: double
+          description: won ÷ assigned; lost leads never count
       required:
       - assigned
       - closed
       - conversion_pct
       - qualified
+      - won
     AgentPerformanceTotalViewings:
       type: object
       properties:
@@ -16170,6 +16248,10 @@ components:
           type: integer
         closed_leads:
           type: integer
+          description: 'Closed either way: won or lost'
+        won_leads:
+          type: integer
+          description: In a pipeline stage of kind won
         hot_leads:
           type: integer
         avg_score:
@@ -16218,6 +16300,7 @@ components:
       - rating
       - total_leads
       - total_listings
+      - won_leads
     AgentRegistered:
       type: object
       properties:
@@ -16345,6 +16428,9 @@ components:
         closed_leads:
           type: integer
           description: Leads qualified by the assistant
+        won_leads:
+          type: integer
+          description: Leads in a won stage; conversion is won ÷ total (never lost)
         closed_deals:
           type: integer
         rating:
@@ -16362,6 +16448,7 @@ components:
       - primary_city
       - rating
       - total_leads
+      - won_leads
     AgentSelf:
       type: object
       description: |-
@@ -16685,9 +16772,14 @@ components:
           type: integer
         closed_leads:
           type: integer
+          description: 'Closed either way: won or lost'
+        won_leads:
+          type: integer
+          description: In a pipeline stage of kind won
         conversion_rate:
           type: number
           format: double
+          description: won_leads ÷ total_leads × 100; lost leads never count
         closed_deals:
           type: integer
         avg_response_time_hours:
@@ -16728,6 +16820,7 @@ components:
       - organization_id
       - rating
       - total_leads
+      - won_leads
     AgentStatsPeriod:
       type: object
       properties:
@@ -21183,6 +21276,11 @@ components:
           - string
           - 'null'
           format: uuid
+        organization_name:
+          type:
+          - string
+          - 'null'
+          readOnly: true
         reason:
           type: string
           maxLength: 300
@@ -21212,6 +21310,7 @@ components:
       - created_at
       - created_by
       - id
+      - organization_name
       - reason
       - released_at
       - released_by

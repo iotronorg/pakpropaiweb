@@ -365,6 +365,24 @@ describe("HomeDashboard", () => {
     expect(asked).toEqual([]);
   });
 
+  it("people who asked for a person are counted apart from other replies (UX-AUD-014)", async () => {
+    mockBackend([
+      http.get(apiUrl("/inbox/"), () =>
+        HttpResponse.json({
+          results: [
+            inboxRow("a", { handoff_requested_at: ago(3), controller: "ai" }),
+            inboxRow("b", { handoff_requested_at: ago(9), controller: "agent" }), // a person already took it
+            inboxRow("c", { handoff_requested_at: null, controller: "ai" }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    ]);
+    renderHome(owner());
+    expect(await screen.findByRole("link", { name: "1 person asked to talk to a person" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/inbox?filter=needs_reply`);
+    expect(screen.getByRole("link", { name: "2 conversations need a reply" })).toBeInTheDocument();
+  });
+
   it("v2, viewer: team results only; no lead list, inbox, listings or billing calls", async () => {
     const asked: string[] = [];
     const record = (path: string) => http.get(apiUrl(path), () => (asked.push(path), apiError(403, "permission_denied", "Forbidden.")));

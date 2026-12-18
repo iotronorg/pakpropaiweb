@@ -217,10 +217,23 @@ describe("SCR-ORG-097 New campaign", () => {
   });
 
   it("without approved templates it says how to get one and offers no form", async () => {
-    server.use(http.get(apiUrl("/campaigns/templates/"), () => HttpResponse.json([])));
+    server.use(
+      http.get(apiUrl("/campaigns/templates/"), () => HttpResponse.json([])),
+      http.get(apiUrl("/whatsapp/config/"), () => HttpResponse.json({ phone_number_id: "123", is_active: true, webhook_verified_at: "2026-12-01T00:00:00Z" })),
+    );
     render(<NewCampaignPage orgId={TEST_ORG_ID} />);
     expect(await screen.findByText("No approved templates yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+  });
+
+  it("without a connected number it says to connect it first and links there (UX-AUD-078)", async () => {
+    server.use(
+      http.get(apiUrl("/campaigns/templates/"), () => HttpResponse.json([])),
+      http.get(apiUrl("/whatsapp/config/"), () => HttpResponse.json({ phone_number_id: "", is_active: false, webhook_verified_at: null })),
+    );
+    render(<NewCampaignPage orgId={TEST_ORG_ID} />);
+    expect(await screen.findByText("Connect your WhatsApp number first")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Connect WhatsApp" })).toHaveAttribute("href", `/w/${TEST_ORG_ID}/settings/whatsapp`);
   });
 
   it("a refusal from the server is shown in our words", async () => {

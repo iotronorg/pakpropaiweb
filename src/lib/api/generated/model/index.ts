@@ -95,6 +95,8 @@ export * from './aiOpsModelPricesCreateBodyTwo';
 export * from './aiOpsModelPricesRetrieveParams';
 export * from './aiOpsModelsRetrieveParams';
 export * from './aIOpsModelUsage';
+export * from './aIOpsOrganization';
+export * from './aiOpsOrganizationsListParams';
 export * from './aIOpsOverview';
 export * from './aIOpsOverviewByModel';
 export * from './aIOpsOverviewByPrompt';

@@ -7,6 +7,7 @@ import type {
   AIOpsEvalRunList,
   AIOpsEvalRunStartRequest,
   AIOpsModelList,
+  AIOpsOrganization,
   AIOpsOverview,
   AIOpsPriceAdded,
   AIOpsPriceList,
@@ -23,6 +24,7 @@ import type {
   AiOpsModelPricesCreateBodyTwo,
   AiOpsModelPricesRetrieveParams,
   AiOpsModelsRetrieveParams,
+  AiOpsOrganizationsListParams,
   AiOpsOverviewRetrieveParams,
   AiOpsPromptsListParams,
   AiOpsToolsRetrieveParams,
@@ -44,7 +46,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   /**
- * Org owner/admin/viewer: the active org (FBG-139). Platform admin: everything, or ?org=<uuid>. Days are UTC.
+ * Org owner/admin/viewer: the active org (FBG-139). Platform admin: everything, or ?org=<uuid>.
+ * Days are the organization's local days; across every organization they are UTC (UX-AUD-086).
  */
 export const aiCostsRetrieve = (
     params?: AiCostsRetrieveParams,
@@ -158,6 +161,18 @@ export const aiOpsModelsRetrieve = (
       options);
     }
   /**
+ * Organizations by name: id and name only
+ */
+export const aiOpsOrganizationsList = (
+    params?: AiOpsOrganizationsListParams,
+ options?: SecondParameter<typeof apiRequest<AIOpsOrganization[]>>,) => {
+      return apiRequest<AIOpsOrganization[]>(
+      {url: `/api/v1/ai/ops/organizations/`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
  * Turns by route, model, prompt; grounding, errors, latency, cost
  */
 export const aiOpsOverviewRetrieve = (
@@ -249,6 +264,7 @@ export type AiOpsEvalsRetrieveResult = NonNullable<Awaited<ReturnType<typeof aiO
 export type AiOpsModelPricesRetrieveResult = NonNullable<Awaited<ReturnType<typeof aiOpsModelPricesRetrieve>>>
 export type AiOpsModelPricesCreateResult = NonNullable<Awaited<ReturnType<typeof aiOpsModelPricesCreate>>>
 export type AiOpsModelsRetrieveResult = NonNullable<Awaited<ReturnType<typeof aiOpsModelsRetrieve>>>
+export type AiOpsOrganizationsListResult = NonNullable<Awaited<ReturnType<typeof aiOpsOrganizationsList>>>
 export type AiOpsOverviewRetrieveResult = NonNullable<Awaited<ReturnType<typeof aiOpsOverviewRetrieve>>>
 export type AiOpsPromptsListResult = NonNullable<Awaited<ReturnType<typeof aiOpsPromptsList>>>
 export type AiOpsPromptsRetrieveResult = NonNullable<Awaited<ReturnType<typeof aiOpsPromptsRetrieve>>>

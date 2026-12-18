@@ -149,6 +149,42 @@ describe("Pipeline board", () => {
     await waitFor(() => expect(within(column("New")).getByRole("link", { name: "Ali Khan" })).toBeInTheDocument());
   });
 
+  it("asks why before a move into a lost stage: cancel keeps the card, confirm sends the reason (UX-AUD-079)", async () => {
+    const { sent } = mockApi();
+    const withLost: Board = {
+      ...BOARD,
+      stages: [...BOARD.stages, { id: "s4", key: "lost", name: "Lost", kind: "lost", position: 4, count: 0, has_more: false, leads: [] }],
+    };
+    server.use(http.get(apiUrl("/leads/pipeline/board/"), () => HttpResponse.json(withLost)));
+    const view = renderBoard();
+    const pick = async () => {
+      fireEvent.keyDown(await screen.findByRole("button", { name: "Actions for Ali Khan" }), { key: "Enter" });
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Lost" }));
+      return screen.findByRole("dialog", { name: "Move Ali Khan to Lost?" });
+    };
+    let dialog = await pick();
+    expect(within(dialog).getByText(/leaves your open leads/)).toBeInTheDocument();
+    expect(await axe(view.baseElement)).toHaveNoViolations();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it open" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent).toEqual([]);
+
+    dialog = await pick();
+    fireEvent.change(within(dialog).getByLabelText("Reason (optional)"), { target: { value: "  Bought elsewhere " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move to Lost" }));
+    expect(await screen.findByText("Ali Khan moved to Lost")).toBeInTheDocument();
+    expect(sent).toEqual([{ path: "move L1", body: { stage: "s4", note: "Bought elsewhere" } }]);
+  });
+
+  it("a move into a won stage needs no dialog", async () => {
+    const { sent } = mockApi();
+    renderBoard();
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Actions for Ali Khan" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Won" }));
+    await waitFor(() => expect(sent).toEqual([{ path: "move L1", body: { stage: "s3" } }]));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("show more loads the next cards of that column only (stage + offset); a refetch keeps the column open", async () => {
     const { boards } = mockApi();
     renderBoard();

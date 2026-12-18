@@ -11,6 +11,8 @@ export interface AIOpsTrace {
   created_at: string;
   /** @nullable */
   organization_id: string | null;
+  /** @nullable */
+  organization_name: string | null;
   conversation_ref: string;
   interactive: boolean;
   route: string;

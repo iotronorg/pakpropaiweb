@@ -137,6 +137,12 @@ describe("Notifications page", () => {
 describe("notificationHref (FBG-007 path → /w)", () => {
   const orgs = [TEST_ORG_ID, OTHER_ORG];
   const href = (path: string | null, organization_id: string | null = null) => notificationHref({ path, organization_id }, TEST_ORG_ID, orgs);
+
+  it("overdue moderation opens the queue only for people who moderate (UX-AUD-071)", () => {
+    expect(href("/moderation")).toBeNull();
+    expect(notificationHref({ path: "/moderation" }, TEST_ORG_ID, orgs, true)).toBe("/moderation");
+  });
+
   it("maps every path the backend emits", () => {
     expect(href("/leads/L1")).toBe(`/w/${TEST_ORG_ID}/leads/L1`);
     expect(href("/leads/L1/tasks")).toBe(`/w/${TEST_ORG_ID}/leads/L1?tab=tasks`);

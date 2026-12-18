@@ -7,7 +7,7 @@
  *        {organization, stages:[{id,key,name,kind,position,count,offset,has_more,leads:[card]}]}
  *        cards: highest priority, then score; no phone. `count` follows the filters. `stage` +
  *        `offset` page one column (FBG-058).
- *   POST leads/{id}/move-stage/ {stage}          staff, or the lead's own agent; 400 {stage} / 409 {code}
+ *   POST leads/{id}/move-stage/ {stage, note?}   staff, or the lead's own agent; 400 {stage} / 409 {code}
  *   Stage settings (owner / org admin, `pipeline.configure`; 403 otherwise):
  *   POST  leads/pipeline/stages/ {name, kind, after?}          ≤ 20 stages, unique names (1–60 chars)
  *   PATCH leads/pipeline/stages/{id}/ {name?, kind?}           409 pipeline.last_open; kind only on an empty stage
@@ -145,8 +145,8 @@ export function useMoveCard(orgId: WorkspaceOrgId, filters: BoardFilters, expand
   const qc = useQueryClient();
   const key = pipelineKeys.board(orgId, filters, expanded);
   return useMutation({
-    mutationFn: (v: { leadId: string; stage: string; from: string }) =>
-      api.post(`/leads/${encodeURIComponent(v.leadId)}/move-stage/`, { stage: v.stage }).then((r) => r.data),
+    mutationFn: (v: { leadId: string; stage: string; from: string; note?: string }) =>
+      api.post(`/leads/${encodeURIComponent(v.leadId)}/move-stage/`, { stage: v.stage, ...(v.note ? { note: v.note } : {}) }).then((r) => r.data),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key });
       const before = qc.getQueryData<Board>(key);

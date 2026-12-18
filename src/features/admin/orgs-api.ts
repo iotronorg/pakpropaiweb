@@ -27,6 +27,7 @@
  * the same as the backend: transfer needs `admin.orgs.write` (super/ops), matrix §5.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { aiOpsOrganizationsList } from "@/lib/api/generated/endpoints/ai/ai";
 import {
   agentsApproveCreate,
   agentsList,
@@ -252,3 +253,27 @@ export function useOrgSearch(q: string, enabled: boolean) {
   });
 }
 
+
+/**
+ * UX-AUD-076 (owner 2026-12-18): AI and ops admins without the organization list find one by name for kill
+ * switches and AI costs — `ai/ops/organizations/?q=` answers id and name only (2+ characters, at most 20).
+ */
+export function useAiOrgSearch(q: string, enabled: boolean) {
+  const term = q.trim();
+  return useQuery<OrgOption[]>({
+    queryKey: ["ai-ops", "organizations", term] as const,
+    queryFn: ({ signal }) => aiOpsOrganizationsList({ q: term }, { signal }).then((rows) => rows.map((o) => ({ id: String(o.id), name: o.name }))),
+    enabled: enabled && term.length >= 2,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The name of one organization by id, for a picker opened from a link (AI and ops admins). */
+export function useAiOrgName(id: string, enabled: boolean) {
+  return useQuery<string | null>({
+    queryKey: ["ai-ops", "organizations", "id", id] as const,
+    queryFn: ({ signal }) => aiOpsOrganizationsList({ id }, { signal }).then((rows) => rows[0]?.name ?? null),
+    enabled: enabled && /^[0-9a-f-]{36}$/i.test(id),
+    staleTime: 5 * 60_000,
+  });
+}

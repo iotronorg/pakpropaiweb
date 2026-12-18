@@ -735,6 +735,8 @@ export interface AgentStats {
   availability_status: "available" | "busy" | "offline";
   total_leads: number;
   closed_leads: number;
+  /** Leads in a won stage; conversion is won ÷ total, lost never counts (UX-AUD-082). */
+  won_leads?: number;
   conversion_rate: number;
   closed_deals: number;
   avg_response_time_hours: number | null;

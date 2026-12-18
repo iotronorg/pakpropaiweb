@@ -10,4 +10,5 @@ export interface AgentPerformancePoint {
   viewings_completed: number;
   leads_assigned: number;
   leads_closed: number;
+  leads_won: number;
 }

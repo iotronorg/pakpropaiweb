@@ -9,7 +9,8 @@
  *  - for the chosen period (owners and org admins — the backend refuses viewers, FBG-139): turns, conversations,
  *    qualified leads, cost per conversation and per qualified lead in each currency, turns per day, turns the
  *    assistant held back or failed, tokens (all from `ai/costs/`, so they agree with the costs) and how often a
- *    saved answer was reused (`ai/token-usage/`, a separate log); days are UTC there (said on the page);
+ *    saved answer was reused (`ai/token-usage/`, a separate log); days are the organization's local days
+ *    (UX-AUD-086, the same as every other tab);
  *  - leads now: with a conversation, chat success, waiting for a person, with an agent, new this week; the
  *    latest messages from leads (owners and org admins; the backend sends none to viewers);
  *  - WhatsApp AI tokens per month (report readers; the last six months, fixed).

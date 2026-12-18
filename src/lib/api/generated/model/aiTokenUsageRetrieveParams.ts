@@ -3,10 +3,12 @@
  */
 
 export type AiTokenUsageRetrieveParams = {
+  /** Inclusive; read like start */
   end?: string;
   intent?: string;
   model?: string;
   /** Platform admins: the organization (UUID) */
   org?: string;
+  /** Without an offset: the organization's local time (UTC across every organization) */
   start?: string;
 };

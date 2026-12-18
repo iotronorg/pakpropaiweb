@@ -33,6 +33,8 @@ Sign in and choose **Moderation** from **Switch workspace** (or from the admin c
 
 Use **Deadline → Past deadline** (or the banner on **Queues**) to see only overdue items. **Next item** (N) passes an item over and opens the next one.
 
+When items in your markets pass their deadline you get one notification (and an email, if your account has an address). The bell at the top opens it, and it leads to **Queues**.
+
 Open an item to review it. **Earlier decisions** shows what was decided on this listing before, and **The listing it looks like** names the listing behind a duplicate or repost flag. You see the listing's details, description and photos, and any **flags** raised automatically:
 
 | Flag | Meaning |

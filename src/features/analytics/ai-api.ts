@@ -9,9 +9,9 @@
  *      ≤ hard_limit. From 95 % the assistant answers with a fixed message instead of the model (`service.py`).
  *  ai/costs/?start&end        `AICostReportView`, `IsAdminOrOrgAdmin` (owner, org admin — **not viewers**, FBG-139):
  *      turns, conversations, qualified leads, tokens, refused/fallback/failed turns, cost per currency (decimal
- *      strings), `by_day`. **UTC days**, 1–366, 400 `{start}`/`{end}`.
+ *      strings), `by_day`. The organization's **local days** (`timezone`, UX-AUD-086), 1–366, 400 `{start}`/`{end}`.
  *  ai/token-usage/?start&end  `TokenUsageStatsView`, owner/org admin: calls, tokens, cache hit rate, estimated USD
- *      cost and savings. `start`/`end` are ISO date-times read as UTC (a bare date = midnight, so the last day is
+ *      cost and savings. `start`/`end` are ISO date-times read in the organization's time (a bare date = midnight, so the last day is
  *      asked up to 23:59:59).
  *  organizations/me/ai-stats/ `OrgAIStatsView`, owner/org admin/viewer, **now** (not a period): leads, hot,
  *      waiting for a person, with an agent, qualified, new this week, leads with a conversation, chat success
@@ -49,7 +49,6 @@ export function useAiBudget(orgId: string) {
   });
 }
 
-/** Cost report for the period's days (UTC on the backend). */
 /**
  * The organization's WhatsApp chats in the period (`reports/bot/?from&to` → `period`, backend session 51, FBG-141):
  * messages, chats, hand-offs asked for and chats a person took over. Null when the backend has no period for the

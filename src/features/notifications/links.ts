@@ -8,14 +8,18 @@ import { matchBackendPath, workspaceHref } from "@/lib/links";
 
 export type NotificationTarget = { path?: string | null; organization_id?: string | null };
 
+/** "Moderation overdue" (`notify_overdue`): the moderation queue, for people who can moderate. */
+const MODERATION_PATH = /^\/moderation\/?$/;
+
 /**
  * The `/w` URL a notification opens, or null when it has no screen here.
  * The workspace is the notification's organization when it is one of the person's
  * memberships; rows without an organization open in the current workspace; rows from an
  * organization the person no longer belongs to don't link.
  */
-export function notificationHref(n: NotificationTarget, currentOrgId: string, memberOrgIds: readonly string[]): string | null {
+export function notificationHref(n: NotificationTarget, currentOrgId: string, memberOrgIds: readonly string[], canModerate = false): string | null {
   if (!n.path) return null;
+  if (MODERATION_PATH.test(n.path)) return canModerate ? "/moderation" : null; // a market moderator (UX-AUD-071)
   const page = workspacePage(n.path, memberOrgIds);
   if (page !== undefined) return page;
   const org = n.organization_id ? (memberOrgIds.includes(n.organization_id) ? n.organization_id : null) : currentOrgId;
@@ -57,7 +61,7 @@ export function consoleNotificationHref(
   canOpenConsole: (path: string) => boolean = () => false,
 ): string | null {
   if (!n.path) return null;
-  if (/^\/moderation\/?$/.test(n.path)) return canModerate ? "/moderation" : null;
+  if (MODERATION_PATH.test(n.path)) return canModerate ? "/moderation" : null;
   if (CONSOLE_PATH.test(n.path)) {
     const path = n.path.length > 6 ? n.path.replace(/\/$/, "") : n.path;
     return canOpenConsole(path) ? path : null;

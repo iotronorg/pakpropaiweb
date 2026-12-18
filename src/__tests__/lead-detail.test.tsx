@@ -66,7 +66,8 @@ function mockApi(lead: Lead = LEAD) {
     ),
     http.get(apiUrl("/leads/L1/activities/"), () =>
       HttpResponse.json([
-        { id: "a2", action: "stage", notes: "New → Contacted", meta: null, actor_name: "Test User", actor_phone: null, created_at: "2026-12-01T10:00:00Z" },
+        { id: "a3", action: "stage", notes: "Offer recorded", meta: { from: "contacted", to: "offer", kind: "open" }, actor_name: "Test User", actor_phone: null, created_at: "2026-12-02T10:00:00Z" },
+        { id: "a2", action: "stage", notes: "Wants to see more", meta: { from: "new", to: "contacted", kind: "open" }, actor_name: "Test User", actor_phone: null, created_at: "2026-12-01T10:00:00Z" },
         { id: "a1", action: "created", notes: "", meta: null, actor_name: null, actor_phone: null, created_at: "2026-11-01T10:00:00Z" },
       ]),
     ),
@@ -144,6 +145,29 @@ describe("Lead detail", () => {
     ]);
   });
 
+  it("a lost stage asks why first; the reason goes with the move (UX-AUD-079)", async () => {
+    const sent = mockApi();
+    server.use(
+      http.get(apiUrl("/leads/pipeline/stages/"), () =>
+        HttpResponse.json({ organization: TEST_ORG_ID, results: [...STAGES, { id: "s8", key: "lost", name: "Lost", kind: "lost", position: 8, archived: false, count: 0 }] }),
+      ),
+    );
+    renderLead();
+    fireEvent.click(await screen.findByRole("combobox", { name: "Stage" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Lost" }));
+    let dialog = await screen.findByRole("dialog", { name: "Move Ali Khan to Lost?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it open" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent).toEqual([]);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Stage" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Lost" }));
+    dialog = await screen.findByRole("dialog", { name: "Move Ali Khan to Lost?" });
+    fireEvent.change(within(dialog).getByLabelText("Reason (optional)"), { target: { value: "Budget too low" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move to Lost" }));
+    await waitFor(() => expect(sent).toEqual([{ method: "POST", path: "move-stage", body: { stage: "s8", note: "Budget too low" } }]));
+  });
+
   it("links to the person's page when the backend names them (s51, FBG-155)", async () => {
     mockApi({ ...LEAD, contact_id: "u-77" });
     renderLead();
@@ -212,7 +236,12 @@ describe("Lead detail", () => {
 
     mockSearch = "tab=activity";
     const second = renderLead(agent());
-    expect(await screen.findByText("Stage changed")).toBeInTheDocument();
+    expect(await screen.findByText("New → Contacted")).toBeInTheDocument();
+    expect(screen.getAllByText("Stage changed")).toHaveLength(2);
+    expect(screen.getByText("Wants to see more")).not.toHaveAttribute("lang"); // typed by a person
+    // An archived or unknown stage key still reads as a stage name; the backend's own note is in our words.
+    expect(screen.getByText("Contacted → Offer")).toBeInTheDocument();
+    expect(screen.getByText("An offer was recorded")).toBeInTheDocument();
     expect(screen.getByText("Lead added")).toBeInTheDocument();
     expect(screen.getByText("Automatic")).toBeInTheDocument();
     second.unmount();

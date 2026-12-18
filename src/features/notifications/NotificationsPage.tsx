@@ -36,10 +36,12 @@ export type LinkFor = (n: Notification) => NotificationLink;
 
 /** In `/w/{orgId}`: the notification's workspace when the person belongs to it, labelled when it isn't this one. */
 export function useWorkspaceLinks(orgId: string): LinkFor {
-  const memberships = useSession().data?.memberships;
+  const session = useSession().data;
+  const memberships = session?.memberships;
   const ids = memberships?.map((m) => m.organization.id) ?? [];
+  const canModerate = !!session && moderationScope(session).length > 0; // "*" or a list of markets
   return (n) => ({
-    href: notificationHref(n, orgId, ids),
+    href: notificationHref(n, orgId, ids, canModerate),
     place: n.organization_id && n.organization_id !== orgId ? memberships?.find((m) => m.organization.id === n.organization_id)?.organization.name : undefined,
   });
 }
@@ -63,6 +65,7 @@ export function useConsoleLinks(): LinkFor {
 }
 
 const TABS = ["all", "unread"] as const;
+type Variant = "workspace" | "console" | "moderation";
 
 export function NotificationsPage({ orgId }: { orgId: string }) {
   return <NotificationCenter linkFor={useWorkspaceLinks(orgId)} orgId={orgId} />;
@@ -72,7 +75,7 @@ export function NotificationsPage({ orgId }: { orgId: string }) {
  * `console`: the platform console's wording (what admins are sent differs from a workspace's). `orgId`: the workspace
  * shown — without it, everything the person was sent.
  */
-export function NotificationCenter({ linkFor, orgId, variant = "workspace" }: { linkFor: LinkFor; orgId?: string; variant?: "workspace" | "console" }) {
+export function NotificationCenter({ linkFor, orgId, variant = "workspace" }: { linkFor: LinkFor; orgId?: string; variant?: Variant }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("notificationCenter");
   const [tab, setTab] = useTabParam(TABS);
@@ -119,7 +122,7 @@ export function NotificationCenter({ linkFor, orgId, variant = "workspace" }: { 
   );
 }
 
-function List({ linkFor, orgId, variant, unreadOnly }: { linkFor: LinkFor; orgId?: string; variant: "workspace" | "console"; unreadOnly: boolean }) {
+function List({ linkFor, orgId, variant, unreadOnly }: { linkFor: LinkFor; orgId?: string; variant: Variant; unreadOnly: boolean }) {
   const t = useTranslations("notificationCenter");
   const locale = useLocale() as AppLocale;
   const timeZone = useSession().data?.timeZone ?? undefined;
@@ -128,7 +131,7 @@ function List({ linkFor, orgId, variant, unreadOnly }: { linkFor: LinkFor; orgId
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const rows = q.data.pages.flatMap((p) => p.items);
   if (rows.length === 0)
-    return <EmptyState icon={<Bell />} title={unreadOnly ? t("emptyUnread.title") : t("empty.title")} description={unreadOnly ? t("emptyUnread.body") : variant === "console" ? t("console.emptyBody") : t("empty.body")} />;
+    return <EmptyState icon={<Bell />} title={unreadOnly ? t("emptyUnread.title") : t("empty.title")} description={unreadOnly ? t("emptyUnread.body") : variant === "workspace" ? t("empty.body") : t(`${variant}.emptyBody`)} />;
 
   // Day groups in the viewer's time zone (rows arrive newest first).
   const groups: Array<{ key: string; rows: Notification[] }> = [];

@@ -150,7 +150,8 @@ export function AgentDetailPage({ id }: { id: number }) {
               {(
                 [
                   ["total", formatNumber(stats.data.total_leads, { locale })],
-                  ["closed", formatNumber(stats.data.closed_leads, { locale })],
+                  // Conversion counts won leads only (UX-AUD-082), so the figure beside it is won, not closed.
+                  ["won", formatNumber(stats.data.won_leads, { locale })],
                   ["conversion", `${formatNumber(stats.data.conversion_rate, { locale })} %`],
                   [
                     "response",

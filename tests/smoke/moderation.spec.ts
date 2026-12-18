@@ -105,7 +105,9 @@ test("a global moderator reads a reported thread and closes it", async ({ page }
   await expectNoHorizontalScroll(page);
   await page.getByRole("radio", { name: new RegExp(msg(info, "moderation.threads.decision.close")) }).check();
   await page.getByRole("button", { name: msg(info, "moderation.review.confirm") }).click();
-  await expect(page.getByText(msg(info, "moderation.review.decided"), { exact: true })).toBeVisible();
+  // A queue moves forward (UX-AUD-063): the decision is confirmed and the next open report (none here: the list) opens.
+  await expect(page.getByText(msg(info, "moderation.threads.done.close"), { exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/moderation\/threads$/);
   expect(decision).toEqual({ decision: "close" });
   errors.expectClean();
 });

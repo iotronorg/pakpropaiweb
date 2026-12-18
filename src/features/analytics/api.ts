@@ -54,7 +54,7 @@ export const readInterval = (v: string | null, range: DayRange): Interval =>
   (INTERVALS as readonly string[]).includes(v ?? "") ? (v as Interval) : autoInterval(range);
 
 /** The figures a bucket of the series carries, in the order offered. */
-export const SERIES_METRICS = ["enquiries", "viewings_scheduled", "viewings_completed", "leads_assigned", "leads_closed"] as const;
+export const SERIES_METRICS = ["enquiries", "viewings_scheduled", "viewings_completed", "leads_assigned", "leads_won"] as const;
 export type SeriesMetric = (typeof SERIES_METRICS)[number];
 export const readMetric = (v: string | null): SeriesMetric => ((SERIES_METRICS as readonly string[]).includes(v ?? "") ? (v as SeriesMetric) : "enquiries");
 export type PerfPoint = { period: string } & Record<SeriesMetric, number>;
@@ -75,7 +75,8 @@ export type ViewingStats = {
   feedback_count: number;
   feedback_avg: number | null;
 };
-export type LeadStats = { assigned: number; qualified: number; closed: number; conversion_pct: number | null };
+/** `closed` = won or lost; `won` = in a won stage; conversion = won ÷ assigned (UX-AUD-082). */
+export type LeadStats = { assigned: number; qualified: number; closed: number; won: number; conversion_pct: number | null };
 export type PerfFigures = { enquiries: EnquiryStats; viewings: ViewingStats; leads: LeadStats };
 export type PerfRow = PerfFigures & { agent_id: number; name: string };
 export type PerformanceReport = {
@@ -108,7 +109,7 @@ function readFigures(v: unknown): PerfFigures {
       scheduled: num(w.scheduled), completed: num(w.completed), no_show: num(w.no_show), cancelled: num(w.cancelled),
       no_show_pct: opt(w.no_show_pct), feedback_count: num(w.feedback_count), feedback_avg: opt(w.feedback_avg),
     },
-    leads: { assigned: num(l.assigned), qualified: num(l.qualified), closed: num(l.closed), conversion_pct: opt(l.conversion_pct) },
+    leads: { assigned: num(l.assigned), qualified: num(l.qualified), closed: num(l.closed), won: num(l.won), conversion_pct: opt(l.conversion_pct) },
   };
 }
 

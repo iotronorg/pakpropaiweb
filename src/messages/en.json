@@ -470,7 +470,12 @@
       "saveChanges": "Save changes",
       "cancel": "Cancel",
       "created": "Draft saved",
-      "updated": "Changes saved"
+      "updated": "Changes saved",
+      "noNumber": {
+        "title": "Connect your WhatsApp number first",
+        "body": "Campaigns go out from your organization's own WhatsApp number. Connect it, then create a template in WhatsApp Manager; once Meta approves it, it appears here.",
+        "action": "Connect WhatsApp"
+      }
     }
   },
   "reports": {
@@ -540,8 +545,8 @@
       "ratingHint": "{n, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
       "assigned": "Leads assigned",
       "assignedHint": "{n} qualified",
-      "conversion": "Leads closed",
-      "conversionHint": "{n, plural, one {# lead closed} other {# leads closed}}"
+      "conversion": "Conversion",
+      "conversionHint": "{n} won of {assigned}; lost leads don't count"
     },
     "table": {
       "title": "By agent",
@@ -554,10 +559,10 @@
       "noShow": "No-shows",
       "rating": "Rating",
       "assigned": "Leads",
-      "conversion": "Closed",
+      "conversion": "Conversion",
       "ofScheduled": "{done} of {all}",
       "empty": "No agents in this organization yet.",
-      "card": "{received} enquiries · first reply {reply} · {viewings} viewings · {assigned} leads · {conversion} closed"
+      "card": "{received} enquiries · first reply {reply} · {viewings} viewings · {assigned} leads · {conversion} won"
     },
     "agent": {
       "back": "All agents",
@@ -577,7 +582,7 @@
         "viewings_scheduled": "Viewings booked",
         "viewings_completed": "Viewings held",
         "leads_assigned": "Leads assigned",
-        "leads_closed": "Leads closed"
+        "leads_won": "Leads won"
       },
       "interval": {
         "day": "Day",
@@ -597,7 +602,6 @@
       "description": "Everything assigned to you in this organization. Deals closed and rating are your agent profile's, from every organization.",
       "totalLeads": "Leads",
       "hotHint": "{n} hot · average score {score}",
-      "closedLeads": "Leads closed",
       "avgResponse": "Average reply",
       "avgResponseHint": "From assignment to first contact",
       "listings": "Your active listings",
@@ -606,7 +610,9 @@
       "bySource": "Leads by source",
       "none": "Nothing yet.",
       "unverified": "Your agent profile isn't verified yet. Ask your organization's admin to verify it — clients trust verified agents more.",
-      "noProfile": "You don't have an agent profile, so there are no all-time figures."
+      "noProfile": "You don't have an agent profile, so there are no all-time figures.",
+      "wonLeads": "Leads won",
+      "dealsHintUnrated": "{n} deals closed · not rated yet"
     },
     "leaderboard": {
       "title": "Fastest to reply",
@@ -616,7 +622,8 @@
       "reply": "Average reply",
       "deals": "Deals closed",
       "rating": "Rating",
-      "empty": "No agent has replied to a lead yet."
+      "empty": "No reply times yet for leads created in this period.",
+      "unranked": "Not ranked yet, no reply in this period: {names}"
     },
     "range": {
       "label": "Period",
@@ -847,7 +854,7 @@
         "title": "Conversations and cost",
         "help": "What the assistant did in the period and what it cost.",
         "adminsOnly": "Conversations, costs and tokens for a period are shown to the organization's owners and admins.",
-        "days": "{range} · days in UTC",
+        "days": "{range}",
         "conversations": "Conversations",
         "turns": "{n} replies",
         "qualified": "Leads qualified",
@@ -862,7 +869,7 @@
           "total": "Total"
         },
         "perDay": "Replies per day",
-        "perDayHelp": "Every reply the assistant made, in UTC days.",
+        "perDayHelp": "Every reply the assistant made, by day in your organization’s time zone.",
         "turnsLabel": "Replies",
         "noTurns": "The assistant didn't reply in this period.",
         "fallback": "Standard message instead",
@@ -1100,7 +1107,8 @@
       "unconfirmed": "{count, plural, =1 {# upcoming viewing not confirmed} other {# upcoming viewings not confirmed}}",
       "allClear": "All clear — nothing is waiting on you.",
       "replies": "{count, plural, =1 {# conversation needs a reply} other {# conversations need a reply}}",
-      "repliesMore": "{count}+ conversations need a reply"
+      "repliesMore": "{count}+ conversations need a reply",
+      "asked": "{count, plural, =1 {# person asked to talk to a person} other {# people asked to talk to a person}}"
     },
     "viewings": {
       "title": "Today's viewings",
@@ -2409,7 +2417,10 @@
         "handover": "Handover",
         "stage": "Stage changed",
         "offer": "Offer"
-      }
+      },
+      "stageFromTo": "{from} → {to}",
+      "stageTo": "To {to}",
+      "offerRecorded": "An offer was recorded"
     },
     "scoreTab": {
       "title": "Score history",
@@ -2525,6 +2536,16 @@
       "offer": "Offer",
       "won": "Won",
       "lost": "Lost"
+    },
+    "lost": {
+      "title": "Move {name} to {stage}?",
+      "titleUnnamed": "Move this lead to {stage}?",
+      "body": "The lead is closed: it leaves your open leads and the unassigned queue. You can move it back at any time.",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "For example: bought elsewhere, budget too low, stopped replying",
+      "reasonHelper": "Your team sees this in the lead's activity.",
+      "confirm": "Move to {stage}",
+      "cancel": "Keep it open"
     }
   },
   "inbox": {
@@ -2960,6 +2981,9 @@
       "compliance_erasure_failed": "Erasure request failed",
       "compliance_aml_blocked": "Deal blocked by the anti-money-laundering check",
       "ai_budget_alert": "AI budget alert"
+    },
+    "moderation": {
+      "emptyBody": "You will be told here when items in your queue pass their deadline."
     }
   },
   "contacts": {
@@ -4084,7 +4108,8 @@
       "title": "Finish setting up",
       "next": "Next: {step}",
       "continue": "Continue setup"
-    }
+    },
+    "subtitleAlone": "Work through these steps to get ready for clients. You work on your own, so the steps about a team are left out; they appear once you invite someone."
   },
   "goLiveChecklist": {
     "back": "Setup guide",
@@ -6171,7 +6196,7 @@
       "hours": "{hours} h",
       "stat": {
         "total": "Leads received",
-        "closed": "Leads closed",
+        "won": "Leads won",
         "conversion": "Conversion",
         "response": "Average first reply"
       },
@@ -6702,7 +6727,8 @@
         "noErrors": "No errors in this period.",
         "none": "No turns in this period.",
         "stopped": "{count, plural, =1 {The assistant is stopped in 1 place} other {The assistant is stopped in {count} places}}",
-        "manageStops": "Manage kill switches"
+        "manageStops": "Manage kill switches",
+        "seeTurns": "See them"
       },
       "traces": {
         "title": "AI traces",
@@ -6739,7 +6765,8 @@
           "cost": "Cost",
           "latency": "Time taken",
           "checks": "Checks"
-        }
+        },
+        "failedOnly": "Failed turns only"
       },
       "trace": {
         "back": "Back to traces",
@@ -6982,7 +7009,7 @@
         "incompleteHelp": "Their models had no price on those days, so the totals below are too low.",
         "figures": "Cost figures",
         "total": "Total cost",
-        "period": "{start} – {end} (UTC)",
+        "period": "{start} – {end} ({zone})",
         "perConversation": "Per conversation",
         "conversations": "{count, plural, =0 {No conversations} =1 {1 conversation} other {{shown} conversations}}",
         "perLead": "Per qualified lead",
@@ -7008,7 +7035,8 @@
           "cost": "Cost",
           "bar": "Compared with the highest day"
         },
-        "utc": "Days are UTC."
+        "utc": "Days are UTC.",
+        "localDays": "Days are the organization’s local days ({zone})."
       },
       "stops": {
         "title": "Kill switches",
@@ -7435,7 +7463,8 @@
     "orgPicker": {
       "idHelp": "Organization ID (UUID).",
       "placeholder": "Search organizations",
-      "clear": "Clear"
+      "clear": "Clear",
+      "placeholderTyped": "Type 2 or more letters of the name"
     },
     "compliance": {
       "status": {
@@ -9742,7 +9771,35 @@
         "profile": "Fill in my profile",
         "hours": "Set viewing hours",
         "analytics": "Open analytics"
-      }
+      },
+      "bodyAlone": "Start with the setup guide: fill in your profile, connect your WhatsApp number and publish your first listing. New leads come straight to you."
     }
+  },
+  "paymentReturn": {
+    "title": "Payment",
+    "checking": "Checking your payment…",
+    "received": {
+      "title": "Payment received",
+      "body": "Your deal is locked. You can close this page."
+    },
+    "processing": {
+      "title": "We're confirming your payment",
+      "body": "The payment provider sent you back to us. Confirmation can take a few minutes; you don't need to pay again."
+    },
+    "cancelled": {
+      "title": "Payment not completed",
+      "body": "You left before the payment was finished, or it was declined."
+    },
+    "unknown": {
+      "title": "We can't tell whether this payment went through",
+      "body": "If money left your account, contact the agent or agency you are dealing with before you pay again."
+    },
+    "summary": "Deal summary",
+    "property": "Property",
+    "city": "City",
+    "amount": "Token amount",
+    "reference": "Reference",
+    "checkAgain": "Check again",
+    "home": "Go to home"
   }
 }

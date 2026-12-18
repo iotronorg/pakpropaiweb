@@ -11,6 +11,7 @@
  * names are the backend's identifiers and are shown as sent.
  */
 import type { ColumnDef } from "@tanstack/react-table";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -166,10 +167,13 @@ function GroundingBadge({ result }: { result: string }) {
   return <StatusBadge tone={GROUNDING_TONE[result] ?? "neutral"} label={t.has(result) ? t(result as "passed") : result} />;
 }
 
-/** An identifier from the backend (model, prompt, error code), kept left-to-right. */
+/**
+ * An identifier from the backend (model, prompt, error code), kept left-to-right. It breaks inside a word only
+ * when it can't fit at all (UX-AUD-075). No `<wbr>`: browsers put a space there in the accessible name.
+ */
 export function Code({ children }: { children: ReactNode }) {
   return (
-    <span dir="ltr" className="break-all font-mono text-xs">
+    <span dir="ltr" className="break-words font-mono text-xs">
       {children}
     </span>
   );
@@ -191,6 +195,22 @@ export function AiOverviewPage() {
     const p = d ? percent(part, d.turns) : null;
     return p === null ? undefined : t("ofTurns", { percent: n(p) });
   };
+  /** The share, and a way to the turns counted (UX-AUD-074). */
+  const turnsHint = (part: number, filter: Partial<TraceFilters>, name: string) =>
+    part === 0 ? (
+      share(part)
+    ) : (
+      <>
+        {share(part)} ·{" "}
+        <Link
+          href={`/admin/ai/traces${traceFilterQuery({ days, ...filter })}`}
+          aria-label={`${t("seeTurns")}: ${name}`}
+          className="font-medium text-brand-fg underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          {t("seeTurns")}
+        </Link>
+      </>
+    );
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -228,11 +248,11 @@ export function AiOverviewPage() {
                   loading={!d}
                   label={t("failed")}
                   value={d ? n(d.failed_turns) : ""}
-                  hint={d ? share(d.failed_turns) : undefined}
+                  hint={d ? turnsHint(d.failed_turns, { failed: true }, t("failed")) : undefined}
                 />
               </li>
               <li>
-                <StatTile className="h-full" loading={!d} label={t("fallback")} value={d ? n(d.fallback_turns) : ""} hint={d ? share(d.fallback_turns) : undefined} />
+                <StatTile className="h-full" loading={!d} label={t("fallback")} value={d ? n(d.fallback_turns) : ""} hint={d ? turnsHint(d.fallback_turns, { fallback: true }, t("fallback")) : undefined} />
               </li>
               <li>
                 <StatTile
@@ -317,12 +337,12 @@ export function AiOverviewPage() {
 
 function useStopTarget() {
   const t = useTranslations("admin.ai.stops");
-  return (s: { scope: string; market?: string | null; market_id?: string | null; organization?: string | null; organization_id?: string | null }) => {
+  return (s: { scope: string; market?: string | null; market_id?: string | null; organization?: string | null; organization_id?: string | null; organization_name?: string | null }) => {
     const market = s.market ?? s.market_id;
     const org = s.organization ?? s.organization_id;
     if (s.scope === "platform") return t("target.platform");
     if (s.scope === "market") return t("target.market", { market: market ?? "—" });
-    return t("target.organization", { id: org ?? "—" });
+    return t("target.organization", { id: s.organization_name || org || "—" });
   };
 }
 
@@ -434,7 +454,9 @@ export function AiTracesPage() {
   const traces = useTraces(filters);
   const duration = useDuration();
   const update = (next: Partial<TraceFilters>) => router.replace(`${pathname}${traceFilterQuery({ ...filters, page: 1, ...next })}`);
-  const href = (tr: AiTrace) => `/admin/ai/traces/${encodeURIComponent(tr.id)}`;
+  // The filters go along, so "Back to traces" returns to the same list.
+  const query = traceFilterQuery(filters);
+  const href = (tr: AiTrace) => `/admin/ai/traces/${encodeURIComponent(tr.id)}${query}`;
   const cost = (tr: AiTrace) => (tr.pricing === "priced" ? formatCost(tr.cost, tr.currency, locale) : tr.pricing === "unpriced" ? t("unpriced") : "—");
 
   const columns = useMemo<ColumnDef<AiTrace>[]>(
@@ -517,7 +539,7 @@ export function AiTracesPage() {
     ],
     // href, cost and duration only read the values listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, locale, timeZone],
+    [t, locale, timeZone, query],
   );
 
   const pages = traces.data ? Math.max(1, Math.ceil(traces.data.count / TRACE_PAGE)) : 1;
@@ -527,7 +549,7 @@ export function AiTracesPage() {
       <Header title={t("title")} subtitle={t("subtitle")} />
 
       <Card className="p-4">
-        <TraceFilterForm key={`${filters.model}|${filters.prompt}|${filters.error}`} filters={filters} update={update} onClear={() => router.replace(pathname)} />
+        <TraceFilterForm key={`${filters.model}|${filters.prompt}|${filters.error}`} filters={filters} organizationName={traces.data?.results.find((r) => r.organization_id === filters.organization)?.organization_name} update={update} onClear={() => router.replace(pathname)} />
       </Card>
 
       <p className="text-sm text-muted" aria-live="polite">
@@ -576,7 +598,7 @@ export function AiTracesPage() {
   );
 }
 
-function TraceFilterForm({ filters, update, onClear }: { filters: TraceFilters; update: (next: Partial<TraceFilters>) => void; onClear: () => void }) {
+function TraceFilterForm({ filters, organizationName, update, onClear }: { filters: TraceFilters; organizationName?: string | null; update: (next: Partial<TraceFilters>) => void; onClear: () => void }) {
   const t = useTranslations("admin.ai.traces");
   const tr = useTranslations("admin.ai.route");
   const tg = useTranslations("admin.ai.grounding");
@@ -621,7 +643,8 @@ function TraceFilterForm({ filters, update, onClear }: { filters: TraceFilters; 
             options={[{ value: "all", label: t("all") }, ...GROUNDING.map((g) => ({ value: g, label: tg(g) }))]}
           />
         </Field>
-        <div className="flex items-end pb-2">
+        <div className="flex flex-col justify-end gap-1 pb-1">
+          <Checkbox label={t("failedOnly")} checked={filters.failed} onChange={(e) => update({ failed: e.target.checked })} />
           <Checkbox label={t("fallbackOnly")} checked={filters.fallback} onChange={(e) => update({ fallback: e.target.checked })} />
         </div>
         <Field label={t("model")}>
@@ -646,7 +669,7 @@ function TraceFilterForm({ filters, update, onClear }: { filters: TraceFilters; 
         (k) =>
           filters[k] && (
             <p key={k} className="text-sm text-muted">
-              {t(`${k}Filter`)} <Code>{filters[k]}</Code>{" "}
+              {t(`${k}Filter`)} {k === "organization" && organizationName ? <bdi className="text-default">{organizationName}</bdi> : <Code>{filters[k]}</Code>}{" "}
               <button type="button" className="underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={() => update({ [k]: "" })}>
                 {t("removeFilter")}
               </button>
@@ -694,6 +717,7 @@ export function AiTraceDetailPage({ id }: { id: string }) {
   const locale = useLocale() as AppLocale;
   const { data: session } = useSession();
   const timeZone = session?.timeZone ?? undefined;
+  const search = useSearchParams();
   const q = useTrace(id);
   const duration = useDuration();
   const canOrgs = useCan("admin.orgs.read");
@@ -702,7 +726,11 @@ export function AiTraceDetailPage({ id }: { id: string }) {
   const dash = <span className="text-subtle">—</span>;
 
   const back = (
-    <Link href="/admin/ai/traces" className="text-sm text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <Link
+      href={`/admin/ai/traces${traceFilterQuery(readTraceFilters(search))}`}
+      className="inline-flex items-center gap-1 text-sm text-muted hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("back")}
     </Link>
   );
@@ -745,11 +773,11 @@ export function AiTraceDetailPage({ id }: { id: string }) {
           {tr.organization_id ? (
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {canOrgs ? (
-                <Link href={`/admin/organizations/${encodeURIComponent(tr.organization_id)}`} className="hover:underline">
-                  <Code>{tr.organization_id}</Code>
+                <Link href={`/admin/organizations/${encodeURIComponent(tr.organization_id)}`} className="underline underline-offset-2">
+                  <bdi>{tr.organization_name || tr.organization_id}</bdi>
                 </Link>
               ) : (
-                <Code>{tr.organization_id}</Code>
+                <bdi>{tr.organization_name || tr.organization_id}</bdi>
               )}
               <Link href={`/admin/ai/traces${traceFilterQuery({ organization: tr.organization_id, days: 30 })}`} className="text-xs text-muted underline">
                 {t("orgTraces")}
@@ -910,7 +938,7 @@ export function AiCostsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <Header title={t("title")} subtitle={t("subtitle")} />
 
-      <Card className="flex flex-wrap items-end gap-4 p-4">
+      <Card className="flex flex-wrap items-start gap-4 p-4">
         <PeriodSelect value={days} choices={COST_DAYS} onChange={(v) => setParams({ days: v === 30 ? null : String(v) })} />
         <div className="w-full max-w-sm">
           <OrgPicker value={org} label={t("organization")} helper={t("organizationHelp")} onChange={(id) => setParams({ org: id || null })} />
@@ -965,6 +993,7 @@ export function AiCostsPage() {
                             locale,
                             timeZone: "UTC",
                           }),
+                          zone: r.timezone || "UTC",
                         })
                       : undefined
                   }
@@ -1094,7 +1123,7 @@ export function AiCostsPage() {
                           })}
                         </th>
                         <td className="px-4 py-1.5 text-end tabular-nums text-muted">{n(d.turns)}</td>
-                        <td className="px-4 py-1.5 text-end tabular-nums text-default">{d.cost == null ? "—" : formatCost(d.cost, shown, locale)}</td>
+                        <td className="whitespace-nowrap px-4 py-1.5 text-end tabular-nums text-default">{d.cost == null ? "—" : formatCost(d.cost, shown, locale)}</td>
                         <td className="px-4 py-1.5" aria-hidden>
                           <div className="h-2 overflow-hidden rounded-full bg-muted">
                             {top > 0 && (d.cost ?? 0) > 0 && (
@@ -1111,7 +1140,8 @@ export function AiCostsPage() {
                     ))}
                   </tbody>
                 </table>
-                <p className="px-4 py-2 text-xs text-subtle">{t("utc")}</p>
+                {/* UX-AUD-086: one organization's report is in its local days; across every organization, UTC. */}
+                <p className="px-4 py-2 text-xs text-subtle">{r && r.timezone && r.timezone !== "UTC" ? t("localDays", { zone: r.timezone }) : t("utc")}</p>
               </Card>
             )}
           </section>

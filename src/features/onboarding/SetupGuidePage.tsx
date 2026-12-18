@@ -15,7 +15,7 @@ import { StatusBadge, type Tone } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { useCapabilities } from "@/lib/permissions/react";
 import { cn } from "@/lib/utils";
-import { SETUP_STEPS, STEP_HREF, setupProgress, shownStatus, useSetupState, useSkippedSteps, type SetupStep, type ShownStep as Shown } from "./readiness";
+import { STEP_HREF, setupProgress, shownStatus, useSetupState, useSkippedSteps, type SetupStep, type ShownStep as Shown } from "./readiness";
 
 const TONE: Record<Shown, Tone> = { done: "success", notNeeded: "neutral", skipped: "neutral", todo: "warning", unknown: "neutral", loading: "neutral" };
 
@@ -37,7 +37,7 @@ function SetupGuide({ orgId }: { orgId: string }) {
   const state = useSetupState(orgId);
   const [skipped, setSkipped] = useSkippedSteps(orgId);
   const shown = (s: SetupStep): Shown => shownStatus(state.steps[s], skipped, s);
-  const { handled, loading } = setupProgress(state.steps, skipped);
+  const { handled, total, loading } = setupProgress(state.steps, skipped, state.order);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
@@ -46,27 +46,27 @@ function SetupGuide({ orgId }: { orgId: string }) {
           <Rocket aria-hidden className="size-6 text-muted" />
           {t("title")}
         </h1>
-        <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+        <p className="mt-1 text-sm text-muted">{state.alone ? t("subtitleAlone") : t("subtitle")}</p>
       </header>
 
       <div aria-live="polite">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-medium text-default">{loading ? t("checking") : t("progress", { done: handled, total: SETUP_STEPS.length })}</span>
+          <span className="font-medium text-default">{loading ? t("checking") : t("progress", { done: handled, total: total })}</span>
         </div>
         <div
           role="progressbar"
           aria-label={t("progressLabel")}
           aria-valuemin={0}
-          aria-valuemax={SETUP_STEPS.length}
+          aria-valuemax={total}
           aria-valuenow={handled}
           className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full rounded-full bg-[var(--ds-brand-solid)] transition-[width]" style={{ width: `${(handled / SETUP_STEPS.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-[var(--ds-brand-solid)] transition-[width]" style={{ width: `${(handled / total) * 100}%` }} />
         </div>
       </div>
 
       <ol className="space-y-3">
-        {SETUP_STEPS.map((step, i) => {
+        {state.order.map((step, i) => {
           const s = shown(step);
           const icon =
             s === "done" || s === "notNeeded" ? <Check className="size-4" /> : s === "unknown" ? <HelpCircle className="size-4" /> : s === "skipped" ? <CircleDashed className="size-4" /> : <Circle className="size-4" />;

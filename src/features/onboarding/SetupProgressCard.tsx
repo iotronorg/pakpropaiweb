@@ -16,7 +16,7 @@ export function SetupProgressCard({ orgId }: { orgId: string }) {
   const t = useTranslations("setupGuide");
   const state = useSetupState(orgId);
   const [skipped] = useSkippedSteps(orgId);
-  const { handled, total, loading, next } = setupProgress(state.steps, skipped);
+  const { handled, total, loading, next } = setupProgress(state.steps, skipped, state.order);
   // Nothing while sources load (no flash of a card that may vanish) or when nothing is left to do.
   if (loading || !next) return null;
   return (
