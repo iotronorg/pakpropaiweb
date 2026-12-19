@@ -180,3 +180,66 @@ input, textarea, select { color: var(--foreground); }
   .landing-enter, .landing-reveal, .landing-step, .landing-bar, .landing-photo { animation: none; }
   .landing-lift:hover { transform: none; }
 }
+
+/* Landing redesign 2 (UX-LND-003). Same rules as above: the resting state is the final state of every
+   scene, so with reduced motion, in print or without support the page shows the finished picture. */
+.landing-grid {
+  background-image:
+    linear-gradient(to right, var(--ds-border-default) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ds-border-default) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+  opacity: 0.55;
+}
+.landing-glow {
+  background:
+    radial-gradient(40rem 24rem at 85% 10%, color-mix(in oklab, var(--ds-brand-solid) 14%, transparent), transparent 70%),
+    radial-gradient(36rem 22rem at 10% 0%, color-mix(in oklab, var(--ds-ai-solid) 9%, transparent), transparent 70%);
+}
+.landing-glow-inverse {
+  background: radial-gradient(48rem 20rem at 50% 0%, color-mix(in oklab, var(--ds-brand-solid) 45%, transparent), transparent 70%);
+}
+/* A pipeline card leaving its stage (ends as an empty dashed slot) and arriving in the next one;
+   a status changing (old label leaves, new one stays). */
+.tour-from { opacity: 0; }
+@keyframes tour-leave {
+  0%, 40% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+@keyframes tour-arrive {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tour-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ds-brand-solid) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+@keyframes landing-line {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@keyframes landing-line-y {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-from { animation: tour-leave 0.9s ease-out both; animation-delay: calc(0.5s + var(--step, 0) * 0.4s); }
+  .tour-to { animation: tour-arrive 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.5s + var(--step, 0) * 0.4s); }
+  .tour-ring { animation: tour-ring 1.2s ease-out 2; animation-delay: calc(0.5s + var(--step, 0) * 0.4s); }
+  @supports (animation-timeline: view()) {
+    .landing-line { transform-origin: left center; animation: landing-line linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+    [dir="rtl"] .landing-line { transform-origin: right center; }
+    .landing-line-y { transform-origin: center top; animation: landing-line-y linear both; animation-timeline: view(); animation-range: entry 10% cover 50%; }
+  }
+}
+@media print {
+  .tour-from { display: none; }
+  .tour-to, .tour-ring, .landing-line, .landing-line-y { animation: none; }
+  .landing-grid, .landing-glow, .landing-glow-inverse { display: none; }
+}
+/* Hairlines and tiles on the dark (inverse) bands. */
+.landing-inverse-grid { background: color-mix(in oklab, var(--ds-fg-inverse) 12%, transparent); }
+.landing-inverse-tile {
+  background: color-mix(in oklab, var(--ds-fg-inverse) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ds-fg-inverse) 16%, transparent);
+}

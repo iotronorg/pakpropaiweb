@@ -336,6 +336,14 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 **After (implemented 2026‑12‑19):** Calendar → **Week**: "14 Dec 2026 – 20 Dec 2026 · 6 viewings", Monday to Sunday, today outlined, each viewing showing time, client, listing, agent and status. Previous week / This week / Next week. **Agent** filter (owners and managers): "Faisal Raza" → his week, and the same filter narrows Upcoming and Past. A viewing opens the same drawer. On a phone the week is the seven days in a list. Agents see their own week, no filter.
 
+## J23: Moving a lead on a phone, and exporting "December" (session 13)
+
+**Before:** On a phone the pipeline opened on a 290 px "New" column with seven cards and drag handles; other stages were off to the side, and the page said to drag. In Reports the strip showed Performance, Funnel, Listings, AI assistant with nothing selected. An export "1–31 Dec" ran 05:00 1 Dec to 05:00 1 Jan in Pakistan time.
+
+**After (implemented 2026‑12‑19, session 13):** Pipeline → stage buttons "New 7 · Contacted 2 · Qualified 0 · Viewing 1 · Offer 1 · Won 1 · Lost 0" → the chosen stage at full width → a card's ⋯ → Move to… (Lost asks why, as before) → toast with Undo. Reports opens with its own tab in view. Export "Days in Pakistan Standard Time": the whole of 1–31 December.
+
+**Checked and fine, no change:** Campaigns (empty state says what to do and offers New campaign), Team table and phone cards (roles, employment, phone, menus), agent page from Team (routing, matching, leads, figures), Reports generate form; agents are refused Team with an explanation.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.

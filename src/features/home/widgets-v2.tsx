@@ -192,7 +192,8 @@ export function PlanUsageCard({ orgId }: Ctx) {
                 <div key={key}>
                   <div className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="text-muted">{t(key)}</span>
-                    <span className="tabular-nums text-default">{text}</span>
+                    {/* UX-AUD-120: the figure stays on one line ("0 من" / "500" split at 200 % zoom); the label wraps. */}
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-default">{text}</span>
                   </div>
                   {pct !== null && (
                     <div

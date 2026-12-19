@@ -121,7 +121,17 @@ function plain(markdown: string): string {
     .trim();
 }
 
-function render(body: string, published: Set<string>): { html: string; toc: TocItem[] } {
+/**
+ * The screenshot in the reader's language when one was taken (`public/help-images/{locale}/`), else
+ * the English one. Only the pictures change: the manuals themselves are English for now.
+ */
+export function localizedShot(href: string, locale: string): string {
+  const name = /^\/help-images\/([a-z0-9-]+\.png)$/.exec(href)?.[1];
+  if (!name || locale === "en" || !/^[a-z]{2}$/.test(locale)) return href;
+  return fs.existsSync(path.join(process.cwd(), "public", "help-images", locale, name)) ? `/help-images/${locale}/${name}` : href;
+}
+
+function render(body: string, published: Set<string>, locale: string): { html: string; toc: TocItem[] } {
   const toc: TocItem[] = [];
   const seen = new Map<string, number>();
   const marked = new Marked({ gfm: true });
@@ -151,7 +161,7 @@ function render(body: string, published: Set<string>): { html: string; toc: TocI
       // Spans, not figure, because marked wraps a lone image in a paragraph.
       image(token: Tokens.Image) {
         const alt = escapeHtml(token.text);
-        return `<span class="docs-shot"><img src="${escapeHtml(token.href)}" alt="${alt}" loading="lazy" width="1440" height="900" /><span class="docs-shot-caption" aria-hidden="true">${alt}</span></span>`;
+        return `<span class="docs-shot"><img src="${escapeHtml(localizedShot(token.href, locale))}" alt="${alt}" loading="lazy" width="1440" height="900" /><span class="docs-shot-caption" aria-hidden="true">${alt}</span></span>`;
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
         // Wide tables scroll inside their own box instead of widening the page.
@@ -169,11 +179,11 @@ function render(body: string, published: Set<string>): { html: string; toc: TocI
 }
 
 /** One public manual, rendered. `null` when it doesn't exist or isn't public. */
-export function getManual(slug: string): Manual | null {
+export function getManual(slug: string, locale = "en"): Manual | null {
   const sources = readSources();
   const source = sources.find((s) => s.meta.slug === slug);
   if (!source) return null;
-  const { html, toc } = render(source.body, new Set(sources.map((s) => s.meta.slug)));
+  const { html, toc } = render(source.body, new Set(sources.map((s) => s.meta.slug)), locale);
   return { ...source.meta, html, toc };
 }
 

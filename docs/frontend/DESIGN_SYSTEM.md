@@ -69,3 +69,5 @@ The design system is defined in **[FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTE
 40. **Don't show two empty boxes.** A second, optional field of the same kind (a pinned note beside a new note) waits behind an "Add …" button until it has content. (UX‑AUD‑111)
 41. **Whatever a person booked, they can find again.** A client's upcoming viewings are on `/client`, not only behind a message link. (UX‑AUD‑105)
 42. **A week is seven days you can read.** Use columns only where each is wide enough for a name (≥ ~130 px); otherwise stack the days. Show empty days ("No viewings") so the week's shape is clear. (UX‑AUD‑113)
+43. **A scrolled strip shows where you are.** A tab or link strip that scrolls sideways brings the current item into view by moving the strip's own `scrollLeft`. Not `scrollIntoView` on page load: Chrome then starts keyboard navigation at that item, and the first Tab skips "Skip to content" (found by the skip‑link suite). (UX‑AUD‑115)
+44. **Dates people type are their dates.** A day range a person enters (exports, filters) is sent as their midnights in their time zone, and the help names the zone. (UX‑AUD‑117)

@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import { formatMoney, formatNumber, type AppLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 
 const LIMIT_KEYS = ["max_agents", "max_inventory", "monthly_wa_tokens"] as const;
 
@@ -69,15 +70,9 @@ export function Pricing() {
   const plans = usePublicPlans();
   const currency = plans.data ? displayCurrency(plans.data) : "";
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 bg-surface px-4 py-20 sm:px-6 md:py-24">
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-t border-default bg-canvas px-4 py-20 sm:px-6 md:py-28 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <Reveal className="mb-12 max-w-2xl space-y-3">
-          <p className="text-sm font-semibold text-brand-fg">{t("eyebrow")}</p>
-          <h2 id="pricing-title" className="text-3xl font-semibold tracking-tight text-default md:text-4xl">
-            {t("title")}
-          </h2>
-          <p className="text-lg leading-relaxed text-muted">{t("body")}</p>
-        </Reveal>
+        <SectionHeading id="pricing-title" eyebrow={t("eyebrow")} title={t("title")} body={t("body")} />
 
         {plans.isPending && (
           <ul aria-busy="true" aria-label={t("loading")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

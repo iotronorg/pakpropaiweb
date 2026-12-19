@@ -62,7 +62,7 @@ function CompareListings({ orgId }: { orgId: string }) {
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link href={addPath(orgId, ids)} className="text-sm text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+          <Link href={addPath(orgId, ids)} className="inline-flex min-h-6 items-center text-sm text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
             {t("back")}
           </Link>
           <h1 ref={titleRef} tabIndex={-1} className="mt-1 text-2xl font-semibold text-default outline-none">

@@ -59,6 +59,22 @@ describe("manuals in the repository", () => {
     expect(count).toBeGreaterThanOrEqual(18);
   });
 
+  it("shows each screenshot in Arabic and Urdu when the reader uses them; the text stays English", () => {
+    for (const locale of ["ar", "ur"]) {
+      for (const slug of PUBLIC) {
+        const english = getManual(slug)!.html;
+        const html = getManual(slug, locale)!.html;
+        const srcs = [...html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
+        for (const src of srcs) {
+          expect(src).toMatch(new RegExp(`^/help-images/${locale}/[a-z-]+\\.png$`));
+          expect([src, fs.existsSync(path.join(process.cwd(), "public", src))]).toEqual([src, true]);
+        }
+        expect(html.replace(new RegExp(`/help-images/${locale}/`, "g"), "/help-images/")).toBe(english);
+      }
+    }
+    expect(getManual("agent-guide", "fr")!.html).toBe(getManual("agent-guide")!.html);
+  });
+
   it("has a table of contents, a search index and neighbours", () => {
     const agent = getManual("agent-guide")!;
     expect(agent.toc.map((i) => i.text)).toContain("Viewings (Calendar)");

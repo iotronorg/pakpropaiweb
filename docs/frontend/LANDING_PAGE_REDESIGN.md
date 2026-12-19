@@ -4,7 +4,7 @@
 |---|---|
 | **Started** | 2026‑12‑14 (frontend session 82, master session 17) |
 | **Owner approval** | 2026‑12‑14: remove fabricated content; professionals first with a consumer WhatsApp lane; keep the "Quiet confidence" design system ([FRONTEND_DESIGN_SYSTEM](FRONTEND_DESIGN_SYSTEM.md)), richer art direction allowed on the landing page only |
-| **Tasks** | UX‑LND‑001 (integrity, **Completed**), UX‑LND‑002 (redesign, Not Started) — see `development/DEVELOPMENT_TASKS.md` |
+| **Tasks** | UX‑LND‑001 (integrity, **Completed**), UX‑LND‑002 (redesign, **Completed**), UX‑LND‑003 (redesign 2, **Completed** 2026‑12‑19: [analysis](LANDING_PAGE_PRODUCT_ANALYSIS.md), [plan](LANDING_PAGE_REDESIGN_PLAN.md), [progress](LANDING_PAGE_IMPLEMENTATION_PROGRESS.md)) — see `development/DEVELOPMENT_TASKS.md` |
 
 ## Rules for every public claim
 

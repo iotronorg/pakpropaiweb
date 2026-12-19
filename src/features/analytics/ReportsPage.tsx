@@ -35,7 +35,7 @@ import { ownMessage, toApiError } from "@/lib/api/errors";
 import type { MonthlyReportItem } from "@/lib/api/generated/model/monthlyReportItem";
 import type { ReportHistoryItem } from "@/lib/api/generated/model/reportHistoryItem";
 import { orgKey } from "@/lib/api/query-keys";
-import { formatDateTime, type AppLocale } from "@/lib/format";
+import { formatDateTime, formatZoneName, type AppLocale } from "@/lib/format";
 import { useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import type { WorkspaceOrgId } from "@/lib/session/types";
@@ -117,6 +117,8 @@ function ListingPicker({ orgId, value, onChange, invalid }: { orgId: string } & 
 
 function ExportCard({ mineKey }: { mineKey: readonly unknown[] }) {
   const t = useTranslations("analytics.reports.export");
+  const zone = useSession().data?.timeZone ?? undefined;
+  const locale = useLocale() as AppLocale;
   const tLead = useTranslations("lead.status");
   const tListing = useTranslations("listings.status");
   const tu = useTranslations("ui");
@@ -136,7 +138,7 @@ function ExportCard({ mineKey }: { mineKey: readonly unknown[] }) {
     if (Object.keys(local).length > 0) return setErrors(Object.fromEntries(Object.entries(local).map(([k, m]) => [k, t(`error.${m}`)])));
     setErrors({});
     try {
-      await run.mutateAsync(v);
+      await run.mutateAsync({ ...v, timeZone: zone });
       setDone(t("done", { type: t(`type.${v.type}`) }));
     } catch (err) {
       const apiErr = toApiError(err);
@@ -181,10 +183,10 @@ function ExportCard({ mineKey }: { mineKey: readonly unknown[] }) {
           </Field>
           {v.type === "leads_csv" && (
             <>
-              <Field label={t("from")} helper={t("daysHelp")} error={errors.from}>
+              <Field label={t("from")} helper={zone ? t("daysHelpZone", { zone: formatZoneName(zone, locale) }) : t("daysHelp")} error={errors.from}>
                 <Input type="date" value={v.from} max={v.to || undefined} onChange={(e) => setV((x) => ({ ...x, from: e.target.value }))} />
               </Field>
-              <Field label={t("to")} helper={t("daysHelp")} error={errors.to}>
+              <Field label={t("to")} helper={zone ? t("daysHelpZone", { zone: formatZoneName(zone, locale) }) : t("daysHelp")} error={errors.to}>
                 <Input type="date" value={v.to} min={v.from || undefined} onChange={(e) => setV((x) => ({ ...x, to: e.target.value }))} />
               </Field>
             </>

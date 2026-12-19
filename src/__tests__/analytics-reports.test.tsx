@@ -88,6 +88,10 @@ describe("helpers", () => {
     expect(checkExport({ type: "leads_csv", status: "", from: "2024-02-29", to: "" })).toEqual({});
     expect(exportBody({ type: "leads_csv", status: "warm", from: "2026-12-01", to: "2026-12-31" })).toEqual({ report_type: "leads_csv", status: "warm", created_after: "2026-12-01", created_before: "2027-01-01" });
     expect(exportBody({ type: "listings_csv", status: "", from: "2026-12-01", to: "" })).toEqual({ report_type: "listings_csv" });
+    // UX-AUD-117: the person's days, from their midnight (Karachi is UTC+5).
+    expect(exportBody({ type: "leads_csv", status: "", from: "2026-12-01", to: "2026-12-31", timeZone: "Asia/Karachi" })).toEqual({
+      report_type: "leads_csv", created_after: "2026-11-30T19:00:00.000Z", created_before: "2026-12-31T19:00:00.000Z",
+    });
     expect(exportFileName("listings_csv", new Date(2026, 11, 9))).toBe("listings-20261209.csv");
     expect(safeFileUrl("javascript:alert(1)")).toBeNull();
     expect(safeFileUrl("/media/r.pdf")).toBeNull();
@@ -134,6 +138,22 @@ describe("Reports page", () => {
     expect(mineAsked.at(-1)).toBe(`organization=${TEST_ORG_ID}`);
   });
 
+  it("the Reports tab is scrolled into view in the analytics strip, without moving keyboard focus (UX-AUD-115)", async () => {
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+    const spy = jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.tagName === "NAV" ? rect(0, 300) : this.getAttribute("aria-current") === "page" ? rect(380, 460) : rect(0, 0);
+    });
+    try {
+      renderWithProviders(<ReportsPage orgId={TEST_ORG_ID} />, { session: as("owner"), orgId: TEST_ORG_ID });
+      const tab = await screen.findByRole("link", { name: "Reports" });
+      expect(tab).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("navigation", { name: "Analytics" }).scrollLeft).toBe(160);
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("owners export leads with a status and days; the file downloads at once", async () => {
     const { posted, downloads } = mocks();
     renderWithProviders(<ReportsPage orgId={TEST_ORG_ID} />, { session: as("org_admin"), orgId: TEST_ORG_ID });
@@ -143,7 +163,9 @@ describe("Reports page", () => {
     fireEvent.change(within(form).getByLabelText("Created until"), { target: { value: "2026-12-09" } });
     fireEvent.click(within(form).getByRole("button", { name: "Download CSV" }));
     expect(await within(form).findByText("Leads downloaded. You can download it again from your reports.")).toBeInTheDocument();
-    expect(posted[0]).toEqual({ report_type: "leads_csv", created_after: "2026-12-01", created_before: "2026-12-10" });
+    // The session's zone (Asia/Karachi): its midnights, last day included (UX-AUD-117).
+    expect(posted[0]).toEqual({ report_type: "leads_csv", created_after: "2026-11-30T19:00:00.000Z", created_before: "2026-12-09T19:00:00.000Z" });
+    expect(within(form).getAllByText("Days in Pakistan Standard Time. Leave empty for all.")).toHaveLength(2);
     expect(downloads).toEqual(["x1"]);
   });
 

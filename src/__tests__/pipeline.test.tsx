@@ -149,6 +149,46 @@ describe("Pipeline board", () => {
     await waitFor(() => expect(within(column("New")).getByRole("link", { name: "Ali Khan" })).toBeInTheDocument());
   });
 
+  it("budget and area each stay whole: a two-word city never splits across lines; no details says so", async () => {
+    mockApi();
+    server.use(http.get(apiUrl("/leads/pipeline/board/"), () => HttpResponse.json({
+      ...BOARD,
+      stages: [{ ...BOARD.stages[0]!, has_more: false, leads: [
+        card("L1", "Usman", { location_interest: "اسلام آباد" }),
+        card("L2", "Sana", { location_interest: undefined, budget_max: null }),
+      ] }, BOARD.stages[1]!, BOARD.stages[2]!],
+    })));
+    renderBoard();
+    const area = await screen.findByText("اسلام آباد");
+    expect(area.tagName).toBe("SPAN");
+    expect(area).toHaveClass("inline-block", "max-w-full");
+    const line = area.closest("p")!;
+    const [budget] = Array.from(line.querySelectorAll("span"));
+    expect(budget).not.toBe(area);
+    expect(budget).toHaveClass("inline-block", "max-w-full");
+    expect(line.textContent).toMatch(/^⁦.+⁩ · اسلام آباد$/);
+    expect(within(screen.getByRole("link", { name: "Sana" }).closest("article")!).getByText("No budget or area yet")).toBeInTheDocument();
+  });
+
+  it("phones: a stage picker with counts shows one stage at a time; the drag handle is for wider screens (UX-AUD-114)", async () => {
+    mockApi();
+    renderBoard();
+    await screen.findByRole("link", { name: "Ali Khan" });
+    const picker = screen.getByRole("group", { name: "Stage shown" });
+    const newBtn = within(picker).getByRole("button", { name: /New\s*25/ });
+    expect(newBtn).toHaveAttribute("aria-pressed", "true");
+    expect(picker).toHaveClass("md:hidden");
+    // The first stage is shown on a phone; the others are hidden below md.
+    expect(column("New").closest("li")).not.toHaveClass("max-md:hidden");
+    expect(column("Contacted").closest("li")).toHaveClass("max-md:hidden");
+    fireEvent.click(within(picker).getByRole("button", { name: /Contacted/ }));
+    expect(within(picker).getByRole("button", { name: /Contacted/ })).toHaveAttribute("aria-pressed", "true");
+    expect(column("New").closest("li")).toHaveClass("max-md:hidden");
+    expect(column("Contacted").closest("li")).not.toHaveClass("max-md:hidden");
+    expect(screen.getByRole("button", { name: "Move Ali Khan" })).toHaveClass("max-md:hidden");
+    expect(screen.getByText("Where each lead stands. Pick a stage; use a card's ⋯ menu to move it.")).toHaveClass("md:hidden");
+  });
+
   it("asks why before a move into a lost stage: cancel keeps the card, confirm sends the reason (UX-AUD-079)", async () => {
     const { sent } = mockApi();
     const withLost: Board = {

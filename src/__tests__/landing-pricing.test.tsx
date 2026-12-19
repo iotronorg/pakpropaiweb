@@ -13,6 +13,8 @@ import en from "@/messages/en.json";
 import ar from "@/messages/ar.json";
 import ur from "@/messages/ur.json";
 import type { PlanCatalogue } from "@/features/billing";
+import { getManual } from "@/features/docs/manuals";
+import { LANDING_GUIDE_LINKS } from "@/features/landing/links";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 
@@ -100,3 +102,27 @@ describe("Landing copy (owner decision 2026-12-14: nothing invented)", () => {
   });
 });
 
+describe("Landing redesign 2 (UX-LND-003)", () => {
+  it("every help link opens a real guide, and a real heading when it names one", () => {
+    for (const href of LANDING_GUIDE_LINKS) {
+      const [path, id] = href.split("#");
+      const manual = getManual(path.replace("/docs/", ""));
+      expect([href, !!manual]).toEqual([href, true]);
+      if (id) expect([href, manual!.toc.some((h) => h.id === id)]).toEqual([href, true]);
+    }
+  });
+
+  it("has the same landing keys in every language", () => {
+    const keys = (o: object, p = ""): string[] =>
+      Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+    const expected = keys(en.landing).sort();
+    expect(keys(ar.landing).sort()).toEqual(expected);
+    expect(keys(ur.landing).sort()).toEqual(expected);
+  });
+
+  it("never names off-by-default automation as automatic without saying who switches it on", () => {
+    // feature_auto_assign and feature_follow_up_automation are off by default (apps/config/models.py).
+    expect(en.landing.tour.views.routing.note).toMatch(/switches on automatic assignment/);
+    expect(JSON.stringify(en.landing)).not.toMatch(/automated follow-up|follows up automatically/i);
+  });
+});

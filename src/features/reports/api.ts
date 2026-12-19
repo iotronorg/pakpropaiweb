@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { api } from "@/lib/api";
 import { reportsGenerateCreate, reportsMineList, reportsMonthlyList } from "@/lib/api/generated/endpoints/reports/reports";
 import type { ReportHistoryItem } from "@/lib/api/generated/model/reportHistoryItem";
+import { wallToIso } from "@/features/calendar/time";
 import { generateBody, type GenerateInput } from "./generate";
 
 export const REPORT_STATES = ["pending", "generating", "ready", "failed"] as const;
@@ -48,7 +49,8 @@ export function useGenerateReport(mineKey: QueryKey) {
 
 /* ── CSV exports ─────────────────────────────────────────────────────────── */
 
-export type ExportInput = { type: CsvType; status: string; from: string; to: string };
+/** `timeZone`: the days are the person's (UX-AUD-117); without one, UTC days as before. */
+export type ExportInput = { type: CsvType; status: string; from: string; to: string; timeZone?: string };
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** A real calendar day: the backend answers 500 for 2026-02-31 or 2026-13-01 (FBG-159), so they are never sent. */
@@ -76,13 +78,17 @@ export function checkExport(v: ExportInput): Partial<Record<"from" | "to", "day"
   return out;
 }
 
-/** The body: status, and for leads the days as UTC days with the last day included. */
+/**
+ * The body: status, and for leads the days with the last day included. With a time zone the days start at
+ * that zone's midnight (an ISO instant, which the backend accepts); without one they are UTC days.
+ */
 export function exportBody(v: ExportInput): Record<string, string> {
   const body: Record<string, string> = { report_type: v.type };
   if (v.status) body.status = v.status;
+  const start = (day: string) => (v.timeZone ? (wallToIso(`${day}T00:00`, v.timeZone) ?? day) : day);
   if (v.type === "leads_csv") {
-    if (v.from) body.created_after = v.from;
-    if (v.to) body.created_before = nextDay(v.to);
+    if (v.from) body.created_after = start(v.from);
+    if (v.to) body.created_before = start(nextDay(v.to));
   }
   return body;
 }

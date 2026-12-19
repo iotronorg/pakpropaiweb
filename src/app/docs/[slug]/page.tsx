@@ -49,10 +49,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ManualPage({ params }: Params) {
   const { slug } = await params;
-  const manual = getManual(slug);
+  const locale = await getLocale();
+  // English text; the screenshots follow the reader's language when there is one.
+  const manual = getManual(slug, locale);
   if (!manual) notFound();
   const t = await getTranslations("docs");
-  const locale = await getLocale();
   const { prev, next } = neighbours(slug);
   const toc = manual.toc.filter((item) => item.level === 2);
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://realtron.ai";

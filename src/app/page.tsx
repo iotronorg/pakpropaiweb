@@ -1,5 +1,5 @@
 /**
- * `/` — the public landing page (UX-LND-002). Copy: `messages/*.json` `landing`; every claim checked
+ * `/` — the public landing page (UX-LND-002, redesigned UX-LND-003: docs/frontend/LANDING_PAGE_REDESIGN_PLAN.md). Copy: `messages/*.json` `landing`; every claim checked
  * against the code (docs/frontend/LANDING_PAGE_REDESIGN.md). Signed-in visitors are sent to their
  * workspace by the proxy before this renders.
  */
@@ -9,7 +9,9 @@ import { JsonLd } from "@/features/docs/ManualHtml";
 import { Hero } from "@/features/landing/Hero";
 import { LandingNav } from "@/features/landing/LandingNav";
 import { Pricing } from "@/features/landing/Pricing";
-import { Clients, FAQ_KEYS, Faq, FinalCta, Footer, Help, HowItWorks, Markets, Roles, Teams, Trust } from "@/features/landing/Sections";
+import { ProductTour } from "@/features/landing/ProductTour";
+import { Clients, FAQ_KEYS, Faq, FinalCta, Footer, GetStarted, Help, HowItWorks, Markets, Roles, Trust } from "@/features/landing/Sections";
+import { Why } from "@/features/landing/Why";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("landing.meta");
@@ -51,12 +53,14 @@ export default async function LandingPage() {
       <LandingNav />
       <main id="main-content">
         <Hero />
+        <Why />
+        <ProductTour />
         <HowItWorks />
         <Clients />
-        <Teams />
         <Roles />
         <Trust />
         <Markets />
+        <GetStarted />
         <Pricing />
         <Help />
         <Faq />

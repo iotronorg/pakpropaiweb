@@ -107,7 +107,7 @@ function FindListings({ orgId }: { orgId: string }) {
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       <header>
-        <Link href={`/w/${orgId}/listings`} className="text-sm text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+        <Link href={`/w/${orgId}/listings`} className="inline-flex min-h-6 items-center text-sm text-[var(--ds-brand-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-focus">
           {t("back")}
         </Link>
         <h1 ref={titleRef} tabIndex={-1} className="mt-1 text-2xl font-semibold text-default outline-none">

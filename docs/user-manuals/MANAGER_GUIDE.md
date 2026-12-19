@@ -52,6 +52,12 @@ Leads are only assigned automatically if your owner or admin has turned on **Aut
 
 Inbox filters **Unassigned** and **AI handling** show conversations nobody on the team has picked up yet. You can take over any conversation to answer a client yourself, then hand it back to the assistant.
 
+## Viewings across the team
+
+![Calendar week view: every viewing in the organization from Monday to Sunday, with each agent's name and status (sample data)](/help-images/manager-calendar-week.png)
+
+**Calendar → Week** shows the whole week's viewings day by day, with the agent and status of each. Choose an agent to see only theirs, and use **Previous week**, **This week** and **Next week** to move between weeks. Cancelled viewings are struck through.
+
 ## Merge duplicate leads (team managers and CRM operators)
 
 When the same person has more than one lead, open **Leads → Duplicates**. For each person, choose **Merge**, pick the lead to keep, and confirm **Merge and delete**. The other lead's history moves into the kept one and it is deleted. This can't be undone.

@@ -11,9 +11,9 @@ import { LanguagePicker } from "@/features/auth/parts";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
+  ["product", "#product"],
   ["howItWorks", "#how-it-works"],
   ["clients", "#clients"],
-  ["teams", "#teams"],
   ["pricing", "#pricing"],
   ["help", "/docs"],
 ] as const;
@@ -34,7 +34,7 @@ export function LandingNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-default bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label={t("home")} className="flex shrink-0 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           <BrandLogo className="h-9 w-auto" />
         </Link>

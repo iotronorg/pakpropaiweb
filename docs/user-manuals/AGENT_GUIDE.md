@@ -133,7 +133,7 @@ Tick a task to mark it done; **Undo** appears briefly.
 
 ![Calendar of upcoming viewings, confirmed and not confirmed (sample data)](/help-images/agent-calendar.png)
 
-**Calendar** shows your viewings, **Upcoming** and **Past**.
+**Calendar** shows your viewings: **Upcoming**, **Past**, and **Week** for one week day by day.
 
 - **Book a viewing yourself**: **New viewing** → choose the client (lead), optionally the listing, date and time, length, where to meet (or a video call link) → **Book viewing**. The client gets a confirmation.
 - **Clients book on WhatsApp** inside your viewing hours.
@@ -142,7 +142,7 @@ Tick a task to mark it done; **Undo** appears briefly.
 
 ## Offers
 
-![Offers page with one open offer from a client (sample data)](/help-images/agent-offers.png)
+![Offers page: open offers from a client and from the owner's side, a countered offer and an accepted one (sample data)](/help-images/agent-offers.png)
 
 **Offers** lists offers and counter-offers on your leads. **Record offer** on a lead to log an offer: who made it, the amount and any conditions. Open the negotiation to add a counter-offer, or mark it **accepted**, **rejected** or **withdrawn**. Recording an offer doesn't move money or change the listing; move the lead on when the deal closes.
 

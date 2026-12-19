@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 import { useCapabilities } from "@/lib/permissions/react";
 import { keepFocusInStrip } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,20 @@ export function AnalyticsNav({ orgId }: { orgId: string }) {
     if (v) period.set(k, v);
   }
   const q = period.toString();
+  // UX-AUD-115: on a phone the strip scrolls; the current page's tab (Reports is last) must be in view.
+  // The strip's own scroll position is moved, not `scrollIntoView`: that would also move the browser's
+  // keyboard starting point to the tab, so the first Tab would skip "Skip to content".
+  const navRef = useRef<HTMLElement>(null);
+  const activeRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const tab = activeRef.current;
+    if (!nav || !tab) return;
+    const n = nav.getBoundingClientRect();
+    const r = tab.getBoundingClientRect();
+    if (r.right > n.right) nav.scrollLeft += r.right - n.right;
+    else if (r.left < n.left) nav.scrollLeft -= n.left - r.left;
+  }, [pathname]);
   const items = [
     { key: "performance", href: base, show: team || self, active: pathname === base },
     // The funnel has no period: nothing to carry.
@@ -40,11 +55,12 @@ export function AnalyticsNav({ orgId }: { orgId: string }) {
   ].filter((i) => i.show);
   if (items.length < 2) return null;
   return (
-    <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto border-b border-default" onFocus={keepFocusInStrip}>
+    <nav ref={navRef} aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto border-b border-default" onFocus={keepFocusInStrip}>
       {items.map((i) => (
         <Link
           key={i.key}
           href={i.period === false || !q ? i.href : `${i.href}?${q}`}
+          ref={i.active ? activeRef : undefined}
           aria-current={i.active ? "page" : undefined}
           className={cn(
             "whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",

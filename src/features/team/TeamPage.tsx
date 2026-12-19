@@ -261,8 +261,9 @@ function MembersList({ orgId, canManage }: { orgId: string; canManage: boolean }
                       <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
                         <StatusBadge tone={ROLE_TONE[m.role] ?? "neutral"} label={tRole.has(m.role) ? tRole(m.role) : m.role} />
                         <span>{t.has(`employment.${m.employment_type}`) ? t(`employment.${m.employment_type}`) : m.employment_type}</span>
-                        <span>· {t("joinedOn", { date: joined(m) })}</span>
                       </p>
+                      {/* UX-AUD-116: own line; as a "· joined …" item it wrapped with the dot first. */}
+                      <p className="text-xs text-muted">{t("joinedOn", { date: joined(m) })}</p>
                       {m.user_phone && (
                         <p className="text-xs text-muted">
                           <bdi dir="ltr">{formatPhone(m.user_phone)}</bdi>

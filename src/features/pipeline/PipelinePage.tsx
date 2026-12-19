@@ -10,6 +10,9 @@
  * roll back on error and can be undone from the toast.
  *
  * Stage settings (`pipeline.configure`) live in `StageSettings`.
+ *
+ * Phones (< md, UX-AUD-114, FRONTEND_DESIGN_SYSTEM §9): one stage at a time, chosen from a row of stage
+ * buttons with their counts; no drag handle (one column has nowhere to drop); the card menu's "Move to" moves.
  */
 import {
   DndContext,
@@ -32,7 +35,7 @@ import {
 import { GripVertical, KanbanSquare, Lock, MoreHorizontal, Search, Settings2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -84,6 +87,7 @@ function Pipeline({ orgId }: { orgId: string }) {
   const errorMessage = useErrorMessage();
   const t = useTranslations("pipeline");
   const toast = useToast();
+  const locale = useLocale() as AppLocale;
   const caps = useCapabilities();
   const canMove = caps.has("pipeline.move");
   const canConfigure = caps.has("pipeline.configure");
@@ -93,6 +97,8 @@ function Pipeline({ orgId }: { orgId: string }) {
   const [opening, setOpening] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [dragging, setDragging] = useState<Card | null>(null);
+  // Phones: the stage shown (null = the first).
+  const [shown, setShown] = useState<string | null>(null);
   const board = useBoard(orgId, filters, expanded);
   const move = useMoveCard(orgId, filters, expanded);
   // A filter change starts every column from its first page again.
@@ -114,6 +120,7 @@ function Pipeline({ orgId }: { orgId: string }) {
   );
 
   const stages = board.data?.stages ?? [];
+  const current = stages.find((s) => s.id === shown)?.id ?? stages[0]?.id;
   const stageOf = (leadId: string) => stages.find((s) => s.leads.some((l) => l.id === leadId));
   const nameOf = (c: Card | undefined) => c?.name || t("unnamed");
   const label = useStageName();
@@ -164,7 +171,16 @@ function Pipeline({ orgId }: { orgId: string }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
-          <p className="mt-1 text-sm text-muted">{canMove ? t("subtitleMove") : t("subtitle")}</p>
+          <p className="mt-1 text-sm text-muted">
+            {canMove ? (
+              <>
+                <span className="md:hidden">{t("subtitleMovePhone")}</span>
+                <span className="max-md:hidden">{t("subtitleMove")}</span>
+              </>
+            ) : (
+              t("subtitle")
+            )}
+          </p>
         </div>
         {canConfigure && (
           <Button variant="secondary" onClick={() => setSettings(true)}>
@@ -193,11 +209,29 @@ function Pipeline({ orgId }: { orgId: string }) {
           onDragCancel={() => setDragging(null)}
           accessibility={{ announcements, screenReaderInstructions: { draggable: t("dnd.instructions") } }}
         >
+          <div role="group" aria-label={t("stagePicker")} className="flex flex-wrap gap-2 md:hidden">
+            {stages.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={s.id === current}
+                onClick={() => setShown(s.id)}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                  s.id === current ? "border-[var(--ds-brand-solid)] bg-brand-subtle font-medium text-brand-fg" : "border-default bg-surface text-default",
+                )}
+              >
+                <bdi>{label(s)}</bdi>
+                <span className="tabular-nums text-muted">{formatNumber(s.count, { locale })}</span>
+              </button>
+            ))}
+          </div>
           <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-6 md:px-6" role="region" aria-label={t("boardLabel")} tabIndex={0}>
             <ol className="flex snap-x gap-3">
               {stages.map((s) => (
                 <StageColumn
                   key={s.id}
+                  phoneHidden={s.id !== current}
                   column={s}
                   stages={stages}
                   canMove={canMove}
@@ -297,6 +331,7 @@ function BoardFilterBar({
 const ALL = "__all";
 
 function StageColumn({
+  phoneHidden,
   column,
   stages,
   canMove,
@@ -305,6 +340,7 @@ function StageColumn({
   onShowMore,
   loadingMore,
 }: {
+  phoneHidden: boolean;
   column: Column;
   stages: Column[];
   canMove: boolean;
@@ -319,7 +355,7 @@ function StageColumn({
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const headingId = `col-${column.id}`;
   return (
-    <li className="w-72 shrink-0 snap-start" aria-labelledby={headingId}>
+    <li className={cn("w-full shrink-0 snap-start md:w-72", phoneHidden && "max-md:hidden")} aria-labelledby={headingId}>
       <section
         ref={setNodeRef}
         className={cn(
@@ -390,7 +426,7 @@ function DraggableCard({
               {...attributes}
               {...listeners}
               aria-label={t("drag", { name })}
-              className="-ms-1 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
+              className="-ms-1 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center max-md:hidden rounded-control text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
             >
               <GripVertical aria-hidden className="size-4" />
             </button>
@@ -455,9 +491,18 @@ function CardBody({
           <Link href={`/w/${orgId}/leads/${encodeURIComponent(card.id)}`} className="block break-words text-sm font-medium text-default hover:text-brand-fg hover:underline">
             {card.name ? <bdi>{card.name}</bdi> : t("unnamed")}
           </Link>
-          {/* UX-AUD-095: two lines, not one cut line, so the area is never lost (RTL cut the start of "Lahore"). */}
+          {/* UX-AUD-095: two lines, not one cut line, so the area is never lost (RTL cut the start of "Lahore").
+              Budget and area each move to the next line whole instead of splitting inside "اسلام آباد" or
+              "5.5 کروڑ"; one only wraps inside itself when it is wider than the card. */}
           <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted">
-            {[budget && `⁦${budget}⁩`, card.location_interest].filter(Boolean).join(" · ") || t("noDetails")}
+            {budget || card.location_interest
+              ? [budget && `⁦${budget}⁩`, card.location_interest].filter(Boolean).map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " · "}
+                    <span className="inline-block max-w-full">{part}</span>
+                  </Fragment>
+                ))
+              : t("noDetails")}
           </p>
         </div>
         {card.score != null && <StatusBadge tone={scoreTone(card.score)} label={t("score", { score: card.score })} />}

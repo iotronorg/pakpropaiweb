@@ -963,7 +963,8 @@
           "refused": "Only the organization's owners and admins can export its data.",
           "throttled": "Too many requests. Try again in a little while.",
           "status": "That status can't be exported. Choose another one."
-        }
+        },
+        "daysHelpZone": "Days in {zone}. Leave empty for all."
       },
       "mine": {
         "title": "Your reports",
@@ -2566,7 +2567,9 @@
       "reasonHelper": "Your team sees this in the lead's activity.",
       "confirm": "Move to {stage}",
       "cancel": "Keep it open"
-    }
+    },
+    "subtitleMovePhone": "Where each lead stands. Pick a stage; use a card's ⋯ menu to move it.",
+    "stagePicker": "Stage shown"
   },
   "inbox": {
     "noAccess": {
@@ -3916,7 +3919,7 @@
       "freelance": "Freelancer",
       "freelanceBody": "Works with you on commission or contract."
     },
-    "joinedOn": "joined {date}",
+    "joinedOn": "Joined {date}",
     "manage": "Manage",
     "manageLabel": "Manage {name}",
     "cancel": "Cancel",
@@ -9532,9 +9535,9 @@
     },
     "nav": {
       "label": "Main",
+      "product": "Product",
       "howItWorks": "How it works",
       "clients": "For clients",
-      "teams": "For teams",
       "pricing": "Pricing",
       "help": "Help",
       "signIn": "Sign in",
@@ -9544,33 +9547,176 @@
       "home": "RealTron AI home"
     },
     "hero": {
-      "eyebrow": "AI assistant and workspace for real estate teams",
+      "eyebrow": "WhatsApp AI assistant and workspace for real estate teams",
       "title": "Answer every property enquiry. Give every serious buyer to the right agent.",
       "body": "RealTron AI answers enquiries on your agency's own WhatsApp number, day and night. It qualifies each lead, books viewings once the client confirms, and passes the conversation to your team, who work it in one shared workspace.",
       "primary": "Start free trial",
-      "secondary": "See how it works",
-      "note": "Every new organization starts on the free trial plan."
+      "secondary": "See the product",
+      "note": "Every new organization starts on the free trial plan.",
+      "factsLabel": "At a glance",
+      "facts": {
+        "number": "On your agency's own WhatsApp number",
+        "languages": "English, Urdu, Roman Urdu and Arabic",
+        "yes": "Nothing is booked until the client replies YES",
+        "person": "A person can take over any chat"
+      }
     },
     "example": {
       "label": "Example",
       "caption": "An illustration of the assistant and a lead card. Names, listings and prices are examples.",
+      "agency": "Crescent Homes",
       "client": "Looking for a 2-bed flat to rent near Dubai Marina, up to AED 9,000 a month.",
       "assistant": "I found 3 listings that match. The closest is a 2-bed in Marina Gate at AED 8,500 a month. The lister hasn't said whether it is furnished.",
+      "slot": "Saturday at 10:00 is free for a viewing. Reply YES to book it.",
       "clientYes": "YES",
       "booked": "Viewing booked: Saturday 10:00 with {name}.",
       "leadTitle": "New lead",
       "score": "Score {score}/100",
       "assigned": "Assigned to {name} · best match",
-      "parts": {
-        "intent": "Intent",
-        "budget": "Budget",
-        "location": "Location",
-        "engagement": "Engagement",
-        "recency": "Recency"
-      },
       "chat": "WhatsApp conversation",
-      "workspace": "In the workspace",
-      "slot": "Saturday at 10:00 is free for a viewing. Reply YES to book it."
+      "workspace": "In the workspace"
+    },
+    "why": {
+      "eyebrow": "Why enquiries slip away",
+      "title": "Your clients are on WhatsApp. Your team can't always be.",
+      "body": "An unanswered message is a client who asks another agency. RealTron answers first, then makes sure a person follows through.",
+      "without": "Without RealTron",
+      "with": "With RealTron",
+      "items": {
+        "night": {
+          "problem": "Messages arrive late at night and at weekends, and wait until someone is free.",
+          "answer": "The assistant replies straight away on your number, from your listings, in the client's language.",
+          "feature": "WhatsApp assistant"
+        },
+        "same": {
+          "problem": "Every enquiry looks the same, so serious buyers wait behind casual ones.",
+          "answer": "Each lead gets a score from 0 to 100 with its reasons, so your team answers the best first.",
+          "feature": "Lead scoring"
+        },
+        "owner": {
+          "problem": "Leads sit in personal phones, with no owner and no follow-up.",
+          "answer": "Every conversation and lead is in one shared workspace. Home shows what has no agent, what needs a reply and what is overdue.",
+          "feature": "Shared inbox and Home"
+        },
+        "booking": {
+          "problem": "Booking a viewing takes a string of messages and calls.",
+          "answer": "Clients pick a free time inside the agent's viewing hours and confirm with YES. It lands on the agent's calendar.",
+          "feature": "Viewings calendar"
+        }
+      }
+    },
+    "tour": {
+      "eyebrow": "The workspace",
+      "title": "See what your team works in every day",
+      "body": "Six views from the RealTron workspace. Pick one to see it at work.",
+      "tabsLabel": "Workspace views",
+      "label": "Example",
+      "caption": "Drawn from the real workspace. Names, listings and figures are samples.",
+      "views": {
+        "inbox": {
+          "tab": "Inbox",
+          "title": "The assistant answers. Your team steps in.",
+          "body": "Every WhatsApp conversation in one place, showing who is handling it: the assistant, you or a colleague.",
+          "points": {
+            "a": "Filters for chats that need a reply and chats the assistant is handling",
+            "b": "When a client asks for a person, the chat is flagged and you can take over",
+            "c": "Suggested replies help you write. Nothing is sent until you send it"
+          },
+          "guide": "Inbox in the agent guide"
+        },
+        "lead": {
+          "tab": "Lead",
+          "title": "A score you can read",
+          "body": "Each lead gets a score from 0 to 100 built from five parts, so you can see why it is high or low.",
+          "points": {
+            "a": "Stage, status and agent at the top, changed in place",
+            "b": "A short AI summary of the latest messages when you ask for one",
+            "c": "Notes, tasks, viewings, offers and activity on one record"
+          },
+          "guide": "Leads in the agent guide"
+        },
+        "pipeline": {
+          "tab": "Pipeline",
+          "title": "Where every lead stands",
+          "body": "Your own stages. Drag a card, or use its menu, to move a lead on.",
+          "points": {
+            "a": "Stages set by your owner or admin",
+            "b": "Each card shows the score, budget and agent",
+            "c": "Offers and counter-offers recorded on the lead"
+          },
+          "guide": "Pipeline in the agent guide"
+        },
+        "calendar": {
+          "tab": "Calendar",
+          "title": "Viewings inside each agent's hours",
+          "body": "Clients book on WhatsApp only inside the agent's viewing hours, and only after they reply YES.",
+          "points": {
+            "a": "Day and week views; managers can show one agent",
+            "b": "Confirm, move or cancel a viewing in one place",
+            "c": "Ask for feedback after the visit, even when it was moved"
+          },
+          "guide": "Viewings in the agent guide"
+        },
+        "routing": {
+          "tab": "Routing",
+          "title": "The right agent gets the lead",
+          "body": "Choose how new leads are given out, and what an agent must have in common with the lead.",
+          "points": {
+            "a": "Best match, fewest open leads or round robin",
+            "b": "City, area, language and specialization: ignore, prefer or require",
+            "c": "Only available agents, with a limit on open leads each"
+          },
+          "note": "Managers assign by hand, or an owner or admin switches on automatic assignment to use these rules.",
+          "guide": "Routing in the owner and admin guide"
+        },
+        "analytics": {
+          "tab": "Analytics",
+          "title": "Reply times, and where leads go",
+          "body": "See how quickly your team replies, how viewings go and how leads turn into deals.",
+          "points": {
+            "a": "Enquiries received, answered within 1 hour and typical first reply",
+            "b": "The funnel from lead to won, for any period",
+            "c": "Each agent's figures, plus listing and assistant reports"
+          },
+          "guide": "Analytics in the manager guide"
+        }
+      },
+      "scenes": {
+        "search": "Search by name or phone",
+        "inboxAsk": "Any 2-bed apartments for rent in Gulberg? Up to 2 lakh a month.",
+        "inboxReply": "Yes: a 2-bed apartment in Gulberg III at PKR 185,000 a month. The lister has not said whether it is furnished.",
+        "inboxPerson": "Can I talk to an agent please?",
+        "previewBooked": "Booked: Saturday 11:00",
+        "previewOffer": "Please offer 13.8 crore.",
+        "assistant": "AI assistant",
+        "leadLooking": "Looking to",
+        "leadBuy": "Buy",
+        "leadBudget": "PKR 2.8 crore – 3.5 crore",
+        "leadArea": "Lahore",
+        "stageLabel": "Stage",
+        "statusLabel": "Status",
+        "agentLabel": "Agent",
+        "stages": {
+          "new": "New",
+          "contacted": "Contacted",
+          "qualified": "Qualified",
+          "viewing": "Viewing"
+        },
+        "viewingPlace": "2-bed apartment, Gulberg III",
+        "viewingPlace2": "5 marla house, DHA Phase 6",
+        "newLead": "New lead",
+        "leadWants": "Buy · Lahore · Urdu",
+        "checks": {
+          "city": "City",
+          "language": "Language",
+          "available": "Available",
+          "load": "Open leads {count}",
+          "pass": "Passes",
+          "fail": "Does not pass"
+        },
+        "picked": "Assigned · best match",
+        "funnel": "Leads by stage, last 30 days"
+      }
     },
     "how": {
       "eyebrow": "How it works",
@@ -9612,64 +9758,48 @@
         "person": "Ask for a person at any time",
         "stop": "Get alerts for new listings, and send STOP to end them"
       },
-      "guide": "Read the WhatsApp guide"
-    },
-    "teams": {
-      "eyebrow": "For agencies and teams",
-      "title": "One workspace for the whole team",
-      "body": "Owners, managers and agents each see what their role needs.",
-      "features": {
-        "inbox": {
-          "title": "Shared inbox",
-          "body": "Every WhatsApp conversation in one place. Take over from the assistant and hand it back."
-        },
-        "score": {
-          "title": "Lead scoring",
-          "body": "A 0–100 score with its reasons, so the best leads are answered first."
-        },
-        "routing": {
-          "title": "Routing rules",
-          "body": "Best match, fewest open leads or round robin, with limits for each agent."
-        },
-        "pipeline": {
-          "title": "Pipeline and offers",
-          "body": "Your own stages, with offers and counter-offers recorded on each lead."
-        },
-        "viewings": {
-          "title": "Viewings calendar",
-          "body": "Clients book inside each agent's hours. Confirm, move or cancel in one place."
-        },
-        "listings": {
-          "title": "Listings with AI help",
-          "body": "Write descriptions from the facts, find missing details and see price context."
-        },
-        "replies": {
-          "title": "Suggested replies",
-          "body": "Drafts from the conversation. Nothing is sent until an agent sends it."
-        },
-        "knowledge": {
-          "title": "Your own knowledge",
-          "body": "Teach the assistant your projects, payment plans and policies."
-        },
-        "analytics": {
-          "title": "Analytics and reports",
-          "body": "Reply times, the funnel from lead to deal, and how listings perform."
-        }
-      },
-      "guide": "Read the guide for owners and admins"
+      "guide": "Read the WhatsApp guide",
+      "samplesLabel": "Clients write the way they talk",
+      "samplesCaption": "Example messages. The assistant replies in the client's language."
     },
     "roles": {
-      "eyebrow": "For agents and owners",
-      "title": "Work on your own, or with a team",
+      "eyebrow": "For every role",
+      "title": "Each person sees what their role needs",
+      "owner": {
+        "title": "Owners and admins",
+        "points": {
+          "a": "Connect your WhatsApp Business number with the setup guide",
+          "b": "Invite your team and set the routing rules",
+          "c": "Teach the assistant your projects and policies"
+        },
+        "guide": "Owner and admin guide"
+      },
+      "manager": {
+        "title": "Managers",
+        "points": {
+          "a": "Home shows leads with no agent, chats waiting and overdue tasks",
+          "b": "Assign leads and take over any chat",
+          "c": "Team results, analytics and reports"
+        },
+        "guide": "Manager guide"
+      },
       "agent": {
         "title": "Agents",
-        "body": "Your leads, inbox, calendar and listings in one place, with an agent profile that routing uses to send you the right clients. Work in an agency or on your own.",
+        "points": {
+          "a": "Your leads, inbox, tasks and calendar",
+          "b": "Help writing replies and listing descriptions",
+          "c": "An agent profile that routing uses to send you the right clients"
+        },
         "cta": "Apply as an agent",
         "guide": "Agent guide"
       },
-      "owner": {
+      "owners": {
         "title": "Private sellers and landlords",
-        "body": "List a property through WhatsApp (Pakistan), answer buyers on the website, and appeal if a moderator takes your listing down.",
+        "points": {
+          "a": "List a property through WhatsApp (Pakistan)",
+          "b": "Answer buyers' enquiries on the website",
+          "c": "Appeal once if a moderator takes your listing down"
+        },
         "guide": "Seller and landlord guide"
       }
     },
@@ -9707,7 +9837,34 @@
       "eyebrow": "Markets and languages",
       "title": "Five markets. Three languages.",
       "body": "Each market has its own currency, area units and listing rules. The website works in English, Urdu and Arabic, right to left included.",
-      "languages": "English · اردو · العربية"
+      "languages": "English · اردو · العربية",
+      "currency": "Currency",
+      "units": "Area units"
+    },
+    "start": {
+      "eyebrow": "Get started",
+      "title": "From sign-up to live, at your own pace",
+      "body": "Try everything yourself before a single client sees it.",
+      "steps": {
+        "register": {
+          "title": "Register your organization",
+          "body": "You start on the free trial plan. No payment details are needed to register."
+        },
+        "setup": {
+          "title": "Follow the setup guide",
+          "body": "Profile, market and licence, branding, WhatsApp, team, routing and a first listing, each with a Set up button."
+        },
+        "sandbox": {
+          "title": "Try it in the sandbox",
+          "body": "Talk to the assistant yourself. Your listings stay out of live client search until you go live."
+        },
+        "live": {
+          "title": "Go live",
+          "body": "The go-live checklist shows what's left. Only your WhatsApp Business account details are required."
+        }
+      },
+      "cta": "Register your organization",
+      "guide": "Read the setup steps"
     },
     "pricing": {
       "eyebrow": "Pricing",
@@ -9754,6 +9911,14 @@
         "cost": {
           "q": "How much does it cost?",
           "a": "New organizations start on a free trial. Plans and prices are shown on this page and in Billing."
+        },
+        "setup": {
+          "q": "What do I need to get started?",
+          "a": "A WhatsApp Business account for your number, and your listings. You can register and try the assistant in the sandbox first; the setup guide takes you through each step."
+        },
+        "languages": {
+          "q": "Which languages does it work in?",
+          "a": "Clients can write in English, Urdu, Roman Urdu or Arabic, and the assistant replies in their language. The website is in English, Urdu and Arabic."
         }
       },
       "more": "More answers in the FAQ"
@@ -9764,7 +9929,8 @@
       "org": "Register your organization",
       "agent": "Apply as an agent",
       "whatsapp": "Message RealTron on WhatsApp",
-      "whatsappHelp": "For questions about RealTron or a listing reference"
+      "whatsappHelp": "For questions about RealTron or a listing reference",
+      "eyebrow": "Start today"
     },
     "footer": {
       "tagline": "AI assistant and workspace for real estate teams.",

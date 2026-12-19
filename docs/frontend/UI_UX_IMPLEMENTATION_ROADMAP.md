@@ -40,6 +40,7 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑FTU | Medium | First‑time‑user pass of Leads, lead page, Inbox thread, listing editor (en/ur, 390/1440), dark OS, 200 % zoom | Done (s11), UX‑AUD‑098 to 104 | Jest (+2, 2 extended), Playwright main 1528/1528, roles 375/375, browser walks |
 | UX‑FTU‑2 | Medium | First‑time‑user pass of Calendar, Tasks, Offers, Contacts and the client side (`/client`, enquiry, viewing, change time), en/ur, 390/1440, 200 % zoom; pinned note | Done (s12), UX‑AUD‑105 to 112 fixed; 113 open | Jest (+6), Playwright main **1528 passed, 1 skipped, 0 failed**, roles **375/375**, browser walks |
 | UX‑AUD‑113 | Medium | Calendar week view and agent filter, per FRONTEND_DESIGN_SYSTEM §9 | Done (s12, owner asked for it) | Jest (+3), browser en/ur/ar at 1440, 1280, 1024, 768, 390, 720×450, owner and agent; roles **375/375**; main **1527 passed, 1 skipped, 1 failed**; the failure (rtl `compare-listings` axe target‑size on a 17 px brand text link, a page this session did not touch) passed 9/9 on rerun (`--repeat-each=3`): flaky, small link noted for the next session |
+| UX‑FTU‑3 | Medium | First‑time‑user pass of Pipeline (phone), Campaigns, Reports, Team (en/ur, 390/1440, 200 %) | Done (s13), UX‑AUD‑114 to 118 | Jest (+2 new, 2 extended or updated), browser walks, roles **375/375**, main **1528 passed, 1 skipped, 0 failed** (the first run had 16 skip‑link failures from the `scrollIntoView` version of 115, fixed; one Pipeline page‑load timeout in the same run did not recur) |
 
 ## Session log
 
@@ -254,8 +255,29 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Walk data:** database rebuilt with the roles seed only before the role suite.
 - **Not covered:** Arabic at 200 % zoom (Urdu covers right‑to‑left), Firefox/WebKit (markup and classes only), a real phone; the "Message the agent" branch of 108 was checked in Jest only (the seeded viewing has no enquiry).
 
+### Session 13, 2026-12-19: first‑time‑user pass, part 3 (UX‑FTU‑3)
+
+- **Checked first:** session 12 left uncommitted on purpose (owner commits); isolated stack up; screenshot seed loaded.
+- **Walk** (scratch `ftu3.mjs`; owner and agent; Pipeline, Campaigns, Reports, Team, member page; en/ur at 390 and 1440 px and 720×450): no sideways scroll, no page errors, no failed API calls. Found **UX‑AUD‑114 to 117**; 118 came from session 12's flaky main‑suite failure.
+- **Fixed:**
+  - 114 `features/pipeline/PipelinePage.tsx`: phone stage picker (`pipeline.stagePicker`), one column below md, drag handle hidden below md, intro `pipeline.subtitleMovePhone` (en/ur/ar).
+  - 115 `features/analytics/AnalyticsNav.tsx`: current tab scrolled into view.
+  - 116 `features/team/TeamPage.tsx`: joined date on its own line; en `teamPage.joinedOn` "Joined {date}".
+  - 117 `features/reports/api.ts` `exportBody` (+ `timeZone` on `ExportInput`), `features/analytics/ReportsPage.tsx`: local days; `analytics.reports.export.daysHelpZone` (en/ur/ar).
+  - 118 `features/listing-compare/CompareListingsPage.tsx`, `features/listing-search/FindListingsPage.tsx`: back links `min-h-6`.
+- **Motion:** none added or changed.
+- **Tests:** tsc clean, lint 0 warnings; Jest **1448/1448** (+2: phone stage picker, Reports tab in view; export body with a zone added to an existing test; one expectation changed from UTC days to Karachi midnights). Role suite: **375/375**. Main suite after `npm run build`: **1528 passed, 1 skipped, 0 failed** (the first run had 16 skip‑link failures from the `scrollIntoView` version of 115, fixed; one Pipeline page‑load timeout in the same run did not recur). Backend: no change.
+- **Not covered:** Campaign detail (the seed has no campaign; the create flow was walked in session 8); Arabic at 200 % zoom; real phone touch.
+
+### Session 14, 2026-12-19: pipeline card area split mid‑name (UX‑AUD‑119)
+
+- **Found in:** the Urdu guide screenshots (Islamabad sample organization, `tests/screens/seed_screens_urdu.py`). The card's budget · area line broke inside "اسلام آباد" ("اسلام" / "آباد") and inside "5.5 کروڑ"; English "Lahore" is one word, so the Lahore data never showed it.
+- **Fixed:** **UX‑AUD‑119** `features/pipeline/PipelinePage.tsx`: budget and area are each an `inline-block max-w-full` item, so each moves to the next line whole; one only wraps inside itself when it is wider than the card (it is then shown in full instead of cut, in line with 095). Still two lines at most for normal values.
+- **Checked:** the card markup with the built CSS at the real width, right‑to‑left, before and after (before split the city, after keeps it whole); Urdu pipeline screenshot retaken (`public/help-images/ur/agent-pipeline.png`). The screenshot script now parks the mouse before each picture (a card was left hovered).
+- **Tests:** tsc clean, lint 0 warnings; Jest **1453/1453** (+1: budget and area are separate whole items; the empty line still says "No budget or area yet").
+
 ## Next action
 
 1. No owner decision is waiting. Possible later setting (not asked): the first day of the week per market (Sunday in the Gulf).
-2. Engineering, next session: the first‑time‑user method on the remaining busy screens: Pipeline on a phone (stage selector, Move to…), Campaigns, Reports, Team; Arabic at 200 % zoom. Also give the 17 px brand text link on the listing compare page (`/listings/search?compare=`) a 24 px target (`min-h-6`, rule 27): axe flagged it once in the rtl project. Isolated stack `uxcheck-*` on :8011 runs with the roles seed; start `next dev -p 3127`; walk scripts as in sessions 11 and 12 (`week.mjs` for the Calendar week).
-3. Owner: commit the frontend changes of session 12 (no backend change, no migration); earlier items unchanged: `NEXT_PUBLIC_WA_DEMO_NUMBER`, native review of ar/ur strings (PROD‑L10N‑001, incl. the new `consumer.client.viewings`, `consumer.move.gone*`, `lead.notes.add`, `calendar.week.*`), `PLAN_PRICES`, `E2E_BROWSERS=1` in Linux CI.
+2. Engineering, next session: Arabic at 200 % zoom across the busy screens (Inbox, Lead, Pipeline, Calendar week); then the remaining first‑time‑user screens: Settings, Routing, Billing, Availability, Notifications, Profile (en/ur, 390/1440). Isolated stack `uxcheck-*` on :8011 with the roles seed; start `next dev -p 3127`; walk scripts `ftu2.mjs`, `ftu3.mjs`, `week.mjs` (scratch, sessions 12–13).
+3. Owner: commit the frontend changes of sessions 12 and 13 (no backend change, no migration); earlier items unchanged: `NEXT_PUBLIC_WA_DEMO_NUMBER`, native review of ar/ur strings (PROD‑L10N‑001, incl. `consumer.client.viewings`, `consumer.move.gone*`, `lead.notes.add`, `calendar.week.*`, `pipeline.subtitleMovePhone`, `analytics.reports.export.daysHelpZone`), `PLAN_PRICES`, `E2E_BROWSERS=1` in Linux CI.
