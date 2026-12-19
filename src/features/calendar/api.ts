@@ -7,6 +7,9 @@
  *                                                  now, soonest first (20/page)
  *   GET  leads/appointments/?end=<iso>&ordering=-scheduled_at[&status=<s>]
  *                                                  before `end`, newest first (FBG-008: also `start`, `agent`)
+ *   GET  leads/appointments/?start=<iso>&end=<iso>&ordering=scheduled_at[&agent=<id>]
+ *                                                  one week, every status (UX-AUD-113 week view); `agent`
+ *                                                  narrows any list to one agent (staff filter)
  *   GET  leads/appointments/{id}/
  *   POST leads/appointments/                       Idempotency-Key; 409 viewing.* when the agent is busy. Booking
  *                                                  tells the client nothing; "confirm" does (UX-AUD-018: the form
@@ -53,13 +56,15 @@ export type Appointment = {
 
 export type Feedback = { side: "agent" | "user" | string; rating: number; interested: boolean | null; notes: string; updated_at: string };
 
-export type AgendaView = "upcoming" | "past";
+export type AgendaView = "upcoming" | "past" | "week";
 export type PastFilter = AppointmentStatus | null;
 
 /** Shares the "appointments" prefix with the Home widgets so both refresh together. */
 export const appointmentKeys = {
   all: (orgId: WorkspaceOrgId) => orgKey(orgId, "appointments"),
-  agenda: (orgId: WorkspaceOrgId, view: AgendaView, status: PastFilter) => orgKey(orgId, "appointments", "agenda", view, status ?? "all"),
+  agenda: (orgId: WorkspaceOrgId, view: AgendaView, status: PastFilter, agent: string | null = null) =>
+    orgKey(orgId, "appointments", "agenda", view, status ?? "all", agent ?? "any"),
+  week: (orgId: WorkspaceOrgId, start: string, agent: string | null) => orgKey(orgId, "appointments", "week", start, agent ?? "any"),
   detail: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "appointments", "detail", id),
   feedback: (orgId: WorkspaceOrgId, id: string) => orgKey(orgId, "appointments", "feedback", id),
 };
@@ -83,8 +88,8 @@ type AgendaPage = { items: Appointment[]; next: AgendaParam | null };
 type AgendaParam = { page: number; until: string };
 
 /** Upcoming: `upcoming=true` pages, soonest first (rescheduled visits included since FBG-055). */
-async function upcomingPage({ page }: AgendaParam, signal?: AbortSignal): Promise<AgendaPage> {
-  const p = await listPage({ upcoming: "true", page }, signal);
+async function upcomingPage({ page }: AgendaParam, agent: string | null, signal?: AbortSignal): Promise<AgendaPage> {
+  const p = await listPage({ upcoming: "true", page, ...(agent ? { agent } : {}) }, signal);
   return { items: p.items, next: p.nextPage ? { page: p.nextPage, until: "" } : null };
 }
 
@@ -92,19 +97,44 @@ async function upcomingPage({ page }: AgendaParam, signal?: AbortSignal): Promis
  * Past, newest first: everything before the cut-off, optionally one status (FBG-008 `end` +
  * `ordering`). The cut-off is fixed per load so later pages don't shift; a refetch takes a new one.
  */
-async function pastPage({ page, until }: AgendaParam, status: PastFilter, signal?: AbortSignal): Promise<AgendaPage> {
+async function pastPage({ page, until }: AgendaParam, status: PastFilter, agent: string | null, signal?: AbortSignal): Promise<AgendaPage> {
   const end = until || new Date().toISOString();
-  const p = await listPage({ end, ordering: "-scheduled_at", page, ...(status ? { status } : {}) }, signal);
+  const p = await listPage({ end, ordering: "-scheduled_at", page, ...(status ? { status } : {}), ...(agent ? { agent } : {}) }, signal);
   return { items: p.items, next: p.nextPage ? { page: p.nextPage, until: end } : null };
 }
 
-export function useAgenda(orgId: WorkspaceOrgId, view: AgendaView, status: PastFilter) {
+/** `agent`: one agent's viewings (staff filter), null for everyone the caller may see. Disabled for the week view. */
+export function useAgenda(orgId: WorkspaceOrgId, view: AgendaView, status: PastFilter, agent: string | null = null) {
   return useInfiniteQuery({
-    queryKey: appointmentKeys.agenda(orgId, view, view === "past" ? status : null),
+    queryKey: appointmentKeys.agenda(orgId, view, view === "past" ? status : null, agent),
     initialPageParam: { page: 1, until: "" } as AgendaParam,
-    queryFn: ({ pageParam, signal }) => (view === "upcoming" ? upcomingPage(pageParam, signal) : pastPage(pageParam, status, signal)),
+    queryFn: ({ pageParam, signal }) =>
+      view === "upcoming" ? upcomingPage(pageParam, agent, signal) : pastPage(pageParam, status, agent, signal),
     getNextPageParam: (last) => last.next ?? undefined,
+    enabled: view !== "week",
     staleTime: 30_000,
+  });
+}
+
+/** A week holds few viewings; read every page (at most WEEK_MAX_PAGES) so the grid is whole. */
+export const WEEK_MAX_PAGES = 10;
+
+/** Every viewing in [start, end), any status, soonest first (UX-AUD-113). */
+export function useWeekAppointments(orgId: WorkspaceOrgId, start: string, end: string, agent: string | null, enabled = true) {
+  return useQuery({
+    queryKey: appointmentKeys.week(orgId, start, agent),
+    queryFn: async ({ signal }) => {
+      const out: Appointment[] = [];
+      for (let page = 1; page <= WEEK_MAX_PAGES; page++) {
+        const p = await listPage({ start, end, ordering: "scheduled_at", page, ...(agent ? { agent } : {}) }, signal);
+        out.push(...p.items);
+        if (!p.nextPage) break;
+      }
+      return out;
+    },
+    enabled,
+    staleTime: 30_000,
+    placeholderData: (prev) => prev,
   });
 }
 

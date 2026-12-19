@@ -114,8 +114,9 @@ function Details({ orgId, a, timeZone, canManage }: { orgId: string; a: Appointm
           <Link href={`/w/${orgId}/leads/${encodeURIComponent(a.lead)}`} className="font-medium text-brand-fg hover:underline">
             {a.lead_name ? <bdi>{a.lead_name}</bdi> : tc("unnamed")}
           </Link>
+          {/* UX-AUD-110: the number sits on its own line under the name, as "number withheld" does; inline it ran into the name on a phone. */}
           {a.lead_phone ? (
-            <a href={`tel:${a.lead_phone}`} className="inline-flex items-center gap-1 text-brand-fg hover:underline" dir="ltr">
+            <a href={`tel:${a.lead_phone}`} className="mt-0.5 flex w-fit items-center gap-1 text-brand-fg hover:underline" dir="ltr">
               <Phone aria-hidden className="size-3.5" />
               {formatPhone(a.lead_phone)}
             </a>

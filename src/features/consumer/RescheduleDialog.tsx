@@ -3,7 +3,9 @@
 /**
  * Move the viewing to another free time of the same listing. Times are the property's wall clock
  * (`local_start`, `timezone`), a week at a time, up to MAX_WEEKS ahead. A one-page link session can't
- * read free times (`viewing-slots/` is outside its scope): the visitor is asked to sign in.
+ * read free times (`viewing-slots/` is outside its scope): the visitor is asked to sign in. A listing that is no
+ * longer open for bookings (sold, withdrawn, expired: `viewing-slots/` answers 404) gets its own message and a way
+ * to the enquiry, not a retry that cannot help (UX-AUD-108).
  */
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +18,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Alert } from "@/components/ui/Surface";
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
-import { formatDate, formatZoneName, type AppLocale } from "@/lib/format";
+import { formatDate, formatDayLong, formatZoneName, type AppLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SLOT_DAYS, useRescheduleViewing, useSlots, type Viewing } from "./api";
 
@@ -57,6 +59,7 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
   const move = useRescheduleViewing(viewing.id);
   const scoped = slots.isError && toApiError(slots.error).code === "link_scope";
   const taken = move.isError && toApiError(move.error).code === "viewing.slot_taken";
+  const gone = !viewing.listing || (slots.isError && toApiError(slots.error).kind === "not_found");
 
   const days = new Map<string, { id: string; time: string }[]>();
   for (const s of slots.data?.slots ?? []) {
@@ -69,13 +72,13 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
   return (
     <DialogContent
       title={t("move.title")}
-      description={t("move.zone", { zone: formatZoneName(zone, locale) })}
+      description={gone ? undefined : t("move.zone", { zone: formatZoneName(zone, locale) })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             {t("move.close")}
           </Button>
-          <Button
+          {!gone && <Button
             disabled={!picked}
             loading={move.isPending}
             onClick={() =>
@@ -93,12 +96,12 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
             }
           >
             {t("move.confirm")}
-          </Button>
+          </Button>}
         </>
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        {!gone && <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" disabled={week === 0} onClick={() => setWeek((w) => w - 1)} icon={<ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />}>
             {t("move.earlier")}
           </Button>
@@ -108,11 +111,22 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
           <Button variant="ghost" size="sm" disabled={week >= MAX_WEEKS - 1} onClick={() => setWeek((w) => w + 1)} icon={<ChevronRight aria-hidden className="size-4 rtl:rotate-180" />}>
             {t("move.later")}
           </Button>
-        </div>
+        </div>}
 
         {move.isError && <Alert tone="danger" title={taken ? t("move.taken") : errorMessage(move.error)} />}
 
-        {scoped ? (
+        {gone ? (
+          <div className="space-y-3">
+            <Alert tone="info" title={t("move.goneTitle")}>
+              {viewing.thread ? t("move.goneBody") : t("move.goneBodyNoThread")}
+            </Alert>
+            {viewing.thread && (
+              <Link href={`/threads/${encodeURIComponent(viewing.thread)}`} className={buttonClasses("primary")}>
+                {t("move.goneMessage")}
+              </Link>
+            )}
+          </div>
+        ) : scoped ? (
           <div className="space-y-3">
             <Alert tone="info" title={t("move.signInTitle")}>
               {t("move.signInBody")}
@@ -135,7 +149,7 @@ function Picker({ viewing, t, onClose, onMoved }: { viewing: Viewing; t: ReturnT
           <div className="space-y-4">
             {[...days.entries()].map(([day, list]) => (
               <fieldset key={day} className="space-y-2">
-                <legend className="text-sm font-medium text-default">{formatDate(`${day}T12:00:00Z`, { locale, timeZone: "UTC" })}</legend>
+                <legend className="text-sm font-medium text-default">{formatDayLong(`${day}T12:00:00Z`, { locale, timeZone: "UTC" })}</legend>
                 <div className="flex flex-wrap gap-2">
                   {list.map((s) => (
                     <button

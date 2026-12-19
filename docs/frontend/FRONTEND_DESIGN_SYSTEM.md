@@ -207,6 +207,7 @@ Built as an internal library (`src/components/ui/`) on **Radix UI primitives + T
 | Topic | Standard |
 |---|---|
 | Hover | Background shift to `--bg-subtle` (rows, menu items) or `-hover` token (buttons). No movement, no shadow growth |
+| Links between records (UX‑AUD‑106) | A name that opens a **different** record from inside a row's meta line or a details panel (task → lead, offer → lead or listing, viewing → client) is a link in `text-brand-fg`, medium weight, underline on hover. The name that opens the row itself (a list's first cell) stays in the text colour |
 | Focus | Visible 2 px ring on every focusable element; `:focus-visible` only; never `outline: none` without replacement |
 | Active / selected | `--brand-subtle` background + `--brand-fg` text; nav active item has a 2 px start‑side indicator |
 | Keyboard | All actions reachable by keyboard; shortcuts (P2) shown in tooltips: `g i` inbox, `g l` leads, `/` search, `c` compose in inbox, `a`/`r`/`n` in moderation; shortcuts disabled while typing |
@@ -237,12 +238,12 @@ Built as an internal library (`src/components/ui/`) on **Radix UI primitives + T
 Module‑specific rules:
 
 - **Inbox:** ≥ xl three panes; lg two panes (context panel as drawer); < md single pane with back navigation; composer sticks above the keyboard (`env(safe-area-inset-bottom)`).
-- **Calendar:** < md agenda list only; md+ adds day and week views; week view scrolls horizontally on md.
+- **Calendar:** < md agenda list only; md+ adds day and week views; week view scrolls horizontally on md. *(Built 2026‑12‑19, UX‑AUD‑113: tabs Upcoming, Past, **Week**. The week is seven columns from `xl` (1280 px); below `xl` the seven days are stacked, not scrolled sideways (at 1024 px with the sidebar open a column is ~85 px). No hour grid: a few viewings a day read better as a list per day. Staff with `calendar.view_all` get an agent filter on every tab.)*
 - **Pipeline:** < md shows one stage at a time with a stage selector and "Move to…" action instead of drag.
 - **Listing wizard:** < md one field group per screen with sticky Next/Back; photo upload uses the device camera (`capture` attribute) as an option.
 - **Charts:** < md show the KPI number and a sparkline; full chart behind "View chart".
 - **Dialogs:** < md become bottom sheets (max 90 vh).
-- **Touch targets:** ≥ 44 × 44 px on touch devices; spacing ≥ 8 px between targets.
+- **Touch targets:** ≥ 44 × 44 px on touch devices; spacing ≥ 8 px between targets. A 16 px tick box sits in a padded `label` (32 px, `pointer-coarse:` 44 px) pulled back by a negative margin (UX‑AUD‑107).
 - **Link pages (WS‑PUB):** mobile‑first; single column; sticky bottom action ("Ask on WhatsApp", "Confirm") within thumb reach.
 
 ## 10. Content and microcopy

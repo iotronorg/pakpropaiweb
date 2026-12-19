@@ -195,6 +195,31 @@ describe("viewing page", () => {
     expect(await screen.findByText("Sign in to see free times")).toBeInTheDocument();
   });
 
+  it("change time when the listing no longer takes bookings: says so, offers the enquiry, no Move button (UX-AUD-108)", async () => {
+    serveViewing(viewing({ thread: "th1" }));
+    server.use(http.get(apiUrl("/viewing-slots/"), () => apiError(404, "not_found", "Listing not found.")));
+    renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { session: client });
+    fireEvent.click(await screen.findByRole("button", { name: "Change time" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose a new time" });
+    expect(await within(dialog).findByText("This listing is no longer open for bookings")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Listing not found.")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Message the agent" })).toHaveAttribute("href", "/threads/th1");
+    expect(within(dialog).queryByRole("button", { name: "Move viewing" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Later" })).not.toBeInTheDocument();
+  });
+
+  it("free times are grouped under the day of the week (UX-AUD-109)", async () => {
+    serveViewing(viewing());
+    server.use(
+      http.get(apiUrl("/viewing-slots/"), () =>
+        HttpResponse.json({ timezone: "Asia/Karachi", slots: [{ id: "s1", start: "2026-12-10T10:00:00Z", end: "2026-12-10T10:30:00Z", local_start: "2026-12-10T15:00" }] }),
+      ),
+    );
+    renderWithProviders(<ViewingEntry id={ID} page="viewing" />, { session: client });
+    fireEvent.click(await screen.findByRole("button", { name: "Change time" }));
+    expect(await screen.findByRole("group", { name: "Thursday, 10 Dec 2026" })).toBeInTheDocument();
+  });
+
   it("add to calendar downloads the invite", async () => {
     serveViewing(viewing());
     let asked = false;

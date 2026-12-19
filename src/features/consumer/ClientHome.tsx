@@ -4,7 +4,8 @@
  * SCR-AUTH-009 `/client`: a consumer signed in on the web. RealTron is WhatsApp-first for clients, so
  * this is not a dashboard: it points to WhatsApp, lists the person's own enquiries (the conversations
  * with listers that happen on the web, `threads/?side=user`), enquiries on listings the person owns as a
- * private seller or landlord (`side=responder`, KI-FE-179; shown only when there are some), and links to their account, privacy and
+ * private seller or landlord (`side=responder`, KI-FE-179; shown only when there are some), their upcoming viewings
+ * (UX-AUD-105; shown only when there are some, as a viewing is otherwise reachable only from a message link), and links to their account, privacy and
  * notification settings. Open organization invitations come first (UX-AUD-030). Anyone with a workspace is
  * sent there instead.
  *
@@ -25,11 +26,13 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { ClientInvites } from "@/features/account/ClientInvites";
 import { PendingActions } from "@/features/pending-actions";
-import { formatRelative, type AppLocale } from "@/lib/format";
+import { formatDayLong, formatRelative, formatTime, type AppLocale } from "@/lib/format";
 import { signOut, useSession } from "@/lib/session/use-session";
 import { homePathFor, workspacesFor } from "@/lib/session/workspaces";
 import { ConsumerFrame, ConsumerLoading } from "./ConsumerFrame";
+import { useUpcomingViewings } from "./api";
 import { isWebThread, useMyThreads, type ThreadSide } from "./thread-api";
+import { TONE } from "./ViewingPage";
 
 const WHATSAPP = (process.env.NEXT_PUBLIC_WA_DEMO_NUMBER ?? "").replace(/\D/g, "");
 
@@ -86,6 +89,8 @@ export function ClientHome() {
 
       <PendingActions />
 
+      <UpcomingViewings />
+
       <Enquiries side="responder" />
 
       <Enquiries side="user" />
@@ -122,6 +127,46 @@ export function ClientHome() {
         {t("signOut")}
       </Button>
     </ConsumerFrame>
+  );
+}
+
+/** UX-AUD-105: viewings still ahead, soonest first, each opening its page (change time, cancel, add to calendar). */
+function UpcomingViewings() {
+  const t = useTranslations("consumer");
+  const locale = useLocale() as AppLocale;
+  const list = useUpcomingViewings();
+  const rows = list.data ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <section aria-labelledby="upcoming-viewings" className="space-y-3">
+      <h2 id="upcoming-viewings" className="text-lg font-semibold text-default">
+        {t("client.viewings")}
+      </h2>
+      <Card>
+        <ul className="divide-y divide-default">
+          {rows.map((v) => (
+            <li key={v.id}>
+              <Link
+                href={`/viewings/${encodeURIComponent(v.id)}`}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
+              >
+                <span className="min-w-0 flex-1">
+                  <bdi className="block truncate font-medium text-default">{v.title || t("viewing.untitled")}</bdi>
+                  <span className="block text-sm text-muted">
+                    {t("client.viewingWhen", {
+                      day: formatDayLong(v.scheduled_at, { locale, timeZone: v.timezone }),
+                      time: formatTime(v.scheduled_at, { locale, timeZone: v.timezone }),
+                    })}
+                  </span>
+                </span>
+                <StatusBadge tone={TONE[v.status] ?? "neutral"} label={t.has(`viewing.status.${v.status}`) ? t(`viewing.status.${v.status}`) : v.status} />
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:rotate-180" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   );
 }
 

@@ -12,7 +12,7 @@
  * Not here yet: Matches, Offers (P2), WhatsApp templates (FBG-017).
  * Reached from Tasks and the Calendar; the leads list is blocked (FBG-002/015).
  */
-import { ArrowLeft, CalendarDays, CalendarPlus, Lock, MessageSquareReply, Phone, Sparkles, UserPlus } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Lock, MessageSquareReply, Phone, Pin, Sparkles, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -582,17 +582,39 @@ function Notes({ orgId, lead }: { orgId: string; lead: Lead }) {
   const canEdit = useCapabilities().has("leads.edit");
   const update = useUpdateLead(orgId, lead.id);
   const [value, setValue] = useState(lead.notes ?? "");
+  // UX-AUD-111: with no pinned note yet, a button instead of a second empty box beside "New note".
+  const [opened, setOpened] = useState(false);
+  const empty = !(lead.notes ?? "").trim();
   const dirty = value.trim() !== (lead.notes ?? "").trim();
   return (
     <Card className="p-4">
       <h2 className="text-sm font-semibold text-default">{t("title")}</h2>
       <p className="mt-0.5 text-xs text-muted">{t("body")}</p>
-      {canEdit ? (
+      {canEdit && empty && !opened ? (
+        <Button className="mt-3" size="sm" variant="secondary" icon={<Pin aria-hidden className="size-4" />} onClick={() => setOpened(true)}>
+          {t("add")}
+        </Button>
+      ) : canEdit ? (
         <>
-          <Textarea className="mt-3" rows={5} dir="auto" value={value} onChange={(e) => setValue(e.target.value)} aria-label={t("title")} />
+          <Textarea
+            className="mt-3"
+            rows={5}
+            dir="auto"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            aria-label={t("title")}
+            autoFocus={opened && empty}
+          />
           <div className="mt-2 flex justify-end gap-2">
-            {dirty && (
-              <Button size="sm" variant="ghost" onClick={() => setValue(lead.notes ?? "")}>
+            {(dirty || (opened && empty)) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setValue(lead.notes ?? "");
+                  setOpened(false);
+                }}
+              >
                 {t("discard")}
               </Button>
             )}

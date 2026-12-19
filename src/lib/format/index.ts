@@ -145,6 +145,8 @@ export type DateTimeOptions = {
   /** Append the zone abbreviation (calendars, tooltips). */
   withZone?: boolean;
   dateOnly?: boolean;
+  /** Lead with the day of the week ("Monday, 21 Dec 2026, 14:00"): a booked visit, where "which day" matters. */
+  weekday?: boolean;
 };
 
 /**
@@ -166,6 +168,7 @@ export function formatDateTime(value: string | Date | null | undefined, opts: Da
   if (!d) return EMPTY;
   return new Intl.DateTimeFormat(intlLocale(opts.locale ?? "en"), {
     timeZone: zoneFor(value, opts.timeZone),
+    ...(opts.weekday ? { weekday: "long" as const } : {}),
     year: "numeric",
     month: "short",
     day: "numeric",

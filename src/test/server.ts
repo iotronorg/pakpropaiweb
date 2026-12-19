@@ -30,6 +30,8 @@ const defaultHandlers = [
   http.get(apiUrl("/notifications/"), () => HttpResponse.json({ count: 0, unread_count: 0, results: [] })),
   // Owners and admins choose a listing's agent (FE-ANL-007): nobody to choose unless a test says otherwise.
   http.get(apiUrl("/leads/tasks/assignees/"), () => HttpResponse.json([])),
+  // `/client` lists the person's upcoming viewings (UX-AUD-105): none unless a test says otherwise.
+  http.get(apiUrl("/viewings/"), () => HttpResponse.json({ count: 0, next: null, previous: null, results: [] })),
   // The fraud check offers the markets (FBG-165).
   http.get(apiUrl("/markets/"), () => HttpResponse.json({ count: 0, results: [] })),
   http.get(apiUrl("/markets/:code/"), ({ params }) => {

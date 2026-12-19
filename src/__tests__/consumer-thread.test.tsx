@@ -320,6 +320,40 @@ describe("link sign-in (SCR-PUB-016)", () => {
 });
 
 describe("/client (SCR-AUTH-009)", () => {
+  it("lists upcoming viewings soonest first, each opening its page; none, no section (UX-AUD-105)", async () => {
+    const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    const viewing = (id: string, title: string, scheduled_at: string, status = "confirmed") => ({
+      id, listing: LISTING, title, thread: null, agent_name: "Ayesha", scheduled_at, local_start: "", timezone: "Asia/Karachi",
+      duration_minutes: 60, status, location: "", meeting_url: "", participants: [], created_at: at(-5),
+    });
+    server.use(
+      http.get(apiUrl("/threads/"), () => HttpResponse.json(page([]))),
+      // Latest first, as the API answers.
+      http.get(apiUrl("/viewings/"), () =>
+        HttpResponse.json(page([
+          viewing("v3", "Plot, Bahria", at(5), "scheduled"),
+          viewing("v4", "Cancelled flat", at(4), "cancelled"),
+          viewing("v2", "Flat, Gulberg", at(2)),
+          viewing("v1", "Old house", at(-3), "completed"),
+        ])),
+      ),
+    );
+    const { container, unmount } = renderWithProviders(<ClientHome />, { session: client });
+    const section = await screen.findByRole("region", { name: "Your upcoming viewings" });
+    const links = within(section).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/viewings/v2", "/viewings/v3"]);
+    expect(links[0]).toHaveTextContent("Flat, Gulberg");
+    expect(links[0]).toHaveTextContent("Confirmed");
+    expect(links[1]).toHaveTextContent("Booked");
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
+
+    server.use(http.get(apiUrl("/viewings/"), () => HttpResponse.json(page([viewing("v1", "Old house", at(-3), "completed")]))));
+    renderWithProviders(<ClientHome />, { session: client });
+    expect(await screen.findByText("No enquiries yet")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your upcoming viewings" })).not.toBeInTheDocument();
+  });
+
   it("points to WhatsApp, lists the person's enquiries and account links; accessible", async () => {
     server.use(
       http.get(apiUrl("/threads/"), ({ request }) =>

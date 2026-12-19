@@ -48,3 +48,22 @@ export function dayBounds(timeZone?: string, at: Date = new Date()): { start: st
   const next = new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString().slice(0, 10);
   return { start: wallToIso(`${day}T00:00`, timeZone)!, end: wallToIso(`${next}T00:00`, timeZone)! };
 }
+
+/** "2026-12-21" plus `n` days (calendar arithmetic, no zone). */
+export function addDaysToDay(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + n)).toISOString().slice(0, 10);
+}
+
+/** The Monday (YYYY-MM-DD) of the week containing `day` (UX-AUD-113: weeks start on Monday). */
+export function mondayOf(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay(); // 0 = Sunday
+  return addDaysToDay(day, -((weekday + 6) % 7));
+}
+
+/** A week (from its Monday) as ISO instants in `timeZone`, and its seven days. */
+export function weekRange(monday: string, timeZone?: string): { start: string; end: string; days: string[] } {
+  const days = Array.from({ length: 7 }, (_, i) => addDaysToDay(monday, i));
+  return { start: wallToIso(`${monday}T00:00`, timeZone)!, end: wallToIso(`${addDaysToDay(monday, 7)}T00:00`, timeZone)!, days };
+}

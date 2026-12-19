@@ -73,7 +73,7 @@ export function OfferSheet({
                   <div>
                     <dt className="text-xs text-muted">{t("col.lead")}</dt>
                     <dd>
-                      <Link href={`/w/${orgId}/leads/${encodeURIComponent(first.lead)}`} className="font-medium text-default hover:underline">
+                      <Link href={`/w/${orgId}/leads/${encodeURIComponent(first.lead)}`} className="font-medium text-brand-fg hover:underline">
                         <bdi>{leadName(first.lead) ?? t("aLead")}</bdi>
                       </Link>
                     </dd>
@@ -82,7 +82,7 @@ export function OfferSheet({
                     <dt className="text-xs text-muted">{t("col.listing")}</dt>
                     <dd>
                       {first.property ? (
-                        <Link href={`/w/${orgId}/listings/${encodeURIComponent(first.property)}`} className="font-medium text-default hover:underline">
+                        <Link href={`/w/${orgId}/listings/${encodeURIComponent(first.property)}`} className="font-medium text-brand-fg hover:underline">
                           <bdi>{first.property_title || t("aListing")}</bdi>
                         </Link>
                       ) : (

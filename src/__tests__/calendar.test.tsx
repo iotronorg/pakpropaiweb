@@ -7,7 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { ToastProvider } from "@/components/ui/Toast";
-import { CalendarPage, isoToWall, wallToIso, type Appointment } from "@/features/calendar";
+import { CalendarPage, isoToWall, mondayOf, wallToIso, weekRange, type Appointment } from "@/features/calendar";
 import { renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, page, server, setupMswServer } from "@/test/server";
 import { TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -128,6 +128,94 @@ describe("Calendar · agenda", () => {
 
     renderCalendar({ ...makeSession({ account: "developer", role: "viewer" }), timeZone: ZONE });
     expect(screen.getByText("You can't see the calendar")).toBeInTheDocument();
+  });
+});
+
+describe("Calendar · week (UX-AUD-113)", () => {
+  it("weeks start on Monday, in the viewer's zone", () => {
+    expect(mondayOf("2026-12-16")).toBe("2026-12-14");
+    expect(mondayOf("2026-12-14")).toBe("2026-12-14");
+    expect(mondayOf("2026-12-20")).toBe("2026-12-14");
+    expect(mondayOf("2027-01-01")).toBe("2026-12-28");
+    const w = weekRange("2026-12-14", ZONE);
+    expect(w.start).toBe("2026-12-13T19:00:00.000Z");
+    expect(w.end).toBe("2026-12-20T19:00:00.000Z");
+    expect(w.days).toEqual(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]);
+  });
+
+  it("shows the seven days with every viewing on its day (all pages, any status); moves by week; opens a viewing", async () => {
+    mockSearch = "view=week&week=2026-12-16";
+    const calls: URLSearchParams[] = [];
+    const on = (iso: string, id: string, extra: Partial<Appointment> = {}) => ({ ...appt(id, 0), scheduled_at: iso, ...extra });
+    server.use(
+      http.get(apiUrl("/leads/appointments/"), ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        calls.push(p);
+        if (p.get("page") === "1")
+          return HttpResponse.json({ count: 3, next: "x?page=2", previous: null, results: [
+            on("2026-12-14T05:00:00Z", "mon"), // Mon 10:00 Karachi
+            on("2026-12-16T09:00:00Z", "wed", { status: "cancelled" }),
+          ] });
+        return HttpResponse.json({ count: 3, next: null, previous: "x?page=1", results: [on("2026-12-20T13:00:00Z", "sun", { status: "confirmed" })] });
+      }),
+    );
+    const view = renderCalendar();
+    expect(await screen.findByText("Client sun")).toBeInTheDocument();
+    expect(calls.map((c) => c.get("page"))).toEqual(["1", "2"]);
+    expect(calls[0]!.get("start")).toBe("2026-12-13T19:00:00.000Z");
+    expect(calls[0]!.get("end")).toBe("2026-12-20T19:00:00.000Z");
+    expect(calls[0]!.get("ordering")).toBe("scheduled_at");
+    expect(calls[0]!.has("upcoming")).toBe(false);
+
+    const day = (name: RegExp) => screen.getByRole("region", { name });
+    expect(within(day(/Monday, 14 Dec 2026/)).getByText("Client mon")).toBeInTheDocument();
+    expect(within(day(/Monday, 14 Dec 2026/)).getByText("10:00")).toBeInTheDocument();
+    expect(within(day(/Wednesday, 16 Dec 2026/)).getByText("Cancelled")).toBeInTheDocument();
+    expect(within(day(/Sunday, 20 Dec 2026/)).getByText("Client sun")).toBeInTheDocument();
+    expect(within(day(/Tuesday, 15 Dec 2026/)).getByText("No viewings")).toBeInTheDocument();
+    expect(screen.getByText(/14 Dec 2026 – 20 Dec 2026/)).toHaveTextContent("3 viewings");
+    expect(await axe(view.container)).toHaveNoViolations();
+
+    fireEvent.click(screen.getByText("Client sun"));
+    expect(mockReplace).toHaveBeenLastCalledWith("/w/org/calendar?view=week&week=2026-12-16&open=sun", { scroll: false });
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(mockReplace).toHaveBeenLastCalledWith("/w/org/calendar?view=week&week=2026-12-21", { scroll: false });
+    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(mockReplace).toHaveBeenLastCalledWith("/w/org/calendar?view=week&week=2026-12-07", { scroll: false });
+    view.unmount();
+
+    // From another week, "This week" goes back (it is disabled on the current week).
+    mockSearch = "view=week&week=2020-01-08";
+    renderCalendar();
+    expect(await screen.findByRole("region", { name: /Monday, 6 Jan 2020/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "This week" }));
+    expect(mockReplace).toHaveBeenLastCalledWith("/w/org/calendar?view=week", { scroll: false });
+  });
+
+  it("staff can narrow any view to one agent; agents get no filter", async () => {
+    mockSearch = "agent=8";
+    const calls: URLSearchParams[] = [];
+    server.use(
+      http.get(apiUrl("/leads/tasks/assignees/"), () => HttpResponse.json([{ id: 7, name: "Sara Agent" }, { id: 8, name: "Bilal Agent" }])),
+      http.get(apiUrl("/leads/appointments/"), ({ request }) => {
+        calls.push(new URL(request.url).searchParams);
+        return HttpResponse.json(page([appt("a", 2, { agent: 8, agent_name: "Bilal Agent" })]));
+      }),
+    );
+    const first = renderCalendar();
+    expect(await screen.findByText("Client a")).toBeInTheDocument();
+    expect(calls[0]!.get("agent")).toBe("8");
+    expect(await screen.findByRole("combobox", { name: "Agent" })).toHaveTextContent("Bilal Agent");
+    // One agent chosen: the rows don't repeat "with Bilal Agent".
+    expect(screen.queryByText(/with Bilal Agent/)).not.toBeInTheDocument();
+    first.unmount();
+
+    mockSearch = "agent=8";
+    calls.length = 0;
+    renderCalendar(agent());
+    expect(await screen.findByText("Client a")).toBeInTheDocument();
+    expect(calls[0]!.has("agent")).toBe(false);
+    expect(screen.queryByRole("combobox", { name: "Agent" })).not.toBeInTheDocument();
   });
 });
 

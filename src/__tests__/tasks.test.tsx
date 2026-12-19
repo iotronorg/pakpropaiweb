@@ -136,6 +136,15 @@ describe("Tasks list", () => {
     expect(screen.queryByRole("switch", { name: "Only mine" })).not.toBeInTheDocument();
   });
 
+  it("the tick sits in a larger tap area, and the lead reads as a link (UX-AUD-106, 107)", async () => {
+    mockApi();
+    renderTasks(agent());
+    const box = await screen.findByRole("checkbox", { name: "Mark “Task a” done" });
+    expect(box.closest("label")).toHaveClass("p-2", "pointer-coarse:p-3.5");
+    const row = box.closest("li") as HTMLElement;
+    expect(within(row).getByRole("link")).toHaveClass("text-brand-fg");
+  });
+
   it("viewers can't see tasks", () => {
     renderTasks({ ...makeSession({ account: "developer", role: "viewer" }), timeZone: ZONE });
     expect(screen.getByText("You can't see tasks")).toBeInTheDocument();

@@ -202,11 +202,12 @@ function OffersScreen({ orgId }: { orgId: string }) {
         )}
       </header>
 
-      <section aria-label={t("summary.label")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={t("summary.open")} value={formatNumber(count("open"), { locale })} loading={summary.isPending} />
-        <StatTile label={t("summary.countered")} value={formatNumber(count("countered"), { locale })} loading={summary.isPending} />
-        <StatTile label={t("summary.accepted")} value={formatNumber(count("accepted"), { locale })} loading={summary.isPending} />
-        <StatTile label={t("summary.closed")} value={formatNumber(closed, { locale })} hint={t("summary.closedHint")} loading={summary.isPending} />
+      {/* UX-AUD-112: one row from 640 px (and at 200 % zoom), tighter on a phone, so the offers start on the first screen. */}
+      <section aria-label={t("summary.label")} className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <StatTile label={t("summary.open")} className="p-3 sm:p-4" value={formatNumber(count("open"), { locale })} loading={summary.isPending} />
+        <StatTile label={t("summary.countered")} className="p-3 sm:p-4" value={formatNumber(count("countered"), { locale })} loading={summary.isPending} />
+        <StatTile label={t("summary.accepted")} className="p-3 sm:p-4" value={formatNumber(count("accepted"), { locale })} loading={summary.isPending} />
+        <StatTile label={t("summary.closed")} className="p-3 sm:p-4" value={formatNumber(closed, { locale })} hint={t("summary.closedHint")} loading={summary.isPending} />
       </section>
 
       <Tabs value={tab} onValueChange={(v) => setParams({ status: v === "all" ? null : v, page: null })}>

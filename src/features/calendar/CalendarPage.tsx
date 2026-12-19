@@ -3,9 +3,10 @@
 /**
  * SCR-ORG-040 Calendar (FE-CAL-001) — viewings as an agenda grouped by day.
  *
- * Views: Upcoming (soonest first) and Past (newest first, optional status).
- * No Day/Week grid and no agent filter yet: the API has no date range or
- * agent parameter (FBG-008). The open appointment is in the URL (`?open=`),
+ * Views: Upcoming (soonest first), Past (newest first, optional status) and
+ * Week (UX-AUD-113: seven days from Monday, `?week=YYYY-MM-DD`, `WeekView`).
+ * Staff who see the whole organization can narrow every view to one agent
+ * (`?agent=<id>`, FBG-008). The open appointment is in the URL (`?open=`),
  * so `/w/{org}/calendar/{id}` links land on it.
  *
  * Scope (FBG-002): staff on developer accounts see the organization's
@@ -24,7 +25,9 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge, statusTone } from "@/components/ui/StatusBadge";
 import { Card } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { useTeamAgents } from "@/features/tasks/api";
 import { dayKey, formatDayLong, formatTime, type AppLocale } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useCan, useCapabilities } from "@/lib/permissions/react";
 import { useSession } from "@/lib/session/use-session";
 import {
@@ -38,8 +41,11 @@ import {
 } from "./api";
 import { AppointmentDrawer } from "./AppointmentDrawer";
 import { NewAppointmentDialog } from "./NewAppointmentDialog";
+import { mondayOf } from "./time";
+import { WeekView } from "./WeekView";
 
-const VIEWS: readonly AgendaView[] = ["upcoming", "past"];
+const VIEWS: readonly AgendaView[] = ["upcoming", "past", "week"];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ANY = "__any";
 
 export function useCalendarAllowed() {
@@ -91,14 +97,21 @@ function CalendarScreen({ orgId }: { orgId: string }) {
     [search, router, pathname],
   );
 
-  const agenda = useAgenda(orgId, view, status);
+  const agents = useTeamAgents(orgId, orgWide);
+  const rawAgent = search.get("agent");
+  const agent = orgWide && rawAgent && /^\d+$/.test(rawAgent) ? rawAgent : null;
+  const thisMonday = mondayOf(dayKey(new Date(), timeZone));
+  const rawWeek = search.get("week");
+  const monday = rawWeek && DAY.test(rawWeek) ? mondayOf(rawWeek) : thisMonday;
+
+  const agenda = useAgenda(orgId, view, status, agent);
   const rows = useMemo(() => agenda.data?.pages.flatMap((p) => p.items) ?? [], [agenda.data]);
   const opened = rows.find((a) => a.id === openId);
   const [creating, setCreating] = useState(false);
   const booking = creating || (canManage && bookLead != null);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 md:p-6">
+    <div className={cn("mx-auto space-y-4 p-4 md:p-6", view === "week" ? "max-w-7xl" : "max-w-5xl")}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-default">{t("title")}</h1>
@@ -120,7 +133,7 @@ function CalendarScreen({ orgId }: { orgId: string }) {
         </div>
       </header>
 
-      <Tabs value={view} onValueChange={(v) => setParams({ view: v === "upcoming" ? null : v, status: null })}>
+      <Tabs value={view} onValueChange={(v) => setParams({ view: v === "upcoming" ? null : v, status: null, week: null })}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <TabsList aria-label={t("viewsLabel")}>
             {VIEWS.map((v) => (
@@ -129,19 +142,41 @@ function CalendarScreen({ orgId }: { orgId: string }) {
               </TabsTrigger>
             ))}
           </TabsList>
-          {view === "past" && (
-            <Select
-              aria-label={t("statusFilter")}
-              className="w-48"
-              value={status ?? ANY}
-              onValueChange={(v) => setParams({ status: v === ANY ? null : v })}
-              options={[{ value: ANY, label: t("anyStatus") }, ...APPOINTMENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]}
-            />
-          )}
+          <div className="flex flex-wrap gap-2">
+            {orgWide && agents.data && agents.data.length > 1 && (
+              <Select
+                aria-label={t("agentFilter")}
+                className="w-48"
+                value={agent ?? ANY}
+                onValueChange={(v) => setParams({ agent: v === ANY ? null : v })}
+                options={[{ value: ANY, label: t("anyAgent") }, ...agents.data.map((a) => ({ value: String(a.id), label: a.name }))]}
+              />
+            )}
+            {view === "past" && (
+              <Select
+                aria-label={t("statusFilter")}
+                className="w-48"
+                value={status ?? ANY}
+                onValueChange={(v) => setParams({ status: v === ANY ? null : v })}
+                options={[{ value: ANY, label: t("anyStatus") }, ...APPOINTMENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]}
+              />
+            )}
+          </div>
         </div>
 
         <TabsContent value={view} className="mt-4">
-          {agenda.isPending ? (
+          {view === "week" ? (
+            <WeekView
+              orgId={orgId}
+              monday={monday}
+              thisMonday={thisMonday}
+              agent={agent}
+              timeZone={timeZone}
+              showAgent={orgWide && !agent}
+              onWeek={(m) => setParams({ week: m })}
+              onOpen={(id) => setParams({ open: id })}
+            />
+          ) : agenda.isPending ? (
             <Card className="p-4">
               <SkeletonRows rows={5} />
             </Card>
@@ -154,9 +189,9 @@ function CalendarScreen({ orgId }: { orgId: string }) {
               description={view === "upcoming" ? t(canManage ? "empty.upcomingBodyManage" : "empty.upcomingBody") : undefined}
             />
           ) : (
-            <Agenda rows={rows} timeZone={timeZone} showAgent={orgWide} onOpen={(id) => setParams({ open: id })} />
+            <Agenda rows={rows} timeZone={timeZone} showAgent={orgWide && !agent} onOpen={(id) => setParams({ open: id })} />
           )}
-          {agenda.hasNextPage && (
+          {view !== "week" && agenda.hasNextPage && (
             <div className="mt-4 flex justify-center">
               <Button variant="secondary" onClick={() => agenda.fetchNextPage()} loading={agenda.isFetchingNextPage}>
                 {view === "upcoming" ? t("loadLater") : t("loadEarlier")}

@@ -55,6 +55,11 @@ describe("dates", () => {
     expect(formatDateTime("not a date")).toBe("—");
   });
 
+  it("can lead with the day of the week, for a booked visit (UX-AUD-105)", () => {
+    expect(formatDateTime(iso, { timeZone: "Asia/Karachi", weekday: true })).toBe("Tuesday, 1 Dec 2026, 15:30");
+    expect(formatDateTime(iso, { timeZone: "Asia/Karachi", weekday: true, locale: "ur" })).toMatch(/^منگل، /);
+  });
+
   it("is relative for under 7 days and absolute beyond", () => {
     const now = new Date("2026-12-01T12:00:00Z");
     expect(formatRelative("2026-12-01T11:59:50Z", { now })).toBe("now");

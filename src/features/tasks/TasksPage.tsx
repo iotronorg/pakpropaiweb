@@ -239,14 +239,17 @@ function TaskRow({
 
   return (
     <div className="flex items-start gap-3 px-4 py-3">
-      <input
-        type="checkbox"
-        className="mt-1 size-4 shrink-0 accent-[var(--ds-brand-solid)]"
-        checked={done}
-        disabled={!canEdit || update.isPending}
-        onChange={(e) => toggle(e.target.checked)}
-        aria-label={done ? t("markOpen", { title: task.title }) : t("markDone", { title: task.title })}
-      />
+      {/* UX-AUD-107: the padding makes the whole 32 px (44 px on touch) square tick the box, not only the 16 px box. */}
+      <label className="-m-2 flex shrink-0 cursor-pointer p-2 pointer-coarse:-m-3.5 pointer-coarse:p-3.5 has-disabled:cursor-default">
+        <input
+          type="checkbox"
+          className="mt-1 size-4 shrink-0 accent-[var(--ds-brand-solid)]"
+          checked={done}
+          disabled={!canEdit || update.isPending}
+          onChange={(e) => toggle(e.target.checked)}
+          aria-label={done ? t("markOpen", { title: task.title }) : t("markDone", { title: task.title })}
+        />
+      </label>
       <div className="min-w-0 flex-1">
         <p className={cn("break-words text-sm font-medium text-default", done && "text-muted line-through")} dir="auto">
           {task.title}
@@ -254,7 +257,7 @@ function TaskRow({
         <p className="mt-0.5 text-sm text-muted">
           {kind}
           {" · "}
-          <Link href={`/w/${orgId}/leads/${encodeURIComponent(task.lead)}`} className="hover:text-brand-fg hover:underline">
+          <Link href={`/w/${orgId}/leads/${encodeURIComponent(task.lead)}`} className="font-medium text-brand-fg underline-offset-2 hover:underline">
             {leadName ? <bdi>{leadName}</bdi> : t("aLead")}
           </Link>
           {showAssignee && (

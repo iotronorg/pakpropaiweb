@@ -25,6 +25,7 @@ import {
   viewingsFeedbackCreate,
   viewingsFeedbackRetrieve,
   viewingsRescheduleCreate,
+  viewingsList,
   viewingsRetrieve,
 } from "@/lib/api/generated/endpoints/viewings/viewings";
 import type { SearchListing } from "@/lib/api/generated/model/searchListing";
@@ -40,6 +41,7 @@ export type { Feedback, SavedSearch, SlotList, Viewing };
 const enc = encodeURIComponent;
 
 export const consumerKeys = {
+  viewings: ["consumer", "viewings"] as const,
   viewing: (id: string) => ["consumer", "viewing", id] as const,
   feedback: (id: string) => ["consumer", "feedback", id] as const,
   slots: (listing: string, from: string) => ["consumer", "slots", listing, from] as const,
@@ -60,6 +62,22 @@ export function isOpen(v: Pick<Viewing, "status" | "scheduled_at">, now: number)
 export function canGiveFeedback(v: Pick<Viewing, "status" | "scheduled_at" | "duration_minutes">, now: number): boolean {
   const ends = new Date(v.scheduled_at).getTime() + v.duration_minutes * 60_000;
   return [...OPEN_STATUSES, "completed"].includes(v.status) && ends <= now;
+}
+
+/**
+ * UX-AUD-105: the person's viewings that are still ahead, soonest first, for `/client`. The API answers latest
+ * first, so the first page holds the upcoming ones.
+ */
+export function useUpcomingViewings(enabled = true) {
+  return useQuery({
+    queryKey: consumerKeys.viewings,
+    queryFn: ({ signal }) => viewingsList(undefined, { signal }),
+    select: (p) => {
+      const now = Date.now();
+      return p.results.filter((v) => isOpen(v, now)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+    },
+    enabled,
+  });
 }
 
 /** The caller's own viewing, `null` when it isn't theirs (404): the page then tries the professional side. */
@@ -85,7 +103,10 @@ function useViewingWrite<A>(id: string, write: (arg: A) => Promise<Viewing>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: write,
-    onSuccess: (viewing) => qc.setQueryData<ViewingAnswer>(consumerKeys.viewing(id), { kind: "mine", viewing, at: Date.now() }),
+    onSuccess: (viewing) => {
+      qc.setQueryData<ViewingAnswer>(consumerKeys.viewing(id), { kind: "mine", viewing, at: Date.now() });
+      void qc.invalidateQueries({ queryKey: consumerKeys.viewings });
+    },
     onError: () => void qc.invalidateQueries({ queryKey: consumerKeys.viewing(id) }),
   });
 }

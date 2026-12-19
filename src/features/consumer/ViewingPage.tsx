@@ -19,7 +19,7 @@ import { canGiveFeedback, downloadInvite, isOpen, useCancelViewing, type Viewing
 import { ConsumerFrame } from "./ConsumerFrame";
 import { RescheduleDialog } from "./RescheduleDialog";
 
-const TONE: Record<string, Tone> = {
+export const TONE: Record<string, Tone> = {
   scheduled: "info",
   confirmed: "success",
   rescheduled: "info",
@@ -60,9 +60,9 @@ export function ViewingPage({ viewing: v, at }: { viewing: Viewing; at: number }
   const open = isOpen(v, at);
   const feedback = canGiveFeedback(v, at);
   const title = v.title || t("viewing.untitled");
-  const when = formatDateTime(v.scheduled_at, { locale, timeZone: v.timezone, withZone: true });
+  const when = formatDateTime(v.scheduled_at, { locale, timeZone: v.timezone, withZone: true, weekday: true });
   const zone = browserZone();
-  const yours = zone && zone !== v.timezone ? formatDateTime(v.scheduled_at, { locale, timeZone: zone, withZone: true }) : null;
+  const yours = zone && zone !== v.timezone ? formatDateTime(v.scheduled_at, { locale, timeZone: zone, withZone: true, weekday: true }) : null;
   const meeting = v.meeting_url ? safeUrl(v.meeting_url) : null;
   const people = Array.isArray(v.participants) ? (v.participants as unknown[]).filter((p): p is string => typeof p === "string" && !!p) : [];
   const status = t.has(`viewing.status.${v.status}`) ? t(`viewing.status.${v.status}`) : v.status;
@@ -181,7 +181,7 @@ export function ViewingPage({ viewing: v, at }: { viewing: Viewing; at: number }
           open={moving}
           onOpenChange={setMoving}
           viewing={v}
-          onMoved={(next) => setNotice(t("viewing.moved", { when: formatDateTime(next.scheduled_at, { locale, timeZone: next.timezone, withZone: true }) }))}
+          onMoved={(next) => setNotice(t("viewing.moved", { when: formatDateTime(next.scheduled_at, { locale, timeZone: next.timezone, withZone: true, weekday: true }) }))}
         />
       )}
     </ConsumerFrame>

@@ -38,6 +38,8 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 | UX‑XB | Medium | Safari (WebKit desktop + iPhone) and Firefox pass of J1, J3, J8, J16, J17 | Done: Safari (s9), UX‑AUD‑088 to 091; **Firefox (s10) in a Linux container**, UX‑AUD‑094, 095 fixed, 096, 097 accepted | Jest (+1), WebKit smoke 192/192, Firefox smoke **96/96**, real‑stack WebKit and Firefox walks |
 | UX‑L10N‑AN | Medium | Urdu (and Arabic) Analytics walk with seeded numbers | Done (s10), UX‑AUD‑092, 093 | Jest (+2, 5 updated), browser en/ur/ar 1440/390 |
 | UX‑FTU | Medium | First‑time‑user pass of Leads, lead page, Inbox thread, listing editor (en/ur, 390/1440), dark OS, 200 % zoom | Done (s11), UX‑AUD‑098 to 104 | Jest (+2, 2 extended), Playwright main 1528/1528, roles 375/375, browser walks |
+| UX‑FTU‑2 | Medium | First‑time‑user pass of Calendar, Tasks, Offers, Contacts and the client side (`/client`, enquiry, viewing, change time), en/ur, 390/1440, 200 % zoom; pinned note | Done (s12), UX‑AUD‑105 to 112 fixed; 113 open | Jest (+6), Playwright main **1528 passed, 1 skipped, 0 failed**, roles **375/375**, browser walks |
+| UX‑AUD‑113 | Medium | Calendar week view and agent filter, per FRONTEND_DESIGN_SYSTEM §9 | Done (s12, owner asked for it) | Jest (+3), browser en/ur/ar at 1440, 1280, 1024, 768, 390, 720×450, owner and agent; roles **375/375**; main **1527 passed, 1 skipped, 1 failed**; the failure (rtl `compare-listings` axe target‑size on a 17 px brand text link, a page this session did not touch) passed 9/9 on rerun (`--repeat-each=3`): flaky, small link noted for the next session |
 
 ## Session log
 
@@ -231,8 +233,29 @@ Status: Not started · In progress · Done · Requires approval · Accepted.
 - **Walk data:** database rebuilt with the roles seed only before the role suite.
 - **Not covered:** Arabic at 200 % zoom (Urdu covers right‑to‑left), Firefox/WebKit for these changes (CSS‑only and markup; no browser‑specific code), a real phone.
 
+### Session 12, 2026-12-19: first‑time‑user pass, part 2 (UX‑FTU‑2)
+
+- **Checked first:** session 11 committed (`git status` clean in both repos); isolated stack `uxcheck-*` up on :8011. Loaded the screenshot seed (patched `seed_screens.py`, `seed_screens_extra.py`) and gave the client (Zara, +923005550111) a viewing for the walk.
+- **Walk** (scratch `ftu2.mjs`, `drill.mjs`, `quick.mjs`; Chromium): agent Calendar → viewing drawer, Tasks → New task, Offers → offer sheet, Contacts → person; client `/client` → enquiry thread → viewing → Change time; en and ur at 390 and 1440 px and at 720×450 (200 %). No sideways scroll, no page errors, no failed API calls. Found **UX‑AUD‑105 to 113**.
+- **Fixed:**
+  - 105 `features/consumer/ClientHome.tsx`: **Your upcoming viewings** (`useUpcomingViewings` in `features/consumer/api.ts`, from `GET viewings/`; refreshed after a move or cancel). `TONE` exported from `ViewingPage.tsx`. Strings `consumer.client.viewings`, `viewingWhen` (en/ur/ar). `src/test/server.ts`: default empty `/viewings/` handler.
+  - 106 `features/tasks/TasksPage.tsx`, `features/offers/OfferSheet.tsx`: links to the lead/listing in `text-brand-fg`.
+  - 107 `TasksPage.tsx`: tick box in a padded label (32 px, 44 px on touch).
+  - 108, 109 `features/consumer/RescheduleDialog.tsx`: "no longer open for bookings" state (404 from `viewing-slots/` or no listing) with a link to the enquiry; day headings with the weekday. `lib/format`: `formatDateTime(…, { weekday })`; used in `ViewingPage.tsx`. Strings `consumer.move.gone*` (en/ur/ar).
+  - 110 `features/calendar/AppointmentDrawer.tsx`: phone number on its own line.
+  - 111 `features/leads/LeadDetailPage.tsx` `Notes`: **Add a pinned note** button when empty (string `lead.notes.add`, en/ur/ar).
+  - 112 `features/offers/OffersPage.tsx`: summary tiles one row from 640 px, `p-3` on phones.
+- **Then, at the owner's request, 113 Calendar week view built** (same session): `features/calendar/WeekView.tsx` (new), `CalendarPage.tsx` (Week tab, `?week=`, Agent filter `?agent=` for `calendar.view_all` from `leads/tasks/assignees/`, wider page for the week), `api.ts` (`useWeekAppointments`, `agent` on `useAgenda`, query keys), `time.ts` (`mondayOf`, `weekRange`, `addDaysToDay`). Strings `calendar.views.week`, `calendar.week.*`, `calendar.agentFilter`, `calendar.anyAgent` (en/ur/ar; ar uses "الوكيل" as Calendar already does). Walk with the screenshot seed plus three viewings for a second agent: found and fixed during the walk, columns at 1024 px too narrow (now from 1280 px) and the " · agent" suffix wrapping dot‑first in Urdu (now its own line). Keyboard: a viewing button takes focus and Enter opens the drawer. Weeks start on Monday in every market (Gulf weeks often start on Sunday: a possible later setting, not needed now).
+- **Checked, no change:** Contacts list and person page; Calendar agenda on a phone; offer sheet actions; New task dialog; enquiry thread; dark OS stays light (P2).
+- **Motion:** none added or changed. The opened pinned‑note box takes focus; no animation.
+- **Docs:** UI_UX_AUDIT (105 to 113), IMPROVED_USER_JOURNEYS (J21), DESIGN_SYSTEM rules 36 to 41, FRONTEND_DESIGN_SYSTEM §8 (links between records), §9 (touch target note, Calendar status).
+- **Tests (week view):** tsc clean, lint 0 warnings; Jest **1446/1446** (+3: week dates, week grid with paging/moving/opening and axe, agent filter for staff only). Role suite: **375/375**. Main suite after a new build: **1527 passed, 1 skipped, 1 failed**; the failure (rtl `compare-listings` axe target‑size on a 17 px brand text link, a page this session did not touch) passed 9/9 on rerun (`--repeat-each=3`): flaky, small link noted for the next session.
+- **Tests (first part):** tsc clean, lint 0 warnings; Jest **1443/1443** (+6: upcoming viewings, gone listing, weekday headings, weekday format, task tap area and link, pinned note button). Role suite on the isolated stack: **375/375**. Playwright main suite after `npm run build`: **1528 passed, 1 skipped, 0 failed**. Backend: no change.
+- **Walk data:** database rebuilt with the roles seed only before the role suite.
+- **Not covered:** Arabic at 200 % zoom (Urdu covers right‑to‑left), Firefox/WebKit (markup and classes only), a real phone; the "Message the agent" branch of 108 was checked in Jest only (the seeded viewing has no enquiry).
+
 ## Next action
 
-1. No owner decision is waiting.
-2. Engineering, next session: the same first‑time‑user method on the remaining busy screens with the screenshot seed: Calendar (day/week on a phone), Tasks, Offers register, Contacts (person page), and the client side (`/client` enquiries, reply, viewing reschedule), en and ur at 390 px and 200 % zoom. Also consider collapsing the empty **Pinned note** on the lead page into an "Add a pinned note" button (two note boxes confuse a first visit; routine, no decision needed). Isolated stack `uxcheck-*` on :8011 is running with the roles seed; start `next dev -p 3127`; walk script recipe in session 11.
-3. Owner: commit the frontend changes of session 11 (no backend change, no migration); earlier items unchanged: `NEXT_PUBLIC_WA_DEMO_NUMBER`, native review of ar/ur strings (PROD‑L10N‑001, incl. the new `lead.next.*`), `PLAN_PRICES`, `E2E_BROWSERS=1` in Linux CI.
+1. No owner decision is waiting. Possible later setting (not asked): the first day of the week per market (Sunday in the Gulf).
+2. Engineering, next session: the first‑time‑user method on the remaining busy screens: Pipeline on a phone (stage selector, Move to…), Campaigns, Reports, Team; Arabic at 200 % zoom. Also give the 17 px brand text link on the listing compare page (`/listings/search?compare=`) a 24 px target (`min-h-6`, rule 27): axe flagged it once in the rtl project. Isolated stack `uxcheck-*` on :8011 runs with the roles seed; start `next dev -p 3127`; walk scripts as in sessions 11 and 12 (`week.mjs` for the Calendar week).
+3. Owner: commit the frontend changes of session 12 (no backend change, no migration); earlier items unchanged: `NEXT_PUBLIC_WA_DEMO_NUMBER`, native review of ar/ur strings (PROD‑L10N‑001, incl. the new `consumer.client.viewings`, `consumer.move.gone*`, `lead.notes.add`, `calendar.week.*`), `PLAN_PRICES`, `E2E_BROWSERS=1` in Linux CI.

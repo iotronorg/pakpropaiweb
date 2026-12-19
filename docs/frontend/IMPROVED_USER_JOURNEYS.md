@@ -310,6 +310,32 @@ Walked and working without change: offers (record, counter, accept with a note, 
 
 **Checked and fine, no change:** the leads list (cards on a phone, filters, "Needs reply" chips), the listing editor's section menu and sticky save bar, land listings hide rooms (the seed's plot is filed as Residential, which is why it showed them); dark OS setting keeps the light theme (`color-scheme: light`; dark mode is P2); no sideways scroll at 390 and 720 px in en/ur.
 
+## J21: Finding a booked viewing again, changing its time, and the follow‑ups (session 12)
+
+**Before**
+
+1. A client (Zara) with a viewing on Monday opened `/client`: enquiries and account links, no viewing. The only way back to it was the message link.
+2. On the viewing page the date had no weekday; **Change time** on a listing that stopped taking bookings said "Listing not found." with **Try again**, which can't help; the free times were grouped under bare dates.
+3. Agent, Tasks on a phone: "Call Ahmed about the owner's answer · Call · Ahmed Nawaz", with nothing showing that the name opens Ahmed's lead; the tick box was a 16 px target.
+4. Calendar drawer on a phone: "Hira Saleem📞+92 300 5550202" on one run‑together line. Offer sheet: lead and listing links looked like plain text.
+5. Lead page: two empty note boxes (Pinned note, New note) on a first visit. Offers at 200 % zoom: four tiles filled the screen.
+
+**After (implemented 2026‑12‑19, session 12)**
+
+1. `/client` → **Your upcoming viewings**: "2‑Bed Apartment, Gulberg III · Monday, 21 Dec 2026 · 14:04 · Confirmed" → the viewing page (change time, cancel, add to calendar). Hidden when there are none.
+2. "Monday, 21 Dec 2026, 14:04 GMT+5". Change time on a listing that is gone: "This listing is no longer open for bookings", with **Message the agent** (the enquiry) or "ask on WhatsApp", or cancel; free times under "Thursday, 10 Dec 2026".
+3. The lead name is a brand‑colour link; the tick box has a 44 px touch target.
+4. The number on its own line under the name; offer sheet links in the brand colour.
+5. **Add a pinned note** button until there is one; offer tiles in one row from 640 px.
+
+**Checked and fine, no change:** Contacts list and person page (name, phone, leads and messages tabs); Calendar agenda on a phone (Today/Tomorrow headings, status badges); offer sheet actions (Accept primary, Counter, Reject, Mark withdrawn); new task dialog (lead search, time zone line); enquiry thread (contact sharing, photo rule explained); en/ur at 390, 1440 and 720×450 (200 %): no sideways scroll, no page errors, no failed API calls.
+
+## J22: Planning the week, and seeing one agent's week (session 12, UX‑AUD‑113)
+
+**Before:** Calendar was a list: Upcoming and Past. An owner asking "how busy is the team this week, and what does Faisal have?" scrolled a mixed list with no weeks and no way to pick an agent.
+
+**After (implemented 2026‑12‑19):** Calendar → **Week**: "14 Dec 2026 – 20 Dec 2026 · 6 viewings", Monday to Sunday, today outlined, each viewing showing time, client, listing, agent and status. Previous week / This week / Next week. **Agent** filter (owners and managers): "Faisal Raza" → his week, and the same filter narrows Upcoming and Past. A viewing opens the same drawer. On a phone the week is the seven days in a list. Agents see their own week, no filter.
+
 ## Journeys walked and working (no change needed now)
 
 - Sign‑in for all 9 walked roles lands on the right workspace.

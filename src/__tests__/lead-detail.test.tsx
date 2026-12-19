@@ -145,6 +145,22 @@ describe("Lead detail", () => {
     ]);
   });
 
+  it("no pinned note yet: a button, not a second empty box; Discard folds it back (UX-AUD-111)", async () => {
+    const sent = mockApi({ ...LEAD, notes: "" });
+    renderLead();
+    const add = await screen.findByRole("button", { name: "Add a pinned note" });
+    expect(screen.queryByRole("textbox", { name: "Pinned note" })).not.toBeInTheDocument();
+    fireEvent.click(add);
+    expect(screen.getByRole("textbox", { name: "Pinned note" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByRole("button", { name: "Add a pinned note" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add a pinned note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Pinned note" }), { target: { value: "Gate code 4411" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save pinned note" }));
+    expect(await screen.findByText("Pinned note saved")).toBeInTheDocument();
+    expect(sent).toContainEqual({ method: "PATCH", path: "lead", body: { notes: "Gate code 4411" } });
+  });
+
   it("a lost stage asks why first; the reason goes with the move (UX-AUD-079)", async () => {
     const sent = mockApi();
     server.use(

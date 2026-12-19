@@ -2000,7 +2000,8 @@
     "viewsLabel": "Calendar views",
     "views": {
       "upcoming": "Upcoming",
-      "past": "Past"
+      "past": "Past",
+      "week": "Week"
     },
     "statusFilter": "Status",
     "anyStatus": "Any status",
@@ -2129,7 +2130,18 @@
         "url": "Enter a full link starting with https://"
       }
     },
-    "hours": "Viewing hours"
+    "hours": "Viewing hours",
+    "agentFilter": "Agent",
+    "anyAgent": "All agents",
+    "week": {
+      "range": "{from} – {to}",
+      "count": "{count, plural, =0 {no viewings} one {# viewing} other {# viewings}}",
+      "previous": "Previous week",
+      "next": "Next week",
+      "this": "This week",
+      "free": "No viewings",
+      "empty": "No viewings this week. Use Next week, or switch to Upcoming to see the next one."
+    }
   },
   "tasks": {
     "title": "Tasks",
@@ -2380,7 +2392,8 @@
       "discard": "Discard",
       "saved": "Pinned note saved",
       "failed": "The pinned note wasn't saved",
-      "none": "No pinned note."
+      "none": "No pinned note.",
+      "add": "Add a pinned note"
     },
     "tasksTab": {
       "title": "Open tasks",
@@ -5438,7 +5451,11 @@
       "taken": "Someone just took that time. Please choose another.",
       "signInTitle": "Sign in to see free times",
       "signInBody": "The link you opened only shows this viewing.",
-      "none": "No free times this week. Try a later week, or ask the agent in your messages."
+      "none": "No free times this week. Try a later week, or ask the agent in your messages.",
+      "goneTitle": "This listing is no longer open for bookings",
+      "goneBody": "The time can't be changed here. Message the agent to agree a new time, or cancel the viewing.",
+      "goneBodyNoThread": "The time can't be changed here. Ask the agent on WhatsApp, or cancel the viewing.",
+      "goneMessage": "Message the agent"
     },
     "feedback": {
       "title": "How was your visit?",
@@ -5671,7 +5688,9 @@
       },
       "signOut": "Sign out",
       "ownerEnquiries": "Enquiries on your listings",
-      "ownerEnquiriesHelp": "People asking about properties you listed. Reply here."
+      "ownerEnquiriesHelp": "People asking about properties you listed. Reply here.",
+      "viewings": "Your upcoming viewings",
+      "viewingWhen": "{day} · {time}"
     },
     "ownerThread": {
       "eyebrow": "Enquiry about your listing",
