@@ -66,6 +66,18 @@ const DEFAULTS: Record<string, unknown> = {
     recent_conversations: [],
   },
   "ai/knowledge/": { results: [], limits: { max_sources: 50, max_passages: 2000, max_chars_per_source: 200000 } },
+  "ai/providers/": {
+    active: "claude",
+    results: ([["local", "not_configured"], ["gemini", "not_configured"], ["claude", "active"], ["openai", "connected"], ["deepseek", "not_configured"]] as const).map(([provider, state]) => ({
+      provider, state, is_active: state === "active", has_api_key: state !== "not_configured", key_hint: state !== "not_configured" ? "wxyz" : "",
+      model: state !== "not_configured" ? "e2e-model" : "", base_url: "", options: {}, platform_for_missing: false,
+      capabilities: { chat: true, tools: true, json: true, vision: !["local", "deepseek"].includes(provider), transcription: ["gemini", "openai"].includes(provider), embeddings: ["gemini", "openai"].includes(provider) },
+      api_key_required: provider !== "local", base_url_mode: provider === "local" ? "required" : provider === "openai" ? "optional" : "none",
+      accepted_options: provider === "local" ? ["api_format", "vision_model", "transcription_model", "embedding_model", "timeout_s"] : provider === "claude" ? ["effort"] : provider === "openai" ? ["transcription_model", "embedding_model"] : [],
+      last_error_code: "", last_tested_at: null, last_success_at: state !== "not_configured" ? "2026-12-01T10:00:00Z" : null,
+      updated_at: state !== "not_configured" ? "2026-12-01T10:00:00Z" : null, usage: { calls: state === "active" ? 1250 : 0, tokens_in: 900000, tokens_out: 45000 },
+    })),
+  },
   "ai/token-budget/": { used: 0, limit: 10000, percent: 0, state: "ok" },
   "ai/costs/": {
     start: "2026-11-11", end: "2026-12-10", turns: 0, model_turns: 0, conversations: 0, qualified_leads: 0, tokens_in: 0, tokens_out: 0, cached_tokens: 0,

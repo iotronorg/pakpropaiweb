@@ -153,6 +153,7 @@ Open **Settings**:
 | **Organization profile** | Name, contact details, logo, AI reply language, area units and licence number |
 | **Branding** | Your brand colour. A colour too light to read white text on is refused, and RealTron's colours are shown instead |
 | **Features** | Which AI features your clients and team can use (property search, listing on WhatsApp, talk to an agent, voice messages, loan eligibility, tax guidance, scam check, document verification, property audit, automatic follow-ups, automatic assignment). Some can only be switched on by RealTron |
+| **AI provider** | Which AI answers your clients and helps your team: RealTron's, or your own Google Gemini, Anthropic Claude, OpenAI, DeepSeek or local model. Choose one, enter your API key and model, select **Test connection**, then **Use**. The provider bills you directly, and your plan's AI limit no longer applies. If the provider stops working, AI features pause until you fix it or select **Use RealTron's AI** |
 | **Setup guide** | Setup steps and the go-live checklist |
 | **API keys** | Let your own systems, such as a CRM or website, read your leads and read or add listings |
 | **Integrations** | Listing feeds from portals you have a partner account with, and conflicts a sync finds |

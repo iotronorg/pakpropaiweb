@@ -1554,3 +1554,14 @@ Tip: when the mock listing (`tests/support/public-api.mjs`) changes, delete `.ne
 | Lint / types / build | `npx eslint .`, `tsc`, `npm run build` | ✔ | `/opengraph-image` static (○) |
 | Live (`next start -p 3127`, stopped after) | curl | ✔ | `og:image` on `/`, `/docs`, `/docs/agent-guide`; image 200 `image/png` 1200×630, reviewed |
 | **E2E default (mocks), production server** | `CI=1 E2E_SERVER=start E2E_PORT=3125 npx playwright test --workers=4` | ✔ **1398 passed**, 1 legacy skip | First full run on a non‑default port: the owner's `next dev` stayed on :3000 untouched |
+
+## 2026‑12‑19 — FE‑ORG‑AI (backend ADR‑115)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npm run lint`, `npm run api:check`, `npm run build` | ✔ |
+| Jest | Jest 1464/1464; Playwright for this page 19/19. |
+| Playwright, production build, this page only: smoke, axe, failing data, skip link (desktop, 375 px, Arabic), widths 320–1920 | ✔ 19/19 |
+| Not run | the rest of Playwright; against a live backend |
+
+Arabic and Urdu texts need a native review (UG‑011).

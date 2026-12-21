@@ -10,3 +10,5 @@ export { ApiKeysPage } from "./ApiKeysPage";
 export { IntegrationDetailPage, IntegrationsPage } from "./IntegrationsPages";
 export { OrgCompliancePage } from "./OrgCompliancePage";
 export * from "./org-tools-api";
+export { AIProviderPage } from "./AIProviderPage";
+export * from "./ai-provider-api";

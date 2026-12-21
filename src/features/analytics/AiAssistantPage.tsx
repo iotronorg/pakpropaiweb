@@ -115,6 +115,9 @@ function Budget({ orgId }: { orgId: string }) {
         <Skeleton className="h-28 w-full" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+      ) : q.data.enforced === false && !q.data.stopped ? (
+        // Backend ADR-115: the organization's own AI provider answers; the plan limit is not used.
+        <Card className="p-4 text-sm text-default">{t("own")}</Card>
       ) : (
         (() => {
           const state = readBudgetState(q.data.state);

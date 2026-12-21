@@ -2,6 +2,9 @@
 
 Last updated: 2026‑12‑14 · end of session 87 · branch `development` @ `903e045` (owner commit of sessions 82–84). **Uncommitted:** sessions 85–87 (UX‑HELP‑001, UX‑APP‑001, UX‑QA‑001 + KI‑FE‑181, social preview image, test ports) and a brand‑logo change not made in these sessions. Backend `pakpropai` @ `5b52796`, clean.
 
+## 2026‑12‑19 — FE‑ORG‑AI
+AI provider settings (SCR‑ORG‑109, backend ADR‑115) built, **not committed**. Jest 1464/1464; Playwright for this page 19/19.
+
 ## Snapshot
 
 | | |

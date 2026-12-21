@@ -848,7 +848,8 @@
           "market": "The platform has stopped the assistant in your market",
           "platform": "The platform has stopped the assistant everywhere",
           "since": "Since {when}. Contact support to ask why."
-        }
+        },
+        "own": "You use your own AI provider, so the plan's limit doesn't apply. Your usage with it is under Settings > AI provider."
       },
       "period": {
         "title": "Conversations and cost",
@@ -1153,7 +1154,8 @@
         "warning": "Near the limit",
         "throttled": "Slowed down",
         "hard_limit": "Limit reached"
-      }
+      },
+      "budgetOwn": "You use your own AI provider, so the plan's limit doesn't apply. Your usage with it is under Settings > AI provider."
     },
     "whatsapp": {
       "not_connected": "WhatsApp isn't connected",
@@ -3411,6 +3413,10 @@
     "payments": {
       "title": "Deal payments",
       "body": "Where buyers pay you when a deal is locked: Safepay, bSecure or bank transfer."
+    },
+    "aiProvider": {
+      "title": "AI provider",
+      "body": "Use RealTron's AI, or your own Gemini, Claude, OpenAI, DeepSeek or local model."
     }
   },
   "waSettings": {
@@ -9993,5 +9999,192 @@
     "reference": "Reference",
     "checkAgain": "Check again",
     "home": "Go to home"
+  },
+  "aiProvider": {
+    "title": "AI provider",
+    "subtitle": "Which AI answers your clients and helps your team.",
+    "noAccess": {
+      "title": "You can't change the AI provider",
+      "body": "Only the organization's owners and admins manage this."
+    },
+    "optional": "optional",
+    "inUse": {
+      "platform": "You're using RealTron's AI",
+      "platformBody": "It's included in your plan, within the plan's limit. To use your own account instead, pick a provider below.",
+      "own": "{name} is in use",
+      "model": "Model: <b>{model}</b>",
+      "failing": "{name} is in use but not working",
+      "failingBody": "AI features are unavailable until this is fixed. Nothing is sent to another provider.",
+      "back": "Use RealTron's AI",
+      "backTitle": "Go back to RealTron's AI?",
+      "backBody": "From the next message, RealTron's AI answers instead of {name}, and your plan's limit applies again. Your {name} settings are kept.",
+      "backDone": "RealTron's AI is in use."
+    },
+    "pick": {
+      "title": "Use your own provider",
+      "body": "Pick one to set it up. You can prepare several; one is in use at a time."
+    },
+    "providers": {
+      "local": {
+        "name": "Local AI",
+        "body": "A model on your own server, through Ollama, vLLM, LM Studio or similar.",
+        "help": "Your server must be reachable from the internet over https://, ideally with a key. Choose a model that supports tool calling: the assistant needs it to search listings and book viewings."
+      },
+      "gemini": {
+        "name": "Google Gemini",
+        "body": "Conversations, photos, voice notes and knowledge search.",
+        "help": "Create an API key in Google AI Studio. Google bills you for what you use."
+      },
+      "claude": {
+        "name": "Anthropic Claude",
+        "body": "Conversations and photos. No voice notes or knowledge vectors.",
+        "help": "Create an API key in the Claude Console. Anthropic bills you for what you use."
+      },
+      "openai": {
+        "name": "OpenAI",
+        "body": "Conversations, photos, voice notes and knowledge search.",
+        "help": "Create an API key on the OpenAI platform. OpenAI bills you for what you use."
+      },
+      "deepseek": {
+        "name": "DeepSeek",
+        "body": "Conversations only. It can't read photos or hear voice notes.",
+        "help": "Create an API key on the DeepSeek platform. DeepSeek bills you for what you use."
+      }
+    },
+    "state": {
+      "not_configured": "Not configured",
+      "incomplete": "Configuration incomplete",
+      "untested": "Not tested",
+      "failed": "Connection failed",
+      "connected": "Connected",
+      "active": "Active"
+    },
+    "form": {
+      "title": "{name} settings"
+    },
+    "fields": {
+      "api_format": "Server type",
+      "base_url": "Server address",
+      "api_key": "API key",
+      "model": "Model",
+      "vision_model": "Photo model",
+      "transcription_model": "Voice model",
+      "embedding_model": "Knowledge search model",
+      "timeout_s": "Longest wait (seconds)",
+      "effort": "Thinking effort"
+    },
+    "formats": {
+      "openai": "OpenAI-compatible",
+      "ollama": "Ollama"
+    },
+    "efforts": {
+      "default": "Model's default",
+      "low": "Low: faster and cheaper",
+      "medium": "Medium",
+      "high": "High: slower, more careful"
+    },
+    "helpers": {
+      "api_format": "How your server expects requests. vLLM and LM Studio are OpenAI-compatible.",
+      "model": "Load the list your key can use, or type the exact name.",
+      "keyNew": "Stored encrypted. It can't be read back.",
+      "keyStored": "A key ending in <b>{hint}</b> is saved. Leave empty to keep it.",
+      "timeout_s": "5 to 120. Clients wait this long at most.",
+      "effort": "Not every model accepts this.",
+      "local": {
+        "base_url": "Public https:// address of your server. Internal addresses are refused.",
+        "vision_model": "Needed to read photos and documents clients send.",
+        "transcription_model": "Needed for voice notes.",
+        "embedding_model": "Must produce 768 numbers per text, for example nomic-embed-text."
+      },
+      "openai": {
+        "base_url": "Only if you use a company gateway.",
+        "vision_model": "The main model is used.",
+        "transcription_model": "Leave empty for the usual one.",
+        "embedding_model": "Leave empty for the usual one."
+      }
+    },
+    "removeKey": "Remove the saved key",
+    "model": {
+      "load": "Load models",
+      "type": "Type a name",
+      "choose": "Choose from list",
+      "none": "No model found.",
+      "failed": "Couldn't load the models"
+    },
+    "can": {
+      "title": "What works with these settings",
+      "chat": "Conversations, search, summaries and listing texts",
+      "photos": "Photos and documents clients send",
+      "photosMissing": "Clients are asked to describe them in text.",
+      "voice": "Voice notes",
+      "voiceMissing": "Clients are asked to type instead.",
+      "knowledge": "Knowledge search by meaning",
+      "knowledgeMissing": "Your knowledge is still used, found by its words only.",
+      "viaPlatform": "Done by RealTron's AI, because you allowed it.",
+      "allow": "Let RealTron's AI do what this provider can't",
+      "allowBody": "Only voice notes and knowledge search. Off: they are never sent to RealTron's AI."
+    },
+    "test": {
+      "button": "Test connection",
+      "ok": "Connection works",
+      "okBody": "The provider answered. Use it when you're ready.",
+      "okActive": "The provider answered.",
+      "failed": "The connection test didn't pass"
+    },
+    "save": {
+      "button": "Save",
+      "tested": "Test and save",
+      "use": "Use {name}",
+      "saved": "Settings saved.",
+      "switched": "{name} is in use.",
+      "failed": "Couldn't save the settings",
+      "nothingSaved": "Nothing was changed."
+    },
+    "confirmUse": {
+      "title": "Switch to {name}?",
+      "body": "We test the connection first. If it works, {name} answers your clients and team from the next message, and receives their messages. It bills you directly. If it stops working, AI features pause: we don't switch to another provider for you."
+    },
+    "remove": {
+      "button": "Remove settings",
+      "title": "Remove the {name} settings?",
+      "body": "The saved key and settings are deleted.",
+      "confirm": "Remove",
+      "done": "{name} settings removed."
+    },
+    "lastSuccess": "Last worked: {time}.",
+    "usage": "Last 30 days: {calls} calls, {tokens} tokens.",
+    "always": {
+      "title": "Always done by RealTron's AI",
+      "body": "These checks protect buyers and other agencies, so they don't depend on your provider:",
+      "photos": "Checking listing photos before they're published",
+      "score": "Scoring listings and their risk",
+      "documents": "Reading documents sent for verification"
+    },
+    "codes": {
+      "auth": "The API key was refused. Check that it's complete and still active.",
+      "permission": "This key isn't allowed to use this model or service.",
+      "model_not_found": "The provider doesn't know this model, or your key can't use it.",
+      "rate_limited": "The provider is limiting requests. Wait a moment, or raise your limit with them.",
+      "quota": "Your provider account has no credit or quota left. Add credit with the provider.",
+      "timeout": "The provider didn't answer in time.",
+      "unreachable": "We couldn't reach the server. Check the address and that it's online.",
+      "address_blocked": "This address isn't allowed. Use a public https:// address.",
+      "redirected": "The server sent us to another address. Enter the final address.",
+      "bad_request": "The provider didn't accept the request. The model may not suit a chat assistant.",
+      "bad_response": "The server answered, but not in the expected format. Check the address and server type.",
+      "refused": "The model declined to answer.",
+      "provider_error": "The provider had a problem. Try again in a moment.",
+      "tools_unsupported": "This model can't call tools, which the assistant needs. Choose another model.",
+      "embedding_unusable": "The knowledge search model doesn't produce 768 numbers per text. Choose another, or leave it empty.",
+      "unsupported": "This provider can't do that."
+    },
+    "fieldErrors": {
+      "required": "Required.",
+      "invalid": "This value isn't valid.",
+      "https_required": "The address must start with https://.",
+      "address_blocked": "This address isn't allowed. Use a public https:// address.",
+      "required_for_new_address": "The address changed, so enter the key again.",
+      "unknown": "This provider has no such setting."
+    }
   }
 }

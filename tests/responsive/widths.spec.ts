@@ -14,7 +14,7 @@ const PAGES: Array<[string, Who]> = [
   ["/", PUBLIC], ["/docs", PUBLIC], ["/login", PUBLIC], ["/register/organization", PUBLIC],
   [W, OWNER], [`${W}/leads`, OWNER], [`${W}/inbox`, OWNER], [`${W}/pipeline`, OWNER], [`${W}/calendar`, OWNER],
   [`${W}/listings`, OWNER], [`${W}/listings/new`, OWNER], [`${W}/analytics`, OWNER], [`${W}/billing`, OWNER],
-  [`${W}/settings`, OWNER], ["/account/security", OWNER],
+  [`${W}/settings`, OWNER], [`${W}/settings/ai-provider`, OWNER], ["/account/security", OWNER],
   ["/client", CONSUMER], ["/moderation/items", MODERATOR], ["/admin", SUPER], ["/admin/users", SUPER],
 ];
 

@@ -2,11 +2,11 @@
 
 /**
  * Settings hub at /w/[orgId]/settings. Lists the settings areas the member may open: organization profile,
- * branding and features (FE-ORG-002), WhatsApp (FE-ORG-003), API keys, integrations, compliance and — while deal
+ * branding and features (FE-ORG-002), AI provider (SCR-ORG-109), WhatsApp (FE-ORG-003), API keys, integrations, compliance and — while deal
  * lock is on — deal payments (FE-ORG-P3). Plan and team are in the navigation; a person's own notifications,
  * password and language are under /account.
  */
-import { Building2, ChevronRight, KeyRound, Lock, MessageCircle, Palette, Plug, Rocket, Settings, ShieldCheck, ToggleRight, Wallet } from "lucide-react";
+import { Bot, Building2, ChevronRight, KeyRound, Lock, MessageCircle, Palette, Plug, Rocket, Settings, ShieldCheck, ToggleRight, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -50,6 +50,9 @@ export function SettingsPage({ orgId }: { orgId: string }) {
             </li>
             <li>
               <Area href={`/w/${orgId}/settings/features`} icon={<ToggleRight aria-hidden className="size-5" />} title={t("features.title")} body={t("features.body")} />
+            </li>
+            <li>
+              <Area href={`/w/${orgId}/settings/ai-provider`} icon={<Bot aria-hidden className="size-5" />} title={t("aiProvider.title")} body={t("aiProvider.body")} />
             </li>
           </>
         )}

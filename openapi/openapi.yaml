@@ -1320,6 +1320,204 @@ paths:
               schema:
                 $ref: '#/components/schemas/AIOpsTrace'
           description: ''
+  /api/v1/ai/providers/:
+    get:
+      operationId: ai_providers_list
+      description: Owners and org admins. Keys are never returned.
+      tags:
+      - AI providers
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderList'
+          description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/ai/providers/{provider}/:
+    put:
+      operationId: ai_providers_save
+      description: Fields left out keep their stored value. With `activate`, or when
+        the provider is in use, the new settings must pass the connection test; otherwise
+        nothing is saved and the answer is 409 `ai_provider.<code>` (the codes of
+        the test).
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - AI providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIProviderSaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AIProviderSaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AIProviderSaveRequest'
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderList'
+          description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '429':
+          description: Refused; `detail` and `error_info` (ADR-017)
+    delete:
+      operationId: ai_providers_delete
+      description: 409 `ai_provider.in_use` while the provider is in use.
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - AI providers
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderList'
+          description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/ai/providers/{provider}/models/:
+    post:
+      operationId: ai_providers_models
+      description: The provider's own list, read with the stored or the given key.
+        409 `ai_provider.<code>` when it cannot be read; a model name can always be
+        typed.
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - AI providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderModels'
+          description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '409':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '429':
+          description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/ai/providers/{provider}/test/:
+    post:
+      operationId: ai_providers_test
+      description: One real call. Fields in the body are tried without being saved;
+        the result is stored only when they equal the stored settings.
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - AI providers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AIProviderDraftRequest'
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderTest'
+          description: ''
+        '400':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '404':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '429':
+          description: Refused; `detail` and `error_info` (ADR-017)
+  /api/v1/ai/providers/use-platform/:
+    post:
+      operationId: ai_providers_use_platform
+      description: Stop using the organization's own provider. Its settings are kept.
+      tags:
+      - AI providers
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProviderList'
+          description: ''
+        '403':
+          description: Refused; `detail` and `error_info` (ADR-017)
+        '429':
+          description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/ai/token-budget/:
     get:
       operationId: ai_token_budget_retrieve
@@ -15330,6 +15528,356 @@ components:
       - from
       - results
       - to
+    AIProvider:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/AIProviderEnum'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          description: |-
+            `active` is in use. An active provider with `last_error_code` is failing
+
+            * `not_configured` - not_configured
+            * `incomplete` - incomplete
+            * `untested` - untested
+            * `failed` - failed
+            * `connected` - connected
+            * `active` - active
+        is_active:
+          type: boolean
+        has_api_key:
+          type: boolean
+        key_hint:
+          type: string
+          description: Last four characters of the stored key
+        model:
+          type: string
+        base_url:
+          type: string
+        options:
+          $ref: '#/components/schemas/AIProviderOptions'
+        platform_for_missing:
+          type: boolean
+        capabilities:
+          $ref: '#/components/schemas/AIProviderCapabilities'
+        api_key_required:
+          type: boolean
+        base_url_mode:
+          $ref: '#/components/schemas/BaseUrlModeEnum'
+        accepted_options:
+          type: array
+          items:
+            type: string
+        last_error_code:
+          type: string
+        last_tested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_success_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        usage:
+          allOf:
+          - $ref: '#/components/schemas/AIProviderUsage'
+          description: Calls answered with the organization's own settings, 30 days
+      required:
+      - accepted_options
+      - api_key_required
+      - base_url
+      - base_url_mode
+      - capabilities
+      - has_api_key
+      - is_active
+      - key_hint
+      - last_error_code
+      - last_success_at
+      - last_tested_at
+      - model
+      - options
+      - platform_for_missing
+      - provider
+      - state
+      - updated_at
+      - usage
+    AIProviderCapabilities:
+      type: object
+      properties:
+        chat:
+          type: boolean
+        tools:
+          type: boolean
+        json:
+          type: boolean
+        vision:
+          type: boolean
+        transcription:
+          type: boolean
+        embeddings:
+          type: boolean
+      required:
+      - chat
+      - embeddings
+      - json
+      - tools
+      - transcription
+      - vision
+    AIProviderDraftRequest:
+      type: object
+      properties:
+        api_key:
+          type: string
+          writeOnly: true
+          description: Write-only. Empty keeps the stored key; needed again when base_url
+            changes
+          maxLength: 500
+        remove_api_key:
+          type: boolean
+          default: false
+          description: 'Local: forget the stored key'
+        model:
+          type: string
+          maxLength: 120
+        base_url:
+          type: string
+          description: Local (required), OpenAI (optional)
+          maxLength: 300
+        options:
+          $ref: '#/components/schemas/AIProviderOptionsRequest'
+        platform_for_missing:
+          type: boolean
+          description: Allow the platform's AI for voice notes and knowledge search
+            when this provider cannot do them
+    AIProviderEnum:
+      enum:
+      - local
+      - gemini
+      - claude
+      - openai
+      - deepseek
+      type: string
+      description: |-
+        * `local` - Local
+        * `gemini` - Google Gemini
+        * `claude` - Anthropic Claude
+        * `openai` - OpenAI
+        * `deepseek` - DeepSeek
+    AIProviderList:
+      type: object
+      properties:
+        active:
+          description: |-
+            Null: the platform's AI is used
+
+            * `local` - Local
+            * `gemini` - Google Gemini
+            * `claude` - Anthropic Claude
+            * `openai` - OpenAI
+            * `deepseek` - DeepSeek
+          oneOf:
+          - $ref: '#/components/schemas/AIProviderEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIProvider'
+      required:
+      - active
+      - results
+    AIProviderModel:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required:
+      - id
+      - label
+    AIProviderModels:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIProviderModel'
+      required:
+      - results
+    AIProviderOptions:
+      type: object
+      properties:
+        api_format:
+          allOf:
+          - $ref: '#/components/schemas/ApiFormatEnum'
+          description: |-
+            Local: the API the server speaks
+
+            * `openai` - openai
+            * `ollama` - ollama
+        vision_model:
+          type: string
+          maxLength: 120
+        transcription_model:
+          type: string
+          maxLength: 120
+        embedding_model:
+          type: string
+          maxLength: 120
+        timeout_s:
+          type:
+          - integer
+          - 'null'
+          maximum: 120
+          minimum: 5
+        effort:
+          description: |-
+            Claude: how much the model thinks
+
+            * `low` - low
+            * `medium` - medium
+            * `high` - high
+          oneOf:
+          - $ref: '#/components/schemas/EffortEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    AIProviderOptionsRequest:
+      type: object
+      properties:
+        api_format:
+          allOf:
+          - $ref: '#/components/schemas/ApiFormatEnum'
+          description: |-
+            Local: the API the server speaks
+
+            * `openai` - openai
+            * `ollama` - ollama
+        vision_model:
+          type: string
+          maxLength: 120
+        transcription_model:
+          type: string
+          maxLength: 120
+        embedding_model:
+          type: string
+          maxLength: 120
+        timeout_s:
+          type:
+          - integer
+          - 'null'
+          maximum: 120
+          minimum: 5
+        effort:
+          description: |-
+            Claude: how much the model thinks
+
+            * `low` - low
+            * `medium` - medium
+            * `high` - high
+          oneOf:
+          - $ref: '#/components/schemas/EffortEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    AIProviderSaveRequest:
+      type: object
+      properties:
+        api_key:
+          type: string
+          writeOnly: true
+          description: Write-only. Empty keeps the stored key; needed again when base_url
+            changes
+          maxLength: 500
+        remove_api_key:
+          type: boolean
+          default: false
+          description: 'Local: forget the stored key'
+        model:
+          type: string
+          maxLength: 120
+        base_url:
+          type: string
+          description: Local (required), OpenAI (optional)
+          maxLength: 300
+        options:
+          $ref: '#/components/schemas/AIProviderOptionsRequest'
+        platform_for_missing:
+          type: boolean
+          description: Allow the platform's AI for voice notes and knowledge search
+            when this provider cannot do them
+        activate:
+          type: boolean
+          default: false
+    AIProviderTest:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        code:
+          oneOf:
+          - $ref: '#/components/schemas/AIProviderTestCodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        message:
+          type: string
+      required:
+      - code
+      - message
+      - ok
+    AIProviderTestCodeEnum:
+      enum:
+      - auth
+      - permission
+      - model_not_found
+      - rate_limited
+      - quota
+      - timeout
+      - unreachable
+      - address_blocked
+      - redirected
+      - bad_request
+      - bad_response
+      - refused
+      - provider_error
+      - tools_unsupported
+      - embedding_unusable
+      - unsupported
+      type: string
+      description: |-
+        * `auth` - auth
+        * `permission` - permission
+        * `model_not_found` - model_not_found
+        * `rate_limited` - rate_limited
+        * `quota` - quota
+        * `timeout` - timeout
+        * `unreachable` - unreachable
+        * `address_blocked` - address_blocked
+        * `redirected` - redirected
+        * `bad_request` - bad_request
+        * `bad_response` - bad_response
+        * `refused` - refused
+        * `provider_error` - provider_error
+        * `tools_unsupported` - tools_unsupported
+        * `embedding_unusable` - embedding_unusable
+        * `unsupported` - unsupported
+    AIProviderUsage:
+      type: object
+      properties:
+        calls:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+      required:
+      - calls
+      - tokens_in
+      - tokens_out
     AIStopState:
       type: object
       properties:
@@ -16933,6 +17481,14 @@ components:
       - label
       - labels
       - markets
+    ApiFormatEnum:
+      enum:
+      - openai
+      - ollama
+      type: string
+      description: |-
+        * `openai` - openai
+        * `ollama` - ollama
     ApiKeyCreateRequest:
       type: object
       properties:
@@ -17658,6 +18214,16 @@ components:
         * `available` - Available
         * `busy` - Busy
         * `offline` - Offline
+    BaseUrlModeEnum:
+      enum:
+      - required
+      - optional
+      - none
+      type: string
+      description: |-
+        * `required` - required
+        * `optional` - optional
+        * `none` - none
     BasisEnum:
       enum:
       - total
@@ -19898,6 +20464,16 @@ components:
       required:
       - count
       - results
+    EffortEnum:
+      enum:
+      - low
+      - medium
+      - high
+      type: string
+      description: |-
+        * `low` - low
+        * `medium` - medium
+        * `high` - high
     EnquiryCreateRequest:
       type: object
       properties:
@@ -31392,6 +31968,22 @@ components:
       - last_results
       - shortlist
       - updated_at
+    StateEnum:
+      enum:
+      - not_configured
+      - incomplete
+      - untested
+      - failed
+      - connected
+      - active
+      type: string
+      description: |-
+        * `not_configured` - not_configured
+        * `incomplete` - incomplete
+        * `untested` - untested
+        * `failed` - failed
+        * `connected` - connected
+        * `active` - active
     StopRequest:
       type: object
       properties:
@@ -32303,6 +32895,10 @@ components:
         state:
           type: string
           description: ok | warning | throttled | hard_limit
+        enforced:
+          type: boolean
+          description: 'ADR-115: false while the organization uses its own AI provider;
+            its usage is recorded but the plan limit does not stop it'
         stopped:
           oneOf:
           - $ref: '#/components/schemas/AIStopState'
@@ -32310,6 +32906,7 @@ components:
           description: 'FBG-140: the stop of the assistant in force for this organization,
             or null'
       required:
+      - enforced
       - limit
       - percent
       - state

@@ -156,7 +156,7 @@ export type OrgAIStats = {
   };
 };
 
-export type TokenBudget = { used: number; limit: number; percent: number; state: "ok" | "warning" | "throttled" | "hard_limit" };
+export type TokenBudget = { used: number; limit: number; percent: number; state: "ok" | "warning" | "throttled" | "hard_limit"; enforced?: boolean };
 
 export function useOrgAIStats(orgId: WorkspaceOrgId, enabled: boolean) {
   return useQuery({

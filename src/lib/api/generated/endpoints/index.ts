@@ -1,6 +1,7 @@
 export * from './agents/agents';
 export * from './ai/ai';
 export * from './ai-knowledge/ai-knowledge';
+export * from './ai-providers/ai-providers';
 export * from './audit/audit';
 export * from './audit-events/audit-events';
 export * from './audit-log/audit-log';

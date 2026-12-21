@@ -487,10 +487,13 @@ export function AiHealth({ orgId }: Ctx) {
             <div>
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-muted">{t("budget")}</span>
-                {budget.data && <StatusBadge tone={BUDGET_TONE[budget.data.state] ?? "neutral"} label={t(`budgetState.${budget.data.state}`)} />}
+                {budget.data && budget.data.enforced !== false && <StatusBadge tone={BUDGET_TONE[budget.data.state] ?? "neutral"} label={t(`budgetState.${budget.data.state}`)} />}
               </div>
               {budget.isPending ? (
                 <Skeleton className="mt-2 h-2 w-full" />
+              ) : budget.data?.enforced === false ? (
+                // Backend ADR-115: the organization's own AI provider answers; the plan limit is not used.
+                <p className="mt-1 text-sm text-muted">{t("budgetOwn")}</p>
               ) : budget.data ? (
                 <div
                   role="meter"

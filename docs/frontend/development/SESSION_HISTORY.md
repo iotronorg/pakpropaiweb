@@ -1937,3 +1937,10 @@ Chronological record of development sessions. Newest last. Never delete entries.
 - **Stopped at:** nothing half‑built. Uncommitted: sessions 85–87.
 
 **Next:** owner items only — native review of the Arabic/Urdu copy (landing, client page) and of the manuals before translation.
+
+## 2026‑12‑19 — FE‑ORG‑AI (backend ADR‑115)
+
+- **Objective:** AI provider settings, SCR‑ORG‑109 at `/w/{org}/settings/ai-provider`.
+- **Done:** `src/features/settings/{AIProviderPage,ai-provider-api,ai-provider-logos}.tsx|ts`, hub link, en/ar/ur texts, schema snapshot and client. Home and AI analytics say that the plan limit does not apply with an own provider (`token-budget.enforced`).
+- **Rules kept:** the key stays in component state until it is sent, is never put in a query key, cache or browser storage, and is cleared after saving. Model names come from the provider. Logos: Simple Icons (CC0), Lobe Icons (MIT).
+- **Tests:** Jest 1464/1464; Playwright for this page 19/19. **Not committed.** The backend must be deployed first.

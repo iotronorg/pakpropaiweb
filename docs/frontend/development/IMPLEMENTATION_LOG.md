@@ -970,3 +970,6 @@ Meaningful implementation changes, newest last.
 - **Why:** the backend (session 71, KI‑123, KI‑163) reads security events from the audit trail, and the chain check covers the trail's newest events.
 - **Change:** the help text of "Check the event chain" says so (en, ar, ur); schema snapshot and client regenerated (one description). Same requests, fields and filters.
 - **Verification:** TESTING_STATUS session 81.
+
+## 2026‑12‑19 — FE‑ORG‑AI
+AI provider settings page (SCR‑ORG‑109). See SESSION_HISTORY of the same date and backend ADR‑115.

@@ -18,7 +18,7 @@ export const ROUTES: Array<[string, Who]> = [
   ...[
     W, `${W}/leads`, `${W}/leads/duplicates`, `${W}/contacts`, `${W}/pipeline`, `${W}/offers`, `${W}/inbox`, `${W}/tasks`, `${W}/calendar`, `${W}/availability`, `${W}/profile`, `${W}/listings`, `${W}/listings/new`, `${W}/listings/search`, `${W}/listings/compare`,
     `${W}/team`, `${W}/routing`, `${W}/analytics`, `${W}/analytics/funnel`, `${W}/analytics/listings`, `${W}/ai`, `${W}/ai/knowledge`, `${W}/reports`, `${W}/notifications`, `${W}/onboarding`, `${W}/onboarding/go-live`, `${W}/settings`, `${W}/settings/profile`,
-    `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/whatsapp`, `${W}/billing`, `${W}/billing/invoices`, `${W}/billing/success?plan=basic`,
+    `${W}/settings/branding`, `${W}/settings/features`, `${W}/settings/ai-provider`, `${W}/settings/whatsapp`, `${W}/billing`, `${W}/billing/invoices`, `${W}/billing/success?plan=basic`,
     `${W}/campaigns`, `${W}/campaigns/new`, `${W}/campaigns/e2e-campaign`,
     `${W}/settings/api-keys`, `${W}/settings/integrations`, `${W}/settings/integrations?tab=conflicts`, `${W}/settings/integrations/e2e-connection`,
     `${W}/settings/compliance`, `${W}/settings/compliance?tab=erasure`, `${W}/settings/payments`,
