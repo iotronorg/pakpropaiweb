@@ -1,14 +1,10 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import { installInterceptors } from "./api/interceptors";
+import { adaptPageNumber } from "./api/pagination";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-
-const MUTATING = new Set(["post", "put", "patch", "delete"]);
-
-function getCookie(name: string): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-  return match ? decodeURIComponent(match[1]) : null;
-}
+// Server root — used for /public/* endpoints that sit outside /api/v1/
+const SERVER_ROOT = BASE_URL.replace(/\/api\/v1\/?$/, "");
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -16,38 +12,34 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-// Attach CSRF token to every state-mutating request
-api.interceptors.request.use((config) => {
-  if (MUTATING.has((config.method ?? "").toLowerCase())) {
-    const token = getCookie("csrftoken");
-    if (token) config.headers["X-CSRFToken"] = token;
-  }
-  return config;
-});
+// Request id, active-org header, CSRF, single-flight 401 refresh (lib/api/interceptors.ts)
+installInterceptors(api, { baseUrl: BASE_URL });
 
-api.interceptors.response.use(
-  (res) => res,
-  async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true;
-      try {
-        await axios.post(`${BASE_URL}/auth/token/refresh/`, {}, { withCredentials: true });
-        return api(original);
-      } catch {
-        window.location.href = "/login";
-      }
-    }
-    return Promise.reject(error);
-  }
-);
+export { ApiError, toApiError, applyFieldErrors } from "./api/errors";
+export { adaptPageNumber, adaptLimitOffset, adaptCursor, type Page } from "./api/pagination";
+export { setActiveOrganization, getActiveOrganization, newIdempotencyKey } from "./api/request-context";
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-export const sendOtp = (phone: string) =>
-  api.post("/auth/otp/send/", { phone });
+export const sendOtp = (phone: string, purpose = 'otp_login') =>
+  api.post("/auth/otp/send/", { phone, purpose });
 
 export const verifyOtp = (phone: string, code: string) =>
   api.post("/auth/otp/verify/", { phone, code });
+
+export const loginWithPassword = (identifier: string, password: string) =>
+  api.post("/auth/login/", { identifier, password });
+
+export const verifyRegistrationOtp = (phone: string, code: string) =>
+  api.post("/auth/registration/verify-otp/", { phone, code });
+
+export const requestPasswordReset = (phone: string) =>
+  api.post("/auth/password/reset/request/", { phone });
+
+export const confirmPasswordReset = (phone: string, code: string, new_password: string) =>
+  api.post("/auth/password/reset/confirm/", { phone, code, new_password });
+
+export const changePassword = (current_password: string, new_password: string) =>
+  api.post("/auth/password/change/", { current_password, new_password });
 
 export const getMe = () => api.get("/auth/me/");
 export const logout = () => api.post("/auth/logout/");
@@ -99,17 +91,11 @@ export const getLeadConversations = (id: string) =>
 export const sendLeadMessage = (id: string, body: string) =>
   api.post(`/leads/${id}/send-message/`, { body });
 
-export const getDuplicateLeads = () =>
-  api.get("/leads/duplicates/");
-
 export const summarizeLead = (id: string) =>
   api.post(`/leads/${id}/summarize/`);
 
 export const suggestReplies = (id: string) =>
   api.post(`/leads/${id}/suggest-replies/`);
-
-export const mergeLeads = (primary_id: string, secondary_id: string) =>
-  api.post("/leads/merge/", { primary_id, secondary_id });
 
 // ── Appointments ──────────────────────────────────────────────────────────────
 export const getAppointments = (params?: Record<string, unknown>) =>
@@ -220,10 +206,6 @@ export const updateBenchmark = (id: number, data: Record<string, unknown>) =>
 export const deleteBenchmark = (id: number) =>
   api.delete(`/audit/benchmarks/${id}/`);
 
-// System audit log (admin-only)
-export const getAuditLog = (params?: Record<string, unknown>) =>
-  api.get("/audit-log/", { params });
-
 // ── Deal Locks ────────────────────────────────────────────────────────────────
 export const getDealLocks = (params?: Record<string, unknown>) =>
   api.get("/deals/", { params });
@@ -250,11 +232,16 @@ export const cancelDealLock = (id: string, reason?: string) =>
   api.patch(`/deals/lock/${id}/cancel/`, { reason });
 
 // ── Payments ──────────────────────────────────────────────────────────────────
-export const createCheckout = (dealId: string, gateway: "safepay" | "bsecure") =>
+export const createCheckout = (dealId: string, gateway: "safepay" | "bsecure" | "stripe") =>
   api.post(`/payments/checkout/${dealId}/`, { gateway });
 
 export const getPayments = () =>
   api.get("/payments/");
+
+export const initiateSepaPayment = (
+  dealId: string,
+  data: { iban: string; account_name: string; mandate_accepted: true }
+) => api.post(`/payments/sepa/${dealId}/`, data);
 
 // ── Agents ────────────────────────────────────────────────────────────────────
 export const getAgentProfile = () =>
@@ -284,22 +271,35 @@ export const deleteAgent = (id: number) =>
 export const getPendingAgents = () =>
   api.get("/agents/", { params: { status: "pending" } });
 
-export const registerAgent = (data: Record<string, unknown>) => {
-  // Uses a clean axios instance — no auth headers, no credentials — so the
-  // registration endpoint is truly unauthenticated.
-  const instance = axios.create({
-    baseURL: BASE_URL,
-    headers: { "Content-Type": "application/json" },
-    withCredentials: false,
-  });
-  return instance.post("/agents/register/", data);
-};
+const _publicApi = axios.create({
+  baseURL: BASE_URL,
+  headers: { "Content-Type": "application/json" },
+  withCredentials: false,
+});
+
+export const registerAgent = (data: Record<string, unknown>) =>
+  _publicApi.post("/agents/register/", data);
+
+export const registerOrganization = (data: Record<string, unknown>) =>
+  _publicApi.post("/organizations/register/", data);
+
+export const verifyOrgRegistrationOtp = (phone: string, code: string) =>
+  // With credentials: the answer sets the auth cookies.
+  api.post("/organizations/register/verify-otp/", { phone, code });
 
 export const approveAgent = (id: number) =>
   api.post(`/agents/${id}/approve/`);
 
 export const rejectAgent = (id: number, rejection_reason: string) =>
   api.post(`/agents/${id}/reject/`, { rejection_reason });
+
+export const getAgentStats = (
+  id: number,
+  params?: { period?: "weekly" | "monthly" },
+) => api.get(`/agents/${id}/stats/`, { params });
+
+export const getAgentLeaderboard = () =>
+  api.get<{ count: number; results: import("@/types").AgentLeaderboardEntry[] }>("/agents/leaderboard/");
 
 // ── Agent Team (developer) ────────────────────────────────────────────────────
 export const getTeam = () =>
@@ -346,6 +346,12 @@ export const downloadReport = (id: string) =>
 export const getMyReports = () =>
   api.get("/reports/mine/");
 
+export const getMonthlyReports = () =>
+  api.get("/reports/monthly/");
+
+export const getTrustCertificate = (propertyId: string) =>
+  api.get(`/verification/${propertyId}/certificate/`);
+
 export const getAgentPersonalReport = (params?: { period?: "weekly" | "monthly" }) =>
   api.get("/reports/my-stats/", { params });
 
@@ -358,11 +364,25 @@ export const getAgentReport = () =>
 export const getPropertyReport = (params?: { period?: "weekly" | "monthly" }) =>
   api.get("/reports/properties/", { params });
 
+export const getDealReport = () =>
+  api.get("/reports/deals/");
+
 export const getRevenueReport = (params?: { period?: "weekly" | "monthly" }) =>
   api.get("/reports/revenue/", { params });
 
 export const getBotReport = (params?: { period?: "weekly" | "monthly" }) =>
   api.get("/reports/bot/", { params });
+
+export const getFunnelAnalytics = () =>
+  api.get<import("@/types").FunnelData>("/reports/funnel/");
+
+export const getWaTokenUsage = () =>
+  api.get<import("@/types").WaTokenData>("/reports/wa-tokens/");
+
+export const getSpeedLeaderboard = (top_n = 10) =>
+  api.get<import("@/types").SpeedLeaderboardEntry[]>("/reports/leaderboard/", {
+    params: { top_n },
+  });
 
 // ── Organization Dashboard ────────────────────────────────────────────────────
 export const getOrgDashboard = () =>
@@ -393,9 +413,6 @@ export const getMarketTrends = (params?: { city?: string; period?: "monthly" | "
   api.get("/properties/market-trends/", { params });
 
 // ── Bulk Operations ────────────────────────────────────────────────────────────
-export const bulkAssignLeads = (lead_ids: string[], agent_id: number) =>
-  api.post("/leads/bulk-assign/", { lead_ids, agent_id });
-
 export const bulkRejectVerifications = (verification_ids: string[], notes?: string) =>
   api.post("/verification/bulk-reject/", { verification_ids, notes });
 
@@ -422,6 +439,34 @@ export const getConfig = () =>
 
 export const updateConfig = (data: Record<string, string>) =>
   api.patch("/config/", data).then((r) => r.data);
+
+// ── Admin: Organizations ───────────────────────────────────────────────────────
+export const getAdminOrgs = (params?: Record<string, unknown>) =>
+  api.get("/organizations/", { params });
+
+export const getAdminOrg = (id: string) =>
+  api.get(`/organizations/${id}/`);
+
+export const createOrg = (data: Record<string, unknown>) =>
+  api.post("/organizations/", data);
+
+export const updateOrg = (id: string, data: Record<string, unknown>) =>
+  api.patch(`/organizations/${id}/`, data);
+
+export const suspendOrg = (id: string) =>
+  api.post(`/organizations/${id}/suspend/`);
+
+export const activateOrg = (id: string) =>
+  api.post(`/organizations/${id}/activate/`);
+
+export const getAdminOrgConfig = (id: string) =>
+  api.get(`/organizations/${id}/config/`).then((r) => r.data);
+
+export const updateAdminOrgConfig = (id: string, data: Record<string, boolean>) =>
+  api.patch(`/organizations/${id}/config/`, data).then((r) => r.data);
+
+export const resetAdminOrgConfigKey = (id: string, key: string) =>
+  api.delete(`/organizations/${id}/config/${key}/`).then((r) => r.data);
 
 // ── Organization ──────────────────────────────────────────────────────────────
 export const getMyOrganization = () =>
@@ -465,6 +510,26 @@ export const cancelCampaign = (id: string) =>
 export const scheduleCampaign = (id: string, scheduled_at: string) =>
   api.post(`/campaigns/${id}/schedule/`, { scheduled_at });
 
+export const getCampaignTemplates = (): Promise<import("@/types").MetaTemplate[]> =>
+  api.get("/campaigns/templates/").then(r => r.data);
+
+export const getCampaignProgress = (id: string): Promise<import("@/types").CampaignProgress> =>
+  api.get(`/campaigns/${id}/progress/`).then(r => r.data);
+
+export const createCampaignFull = (data: {
+  name: string;
+  message_template?: string;
+  audience_filter: import("@/types").CampaignAudienceFilter;
+  meta_template_name?: string | null;
+  meta_template_language?: string;
+  meta_template_components?: object[];
+  messaging_tier?: 1 | 2 | 3;
+  budget_min?: number | null;
+  budget_max?: number | null;
+  area_interest?: string | null;
+}): Promise<import("@/types").Campaign> =>
+  api.post("/campaigns/", data).then(r => r.data);
+
 // ── Billing ───────────────────────────────────────────────────────────────────
 export const getBillingUsage = () =>
   api.get("/billing/usage/");
@@ -483,3 +548,308 @@ export const getBillingPortal = () =>
 
 export const getBillingInvoices = () =>
   api.get("/billing/invoices/").then((r) => r.data as { invoices: import("@/types").BillingInvoice[] });
+
+// ── Organization Members ──────────────────────────────────────────────────
+export const getOrgMembers = () =>
+  api.get("/organizations/me/members/").then((r) => r.data as import("@/types").OrgMembership[]);
+
+export const inviteOrgMember = (payload: import("@/types").InviteMemberPayload) =>
+  api.post("/organizations/me/members/", payload).then((r) => r.data as import("@/types").OrgMembership);
+
+export const removeOrgMember = (membershipId: string) =>
+  api.delete(`/organizations/me/members/${membershipId}/`);
+
+// ── Platform Admin Sub-roles ───────────────────────────────────────────────
+export const getAdminUsers = (): Promise<import("@/types").AdminUser[]> =>
+  api.get("/auth/users/?role=admin").then((r) => r.data);
+
+export const updateAdminPlatformRole = (
+  userId: string,
+  platform_role: import("@/types").AdminUser['platform_role']
+): Promise<import("@/types").AdminUser> =>
+  api.patch(`/auth/users/${userId}/`, { platform_role }).then((r) => r.data);
+
+// ── Freelance Agent ────────────────────────────────────────────────────────
+export const createFreelanceProfile = (data: {
+  license_number?: string;
+}): Promise<{ id: string; verification_status: string }> =>
+  api.post("/agents/freelance-profile/", data).then((r) => r.data);
+
+// ── WhatsApp Integration Config ────────────────────────────────────────────
+export const getWhatsAppConfig = (): Promise<import("@/types").OrgWhatsAppConfig> =>
+  api.get("/whatsapp/config/").then((r) => r.data);
+
+export const updateWhatsAppConfig = (
+  data: Partial<import("@/types").OrgWhatsAppConfig>
+): Promise<import("@/types").OrgWhatsAppConfig> =>
+  api.patch("/whatsapp/config/", data).then((r) => r.data);
+
+export const verifyWhatsAppConnection = (): Promise<{ ok: boolean; detail: string }> =>
+  api.post("/whatsapp/config/verify/").then((r) => r.data);
+
+export const sendWhatsAppTestMessage = (): Promise<{ ok: boolean }> =>
+  api.post("/whatsapp/config/test-message/").then((r) => r.data);
+
+export const syncWaProfile = (): Promise<{ status: string; synced_at: string | null }> =>
+  api.post("/whatsapp/config/sync/").then((r) => r.data);
+
+// ── feature_talk_to_agent ──────────────────────────────────────────────────
+
+export const takeControl = (sessionId: string): Promise<import("@/types").TakeControlResponse> =>
+  api.post(`/whatsapp/sessions/${sessionId}/take-control/`).then((r) => r.data);
+
+export const releaseControl = (sessionId: string): Promise<{ conversation_mode: import("@/types").ConversationMode }> =>
+  api.post(`/whatsapp/sessions/${sessionId}/release-control/`).then((r) => r.data);
+
+// ── Privacy compliance ─────────────────────────────────────────────────────
+
+export const getPrivacyAuditLog = (params?: {
+  action?: string;
+  jurisdiction?: string;
+}): Promise<import("@/types").PrivacyAuditLogEntry[]> =>
+  api.get("/compliance/privacy-audit/", { params }).then((r) => r.data);
+
+export const initiateRTBF = (
+  phone_e164: string,
+  reason: string
+): Promise<{ request_id: string }> =>
+  api.post("/compliance/rtbf/initiate/", { phone_e164, reason }).then((r) => r.data);
+
+export const getRTBFStatus = (requestId: string): Promise<import("@/types").RTBFRequest> =>
+  api.get(`/compliance/rtbf/${requestId}/`).then((r) => r.data);
+
+export const exportPrivacyAudit = (orgId?: string): Promise<Blob> =>
+  api
+    .get("/compliance/privacy-audit/export/", {
+      params: orgId ? { org: orgId } : undefined,
+      responseType: "blob",
+    })
+    .then((r) => r.data);
+
+export const getPIIDetectionSummary = (): Promise<import("@/types").PIIDetectionSummary> =>
+  api.get("/compliance/pii-detections/summary/").then((r) => r.data);
+
+// ── Token governance ──────────────────────────────────────────────────────────
+
+export interface TokenUsageParams {
+  org?: string;
+  start?: string;
+  end?: string;
+  intent?: string;
+  model?: string;
+}
+
+export const getTokenUsageStats = (params?: TokenUsageParams): Promise<import("@/types").TokenUsageStats> =>
+  api.get("/ai/token-usage/", { params }).then((r) => r.data);
+
+export const getTokenBudget = (orgId?: string): Promise<import("@/types").TokenBudgetStatus> =>
+  api.get("/ai/token-budget/", { params: orgId ? { org: orgId } : undefined }).then((r) => r.data);
+
+// ── Compliance / AML ──────────────────────────────────────────────────────────
+
+export const getComplianceScreenings = (params?: { status?: string; date_from?: string }): Promise<import("@/types").SanctionScreeningResult[]> =>
+  api.get("/compliance/screenings/", { params }).then((r) => r.data);
+
+export const getComplianceSanctions = (): Promise<import("@/types").ComplianceSanctionRecord[]> =>
+  api.get("/compliance/sanctions/").then((r) => r.data);
+
+export const createComplianceSanction = (data: {
+  name: string;
+  id_number?: string;
+  id_type?: string;
+  list_source: string;
+  risk_level: string;
+}): Promise<{ id: string }> =>
+  api.post("/compliance/sanctions/", data).then((r) => r.data);
+
+export const deleteComplianceSanction = (id: string): Promise<void> =>
+  api.delete(`/compliance/sanctions/${id}/`).then((r) => r.data);
+
+export const exportComplianceReport = (orgId?: string): Promise<Blob> =>
+  api.get("/compliance/screenings/export/", {
+    params: orgId ? { org: orgId } : undefined,
+    responseType: "blob",
+  }).then((r) => r.data);
+
+// ── Public (unauthenticated) viral referral endpoints ────────────────────────
+
+const _viralApi = axios.create({
+  baseURL: SERVER_ROOT,
+  headers: { "Content-Type": "application/json" },
+  withCredentials: false,
+});
+
+export interface PublicPlatformStats {
+  total_verifications: number;
+  scams_caught: number;
+  active_orgs: number;
+  leads_generated_today: number;
+}
+
+export interface ReferralConvertResult {
+  org_whatsapp_number: string;
+  org_slug: string;
+}
+
+export const getPublicPlatformStats = (): Promise<PublicPlatformStats> =>
+  _viralApi.get("/public/platform-stats/").then((r) => r.data);
+
+export const submitReferralConversion = (data: {
+  ref: string;
+  phone: string;
+  source?: string;
+}): Promise<ReferralConvertResult> =>
+  _viralApi.post("/public/referral/convert/", data).then((r) => r.data);
+
+// Provisioning
+import type { OrgProvisioningRecord } from "@/types";
+
+export const getProvisioningStatus = (): Promise<OrgProvisioningRecord> =>
+  api.get("/provisioning/status/").then((r) => r.data);
+
+export const startProvisioning = (): Promise<{ detail: string }> =>
+  api.post("/provisioning/start/").then((r) => r.data);
+
+export const retryProvisioning = (): Promise<{ detail: string }> =>
+  api.post("/provisioning/retry/").then((r) => r.data);
+
+// Inventory integrations
+import type {
+  ExternalPlatformConnection,
+  SyncConflictAlert,
+  WebhookDeliveryRecord,
+  ConnectionTestResult,
+} from "@/types";
+
+export const getConnections = (): Promise<ExternalPlatformConnection[]> =>
+  api.get("/inventory/connections/").then((r) => r.data.results ?? r.data);
+
+export const createConnection = (
+  data: Partial<ExternalPlatformConnection>
+): Promise<ExternalPlatformConnection> =>
+  api.post("/inventory/connections/", data).then((r) => r.data);
+
+export const updateConnection = (
+  id: string,
+  data: Partial<ExternalPlatformConnection>
+): Promise<ExternalPlatformConnection> =>
+  api.patch(`/inventory/connections/${id}/`, data).then((r) => r.data);
+
+export const deleteConnection = (id: string): Promise<void> =>
+  api.delete(`/inventory/connections/${id}/`).then((r) => r.data);
+
+export const testConnection = (id: string): Promise<ConnectionTestResult> =>
+  api.post(`/inventory/connections/${id}/test/`).then((r) => r.data);
+
+export const triggerSync = (id: string): Promise<{ detail: string }> =>
+  api.post(`/inventory/connections/${id}/sync/`).then((r) => r.data);
+
+export const getSyncLogs = (id: string): Promise<WebhookDeliveryRecord[]> =>
+  api.get(`/inventory/connections/${id}/logs/`).then((r) => r.data);
+
+export const getConflicts = (): Promise<SyncConflictAlert[]> =>
+  api.get("/inventory/conflicts/").then((r) => r.data.results ?? r.data);
+
+export const resolveConflict = (
+  id: string,
+  resolution: "internal_wins" | "external_wins" | "manual"
+): Promise<SyncConflictAlert> =>
+  api
+    .patch(`/inventory/conflicts/${id}/resolve/`, { resolution })
+    .then((r) => r.data);
+
+// ── SLA / Resilience ────────────────────────────────────────────────────────
+export const getSlaStatus = () =>
+  api.get('/sla/status/').then((r) => r.data as import('@/types').SlaStatus)
+
+export const resetCircuit = (service: string) =>
+  api.post(`/sla/circuits/${service}/reset/`).then((r) => r.data)
+
+// ── Organization Theme ──────────────────────────────────────────────────────
+export const getOrgTheme = () =>
+  api.get('/organizations/me/theme/').then((r) => r.data as import('@/types').OrgTheme)
+
+export const updateOrgTheme = (data: Partial<import('@/types').OrgTheme>) =>
+  api.put('/organizations/me/theme/', data).then((r) => r.data as import('@/types').OrgTheme)
+
+// ── Voice Channel ──────────────────────────────────────────────────────────────
+export const getVoiceCalls = (params?: Record<string, string>) =>
+  api.get('/voice/calls/', { params }).then((r) => r.data as import('@/types').VoiceCallSession[])
+
+export const getVoiceCallDetail = (callSid: string) =>
+  api.get(`/voice/calls/${callSid}/`).then((r) => r.data as import('@/types').VoiceCallSession)
+
+export const initiateVoiceCall = (leadId: string) =>
+  api.post('/voice/calls/initiate/', { lead_id: leadId }).then((r) => r.data as { call_sid: string })
+
+export const executeBargeIn = (callSid: string) =>
+  api.post<import('@/types').BargeInResult>(`/voice/calls/${callSid}/barge-in/`).then((r) => r.data)
+
+export const getVoiceConfig = () =>
+  api.get('/voice/config/').then((r) => r.data as import('@/types').OrgVoiceConfig)
+
+export const updateVoiceConfig = (data: Partial<import('@/types').OrgVoiceConfig>) =>
+  api.patch<import('@/types').OrgVoiceConfig>('/voice/config/', data).then((r) => r.data)
+
+// ── Marketplace / Syndication ─────────────────────────────────────────────────
+
+/**
+ * Every row of a paged list (20 a page; some endpoints answer a plain array). These screens show the whole list, so
+ * the pages are read in turn, up to 25 of them.
+ */
+async function getAll<T>(path: string, params?: Record<string, string>): Promise<T[]> {
+  const items: T[] = [];
+  let page: number | null = 1;
+  for (let read = 0; page != null && read < 25; read++) {
+    const asked: number = page;
+    const body = await api.get(path, { params: asked > 1 ? { ...params, page: asked } : params }).then((r) => adaptPageNumber<T>(r.data));
+    items.push(...body.items);
+    page = body.nextPage ?? null;
+  }
+  return items;
+}
+
+export const getSyndicationListings = (params?: Record<string, string>) =>
+  getAll<import('@/types').SyndicationListing>('/marketplace/listings/', params)
+
+export const createSyndicationListing = (data: Partial<import('@/types').SyndicationListing>) =>
+  api.post<import('@/types').SyndicationListing>('/marketplace/listings/', data).then((r) => r.data)
+
+export const syndicateListing = (id: string) =>
+  api.post<import('@/types').SyndicationListing>(`/marketplace/listings/${id}/syndicate/`).then((r) => r.data)
+
+export const withdrawListing = (id: string) =>
+  api.post<import('@/types').SyndicationListing>(`/marketplace/listings/${id}/withdraw/`).then((r) => r.data)
+
+export const browseSyndicatedInventory = () =>
+  api.get('/marketplace/browse/').then((r) => r.data as import('@/types').SyndicationListing[])
+
+export const getPartnerships = (params?: Record<string, string>) =>
+  getAll<import('@/types').BrokerNetworkPartnership>('/marketplace/partnerships/', params)
+
+export const invitePartner = (data: Record<string, unknown>) =>
+  api.post<import('@/types').BrokerNetworkPartnership>('/marketplace/partnerships/invite/', data).then((r) => r.data)
+
+export const acceptPartnership = (id: string) =>
+  api.post<import('@/types').BrokerNetworkPartnership>(`/marketplace/partnerships/${id}/accept/`).then((r) => r.data)
+
+export const revokePartnership = (id: string) =>
+  api.post<import('@/types').BrokerNetworkPartnership>(`/marketplace/partnerships/${id}/revoke/`).then((r) => r.data)
+
+export const getSubmissions = (params?: Record<string, string>) =>
+  getAll<import('@/types').SyndicationLeadSubmission>('/marketplace/submissions/', params)
+
+export const createSubmission = (data: { listing: string; lead: string; notes?: string }) =>
+  api.post<import('@/types').SyndicationLeadSubmission>('/marketplace/submissions/', data).then((r) => r.data)
+
+export const acceptSubmission = (id: string) =>
+  api.post<import('@/types').SyndicationLeadSubmission>(`/marketplace/submissions/${id}/accept/`).then((r) => r.data)
+
+export const rejectSubmission = (id: string) =>
+  api.post<import('@/types').SyndicationLeadSubmission>(`/marketplace/submissions/${id}/reject/`).then((r) => r.data)
+
+export const getLedger = (params?: Record<string, string>) =>
+  getAll<import('@/types').CommissionLedgerEntry>('/marketplace/ledger/', params)
+
+export const verifyLedgerChain = (orgId: string) =>
+  api.get<import('@/types').LedgerChainVerification>('/marketplace/ledger/verify-chain/', { params: { org: orgId } }).then((r) => r.data)

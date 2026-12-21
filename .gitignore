@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.production.example
 
 # vercel
 .vercel
@@ -39,3 +41,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright output (FE-QA-002 saves signed-in cookies under test-results/.roles-auth)
+/test-results/
+/playwright-report/
+
+# Local tool output (code graph, agent vector stores): never part of the product
+/graphify-out/
+/ruvector.db
+/agentdb.rvf*
+/.claude-flow/

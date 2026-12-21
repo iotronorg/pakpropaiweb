@@ -1,5 +1,11 @@
-import { UserManagementPage } from "@/components/admin/UserManagementPage";
+import { Suspense } from "react";
+import { OrganizationsPage } from "@/features/admin";
 
-export default function OrganizationsPage() {
-  return <UserManagementPage role="developer" roleLabel="Organization" roleColor="yellow" />;
+/** SCR-ADM-006 Organizations (FE-ADMIN-003). */
+export default function AdminOrganizations() {
+  return (
+    <Suspense>
+      <OrganizationsPage />
+    </Suspense>
+  );
 }

@@ -1,58 +1,72 @@
-import { Cinzel } from "next/font/google";
-import Navbar from "@/components/landing/Navbar";
-import HeroSection from "@/components/landing/HeroSection";
-import TrustBar from "@/components/landing/TrustBar";
-import ProblemSection from "@/components/landing/ProblemSection";
-import HowItWorks from "@/components/landing/HowItWorks";
-import WhatsAppSection from "@/components/landing/WhatsAppSection";
-import FeaturesSection from "@/components/landing/FeaturesSection";
-import AiCapabilitiesSection from "@/components/landing/AiCapabilitiesSection";
-import ClientBenefits from "@/components/landing/ClientBenefits";
-import AgentBenefits from "@/components/landing/AgentBenefits";
-import DeveloperBenefits from "@/components/landing/DeveloperBenefits";
-import CtaSection from "@/components/landing/CtaSection";
-import LandingFooter from "@/components/landing/LandingFooter";
+/**
+ * `/` — the public landing page (UX-LND-002, redesigned UX-LND-003: docs/frontend/LANDING_PAGE_REDESIGN_PLAN.md). Copy: `messages/*.json` `landing`; every claim checked
+ * against the code (docs/frontend/LANDING_PAGE_REDESIGN.md). Signed-in visitors are sent to their
+ * workspace by the proxy before this renders.
+ */
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { JsonLd } from "@/features/docs/ManualHtml";
+import { Hero } from "@/features/landing/Hero";
+import { LandingNav } from "@/features/landing/LandingNav";
+import { Pricing } from "@/features/landing/Pricing";
+import { ProductTour } from "@/features/landing/ProductTour";
+import { Clients, FAQ_KEYS, Faq, FinalCta, Footer, GetStarted, Help, HowItWorks, Markets, Roles, Trust } from "@/features/landing/Sections";
+import { Why } from "@/features/landing/Why";
 
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-  variable: "--font-cinzel",
-  display: "swap",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("landing.meta");
+  return {
+    title: t("title"),
+    description: t("description"),
+    alternates: { canonical: "/" },
+    openGraph: { title: t("title"), description: t("description"), url: "/", siteName: "RealTron AI", type: "website" },
+    twitter: { card: "summary", title: t("title"), description: t("description") },
+  };
+}
 
-export const metadata = {
-  title: "RealTron AI — AI Sales Infrastructure for Real Estate",
-  description:
-    "Enterprise AI platform for real estate developers, agencies, and brokerages. AI lead qualification, WhatsApp automation, CRM intelligence, and deal orchestration.",
-  keywords: [
-    "AI real estate platform",
-    "real estate CRM",
-    "AI sales automation",
-    "WhatsApp real estate automation",
-    "real estate AI assistant",
-    "AI lead qualification",
-    "real estate sales infrastructure",
-  ],
-};
-
-export default function LandingPage() {
+export default async function LandingPage() {
+  const t = await getTranslations("landing");
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://realtron.ai";
+  const structured = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "RealTron AI",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: t("meta.description"),
+      url: base,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ_KEYS.map((key) => ({
+        "@type": "Question",
+        name: t(`faq.items.${key}.q`),
+        acceptedAnswer: { "@type": "Answer", text: t(`faq.items.${key}.a`) },
+      })),
+    },
+  ];
   return (
-    <div className={`${cinzel.variable}`}>
-      <Navbar />
-      <main>
-        <HeroSection />
-        <TrustBar />
-        <ProblemSection />
+    <>
+      <JsonLd data={structured} />
+      <LandingNav />
+      <main id="main-content">
+        <Hero />
+        <Why />
+        <ProductTour />
         <HowItWorks />
-        <WhatsAppSection />
-        <FeaturesSection />
-        <AiCapabilitiesSection />
-        <DeveloperBenefits />
-        <AgentBenefits />
-        <ClientBenefits />
-        <CtaSection />
+        <Clients />
+        <Roles />
+        <Trust />
+        <Markets />
+        <GetStarted />
+        <Pricing />
+        <Help />
+        <Faq />
+        <FinalCta />
       </main>
-      <LandingFooter />
-    </div>
+      <Footer />
+    </>
   );
 }

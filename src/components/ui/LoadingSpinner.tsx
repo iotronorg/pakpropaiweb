@@ -1,39 +1,24 @@
 "use client";
 
-import { motion } from "framer-motion";
+/**
+ * Page-level loading ring (UX-APP-001): design-system colours, CSS spin that stops under reduced motion,
+ * and a translated "Loading…" for screen readers. For content placeholders use `Skeleton`.
+ */
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
-export function LoadingSpinner({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const dim = { sm: 16, md: 32, lg: 48 }[size];
+const SIZE = { sm: "size-4", md: "size-8", lg: "size-12" } as const;
+
+export function LoadingSpinner({ size = "md" }: { size?: keyof typeof SIZE }) {
+  const t = useTranslations("common");
   return (
     <div className="flex items-center justify-center">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-        style={{ width: dim, height: dim }}
-        className="rounded-full border-2 border-slate-200 border-t-sky-500"
+      <span
+        aria-hidden
+        data-size={size}
+        className={cn(SIZE[size], "animate-spin rounded-full border-2 border-default border-t-brand-solid motion-reduce:animate-none")}
       />
-    </div>
-  );
-}
-
-export function PageSkeleton() {
-  return (
-    <div className="space-y-8">
-      <div className="shimmer h-7 w-48 rounded-lg" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-[var(--border)] bg-white p-5 shadow-sm">
-            <div className="shimmer h-3 w-20 rounded" />
-            <div className="shimmer mt-4 h-8 w-14 rounded" />
-            <div className="shimmer mt-2 h-2.5 w-16 rounded" />
-          </div>
-        ))}
-      </div>
-      <div className="rounded-xl border border-[var(--border)] bg-white p-6 space-y-4 shadow-sm">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="shimmer h-4 rounded w-full" />
-        ))}
-      </div>
+      <span className="sr-only">{t("loading")}</span>
     </div>
   );
 }

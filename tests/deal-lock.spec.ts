@@ -5,29 +5,11 @@ const DEAL_URL    = `/payments/deal-lock/${DEAL_ID}`;
 const API_GLOB    = `**/api/v1/deals/lock/${DEAL_ID}/`;
 const BUYER_PHONE = "+923001234567";
 
+/** The signed-in user, as the session bootstrap answers it. */
 async function seedAuth(page: Page) {
-  await page.addInitScript((phone: string) => {
-    const state = {
-      state: {
-        user: {
-          id:           "test-uid",
-          phone,
-          name:         "Test Buyer",
-          email:        "",
-          role:         "client",
-          is_active:    true,
-          date_joined:  "2026-01-01T00:00:00Z",
-          last_active:  null,
-          ntn:          null,
-          cnic:         null,
-          is_filer:     false,
-        },
-        isAuthenticated: true,
-      },
-      version: 0,
-    };
-    localStorage.setItem("realtron-auth", JSON.stringify(state));
-  }, BUYER_PHONE);
+  await page.route("**/api/v1/auth/me/", (route) =>
+    route.fulfill({ json: { id: "test-uid", phone: BUYER_PHONE, name: "Test Buyer", role: "client", memberships: [] } }),
+  );
 }
 
 function initiatedDeal() {
@@ -80,7 +62,7 @@ test("shows Awaiting Payment badge when deal is initiated", async ({ page }) => 
 
   await expect(page.getByText("Awaiting Payment")).toBeVisible();
   await expect(page.getByTestId("countdown")).not.toBeVisible();
-  await expect(page.getByRole("button", { name: /Pay Token Amount/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Pay by Card/i })).toBeVisible();
 });
 
 // ── Test 2: LOCKED state ─────────────────────────────────────────────────────
@@ -98,7 +80,7 @@ test("shows Reserved badge and HH:MM:SS countdown when deal is locked", async ({
   await expect(countdown).toBeVisible();
   const text = await countdown.textContent();
   expect(text).toMatch(/^\d{2}:\d{2}:\d{2}$/);
-  await expect(page.getByRole("button", { name: /Pay Token Amount/i })).not.toBeVisible();
+  await expect(page.getByRole("button", { name: /Pay by Card/i })).not.toBeVisible();
 });
 
 // ── Test 3: AVAILABLE → LOCKED state transition ──────────────────────────────
@@ -123,7 +105,7 @@ test("badge updates from Awaiting Payment to Reserved after deal locks", async (
 
 // ── Test 4: Payment button triggers checkout ─────────────────────────────────
 
-test("clicking Pay Token Amount calls checkout API", async ({ page, context }) => {
+test("clicking Pay by Card calls checkout API", async ({ page, context }) => {
   // Seed cookies so middleware allows the route AND component shows the pay button
   await context.addCookies([
     { name: "access_token", value: "test-token", domain: "localhost", path: "/" },
@@ -146,7 +128,7 @@ test("clicking Pay Token Amount calls checkout API", async ({ page, context }) =
   await page.route("https://sandbox.getsafepay.com/**", (route) => route.abort());
 
   await page.goto(DEAL_URL);
-  const payBtn = page.getByRole("button", { name: /Pay Token Amount/i });
+  const payBtn = page.getByRole("button", { name: /Pay by Card/i });
   await expect(payBtn).toBeVisible();
   await payBtn.click();
 
