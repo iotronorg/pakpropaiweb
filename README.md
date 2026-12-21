@@ -37,7 +37,7 @@ matrix) and the working trackers in `docs/frontend/development/`.
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | **20.9 or newer** (Next.js 16 minimum) | CI uses Node 24; the Docker images use Node 20 |
+| Node.js | **20.9 or newer** (Next.js 16 minimum) | CI and the Docker images use Node 24 |
 | npm | 10+ | comes with Node |
 | Docker | 24+ | only for the Docker routes and for running the backend |
 | Backend `pakpropai` | the version this app's schema came from | see [Backend version](#backend-version) |
@@ -233,8 +233,9 @@ The compose file refuses to build without `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC
 `up -d`. To roll back, set `IMAGE_TAG` to the previous tag and `up -d` (the old image is still local).
 
 **One server for both apps.** The backend runs from its repo (`pakpropai/docs/runbooks/deploy.md`: `web`
-on 127.0.0.1:8000, `ws` on 127.0.0.1:8001). Set `API_INTERNAL_URL=http://host.docker.internal:8000/api/v1`
-so server‑rendered pages reach the API without leaving the host. One Caddy file then serves both hosts
+on 127.0.0.1:8000, `ws` on 127.0.0.1:8001). Leave `API_INTERNAL_URL`
+empty: server‑rendered pages then use the public API address. The backend's ports accept only the proxy on
+127.0.0.1, and it redirects plain HTTP to HTTPS, so `http://host.docker.internal:8000` doesn't work. One Caddy file then serves both hosts
 with automatic HTTPS:
 
 ```caddy

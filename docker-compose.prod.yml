@@ -29,10 +29,6 @@ services:
       CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-}
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
-    extra_hosts:
-      # Lets API_INTERNAL_URL=http://host.docker.internal:8000/api/v1 reach the backend's web
-      # container on the same server (its port is bound to the host).
-      - "host.docker.internal:host-gateway"
     healthcheck:
       # 127.0.0.1, not localhost: in the image localhost is ::1 and the server listens on IPv4 only.
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/login"]

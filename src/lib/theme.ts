@@ -91,7 +91,8 @@ export function themeDomain(host: string): string {
 export async function fetchTenantTheme(host: string): Promise<TenantTheme> {
   // QA-FE-003: server-side, so the server's address for the API (as for public listings); the E2E tests
   // point it at their mock instead of whatever answers on localhost:8000.
-  const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+  // `||`, not `??`: docker-compose.prod.yml passes an unset API_INTERNAL_URL as an empty string.
+  const base = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'
   try {
     // The server can't send another Host, so the visitor's domain is named (FBG-074).
     const domain = themeDomain(host)

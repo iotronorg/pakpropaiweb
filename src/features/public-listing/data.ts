@@ -22,7 +22,8 @@ export type { PublicCard, PublicListing };
  * browser's `NEXT_PUBLIC_API_URL`. Photo URLs in the answer are built by the backend from the request
  * host, so use an internal address only where media URLs are absolute (object storage).
  */
-const BASE = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+// `||`, not `??`: docker-compose.prod.yml passes an unset API_INTERNAL_URL as an empty string.
+const BASE = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 export const PUBLIC_MAX_AGE = 60;
 
 /**

@@ -1,6 +1,6 @@
 # Local "production-like" image for docker compose (docker-compose.yml): builds the app and runs the
 # standalone server. For day-to-day development with hot reload use `npm run dev` instead (README).
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

@@ -143,6 +143,15 @@ describe("the tenant theme read on the server (QA-FE-003)", () => {
     expect(String(f.mock.calls[0][0])).toMatch(/^http:\/\/api\.internal:8000\/api\/v1\/theme\//);
   });
 
+  it("treats an empty address as unset (docker-compose.prod.yml passes one)", async () => {
+    process.env.API_INTERNAL_URL = "";
+    process.env.NEXT_PUBLIC_API_URL = "https://api.example.com/api/v1";
+    const f = jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    global.fetch = f as unknown as typeof fetch;
+    await fetchTenantTheme("homes.example.com");
+    expect(String(f.mock.calls[0][0])).toMatch(/^https:\/\/api\.example\.com\/api\/v1\/theme\//);
+  });
+
   it("gives up on a slow API and serves the platform colours", async () => {
     let signal: AbortSignal | undefined;
     global.fetch = jest.fn((_url: unknown, init?: RequestInit) => {
