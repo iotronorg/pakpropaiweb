@@ -58,6 +58,9 @@ History before this engagement: `docs/frontend/development/TESTING_STATUS.md`.
 | tsc, lint, production build | PASS, 0 warnings |
 | Full Playwright, production server, 4 workers (`CI=1 E2E_SERVER=start E2E_PORT=3125`, `caffeinate -i`) | **1531 passed, 1 skipped, 0 failed, 0 flaky** (10.0 min) |
 
+### Session 8 (2026‑12‑22)
+Contract and messages for `ai_provider.busy` (QA‑BE‑045). tsc, lint, `api:check`, build pass; Jest **1465/1465**; Playwright on the production server, 8 workers: **1548 passed, 1 skipped, 0 failed, 0 flaky** (7.9 min); role suite **375/375**. Arabic and Urdu wording of the new message needs the native review like the rest.
+
 ## Not run
 
 - Lighthouse / Core Web Vitals on a real host: needs a deployed server (PROD‑ENV‑001). Local builds report route sizes only.

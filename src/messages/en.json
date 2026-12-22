@@ -10176,6 +10176,7 @@
       "provider_error": "The provider had a problem. Try again in a moment.",
       "tools_unsupported": "This model can't call tools, which the assistant needs. Choose another model.",
       "embedding_unusable": "The knowledge search model doesn't produce 768 numbers per text. Choose another, or leave it empty.",
+      "busy": "Too many AI requests are running for your organization. Try again in a minute.",
       "unsupported": "This provider can't do that."
     },
     "fieldErrors": {

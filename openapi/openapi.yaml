@@ -15846,6 +15846,7 @@ components:
       - provider_error
       - tools_unsupported
       - embedding_unusable
+      - busy
       - unsupported
       type: string
       description: |-
@@ -15864,6 +15865,7 @@ components:
         * `provider_error` - provider_error
         * `tools_unsupported` - tools_unsupported
         * `embedding_unusable` - embedding_unusable
+        * `busy` - busy
         * `unsupported` - unsupported
     AIProviderUsage:
       type: object

@@ -33,7 +33,7 @@ export type { AIProvider, AIProviderEnum, AIProviderList };
 /** Connection test codes with their own explanation (backend `apps/ai/backends/errors.py`). */
 export const PROVIDER_CODES = [
   "auth", "permission", "model_not_found", "rate_limited", "quota", "timeout", "unreachable", "address_blocked", "redirected",
-  "bad_request", "bad_response", "refused", "provider_error", "tools_unsupported", "embedding_unusable", "unsupported",
+  "bad_request", "bad_response", "refused", "provider_error", "tools_unsupported", "embedding_unusable", "busy", "unsupported",
 ] as const;
 export type ProviderCode = (typeof PROVIDER_CODES)[number];
 /** Any other code reads as a general provider problem. */

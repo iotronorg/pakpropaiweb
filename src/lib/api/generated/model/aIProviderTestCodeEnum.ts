@@ -18,6 +18,7 @@
  * * `provider_error` - provider_error
  * * `tools_unsupported` - tools_unsupported
  * * `embedding_unusable` - embedding_unusable
+ * * `busy` - busy
  * * `unsupported` - unsupported
  */
 export type AIProviderTestCodeEnum = typeof AIProviderTestCodeEnum[keyof typeof AIProviderTestCodeEnum];
@@ -39,5 +40,6 @@ export const AIProviderTestCodeEnum = {
   provider_error: 'provider_error',
   tools_unsupported: 'tools_unsupported',
   embedding_unusable: 'embedding_unusable',
+  busy: 'busy',
   unsupported: 'unsupported',
 } as const;
