@@ -141,6 +141,8 @@ describe("notificationHref (FBG-007 path → /w)", () => {
   it("overdue moderation opens the queue only for people who moderate (UX-AUD-071)", () => {
     expect(href("/moderation")).toBeNull();
     expect(notificationHref({ path: "/moderation" }, TEST_ORG_ID, orgs, true)).toBe("/moderation");
+    expect(href("/leads?agent=none", TEST_ORG_ID)).toBe(`/w/${TEST_ORG_ID}/leads?agent=none`); // team.member_left
+    expect(href("/leads?agent=none", "someone-else")).toBeNull();
   });
 
   it("maps every path the backend emits", () => {

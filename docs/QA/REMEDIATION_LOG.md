@@ -20,3 +20,5 @@
 | 2026‑12‑22 | QA‑FE‑008 | `src/lib/session/use-session.ts` | Jest 1469/1469 |
 | 2026‑12‑22 | (test) | `tests/smoke/outage.spec.ts` | 18/18 |
 | 2026‑12‑22 | QA‑BE‑052 | OpenAPI copy, generated client, `src/lib/api.ts` (3 unused functions removed) | tsc, `api:check` |
+| 2026‑12‑22 | QA‑FE‑009 | `.github/workflows/frontend-ci.yml` | Split checked with `--list` (1,567 tests, none twice); not run on GitHub |
+| 2026‑12‑22 | QA‑BE‑061 | `src/lib/links/index.ts`, `src/features/notifications/links.ts` | Jest 1470/1470 |

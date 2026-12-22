@@ -92,6 +92,15 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 ### QA‑FE‑008 — A brief server fault took an agent's own pages away for up to 5 minutes
 - **Severity:** P3 · `src/lib/session/use-session.ts`. Any failure of `agents/me/` counted as "no agent profile". Now a server fault, no connection or a rate limit keeps it for agent accounts; a 403 or 404 still means none. Jest: 5 cases.
 
+### QA‑FE‑009 — The CI browser tests could not finish within the job's time limit
+- **Severity:** P2 (release pipeline) · `.github/workflows/frontend-ci.yml`
+- **Found:** one 20‑minute job did everything, but the 1,567 browser tests alone take about 10 minutes here on 6 workers, and GitHub's runners have fewer cores. Inferred from local timings, not seen on GitHub.
+- **Fix:** checks and build in one job; the browser tests in six parallel jobs of 261–262 tests on that same build, no test left out or run twice (40 minutes each, 2 workers).
+- **Not verified:** a run on GitHub. Locally the full suite was run from the packed and unpacked build with the same `--fully-parallel` option.
+
+### Notices about leads left without an agent (session 11)
+The notice managers get when someone leaves (QA‑BE‑061) opens the leads without an agent, or the calendar: `src/lib/links/index.ts`, `src/features/notifications/links.ts`, with Jest cases. Only these two exact paths are accepted.
+
 ### API outage (session 9, 2026‑12‑22), checked
 All 91 signed‑in routes opened with every call failing, session included: nobody signed out, a clear error, "Try again" brings the page back without a reload. New `tests/smoke/outage.spec.ts` (6 cases × desktop, 375 px, RTL): opened during an outage (HTML 502), outage while working, expired token with the refresh endpoint down.
 

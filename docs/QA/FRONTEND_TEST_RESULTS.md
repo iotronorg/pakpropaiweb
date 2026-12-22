@@ -67,6 +67,9 @@ QA‑FE‑008, API outage spec, client for QA‑BE‑052. tsc, lint, `api:check`
 ### Session 10 (2026‑12‑22)
 No web code changed. Role suite against the changed backend: **375/375**; the OpenAPI copy equals the backend export. Jest, full Playwright and the build were not repeated.
 
+### Session 11 (2026‑12‑22)
+Notice links, CI split (QA‑FE‑009). tsc, lint, `api:check`, build pass; Jest **1470/1470**; Playwright from the packed build, `--fully-parallel`, 6 workers: **1566 passed, 1 skipped, 0 failed** (7.2 min); role suite **375/375**; `npm audit --omit=dev` 0. The new workflow has not run on GitHub.
+
 ## Not run
 
 - Lighthouse / Core Web Vitals on a real host: needs a deployed server (PROD‑ENV‑001). Local builds report route sizes only.

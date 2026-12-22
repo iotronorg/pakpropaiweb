@@ -12,6 +12,7 @@
  *   /threads/{id}               enquiry events                → Inbox, that thread open
  *   /inbox/whatsapp/{session}   handoff.requested             → Inbox, that conversation open
  *   /listings/{id}              listing.moderated             → listing detail
+ *   /leads?agent=none, /calendar   team.member_left           → that list (`matchListPath`, QA-BE-061)
  *
  * `/saved-searches/{id}` and `/moderation` have no professional screen here. Unknown or malformed
  * paths never match (no open redirect): only these shapes map, and every id is re-encoded.
@@ -50,6 +51,14 @@ export function matchBackendPath(path: string): LinkTarget | null {
     if (m) return { kind: rule.kind, id: m[1]! };
   }
   return null;
+}
+
+/** Lists a backend path may open, exactly as written: the leads nobody works, and the calendar. */
+const LISTS: Readonly<Record<string, string>> = { "/leads?agent=none": "leads?agent=none", "/calendar": "calendar" };
+
+/** `/w/{org}/…` for a path that names a list, or null. */
+export function matchListPath(orgId: string, path: string): string | null {
+  return Object.hasOwn(LISTS, path) ? `/w/${encodeURIComponent(orgId)}/${LISTS[path]}` : null;
 }
 
 /** Ids in links are short tokens (UUIDs, numbers); anything else is refused before any request. */

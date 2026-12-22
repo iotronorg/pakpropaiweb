@@ -4,7 +4,7 @@
  * The backend stores a workspace-relative `path` on each row plus `organization_id` when known.
  * The path shapes and their screens are shared with the link resolver (`lib/links`, FE-PUB-001).
  */
-import { matchBackendPath, workspaceHref } from "@/lib/links";
+import { matchBackendPath, matchListPath, workspaceHref } from "@/lib/links";
 
 export type NotificationTarget = { path?: string | null; organization_id?: string | null };
 
@@ -25,7 +25,7 @@ export function notificationHref(n: NotificationTarget, currentOrgId: string, me
   const org = n.organization_id ? (memberOrgIds.includes(n.organization_id) ? n.organization_id : null) : currentOrgId;
   if (!org) return null;
   const target = matchBackendPath(n.path);
-  return target ? workspaceHref(org, target) : null;
+  return target ? workspaceHref(org, target) : matchListPath(org, n.path);
 }
 
 /**
@@ -70,7 +70,7 @@ export function consoleNotificationHref(
   if (page !== undefined) return page;
   if (!n.organization_id || !memberOrgIds.includes(n.organization_id)) return null;
   const target = matchBackendPath(n.path);
-  return target ? workspaceHref(n.organization_id, target) : null;
+  return target ? workspaceHref(n.organization_id, target) : matchListPath(n.organization_id, n.path);
 }
 
 /**

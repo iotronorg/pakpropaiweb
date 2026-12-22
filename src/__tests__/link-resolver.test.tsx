@@ -6,7 +6,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { axe } from "jest-axe";
 import { LinkResolverPage, MAX_PROBES, probeOrder } from "@/features/links";
-import { isLinkId, matchBackendPath, workspaceHref } from "@/lib/links";
+import { isLinkId, matchBackendPath, matchListPath, workspaceHref } from "@/lib/links";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 import { apiError, apiUrl, server, setupMswServer } from "@/test/server";
 import { OTHER_ORG_ID, TEST_ORG_ID, makeSession } from "@/test/fixtures";
@@ -69,6 +69,14 @@ describe("backend paths", () => {
     }
     expect(isLinkId("a".repeat(65))).toBe(false);
     expect(workspaceHref("o 1", { kind: "leadTasks", id: "l1" })).toBe("/w/o%201/leads/l1?tab=tasks");
+  });
+
+  it("opens the lists a notification names, exactly as written (QA-BE-061)", () => {
+    expect(matchListPath("o 1", "/leads?agent=none")).toBe("/w/o%201/leads?agent=none");
+    expect(matchListPath("o1", "/calendar")).toBe("/w/o1/calendar");
+    for (const bad of ["/leads", "/leads?agent=5", "/calendar/../admin", "constructor", "//calendar"]) {
+      expect(matchListPath("o1", bad)).toBeNull();
+    }
   });
 
   it("probes memberships primary first, at most MAX_PROBES", () => {
