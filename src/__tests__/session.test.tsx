@@ -68,10 +68,16 @@ describe("fetchSession", () => {
     expect(get).toHaveBeenCalledWith("/agents/me/");
   });
 
-  it("treats a failed agent probe as no profile", async () => {
-    routes({ "/auth/me/": { id: "u3", role: "agent", memberships: [] }, "/agents/me/": httpError(500) });
+  it.each([
+    ["agent", 500, true], // QA-FE-008: a server fault says nothing about the profile
+    ["agent", 429, true],
+    ["agent", 404, false],
+    ["agent", 403, false],
+    ["developer", 500, false],
+  ])("agent probe of a %s account answered %i: profile %s", async (role, status, profile) => {
+    routes({ "/auth/me/": { id: "u3", role, memberships: [] }, "/agents/me/": httpError(status) });
     const s = await fetchSession();
-    expect(s?.hasAgentProfile).toBe(false);
+    expect(s?.hasAgentProfile).toBe(profile);
     expect(s?.memberships).toEqual([]);
   });
 

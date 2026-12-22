@@ -301,16 +301,6 @@ export const getAgentStats = (
 export const getAgentLeaderboard = () =>
   api.get<{ count: number; results: import("@/types").AgentLeaderboardEntry[] }>("/agents/leaderboard/");
 
-// ── Agent Team (developer) ────────────────────────────────────────────────────
-export const getTeam = () =>
-  api.get("/agents/team/");
-
-export const addTeamMember = (agentId: number) =>
-  api.post("/agents/team/", { agent_id: agentId });
-
-export const removeTeamMember = (agentId: number) =>
-  api.delete(`/agents/team/${agentId}/`);
-
 // ── Fraud Monitoring ──────────────────────────────────────────────────────────
 export const getFraudStats = () =>
   api.get("/verification/fraud/stats/");

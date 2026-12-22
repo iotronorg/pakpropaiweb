@@ -25,8 +25,7 @@ import type {
   PaginatedAgentList,
   PatchedAgentAdminRequest,
   PatchedAgentAvailabilityRequestRequest,
-  PatchedAgentSelfRequest,
-  TeamAddRequestRequest
+  PatchedAgentSelfRequest
 } from '../../model';
 
 import { apiRequest } from '../../../generated-client';
@@ -287,7 +286,7 @@ export const agentsRegisterCreate = (
     }
   /**
  * GET  /agents/team/  — developer sees their approved team members.
- * POST /agents/team/  — developer adds an existing agent to their org.
+ * POST /agents/team/  — retired (410, QA-BE-052): invite them with organizations/me/members/.
  */
 export const agentsTeamList = (
 
@@ -298,15 +297,14 @@ export const agentsTeamList = (
       options);
     }
   /**
- * Adds an unaffiliated agent; 402 when out of agent seats.
+ * Retired: always 410 `agents.team_add_retired`. Invite the person instead (`organizations/me/members/`).
+ * @deprecated
  */
 export const agentsTeamCreate = (
-    teamAddRequestRequest: BodyType<TeamAddRequestRequest>,
- options?: SecondParameter<typeof apiRequest<Agent>>,) => {
-      return apiRequest<Agent>(
-      {url: `/api/v1/agents/team/`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: teamAddRequestRequest
+
+ options?: SecondParameter<typeof apiRequest<unknown>>,) => {
+      return apiRequest<unknown>(
+      {url: `/api/v1/agents/team/`, method: 'POST'
     },
       options);
     }

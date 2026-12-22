@@ -11,8 +11,10 @@
  *
  * One `GET auth/me/` call carries the session bootstrap (FBG-001). Agent and
  * developer accounts also probe `agents/me/` to learn whether they have an
- * agent profile (not part of the bootstrap); the probe is best-effort: a
- * failure means "no profile", never a crash.
+ * agent profile (not part of the bootstrap); the probe is best-effort and never
+ * a crash: a refusal means "no profile". When the server can't answer (QA-FE-008),
+ * an agent account counts as having one, or a one-second fault would take an
+ * agent's pages away until the session is read again.
  */
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
@@ -45,7 +47,7 @@ export async function fetchSession(client: Pick<AxiosInstance, "get"> = api): Pr
     me.role === "agent" || me.role === "developer"
       ? await client.get("/agents/me/").then(
           () => true,
-          () => false,
+          (error) => me.role === "agent" && ["network", "server", "throttled"].includes(toApiError(error).kind),
         )
       : false;
   const session = composeSession({ me, hasAgentProfile });

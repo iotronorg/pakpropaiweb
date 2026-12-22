@@ -577,7 +577,7 @@ paths:
       operationId: agents_team_list
       description: |-
         GET  /agents/team/  — developer sees their approved team members.
-        POST /agents/team/  — developer adds an existing agent to their org.
+        POST /agents/team/  — retired (410, QA-BE-052): invite them with organizations/me/members/.
       tags:
       - agents
       security:
@@ -596,38 +596,18 @@ paths:
           description: Refused; `detail` and `error_info` (ADR-017)
     post:
       operationId: agents_team_create
-      description: Adds an unaffiliated agent; 402 when out of agent seats.
+      description: 'Retired: always 410 `agents.team_add_retired`. Invite the person
+        instead (`organizations/me/members/`).'
       tags:
       - agents
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TeamAddRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TeamAddRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TeamAddRequestRequest'
-        required: true
       security:
       - jwtBearer: []
         jwtCookie: []
+      deprecated: true
       responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Agent'
-          description: ''
-        '400':
-          description: Refused; `detail` and `error_info` (ADR-017)
-        '402':
-          description: Refused; `detail` and `error_info` (ADR-017)
         '403':
           description: Refused; `detail` and `error_info` (ADR-017)
-        '404':
+        '410':
           description: Refused; `detail` and `error_info` (ADR-017)
   /api/v1/agents/team/{agent_id}/:
     delete:
@@ -32551,13 +32531,6 @@ components:
       - reminded_at
       - title
       - updated_at
-    TeamAddRequestRequest:
-      type: object
-      properties:
-        agent_id:
-          type: integer
-      required:
-      - agent_id
     Thread:
       type: object
       description: The same shape for both sides; ``side`` says which one the caller

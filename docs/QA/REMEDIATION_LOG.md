@@ -17,3 +17,6 @@
 | 2026‑12‑16 | QA‑FE‑006 | `next.config.ts` `poweredByHeader: false`; `src/lib/theme.ts` `themeDomain()`; `src/features/public-listing/data.ts` dot keys | Jest 2 new (failed on old code), CSP spec assertion; Playwright 1531/0 |
 | 2026‑12‑16 | QA‑FE‑007 | `StageSettings.tsx` (archive failure rejects; dialog shows it), `SessionExpiredDialog.tsx` (note cleared per check), `app/admin/appointments/page.tsx` (named fields, h2, Escape, error cleared) | Jest 5 new (all failed on old code); full Jest 1327/1327 |
 | 2026‑12‑16 | QA‑FE‑007 | Closed (no code change): full Playwright on the session‑6 code | 1531 passed, 1 skipped, 0 failed, 0 flaky |
+| 2026‑12‑22 | QA‑FE‑008 | `src/lib/session/use-session.ts` | Jest 1469/1469 |
+| 2026‑12‑22 | (test) | `tests/smoke/outage.spec.ts` | 18/18 |
+| 2026‑12‑22 | QA‑BE‑052 | OpenAPI copy, generated client, `src/lib/api.ts` (3 unused functions removed) | tsc, `api:check` |

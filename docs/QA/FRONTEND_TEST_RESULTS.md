@@ -61,6 +61,12 @@ History before this engagement: `docs/frontend/development/TESTING_STATUS.md`.
 ### Session 8 (2026‑12‑22)
 Contract and messages for `ai_provider.busy` (QA‑BE‑045). tsc, lint, `api:check`, build pass; Jest **1465/1465**; Playwright on the production server, 8 workers: **1548 passed, 1 skipped, 0 failed, 0 flaky** (7.9 min); role suite **375/375**. Arabic and Urdu wording of the new message needs the native review like the rest.
 
+### Session 9 (2026‑12‑22)
+QA‑FE‑008, API outage spec, client for QA‑BE‑052. tsc, lint, `api:check`, build pass; Jest **1469/1469**; Playwright on the production server, 6 workers: **1566 passed, 1 skipped, 0 failed** (10.0 min); role suite **375/375**.
+
+### Session 10 (2026‑12‑22)
+No web code changed. Role suite against the changed backend: **375/375**; the OpenAPI copy equals the backend export. Jest, full Playwright and the build were not repeated.
+
 ## Not run
 
 - Lighthouse / Core Web Vitals on a real host: needs a deployed server (PROD‑ENV‑001). Local builds report route sizes only.

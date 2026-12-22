@@ -923,7 +923,6 @@ export * from './syndicationScopeEnum';
 export * from './task';
 export * from './taskRequest';
 export * from './taskUpdate';
-export * from './teamAddRequestRequest';
 export * from './thread';
 export * from './threadDecisionDecisionEnum';
 export * from './threadDecisionRequest';

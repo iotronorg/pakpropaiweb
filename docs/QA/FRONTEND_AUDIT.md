@@ -89,6 +89,12 @@ Scope and earlier work: 87 frontend sessions, screen inventory and role matrix i
 - **Swept, no change:** the sign‑in forms clear their error before each request (re‑announced); `ConfirmDialog` elsewhere (53 uses) rejects or toasts on failure; the throttle messages (assistant, compare) change at most once a minute; the resend countdown ticks inside the button label, not a live region. **Left as is (retired, super admins only):** `/admin/clients` and `/admin/developers` (`UserManagementPage`, name and email fields unnamed); `/organization/settings` cards redirect.
 - **Status:** VERIFIED (Jest 1327/1327, old‑code failures; session 7: tsc, lint, build 0 warnings, full Playwright on the production server **1531 passed, 1 skipped, 0 failed, 0 flaky**)
 
+### QA‑FE‑008 — A brief server fault took an agent's own pages away for up to 5 minutes
+- **Severity:** P3 · `src/lib/session/use-session.ts`. Any failure of `agents/me/` counted as "no agent profile". Now a server fault, no connection or a rate limit keeps it for agent accounts; a 403 or 404 still means none. Jest: 5 cases.
+
+### API outage (session 9, 2026‑12‑22), checked
+All 91 signed‑in routes opened with every call failing, session included: nobody signed out, a clear error, "Try again" brings the page back without a reload. New `tests/smoke/outage.spec.ts` (6 cases × desktop, 375 px, RTL): opened during an outage (HTML 502), outage while working, expired token with the refresh endpoint down.
+
 ### Next.js server side (session 6, 2026‑12‑16), reviewed
 - **Inventory:** one route handler (`/docs/search-index`, static, public manuals), no server actions, `src/proxy.ts`, server reads in the root layout (locale cookie, `Host` → theme), `i18n/request.ts`, the public listing page and `/docs/[slug]`.
 - **Proxy:** routing convenience only (cookie presence and the legacy `user_role` cookie); the API decides access. `?next=` is re‑checked by `safeNext()` on the login page. Per‑request CSP nonce (FE‑FOUND‑018).
