@@ -7,6 +7,10 @@ import type {
   AuthLinkTokenExchangeCreateBodyTwo,
   AuthUsersListParams,
   CsrfToken,
+  EmailCodeConfirmRequest,
+  EmailCodeRequestRequest,
+  EmailCodeSent,
+  EmailVerified,
   LoggedOut,
   LogoutRequestRequest,
   MfaRecoveryCodes,
@@ -126,6 +130,34 @@ export const authMePartialUpdate = (
       {url: `/api/v1/auth/me/`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: patchedSessionRequest
+    },
+      options);
+    }
+  /**
+ * POST /auth/me/email/send-code/ {current_password} — email a code to the account's address.
+ * The password is asked because a verified address becomes a way to sign in: a borrowed
+ * session must not be able to add one.
+ */
+export const authMeEmailSendCodeCreate = (
+    emailCodeRequestRequest: BodyType<EmailCodeRequestRequest>,
+ options?: SecondParameter<typeof apiRequest<EmailCodeSent>>,) => {
+      return apiRequest<EmailCodeSent>(
+      {url: `/api/v1/auth/me/email/send-code/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: emailCodeRequestRequest
+    },
+      options);
+    }
+  /**
+ * POST /auth/me/email/verify/ {code} — the address is the person's: sign-in codes may go to it.
+ */
+export const authMeEmailVerifyCreate = (
+    emailCodeConfirmRequest: BodyType<EmailCodeConfirmRequest>,
+ options?: SecondParameter<typeof apiRequest<EmailVerified>>,) => {
+      return apiRequest<EmailVerified>(
+      {url: `/api/v1/auth/me/email/verify/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: emailCodeConfirmRequest
     },
       options);
     }
@@ -471,6 +503,8 @@ export type AuthLoginCreateResult = NonNullable<Awaited<ReturnType<typeof authLo
 export type AuthLogoutCreateResult = NonNullable<Awaited<ReturnType<typeof authLogoutCreate>>>
 export type AuthMeRetrieveResult = NonNullable<Awaited<ReturnType<typeof authMeRetrieve>>>
 export type AuthMePartialUpdateResult = NonNullable<Awaited<ReturnType<typeof authMePartialUpdate>>>
+export type AuthMeEmailSendCodeCreateResult = NonNullable<Awaited<ReturnType<typeof authMeEmailSendCodeCreate>>>
+export type AuthMeEmailVerifyCreateResult = NonNullable<Awaited<ReturnType<typeof authMeEmailVerifyCreate>>>
 export type AuthMeNotificationPreferencesRetrieveResult = NonNullable<Awaited<ReturnType<typeof authMeNotificationPreferencesRetrieve>>>
 export type AuthMeNotificationPreferencesPartialUpdateResult = NonNullable<Awaited<ReturnType<typeof authMeNotificationPreferencesPartialUpdate>>>
 export type AuthMfaRetrieveResult = NonNullable<Awaited<ReturnType<typeof authMfaRetrieve>>>

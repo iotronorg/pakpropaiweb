@@ -35,6 +35,8 @@ export interface Session {
   readonly platform_role: string | null;
   readonly mfa_enabled: boolean;
   readonly mfa_required: boolean;
+  readonly email_verified: boolean;
+  readonly has_password: boolean;
   readonly memberships: readonly MembershipSummary[];
   /** @nullable */
   readonly active_organization_id: string | null;

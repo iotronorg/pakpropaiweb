@@ -2037,6 +2037,74 @@ paths:
           description: ''
         '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
+  /api/v1/auth/me/email/send-code/:
+    post:
+      operationId: auth_me_email_send_code_create
+      description: |-
+        POST /auth/me/email/send-code/ {current_password} — email a code to the account's address.
+        The password is asked because a verified address becomes a way to sign in: a borrowed
+        session must not be able to add one.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailCodeRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailCodeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailCodeRequestRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCodeSent'
+          description: ''
+        '400':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
+        '409':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
+        '429':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
+  /api/v1/auth/me/email/verify/:
+    post:
+      operationId: auth_me_email_verify_create
+      description: 'POST /auth/me/email/verify/ {code} — the address is the person''s:
+        sign-in codes may go to it.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailCodeConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailCodeConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailCodeConfirmRequest'
+        required: true
+      security:
+      - jwtBearer: []
+        jwtCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerified'
+          description: ''
+        '400':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
   /api/v1/auth/me/notification-preferences/:
     get:
       operationId: auth_me_notification_preferences_retrieve
@@ -2323,6 +2391,8 @@ paths:
           description: ''
         '400':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
+        '409':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
         '429':
           description: Refused; `error`/`detail` and `error_info` (ADR-017)
   /api/v1/auth/otp/verify/:
@@ -2447,6 +2517,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/PasswordResetRequested'
           description: ''
+        '409':
+          description: Refused; `error`/`detail` and `error_info` (ADR-017)
   /api/v1/auth/registration/verify-otp/:
     post:
       operationId: auth_registration_verify_otp_create
@@ -19161,6 +19233,14 @@ components:
       description: |-
         * `auto` - auto
         * `confirmed` - confirmed
+    CodeChannelEnum:
+      enum:
+      - whatsapp
+      - email
+      type: string
+      description: |-
+        * `whatsapp` - WhatsApp
+        * `email` - Email
     CodedReason:
       type: object
       description: 'FBG-148: one reason or trade-off as a code with its values, for
@@ -20456,6 +20536,38 @@ components:
         * `low` - low
         * `medium` - medium
         * `high` - high
+    EmailCodeConfirmRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+      required:
+      - code
+    EmailCodeRequestRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - current_password
+    EmailCodeSent:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    EmailVerified:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     EnquiryCreateRequest:
       type: object
       properties:
@@ -26544,6 +26656,15 @@ components:
           type: string
           writeOnly: true
           minLength: 1
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/CodeChannelEnum'
+          default: whatsapp
+          description: |-
+            How the code is sent; `email` needs a verified address
+
+            * `whatsapp` - WhatsApp
+            * `email` - Email
       required:
       - code
       - new_password
@@ -26555,6 +26676,15 @@ components:
           type: string
           minLength: 1
           pattern: ^\+\d{7,15}$
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/CodeChannelEnum'
+          default: whatsapp
+          description: |-
+            How the code is sent; `email` needs a verified address
+
+            * `whatsapp` - WhatsApp
+            * `email` - Email
       required:
       - phone
     PasswordResetRequested:
@@ -31577,6 +31707,15 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/CodeChannelEnum'
+          default: whatsapp
+          description: |-
+            How the code is sent; `email` needs a verified address
+
+            * `whatsapp` - WhatsApp
+            * `email` - Email
       required:
       - phone
     SepaPaymentRequestRequest:
@@ -31671,6 +31810,12 @@ components:
         mfa_required:
           type: boolean
           readOnly: true
+        email_verified:
+          type: boolean
+          readOnly: true
+        has_password:
+          type: boolean
+          readOnly: true
         memberships:
           type: array
           items:
@@ -31706,7 +31851,9 @@ components:
       - active_organization_id
       - created_at
       - effective_time_zone
+      - email_verified
       - features
+      - has_password
       - id
       - is_global_moderator
       - is_phone_verified
@@ -33440,6 +33587,15 @@ components:
           type: string
           minLength: 6
           maxLength: 6
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/CodeChannelEnum'
+          default: whatsapp
+          description: |-
+            How the code is sent; `email` needs a verified address
+
+            * `whatsapp` - WhatsApp
+            * `email` - Email
       required:
       - code
       - phone
