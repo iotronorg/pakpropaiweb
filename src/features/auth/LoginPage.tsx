@@ -16,10 +16,10 @@ import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert } from "@/components/ui/Surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { loginWithPassword, sendOtp, verifyOtp } from "@/lib/api";
+import { loginWithPassword, sendOtp, verifyOtp, type CodeChannel } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { isPlausiblePhone } from "@/lib/format/phone";
-import { AuthCard, AuthShell, CodeField, FormError, linkClass, PasswordField, ResendButton, useCommonError } from "./parts";
+import { AuthCard, AuthShell, CodeField, EmailCodeNotice, FormError, linkClass, PasswordField, ResendButton, SwitchChannelButton, useCommonError, useSendError } from "./parts";
 import { keepPhoneForReset } from "./sign-in-draft";
 import { isLocalNumber, signInIdentifier } from "./sign-in-identifier";
 import { useCompleteSignIn } from "./use-complete-sign-in";
@@ -152,7 +152,9 @@ function CodeSignIn({ phone, setPhone, onNoAccess }: { phone: string; setPhone: 
   const next = useSearchParams().get("next");
   const complete = useCompleteSignIn();
   const common = useCommonError();
+  const sendError = useSendError();
   const [sent, setSent] = useState(false);
+  const [channel, setChannel] = useState<CodeChannel>("whatsapp");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,11 +167,23 @@ function CodeSignIn({ phone, setPhone, onNoAccess }: { phone: string; setPhone: 
     setError(null);
     try {
       await sendOtp(phone);
+      setChannel("whatsapp");
       setSent(true);
     } catch (e) {
-      setError(common(e) ?? t("code.sendFailed"));
+      setError(sendError(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function switchTo(to: CodeChannel) {
+    setError(null);
+    try {
+      await sendOtp(phone, "otp_login", to);
+      setChannel(to);
+      setCode("");
+    } catch (e) {
+      setError(sendError(e));
     }
   }
 
@@ -178,7 +192,7 @@ function CodeSignIn({ phone, setPhone, onNoAccess }: { phone: string; setPhone: 
     setBusy(true);
     setError(null);
     try {
-      const res = await verifyOtp(phone, code);
+      const res = await verifyOtp(phone, code, channel);
       setCode("");
       const r = await complete(res.data, next);
       if (r === "no-access") onNoAccess();
@@ -214,16 +228,21 @@ function CodeSignIn({ phone, setPhone, onNoAccess }: { phone: string; setPhone: 
   }
   return (
     <AuthCard onSubmit={() => void verify()}>
-      <Alert tone="info" title={t("code.sentTitle")}>
-        {t.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
-      </Alert>
+      {channel === "email" ? (
+        <EmailCodeNotice phone={phone} />
+      ) : (
+        <Alert tone="info" title={t("code.sentTitle")}>
+          {t.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
+        </Alert>
+      )}
       <CodeField value={code} onChange={setCode} />
       <FormError>{error}</FormError>
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>
         {t("login.submit")}
       </Button>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <ResendButton onResend={() => sendOtp(phone)} onError={(e) => setError(common(e) ?? t("code.sendFailed"))} />
+        <ResendButton key={channel} onResend={() => sendOtp(phone, "otp_login", channel)} onError={(e) => setError(sendError(e))} />
+        <SwitchChannelButton channel={channel} onSwitch={switchTo} />
         <Button
           type="button"
           variant="link"

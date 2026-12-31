@@ -29,6 +29,7 @@ import { PasswordField, cleanAnyCode, usePasswordReasons } from "@/features/auth
 import { toApiError } from "@/lib/api/errors";
 import { useErrorMessage } from "@/lib/api/use-error-message";
 import { changePassword } from "./account-api";
+import { EmailCodesCard } from "./EmailCodesCard";
 import { SessionsCard } from "./SessionsCard";
 
 const linkButton =
@@ -48,6 +49,7 @@ export function SecurityPage() {
         <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       </header>
       <PasswordCard />
+      <EmailCodesCard />
       <MfaCard />
       <SessionsCard />
     </div>

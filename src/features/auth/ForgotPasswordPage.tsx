@@ -13,10 +13,10 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert } from "@/components/ui/Surface";
-import { confirmPasswordReset, requestPasswordReset } from "@/lib/api";
+import { confirmPasswordReset, requestPasswordReset, type CodeChannel } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { isPlausiblePhone } from "@/lib/format/phone";
-import { AuthCard, AuthShell, CodeField, FormError, linkClass, passwordIssue, PasswordField, ResendButton, useCommonError, useServerFields } from "./parts";
+import { AuthCard, AuthShell, CodeField, EmailCodeNotice, FormError, linkClass, passwordIssue, PasswordField, ResendButton, SwitchChannelButton, useCommonError, useSendError, useServerFields } from "./parts";
 import { signInPath } from "@/lib/session/sign-in-path";
 import { takePhoneForReset } from "./sign-in-draft";
 import { useCompleteSignIn } from "./use-complete-sign-in";
@@ -26,6 +26,8 @@ export function ForgotPasswordPage() {
   const complete = useCompleteSignIn();
   const common = useCommonError();
   const serverFields = useServerFields();
+  const sendError = useSendError();
+  const [channel, setChannel] = useState<CodeChannel>("whatsapp");
   const next = useSearchParams().get("next");
   const [phone, setPhone] = useState("");
   // Typed on the sign-in page already (after mount: a prerendered page has none).
@@ -49,11 +51,24 @@ export function ForgotPasswordPage() {
     setFormError(null);
     try {
       await requestPasswordReset(phone);
+      setChannel("whatsapp");
       setStep("confirm");
     } catch (e) {
-      setFormError(common(e) ?? t("code.sendFailed"));
+      setFormError(sendError(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function switchTo(to: CodeChannel) {
+    setFormError(null);
+    try {
+      await requestPasswordReset(phone, to);
+      setChannel(to);
+      setCode("");
+      setErrors({});
+    } catch (e) {
+      setFormError(sendError(e));
     }
   }
 
@@ -69,7 +84,7 @@ export function ForgotPasswordPage() {
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      const res = await confirmPasswordReset(phone, code, password);
+      const res = await confirmPasswordReset(phone, code, password, channel);
       const r = await complete(res.data, next, { passwordSaved: true });
       if (r === "no-access") setStep("no-access");
       if (r === "unexpected") setFormError(t("errors.server"));
@@ -131,9 +146,13 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell title={t("forgot.newTitle")} footer={footer}>
       <AuthCard onSubmit={() => void submit()}>
-        <Alert tone="info" title={t("forgot.maybeSent")}>
-          {t.rich("forgot.maybeSentBody", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
-        </Alert>
+        {channel === "email" ? (
+          <EmailCodeNotice phone={phone} />
+        ) : (
+          <Alert tone="info" title={t("forgot.maybeSent")}>
+            {t.rich("forgot.maybeSentBody", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
+          </Alert>
+        )}
         <CodeField value={code} onChange={setCode} error={errors.code} />
         <PasswordField meter autoComplete="new-password" label={t("password.new")} value={password} onChange={setPassword} error={errors.password} />
         <PasswordField autoComplete="new-password" label={t("password.confirm")} value={confirm} onChange={setConfirm} error={errors.confirm} />
@@ -142,7 +161,8 @@ export function ForgotPasswordPage() {
           {t("forgot.submit")}
         </Button>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <ResendButton onResend={() => requestPasswordReset(phone)} onError={(e) => setFormError(common(e) ?? t("code.sendFailed"))} />
+          <ResendButton key={channel} onResend={() => requestPasswordReset(phone, channel)} onError={(e) => setFormError(sendError(e))} />
+          <SwitchChannelButton channel={channel} onSwitch={switchTo} />
           <Button
             type="button"
             variant="link"

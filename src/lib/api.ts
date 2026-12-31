@@ -20,11 +20,15 @@ export { adaptPageNumber, adaptLimitOffset, adaptCursor, type Page } from "./api
 export { setActiveOrganization, getActiveOrganization, newIdempotencyKey } from "./api/request-context";
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-export const sendOtp = (phone: string, purpose = 'otp_login') =>
-  api.post("/auth/otp/send/", { phone, purpose });
+/** How a code is sent. Email is the backup, for accounts with a verified address. */
+export type CodeChannel = "whatsapp" | "email";
+const byEmail = (channel: CodeChannel) => (channel === "email" ? { channel } : {});
 
-export const verifyOtp = (phone: string, code: string) =>
-  api.post("/auth/otp/verify/", { phone, code });
+export const sendOtp = (phone: string, purpose = 'otp_login', channel: CodeChannel = "whatsapp") =>
+  api.post("/auth/otp/send/", { phone, purpose, ...byEmail(channel) });
+
+export const verifyOtp = (phone: string, code: string, channel: CodeChannel = "whatsapp") =>
+  api.post("/auth/otp/verify/", { phone, code, ...byEmail(channel) });
 
 export const loginWithPassword = (identifier: string, password: string) =>
   api.post("/auth/login/", { identifier, password });
@@ -32,11 +36,11 @@ export const loginWithPassword = (identifier: string, password: string) =>
 export const verifyRegistrationOtp = (phone: string, code: string) =>
   api.post("/auth/registration/verify-otp/", { phone, code });
 
-export const requestPasswordReset = (phone: string) =>
-  api.post("/auth/password/reset/request/", { phone });
+export const requestPasswordReset = (phone: string, channel: CodeChannel = "whatsapp") =>
+  api.post("/auth/password/reset/request/", { phone, ...byEmail(channel) });
 
-export const confirmPasswordReset = (phone: string, code: string, new_password: string) =>
-  api.post("/auth/password/reset/confirm/", { phone, code, new_password });
+export const confirmPasswordReset = (phone: string, code: string, new_password: string, channel: CodeChannel = "whatsapp") =>
+  api.post("/auth/password/reset/confirm/", { phone, code, new_password, ...byEmail(channel) });
 
 export const changePassword = (current_password: string, new_password: string) =>
   api.post("/auth/password/change/", { current_password, new_password });

@@ -26,6 +26,9 @@ export type MyProfile = {
   cnic: string | null;
   ntn: string | null;
   is_filer: boolean;
+  /** The address was proven with a code, so sign-in codes can go to it. */
+  email_verified?: boolean;
+  has_password?: boolean;
 };
 export type ProfileDraft = { name: string; email: string; locale: string; time_zone: string; cnic: string; ntn: string; is_filer: boolean };
 export const PROFILE_FIELDS = ["name", "email", "locale", "time_zone", "cnic", "ntn", "is_filer"] as const;
@@ -102,6 +105,10 @@ export function timeZones(): string[] {
 
 export const changePassword = (current_password: string, new_password: string) =>
   api.post("/auth/password/change/", { current_password, new_password });
+
+/** Codes by email: prove the profile's address (the password first, then the emailed code). */
+export const sendEmailCode = (current_password: string) => api.post("/auth/me/email/send-code/", { current_password });
+export const verifyEmailCode = (code: string) => api.post("/auth/me/email/verify/", { code });
 
 /* ── Notification preferences ─────────────────────────────────────────────── */
 

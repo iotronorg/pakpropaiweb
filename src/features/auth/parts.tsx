@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { Alert, Card } from "@/components/ui/Surface";
 import { locales, type Locale } from "@/i18n/config";
 import { setLocale } from "@/i18n/setLocale";
+import type { CodeChannel } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { cn } from "@/lib/utils";
@@ -331,6 +332,46 @@ export function cleanAnyCode(v: string) {
  * "Send a new code", off for a minute after each send, or for the server's wait after a 429 (FBG-088).
  * `onResend` throws when sending failed.
  */
+/** Why a code couldn't be sent, in the page language. */
+export function useSendError() {
+  const t = useTranslations("auth");
+  const common = useCommonError();
+  return (e: unknown): string => (toApiError(e).code === "auth.email_unavailable" ? t("emailCode.unavailable") : (common(e) ?? t("code.sendFailed")));
+}
+
+/** Where to look for an emailed code. It never says whether the account has a verified address. */
+export function EmailCodeNotice({ phone }: { phone: string }) {
+  const t = useTranslations("auth.emailCode");
+  return (
+    <Alert tone="info" title={t("sentTitle")}>
+      {t.rich("sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
+    </Alert>
+  );
+}
+
+/** The backup when WhatsApp doesn't arrive: ask for a new code on the other channel. */
+export function SwitchChannelButton({ channel, onSwitch }: { channel: CodeChannel; onSwitch: (to: CodeChannel) => Promise<void> }) {
+  const t = useTranslations("auth.emailCode");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="link"
+      loading={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await onSwitch(channel === "email" ? "whatsapp" : "email");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {t(channel === "email" ? "whatsappInstead" : "instead")}
+    </Button>
+  );
+}
+
 export function ResendButton({ onResend, onError }: { onResend: () => Promise<unknown>; onError: (e: unknown) => void }) {
   const t = useTranslations("auth.code");
   const [left, setLeft] = useState(RESEND_SECONDS);

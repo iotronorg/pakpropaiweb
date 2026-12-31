@@ -20,9 +20,9 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { PhoneInput } from "@/components/ui/MarketInputs";
 import { Alert, Card } from "@/components/ui/Surface";
-import { CodeField, FormError, linkClass, ResendButton, useCommonError } from "@/features/auth/parts";
+import { CodeField, EmailCodeNotice, FormError, linkClass, ResendButton, SwitchChannelButton, useCommonError, useSendError } from "@/features/auth/parts";
 import { LOCALE_COOKIE } from "@/i18n/config";
-import { sendOtp, verifyOtp } from "@/lib/api";
+import { sendOtp, verifyOtp, type CodeChannel } from "@/lib/api";
 import { toApiError } from "@/lib/api/errors";
 import { readCookie } from "@/lib/api/interceptors";
 import { isPlausiblePhone } from "@/lib/format/phone";
@@ -43,7 +43,9 @@ export function LinkSignIn({ reason, inline = false }: { reason: "signed_out" | 
   const common = useCommonError();
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string>();
+  const sendError = useSendError();
   const [sent, setSent] = useState(false);
+  const [channel, setChannel] = useState<CodeChannel>("whatsapp");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,11 +57,23 @@ export function LinkSignIn({ reason, inline = false }: { reason: "signed_out" | 
     setError(null);
     try {
       await sendOtp(phone);
+      setChannel("whatsapp");
       setSent(true);
     } catch (e) {
-      setError(common(e) ?? ta("code.sendFailed"));
+      setError(sendError(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function switchTo(to: CodeChannel) {
+    setError(null);
+    try {
+      await sendOtp(phone, "otp_login", to);
+      setChannel(to);
+      setCode("");
+    } catch (e) {
+      setError(sendError(e));
     }
   }
 
@@ -68,7 +82,7 @@ export function LinkSignIn({ reason, inline = false }: { reason: "signed_out" | 
     setBusy(true);
     setError(null);
     try {
-      const res = await verifyOtp(phone, code);
+      const res = await verifyOtp(phone, code, channel);
       setCode("");
       const outcome = parseLoginResponse(res.data);
       if (outcome.kind === "unexpected") return setError(ta("errors.server"));
@@ -146,16 +160,21 @@ export function LinkSignIn({ reason, inline = false }: { reason: "signed_out" | 
             void verify();
           }}
         >
-          <Alert tone="info" title={ta("code.sentTitle")}>
-            {ta.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
-          </Alert>
+          {channel === "email" ? (
+            <EmailCodeNotice phone={phone} />
+          ) : (
+            <Alert tone="info" title={ta("code.sentTitle")}>
+              {ta.rich("code.sentTo", { phone: () => <bdi dir="ltr">{phone}</bdi> })}
+            </Alert>
+          )}
           <CodeField value={code} onChange={setCode} />
           <FormError>{error}</FormError>
           <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>
             {t("continue")}
           </Button>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <ResendButton onResend={() => sendOtp(phone)} onError={(e) => setError(common(e) ?? ta("code.sendFailed"))} />
+            <ResendButton key={channel} onResend={() => sendOtp(phone, "otp_login", channel)} onError={(e) => setError(sendError(e))} />
+            <SwitchChannelButton channel={channel} onSwitch={switchTo} />
             <Button
               type="button"
               variant="link"

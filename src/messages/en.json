@@ -4313,6 +4313,24 @@
       "confirmTitle": "Sign out everywhere else?",
       "confirmBody": "Every other device has to sign in again. You stay signed in here.",
       "cancel": "Cancel"
+    },
+    "emailCodes": {
+      "title": "Codes by email",
+      "on": "On",
+      "off": "Off",
+      "body": "A backup for when a WhatsApp code doesn't arrive: get sign-in and password reset codes by email.",
+      "noEmail": "Add an email address to <link>your profile</link> first.",
+      "noPassword": "<link>Set a password</link> first. We ask for it before turning this on.",
+      "verified": "Codes can be sent to <email></email>. If you change your email, verify the new one here.",
+      "verify": "Verify <email></email> to turn this on.",
+      "password": "Current password for email codes",
+      "send": "Send a code to my email",
+      "needPassword": "Enter your current password.",
+      "wrongPassword": "Your current password is incorrect.",
+      "sentTitle": "Check your email",
+      "sentTo": "We sent a code to <email></email>.",
+      "confirm": "Verify email",
+      "failed": "Couldn't verify the email. Try again shortly."
     }
   },
   "mfaSetup": {
@@ -4822,6 +4840,13 @@
       "doneTitle": "Application sent",
       "doneAlert": "Your number is verified",
       "doneBody": "We'll review your application. You can sign in once it's approved."
+    },
+    "emailCode": {
+      "instead": "Email me the code instead",
+      "whatsappInstead": "Send it on WhatsApp instead",
+      "sentTitle": "Check your email",
+      "sentTo": "If the account for <phone></phone> has a verified email address, we sent a code there.",
+      "unavailable": "Codes by email aren't available right now."
     }
   },
   "cookies": {
